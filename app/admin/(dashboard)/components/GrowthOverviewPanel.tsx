@@ -2,6 +2,7 @@
 
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
+import type { SentryIssuesData } from "@/app/api/admin/sentry-issues/route";
 import type { IndexingMonitorData } from "@/lib/admin-indexing-monitor";
 import type { ContentPlannerItem } from "@/lib/content-planner";
 import type { SiteHours } from "@/lib/site-config-supabase";
@@ -11,6 +12,7 @@ import { BASE_URL } from "@/lib/constants";
 import { getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { AdminErrorState } from "./AdminErrorState";
 import { BusinessProfileCard } from "./BusinessProfileCard";
+import { SentryIssuesSummary } from "./SentryIssuesSummary";
 import { useAdminApi } from "./useAdminApi";
 import type { AdminBlogPost, BlogFeedbackData } from "./blog/blog-helpers";
 import { needsWorkAttention, WORK_ATTENTION } from "./planner/work-inbox";
@@ -39,6 +41,7 @@ export function GrowthOverviewPanel() {
   const indexing = useAdminApi<IndexingMonitorData>("/api/admin/indexing-status");
   const hours = useAdminApi<SiteHours>("/api/admin/site-config/hours", isOwner);
   const searchAttention = useAdminApi<SearchAttention>("/api/admin/search-attention", isOwner);
+  const sentry = useAdminApi<SentryIssuesData>("/api/admin/sentry-issues", isOwner);
   const today = getTodayKST();
   const content = overviewContent(posts.data ?? [], feedback.data?.feedback ?? {}, today);
   const exceptions = (hours.data?.exceptions ?? []).filter(item => item.date >= today && item.date <= content.end).sort((a, b) => a.date.localeCompare(b.date));
@@ -93,8 +96,9 @@ export function GrowthOverviewPanel() {
         <p className="mt-1 text-sm text-amber-900">검색에 노출되지 않는다는 판정이 아니라, 검사 자체를 완료하지 못한 상태입니다.</p>
         <AdminActionLink tone="dark" href="/admin/analysis/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
       </div>}
-      {!pending && issues.length === 0 && sources.every(source => source.data) && !failedChecks && !failedRun && <p className="mt-3 text-sm text-slate-600">조회된 자료에서 즉시 처리할 오류는 없습니다.</p>}
+      {!pending && issues.length === 0 && sources.every(source => source.data) && !failedChecks && !failedRun && !sentry.error && sentry.data?.configured && sentry.data.items.length === 0 && <p className="mt-3 text-sm text-slate-600">조회된 자료에서 즉시 처리할 오류는 없습니다.</p>}
       {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 ·  <a href="/admin/analysis/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
+      {isOwner && <SentryIssuesSummary query={sentry} />}
     </AdminSurface>
 
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

@@ -53,6 +53,7 @@ async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = O
     };
     else if (end.endsWith("/search-console")) data = search;
     else if (end.endsWith("/indexing-status")) data = indexing;
+    else if (end.endsWith("/sentry-issues")) data = { configured: true, items: [] };
     else if (end.endsWith("/conversion")) data = { ...conversion, period: url.searchParams.get("period") ?? "30d" };
     else if (end.endsWith("/health")) data = { summary: { healthy: true, events24h: 201, ctaEvents24h: 5, lastEventAt: null } };
     else if (end.endsWith("/blog-feedback")) data = { feedback: {}, totalResponses: 0 };
@@ -430,9 +431,33 @@ test("개요는 검토 후보를 오류와 구분하고 초안 목록으로 연�
   await page.goto("/admin/operations/overview");
   await expect(page.getByText(/색인 확인 필요 1개/)).toBeVisible();
   await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toBeVisible();
+  await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
   await expect(page.getByText(/미발행 초안 1건/)).toBeVisible();
   await page.getByRole("link", { name: "초안 검토하기", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "상태 필터" })).toHaveValue("draft");
+});
+
+test("개요는 Sentry 조회 실패를 알리고 다시 시도하면 미해결 오류로 연결한다", async ({ page, request }) => {
+  expect((await request.get("/api/admin/sentry-issues")).status()).toBe(401);
+  await setup(page);
+  const href = "https://clinic.sentry.io/issues/123/";
+  let fail = true;
+  await page.route("**/api/admin/sentry-issues", route => fail
+    ? route.fulfill({ status: 503, json: { message: "Sentry 이슈를 불러오지 못했습니다." } })
+    : route.fulfill({ json: { data: { configured: true, items: [
+      { id: "123", shortId: "WEBSITE-1", label: "블로그 관리 오류", lastSeen: "2026-11-14T00:30:00Z", href },
+    ] } } }));
+
+  await page.goto("/admin/operations/overview");
+  const issues = page.getByRole("region", { name: "미해결 운영 오류" });
+  await expect(issues.getByRole("alert")).toContainText("Sentry 이슈를 불러오지 못했습니다.");
+  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.")).toHaveCount(0);
+  fail = false;
+  await issues.getByRole("button", { name: "다시 시도" }).click();
+  await expect(issues.getByText("블로그 관리 오류")).toBeVisible();
+  await expect(issues.locator("time")).toContainText("09:30");
+  await expect(issues.getByRole("link", { name: "Sentry에서 WEBSITE-1 보기 (새 탭)" })).toHaveAttribute("href", href);
+  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.")).toHaveCount(0);
 });
 
 test("개요 검토 기준과 공통 날짜 범위는 표본·예약·KST 경계를 구분한다", async () => {
