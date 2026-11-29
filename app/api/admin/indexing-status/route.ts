@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
-import { getIndexingMonitorData, getSearchConsoleInspectionLink } from "@/lib/admin-indexing-monitor";
+import { getIndexingMonitorData, getIndexingMonitorSummary, getSearchConsoleInspectionLink } from "@/lib/admin-indexing-monitor";
 
 export async function GET(request: Request) {
   const auth = await verifyAdminRequest(request);
@@ -21,7 +21,9 @@ export async function GET(request: Request) {
 
   try {
     return Response.json(
-      { data: await getIndexingMonitorData() },
+      { data: new URL(request.url).searchParams.get("view") === "summary"
+        ? await getIndexingMonitorSummary()
+        : await getIndexingMonitorData() },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (error) {

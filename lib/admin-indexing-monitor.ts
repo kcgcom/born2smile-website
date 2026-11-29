@@ -626,17 +626,15 @@ async function readIndexEvents(activeUrls: string[]): Promise<IndexEventRow[]> {
   });
 }
 
-export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
+export type IndexingMonitorSummaryData = Pick<IndexingMonitorData, "summary" | "lastRun">;
+
+async function readIndexingMonitorSummary() {
   const admin = getSupabaseAdmin();
   const [activeSitemap, runResult] = await Promise.all([
     readActiveSitemap(),
     admin.from(RUNS_TABLE).select("status,processed_count,success_count,failure_count,completed_at,error_message").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (runResult.error) throw runResult.error;
-  const [events, currentDifferences] = await Promise.all([
-    readIndexEvents(activeSitemap.urls),
-    activeSitemap.hold_reason === "url_mismatch" ? readCurrentSitemapDifferences() : undefined,
-  ]);
   const items = activeSitemap.items.map(mapStatusRow);
   const baseSummary = {
     unchecked: 0,
@@ -659,6 +657,33 @@ export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
         item.error || item.canonicalMismatch || (item.status !== "indexed" && item.status !== "unchecked"),
       ).length,
     },
+    activeSitemap,
+    items,
+    lastRun: runResult.data ? {
+      status: runResult.data.status,
+      processed: runResult.data.processed_count,
+      succeeded: runResult.data.success_count,
+      failed: runResult.data.failure_count,
+      completedAt: runResult.data.completed_at,
+      error: runResult.data.error_message,
+    } : null,
+  };
+}
+
+export async function getIndexingMonitorSummary(): Promise<IndexingMonitorSummaryData> {
+  const { summary, lastRun } = await readIndexingMonitorSummary();
+  return { summary, lastRun };
+}
+
+export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
+  const { activeSitemap, items, summary, lastRun } = await readIndexingMonitorSummary();
+  const [events, currentDifferences] = await Promise.all([
+    readIndexEvents(activeSitemap.urls),
+    activeSitemap.hold_reason === "url_mismatch" ? readCurrentSitemapDifferences() : undefined,
+  ]);
+  return {
+    summary,
+    lastRun,
     items,
     sitemapHold: activeSitemap.hold_reason ? {
       reason: activeSitemap.hold_reason,
@@ -673,13 +698,5 @@ export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
       toStatus: row.to_status,
       observedAt: row.observed_at,
     })),
-    lastRun: runResult.data ? {
-      status: runResult.data.status,
-      processed: runResult.data.processed_count,
-      succeeded: runResult.data.success_count,
-      failed: runResult.data.failure_count,
-      completedAt: runResult.data.completed_at,
-      error: runResult.data.error_message,
-    } : null,
   };
 }

@@ -3,7 +3,7 @@
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import type { SentryIssuesData } from "@/lib/admin-sentry-issues";
-import type { IndexingMonitorData } from "@/lib/admin-indexing-monitor";
+import type { IndexingMonitorSummaryData } from "@/lib/admin-indexing-monitor";
 import type { ContentPlannerItem } from "@/lib/content-planner";
 import { getTodayKST } from "@/lib/date";
 import { MIN_REVIEW_RESPONSES, MIN_UNRESOLVED_RESPONSES, MIN_PREVIOUS_SEARCH_CLICKS, MIN_SEARCH_CLICK_DROP, MIN_SEARCH_DROP_PERCENT, overviewContent, type SearchAttention } from "@/lib/admin-overview";
@@ -47,7 +47,7 @@ export function GrowthOverviewPanel() {
   const emptyAttention = taskAttention?.filter(item => item.count === 0).map(item => item.label) ?? [];
   const posts = useAdminApi<AdminBlogPost[]>("/api/admin/blog-posts", isOwner);
   const feedback = useAdminApi<BlogFeedbackData>("/api/admin/blog-feedback", isOwner);
-  const indexing = useAdminApi<IndexingMonitorData>("/api/admin/indexing-status");
+  const indexing = useAdminApi<IndexingMonitorSummaryData>("/api/admin/indexing-status?view=summary");
   const searchAttention = useAdminApi<SearchAttention>("/api/admin/search-attention", isOwner);
   const sentry = useAdminApi<SentryIssuesData>("/api/admin/sentry-issues", isOwner);
   const today = getTodayKST();

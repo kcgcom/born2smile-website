@@ -131,7 +131,7 @@ for (const [name, incompleteData] of [
     await page.route("**/api/admin/blog-posts", route => route.fulfill({ json: { data: [] } }));
     await page.route("**/api/admin/content-planner", route => route.fulfill({ json: { data: [] } }));
     let includeSummary = false;
-    await page.route("**/api/admin/indexing-status", route => route.fulfill({
+    await page.route("**/api/admin/indexing-status?view=summary", route => route.fulfill({
       json: { data: includeSummary ? { summary: { failed: 2, needsAttention: 1 } } : incompleteData },
     }));
     await page.goto("/admin/operations/overview");

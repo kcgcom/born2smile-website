@@ -735,7 +735,7 @@ test("운영 개요는 반복 미해결과 조회 실패를 표시하며 일정 
   ] } }));
   await page.route("**/api/admin/blog-feedback", route => route.fulfill({ json: { data: { feedback: { [post.slug]: { solved: 2, unresolved: 3, total: 5 } }, totalResponses: 5 } } }));
   await page.route("**/api/admin/search-attention", route => route.fulfill({ json: { data: { configured: true, start: "2026-10-13", end: "2026-11-11", previousStart: "2026-09-13", previousEnd: "2026-10-12", truncated: false, items: [{ page: `https://www.born2smile.co.kr${path}`, clicks: 12, previousClicks: 20, drop: 8, changePercent: -40 }] } } }));
-  await page.route("**/api/admin/indexing-status", route => route.fulfill({ status: 503, json: { message: "색인 상태 조회 테스트 오류" } }));
+  await page.route("**/api/admin/indexing-status?view=summary", route => route.fulfill({ status: 503, json: { message: "색인 상태 조회 테스트 오류" } }));
   const hoursRequests: string[] = [];
   page.on("request", request => {
     const pathname = new URL(request.url()).pathname;
@@ -979,6 +979,12 @@ test("작업함은 목록을 불러오는 동안 상태 탭과 검색창의 위�
 test("TODAY는 작업과 초안 로딩 전후에 검토 버튼의 위치를 유지한다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await setup(page);
+  const indexingRequests: string[] = [];
+  await page.route("**/api/admin/indexing-status*", route => {
+    const view = new URL(route.request().url()).searchParams.get("view");
+    indexingRequests.push(view ?? "detail");
+    return route.fulfill({ json: { data: { summary: indexing.summary, lastRun: null } } });
+  });
   const requests = Promise.withResolvers<void>();
   await page.route("**/api/admin/content-planner", async route => {
     await requests.promise;
@@ -993,6 +999,7 @@ test("TODAY는 작업과 초안 로딩 전후에 검토 버튼의 위치를 유�
   await expect(page.getByText("초안 목록을 불러오는 중…", { exact: true })).toBeAttached();
   await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "색인 상세 보기", exact: true })).toBeVisible();
+  expect(indexingRequests).toEqual(["summary"]);
   const revision = page.getByRole("link", { name: "검토 대기 수정안", exact: true });
   const draft = page.getByRole("link", { name: "초안 검토하기", exact: true });
   const before = await Promise.all([revision.boundingBox(), draft.boundingBox()]);
