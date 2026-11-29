@@ -14,7 +14,7 @@ export function hasPasswordAuthentication(methods?: readonly (string | { method:
 export const ADMIN_HOME = {
   operations: "/admin/operations/overview",
   content: "/admin/content/tasks",
-  system: "/admin/system/monitoring",
+  system: "/admin/system/overview",
 };
 
 export const STAFF_HOME = "/staff";

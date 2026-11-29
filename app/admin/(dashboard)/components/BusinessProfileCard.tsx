@@ -1,3 +1,5 @@
+"use client";
+
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import type { BusinessProfilePerformance } from "@/lib/admin-business-profile";
 import { AdminErrorState } from "./AdminErrorState";
@@ -11,7 +13,7 @@ export function BusinessProfileCard() {
 
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-      <h2 className="text-base font-bold text-slate-900">구글 지도·병원 프로필</h2>
+      <h1 className="text-xl font-bold text-slate-900">구글 지도·병원 프로필</h1>
       {error ? (
         <div className="mt-3"><AdminErrorState message={error} onRetry={refetch} /></div>
       ) : loading ? (

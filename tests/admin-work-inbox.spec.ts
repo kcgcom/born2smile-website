@@ -104,6 +104,12 @@ test("오늘 할 일의 건수와 작업함에서 필터한 작업이 일치한�
   await expect(page.getByRole("heading", { name: tasks[1].title })).toBeVisible();
 });
 
+test("오늘 할 일은 건수가 0인 작업을 한 줄로 표시한다", async ({ page }) => {
+  await openInbox(page, "/admin/operations/overview", false, []);
+  await expect(page.getByText("승인 대기·막힌 작업 없음", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^(승인 대기|막힌 작업) 0건$/ })).toHaveCount(0);
+});
+
 test("승인 실패는 작업과 근거를 보존하고 재시도로 상태만 변경한다", async ({ page }) => {
   const mock = await openInbox(page, undefined, true);
   await page.getByRole("button", { name: "승인", exact: true }).click();

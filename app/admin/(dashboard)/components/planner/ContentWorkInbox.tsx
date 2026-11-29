@@ -13,7 +13,7 @@ import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { RevisionList } from "../blog/RevisionList";
-import { PublicationReviewQueue } from "../blog/PublicationReviewQueue";
+import { PublicationReviewQueue, PUBLICATION_REVIEW_ENDPOINT, type ReviewQueue } from "../blog/PublicationReviewQueue";
 import { internalTarget, needsWorkAttention, revisionHref, workResult, workStage, WORK_ATTENTION, WORK_STAGES, type WorkStage } from "./work-inbox";
 
 const TYPE_LABELS = { blog: "블로그", page: "진료 페이지", faq: "FAQ" };
@@ -31,10 +31,17 @@ export function ContentWorkInbox() {
   const query = params.get("q") ?? "";
   const opportunity = params.get("opportunity");
   const tasks = useAdminApi<ContentPlannerItem[]>("/api/admin/content-planner");
+  const publicationReview = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT, ownerWorkspace);
   const { mutate, error } = useAdminMutation<ContentPlannerItem>();
   const [saving, setSaving] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const items = useMemo(() => Array.isArray(tasks.data) ? tasks.data : [], [tasks.data]);
+  const hasTasks = !tasks.error && Array.isArray(tasks.data);
+  const focusLinks = [
+    { label: "검토할 수정안", href: `${ADMIN_HOME.content}?stage=review#pending-revisions`, count: publicationReview.error ? undefined : publicationReview.data?.revisions?.length, loading: publicationReview.loading },
+    { label: "승인할 제안", href: `${ADMIN_HOME.content}?attention=approval`, count: hasTasks ? items.filter(item => needsWorkAttention(item, "approval")).length : undefined, loading: tasks.loading },
+    { label: "진행 중인 작업", href: `${ADMIN_HOME.content}?stage=working`, count: hasTasks ? items.filter(item => workStage(item) === "working").length : undefined, loading: tasks.loading },
+  ];
   const requestedItem = opportunity ? items.find(item => item.opportunityKey === opportunity) : null;
   const stage: WorkStage = stageParam === "working" || stageParam === "review" || stageParam === "done" || stageParam === "archive" || stageParam === "proposals" ? stageParam : requestedItem ? workStage(requestedItem) : "proposals";
   const filtered = items.filter(item => (
@@ -77,24 +84,32 @@ export function ContentWorkInbox() {
   return <div className="space-y-4">
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><h1 className="text-xl font-bold">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">제안을 승인하고 작업 결과를 검토합니다.</p></div>
-      <AdminActionButton tone="dark" onClick={tasks.refetch}>새로고침</AdminActionButton>
+      <AdminActionButton tone="dark" onClick={() => { tasks.refetch(); if (ownerWorkspace) publicationReview.refetch(); }}>새로고침</AdminActionButton>
     </header>
+    {ownerWorkspace && <nav aria-label="우선 확인할 콘텐츠 작업" className="grid gap-2 sm:grid-cols-3">
+      {focusLinks.map(({ label, href, count, loading }) => (
+        <AdminActionLink key={href} href={href} tone="dark" className="justify-between gap-3 bg-white px-3">
+          <span>{label}</span><span className="min-w-[4rem] shrink-0 text-right tabular-nums">{count === undefined ? (loading ? "확인 중" : "조회 불가") : `${count}건`}</span>
+        </AdminActionLink>
+      ))}
+    </nav>}
     {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
     {error && <AdminNotice tone="error">작업 상태 변경 실패: {error}</AdminNotice>}
-    {tasks.loading ? <AdminLoadingSkeleton variant="table" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>
-      <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {WORK_STAGES.map(entry => {
-          const selected = !attention && stage === entry.id;
-          return <button key={entry.id} type="button" aria-pressed={selected} onClick={() => updateQuery({ stage: entry.id, attention: "" })} className={`min-h-11 rounded-xl border px-3 py-3 text-sm ${selected ? "border-blue-700 bg-blue-50 font-semibold text-blue-800" : "border-slate-200 bg-white text-slate-700"}`}>{entry.label} <span className="ml-1 font-bold">{items.filter(item => workStage(item) === entry.id).length}</span></button>;
-        })}
-      </div>
-      {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-        <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => updateQuery({ q: event.target.value })} className="col-span-2 min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
-        <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-        <button type="button" aria-pressed={!attention && stage === "archive"} onClick={() => updateQuery({ stage: !attention && stage === "archive" ? "proposals" : "archive", attention: "" })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm">제외한 작업 {items.filter(item => item.status === "dismissed").length}</button>
-      </div>
-      {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
+    <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {WORK_STAGES.map(entry => {
+        const selected = !attention && stage === entry.id;
+        const count = hasTasks ? items.filter(item => workStage(item) === entry.id).length : "—";
+        return <button key={entry.id} type="button" aria-pressed={selected} onClick={() => updateQuery({ stage: entry.id, attention: "" })} className={`min-h-11 rounded-xl border px-3 py-3 text-sm ${selected ? "border-blue-700 bg-blue-50 font-semibold text-blue-800" : "border-slate-200 bg-white text-slate-700"}`}>{entry.label} <span className="ml-1 inline-block min-w-4 font-bold tabular-nums">{count}</span></button>;
+      })}
+    </div>
+    {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
+    <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => updateQuery({ q: event.target.value })} className="col-span-2 min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
+      <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+      <button type="button" aria-pressed={!attention && stage === "archive"} onClick={() => updateQuery({ stage: !attention && stage === "archive" ? "proposals" : "archive", attention: "" })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm">제외한 작업 <span className="inline-block min-w-4 tabular-nums">{hasTasks ? items.filter(item => item.status === "dismissed").length : "—"}</span></button>
+    </div>
+    {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
+    {tasks.loading ? <AdminLoadingSkeleton variant="work-card" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>
       {ownerWorkspace && !attention && stage === "review" && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} />}
       {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다. 기존에 저장된 작업은 아래 상태별 목록에서 확인할 수 있습니다.</AdminNotice>}
       {filtered.length ? <ul aria-label="콘텐츠 작업 목록" className="space-y-3">{filtered.map(item => {

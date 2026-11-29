@@ -198,6 +198,16 @@ for (const strategy of ["mobile", "desktop"]) {
   });
 }
 
+test("모니터링 요약은 이전 측정 시각만 조회하고 누락된 결과도 새로 측정하지 않는다", async () => {
+  const cached = { ...result("desktop", "2026-11-11T14:59:59Z"), categories: [{ id: "performance", title: "성능", score: 91 }] };
+  const api = setup({ rows: [{ key: "psi-homepage-2026-11-11-desktop", data: cached }] });
+  assert.deepEqual(await (await api.get("?strategy=desktop&view=summary")).json(), { data: { fetchedAt: cached.fetchedAt, performanceScore: 91 } });
+  assert.deepEqual(await (await api.get("?strategy=mobile&view=summary&force=true")).json(), { data: { fetchedAt: null, performanceScore: null } });
+  assert.deepEqual(api.calls, []);
+  assert.deepEqual(api.writes, []);
+  assert.equal(api.pending.length, 0);
+});
+
 test("이전 환경별 캐시는 stale로 반환한 뒤 같은 환경만 갱신한다", async () => {
   const cached = result("desktop", "2026-11-11T14:59:59Z");
   const api = setup({ rows: [{ key: "psi-homepage-2026-11-11-desktop", data: { ...cached, ...retiredFields } }, { key: `psi-homepage-${today}-mobile`, data: result("mobile") }] });

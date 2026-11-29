@@ -7,14 +7,16 @@ import { AdminErrorState } from "../AdminErrorState";
 import { revisionHref } from "../planner/work-inbox";
 import { useAdminApi } from "../useAdminApi";
 
-interface ReviewQueue {
+export const PUBLICATION_REVIEW_ENDPOINT = "/api/admin/publication-review";
+
+export interface ReviewQueue {
   drafts: { slug: string; title: string }[];
   revisions: { id: string; slug: string; reason: string }[];
 }
 
 export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showDrafts?: boolean; returnTo?: string }) {
   const workspaceHref = useWorkspaceHref();
-  const { data, error, loading, refetch } = useAdminApi<ReviewQueue>("/api/admin/publication-review");
+  const { data, error, loading, refetch } = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT);
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       {showDrafts

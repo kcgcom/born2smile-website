@@ -8,7 +8,7 @@ import { AdminErrorState } from "./AdminErrorState";
 import { useAdminApi } from "./useAdminApi";
 import type { AdminBlogPost } from "./blog/blog-helpers";
 
-const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
+export const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
   accepted: "접수 완료",
   pending_validation: "키 검증 대기",
   no_urls: "대상 URL 없음",

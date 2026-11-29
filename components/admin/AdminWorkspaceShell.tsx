@@ -41,7 +41,7 @@ interface WorkspaceConfig {
   tabs: NavItem[];
 }
 
-const PERFORMANCE_PATH = ADMIN_HOME.system;
+const PERFORMANCE_PATH = "/admin/system/monitoring";
 const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
 const INDEXING_PATH = "/admin/analysis/indexing";
 const INDEXING_ENDPOINT = "/api/admin/indexing-status";
@@ -49,12 +49,14 @@ const STATISTICS_TABS = [
   { href: "/admin/analysis/search", label: "검색 성과" },
   { href: "/admin/analysis/traffic", label: "방문·읽기" },
   { href: "/admin/operations/conversion", label: "문의·공유" },
+  { href: "/admin/analysis/business-profile", label: "지도·병원 프로필" },
 ] as const;
 const SETTINGS_TABS = [
   { href: "/admin/system/settings", label: "병원 정보·진료시간" },
   { href: "/admin/operations/accounts", label: "계정·접속 관리" },
 ] as const;
 const MONITORING_TABS = [
+  { href: ADMIN_HOME.system, label: "요약" },
   { href: PERFORMANCE_PATH, label: "성능" },
   { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록" },
   { href: INDEXING_PATH, label: "색인 상태" },
@@ -109,7 +111,7 @@ const WORKSPACES: WorkspaceConfig[] = [
     label: "시스템",
     icon: Server,
     tabs: [
-      { href: PERFORMANCE_PATH, label: "모니터링", icon: Gauge, aliases: MONITORING_TABS.slice(1).map(tab => tab.href) },
+      { href: MONITORING_TABS[0].href, label: "모니터링", icon: Gauge, aliases: MONITORING_TABS.slice(1).map(tab => tab.href) },
       { href: DEVELOPMENT_TABS[0].href, label: "개발", icon: Code2, aliases: DEVELOPMENT_TABS.slice(1).map(tab => tab.href) },
     ],
   },
@@ -209,6 +211,12 @@ function SectionTabs({
   );
 }
 
+const SUBSECTION_COLUMNS: Record<number, string> = {
+  3: "grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4",
+  5: "grid-cols-3 sm:grid-cols-5",
+};
+
 function SubsectionNav({ pathname, label, tabs }: {
   pathname: string;
   label: string;
@@ -217,7 +225,7 @@ function SubsectionNav({ pathname, label, tabs }: {
   const active = tabs.find(tab => isActivePath(pathname, tab.href));
   if (!active) return null;
 
-  const columns = tabs.length === 4 ? "grid-cols-2 sm:grid-cols-4" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2";
+  const columns = SUBSECTION_COLUMNS[tabs.length] ?? "grid-cols-2";
   return (
     <nav aria-label={label} className={`mt-2 grid gap-1 rounded-xl bg-slate-100/80 p-1 ${columns}`}>
       {tabs.map(tab => (

@@ -96,6 +96,36 @@ test("사이트맵 동기화 보류와 최근 색인 검사 결과를 구분해 
   await expect(page.getByText(/최근 작업.*성공 1개/)).toBeVisible();
 });
 
+test("색인 상태 사전 조회가 401로 실패해도 화면에 들어가면 다시 조회한다", async ({ page }) => {
+  await setup(page);
+  await page.route(/^https:\/\/[^/]+\.sentry\.io\//, route => route.abort());
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  let requests = 0;
+  await page.route("**/api/admin/indexing-status", route => {
+    requests += 1;
+    return requests === 1
+      ? route.fulfill({ status: 401, json: { message: "유효하지 않은 인증 토큰입니다" } })
+      : route.fulfill({ json: { data: indexing } });
+  });
+
+  await page.goto("/admin/system/errors");
+  const link = page.getByRole("navigation", { name: "모니터링 세부 화면" })
+    .getByRole("link", { name: "색인 상태", exact: true });
+  const rejected = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/admin/indexing-status" && response.status() === 401,
+  );
+  await link.hover();
+  await (await rejected).finished();
+
+  await link.dispatchEvent("click");
+  await expect(page).toHaveURL("/admin/analysis/indexing");
+  await expect(page.getByRole("heading", { name: "색인 상태", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${path} (새 창)`, exact: true })).toBeVisible();
+  await expect(page.getByText("유효하지 않은 인증 토큰입니다")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});
+
 for (const workspace of ["admin", "staff"] as const) {
   test(`${workspace} 치료 후 안내에서 공개 글을 검색하고 환자용 링크를 복사한다`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -312,8 +342,8 @@ for (const width of [360, 390]) {
     await setup(page);
     for (const [path, name, detailName, detailCount] of [
       ["/admin/content/posts", "콘텐츠", "게시물 관리", 3],
-      ["/admin/analysis/search", "운영", "통계", 3],
-      ["/admin/analysis/indexing", "시스템", "모니터링", 4],
+      ["/admin/analysis/search", "운영", "통계", 4],
+      ["/admin/analysis/indexing", "시스템", "모니터링", 5],
     ] as const) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: `${name} 세부 화면`, exact: true });
@@ -711,17 +741,6 @@ test("운영 개요는 반복 미해결과 조회 실패를 표시하며 일정 
     const pathname = new URL(request.url()).pathname;
     if (pathname === "/api/admin/site-config/hours") hoursRequests.push(pathname);
   });
-  await page.route("**/api/admin/business-profile", route => route.fulfill({ json: { data: {
-    configured: true,
-    start: "2026-10-15",
-    end: "2026-11-11",
-    previousStart: "2026-09-17",
-    previousEnd: "2026-10-14",
-    metrics: [
-      { label: "지도 노출", current: 1234, previous: 1000 },
-      { label: "전화 버튼 클릭", current: 0, previous: null },
-    ],
-  } } }));
   await page.goto("/admin/operations/overview");
   await expect(page.getByRole("heading", { name: "오늘 할 일", exact: true })).toBeVisible();
   await expect(page.getByText("색인 상태 조회 테스트 오류", { exact: true })).toBeVisible();
@@ -738,10 +757,7 @@ test("운영 개요는 반복 미해결과 조회 실패를 표시하며 일정 
   await expect(page.getByRole("link", { name: "검색과 글 성과 보기" })).toHaveAttribute(
     "href", `/admin/content/posts?performance=${post.slug}&performanceEnd=2026-11-11`,
   );
-  await expect(page.getByRole("heading", { name: "구글 지도·병원 프로필" })).toBeVisible();
-  await expect(page.getByText("1,234", { exact: true })).toBeVisible();
-  await expect(page.getByText("직전 1,000 · 증감 +234", { exact: true })).toBeVisible();
-  await expect(page.getByText("직전 데이터 없음", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "구글 지도·병원 프로필" })).toHaveCount(0);
   expect(hoursRequests).toHaveLength(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("operations-overview-mobile.png"), fullPage: true });
@@ -763,6 +779,31 @@ test("운영 개요는 반복 미해결과 조회 실패를 표시하며 일정 
   const report = page.getByRole("dialog", { name: `${post.title} 성과` });
   await expect(report.getByText(/기간별 성과: 2026-10-13 ~ 2026-11-11/)).toBeVisible();
   await expect(report.getByText("직전 기간 2026-09-13 ~ 2026-10-12 · 검색 클릭 20회 → 12회")).toBeVisible();
+});
+
+test("구글 지도·병원 프로필 성과는 통계의 독립 화면에서 본다", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/admin/business-profile", route => route.fulfill({ json: { data: {
+    configured: true,
+    start: "2026-10-15",
+    end: "2026-11-11",
+    previousStart: "2026-09-17",
+    previousEnd: "2026-10-14",
+    metrics: [
+      { label: "지도 노출", current: 1234, previous: 1000 },
+      { label: "전화 버튼 클릭", current: 0, previous: null },
+    ],
+  } } }));
+  await page.goto("/admin/analysis/search");
+  await expect(page.getByRole("heading", { name: "구글 지도·병원 프로필" })).toHaveCount(0);
+  const profile = page.getByRole("navigation", { name: "통계 세부 화면", exact: true }).getByRole("link", { name: "지도·병원 프로필", exact: true });
+  await profile.click();
+  await expect(page).toHaveURL("/admin/analysis/business-profile");
+  await expect(profile).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "구글 지도·병원 프로필", level: 1 })).toBeVisible();
+  await expect(page.getByText("1,234", { exact: true })).toBeVisible();
+  await expect(page.getByText("직전 1,000 · 증감 +234", { exact: true })).toBeVisible();
+  await expect(page.getByText("직전 데이터 없음", { exact: true })).toBeVisible();
 });
 
 test("관리자 진입 주소는 쿠키 유무에 따라 렌더링 전에 이동한다", async ({ page }) => {
@@ -884,7 +925,7 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(statistics).toHaveCount(0);
   await statisticsLink.click();
   await expect(page).toHaveURL("/admin/analysis/search");
-  await expect(statistics.getByRole("link")).toHaveText(["검색 성과", "방문·읽기", "문의·공유"]);
+  await expect(statistics.getByRole("link")).toHaveText(["검색 성과", "방문·읽기", "문의·공유", "지도·병원 프로필"]);
   await expect(statistics.getByRole("link", { name: "검색 성과", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(main.getByRole("link", { name: "운영", exact: true })).toHaveAttribute("aria-current", "page");
   for (const [name, href] of [["방문·읽기", "/admin/analysis/traffic"], ["문의·공유", "/admin/operations/conversion"]]) {
@@ -906,12 +947,98 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
 
   const systemLink = main.getByRole("link", { name: "시스템", exact: true });
   await systemLink.click();
-  await expect(page).toHaveURL("/admin/system/monitoring");
+  await expect(page).toHaveURL("/admin/system/overview");
   await expect(systemLink).toHaveAttribute("aria-current", "page");
   await expect(settings).toHaveCount(0);
   const system = page.getByRole("navigation", { name: "시스템 세부 화면", exact: true });
   await expect(system.getByRole("link")).toHaveText(["모니터링", "개발"]);
   await expect(system.getByRole("link", { name: "모니터링", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "모니터링 요약", exact: true })).toBeVisible();
+});
+
+test("작업함은 목록을 불러오는 동안 상태 탭과 검색창의 위치를 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page);
+  const tasks = Promise.withResolvers<void>();
+  await page.route("**/api/admin/content-planner", async route => {
+    await tasks.promise;
+    return route.fulfill({ json: { data: [] } });
+  });
+
+  await page.goto("/admin/content/tasks");
+  await expect(page.getByText("작업 목록을 불러오는 중…", { exact: true })).toBeAttached();
+  const stages = page.getByRole("group", { name: "콘텐츠 작업 상태", exact: true });
+  const search = page.getByRole("searchbox", { name: "작업 검색", exact: true });
+  const before = await Promise.all([stages.boundingBox(), search.boundingBox()]);
+  expect(before.every(Boolean)).toBe(true);
+  tasks.resolve();
+  await expect(page.getByText("이 상태의 작업이 없습니다.", { exact: true })).toBeVisible();
+  expect(await Promise.all([stages.boundingBox(), search.boundingBox()])).toEqual(before);
+});
+
+test("TODAY는 작업과 초안 로딩 전후에 검토 버튼의 위치를 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page);
+  const requests = Promise.withResolvers<void>();
+  await page.route("**/api/admin/content-planner", async route => {
+    await requests.promise;
+    return route.fulfill({ json: { data: [] } });
+  });
+  await page.route("**/api/admin/blog-posts", async route => {
+    await requests.promise;
+    return route.fulfill({ json: { data: [{ ...post, title: "검토할 초안" }] } });
+  });
+
+  await page.goto("/admin/operations/overview");
+  await expect(page.getByText("초안 목록을 불러오는 중…", { exact: true })).toBeAttached();
+  await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "색인 상세 보기", exact: true })).toBeVisible();
+  const revision = page.getByRole("link", { name: "검토 대기 수정안", exact: true });
+  const draft = page.getByRole("link", { name: "초안 검토하기", exact: true });
+  const before = await Promise.all([revision.boundingBox(), draft.boundingBox()]);
+  expect(before.every(Boolean)).toBe(true);
+  requests.resolve();
+  await expect(page.getByRole("link", { name: "검토할 초안", exact: true })).toBeVisible();
+  await expect(page.getByText("승인 대기·막힌 작업 없음", { exact: true })).toBeVisible();
+  expect(await Promise.all([revision.boundingBox(), draft.boundingBox()])).toEqual(before);
+});
+
+test("시스템 첫 화면은 운영 상태 네 가지와 상세 링크를 보여준다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await setup(page);
+  const requests = Promise.withResolvers<void>();
+  await page.route("**/api/admin/indexing-status", async route => {
+    await requests.promise;
+    return route.fulfill({ json: { data: { ...indexing, lastRun: { status: "completed", completedAt: "2026-11-29T01:00:00Z" } } } });
+  });
+  await page.route("**/api/admin/indexnow-status", async route => {
+    await requests.promise;
+    return route.fulfill({ json: { data: { storageReady: true, latest: { status: "failed", ran_at: "2026-11-29T01:00:00Z" }, latestAccepted: null } } });
+  });
+  await page.route("**/api/dev/pagespeed?*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("view")).toBe("summary");
+    const mobile = params.get("strategy") === "mobile";
+    return route.fulfill({ json: { data: { fetchedAt: mobile ? "2026-11-29T01:00:00Z" : null, performanceScore: mobile ? 91 : null } } });
+  });
+  await page.goto("/admin/system/overview");
+  await expect(page.getByRole("heading", { name: "모니터링 요약", exact: true })).toBeVisible();
+  await expect(page.getByText("미해결 오류 0건", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^91점 · /)).toBeVisible();
+  await expect(page.getByText("측정 기록 없음", { exact: true })).toBeVisible();
+  const links = [["오류 기록 보기", "/admin/system/errors"], ["색인 상태 보기", "/admin/analysis/indexing"], ["제출 기록 보기", "/admin/operations/indexnow"], ["성능 상세 보기", "/admin/system/monitoring"]].map(([name, href]) => ({ link: page.getByRole("link", { name, exact: true }), href }));
+  const before = await Promise.all(links.map(({ link }) => link.boundingBox()));
+  expect(before.every(Boolean)).toBe(true);
+  requests.resolve();
+  await expect(page.getByText("미해결 오류 0건", { exact: true })).toBeVisible();
+  await expect(page.getByText("확인 필요 1개 · 검사 실패 0개", { exact: true })).toBeVisible();
+  await expect(page.getByText("제출 실패", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^91점 · /)).toBeVisible();
+  await expect(page.getByText("측정 기록 없음", { exact: true })).toBeVisible();
+  expect(await Promise.all(links.map(({ link }) => link.boundingBox()))).toEqual(before);
+  for (const { link, href } of links) {
+    await expect(link).toHaveAttribute("href", href);
+  }
 });
 
 test("직원은 원장 화면에 접근하면 직원 홈으로 돌아간다", async ({ page }) => {
@@ -1155,7 +1282,8 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   await page.goto("/admin/content/posts");
   await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toHaveCount(0);
   await page.goto("/admin/content/tasks");
-  await page.getByRole("button", { name: /^검토 필요/ }).click();
+  const overview = page.getByRole("navigation", { name: "우선 확인할 콘텐츠 작업", exact: true });
+  await overview.getByRole("link", { name: "검토할 수정안 1건" }).click();
   await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "발행 요청", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "발행 검토를 요청한 초안" })).toHaveCount(0);
@@ -1321,7 +1449,7 @@ test("IndexNow는 게시물의 최근 수정본에 제출이 필요한지 표시
   const navigation = page.getByRole("navigation", { name: "모니터링 세부 화면", exact: true });
   await expect(workspaces.getByRole("link", { name: "시스템", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(system.getByRole("link", { name: "모니터링", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(navigation.getByRole("link")).toHaveText(["성능", "오류 기록", "색인 상태", "IndexNow"]);
+  await expect(navigation.getByRole("link")).toHaveText(["요약", "성능", "오류 기록", "색인 상태", "IndexNow"]);
   await expect(navigation.getByRole("link", { name: "색인 상태", exact: true })).toHaveAttribute("aria-current", "page");
   const indexNowLink = navigation.getByRole("link", { name: "IndexNow", exact: true });
   await indexNowLink.click();

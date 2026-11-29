@@ -282,6 +282,7 @@ async function fetchSingleStrategyPSI(
   target: MeasurementTarget,
   force: boolean,
   requestSignal: AbortSignal,
+  cacheOnly: boolean,
 ): Promise<SinglePSIResponse> {
   const { strategy, isHome, runKey } = target;
   if (!force) {
@@ -301,6 +302,8 @@ async function fetchSingleStrategyPSI(
       cached = readCachedResult(rows?.[0]?.data, target);
       cachedDate = rows?.[0]?.key.slice("psi-homepage-".length, "psi-homepage-".length + 10);
     }
+
+    if (cacheOnly) return { result: cached ?? null };
 
     if (cached?.strategy === strategy) {
       if (cachedDate === getTodayKST()) return { result: cached };
@@ -340,7 +343,8 @@ export async function GET(request: Request) {
   if (!auth.ok) return unauthorizedResponse(auth);
 
   const { searchParams } = new URL(request.url);
-  const force = searchParams.get("force") === "true";
+  const cacheOnly = searchParams.get("view") === "summary";
+  const force = !cacheOnly && searchParams.get("force") === "true";
   const strategy = searchParams.get("strategy");
   if (strategy !== "mobile" && strategy !== "desktop") {
     return NextResponse.json(
@@ -358,9 +362,13 @@ export async function GET(request: Request) {
   }
 
   try {
-    const response = await fetchSingleStrategyPSI(measurementTarget(page, strategy), force, request.signal);
+    const response = await fetchSingleStrategyPSI(measurementTarget(page, strategy), force, request.signal, cacheOnly);
+    const data = cacheOnly ? {
+      fetchedAt: response.result?.fetchedAt ?? null,
+      performanceScore: response.result?.categories.find(category => category.id === "performance")?.score ?? null,
+    } : response;
     return NextResponse.json(
-      { data: response },
+      { data },
       { headers: { "Cache-Control": "private, no-store", Vary: "Authorization" } },
     );
   } catch (error) {
@@ -372,7 +380,7 @@ export async function GET(request: Request) {
     }
     Sentry.captureException(error);
     const hasKey = !!getApiKey();
-    const message = hasKey
+    const message = cacheOnly ? "저장된 PageSpeed 측정 결과를 조회하지 못했습니다." : hasKey
       ? "PageSpeed API 호출에 실패했습니다. 잠시 후 다시 시도해주세요."
       : "PageSpeed API 키가 설정되지 않았습니다. PAGESPEED_API_KEY 환경변수를 확인해주세요.";
 

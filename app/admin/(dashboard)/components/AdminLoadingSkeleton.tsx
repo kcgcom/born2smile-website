@@ -3,11 +3,11 @@
 import { AdminSurface } from "@/components/admin/AdminChrome";
 
 interface AdminLoadingSkeletonProps {
-  variant: "metrics" | "chart" | "table" | "full";
+  variant: "metrics" | "chart" | "table" | "work-card" | "full";
 }
 
 function Bone({ className }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-[var(--border)] ${className ?? ""}`} />;
+  return <div className={`rounded bg-[var(--border)] motion-safe:animate-pulse ${className ?? ""}`} />;
 }
 
 function MetricsSkeleton() {
@@ -49,6 +49,18 @@ export function AdminLoadingSkeleton({ variant }: AdminLoadingSkeletonProps) {
   if (variant === "metrics") return <MetricsSkeleton />;
   if (variant === "chart") return <ChartSkeleton />;
   if (variant === "table") return <TableSkeleton />;
+  if (variant === "work-card") return (
+    <AdminSurface tone="white" role="status" className="rounded-2xl p-4 sm:p-5">
+      <span className="sr-only">작업 목록을 불러오는 중…</span>
+      <div aria-hidden="true" className="space-y-3">
+        <Bone className="h-4 w-24" />
+        <Bone className="h-5 w-3/5" />
+        <Bone className="h-4 w-4/5" />
+        <Bone className="h-4 w-2/5" />
+        <div className="flex gap-2"><Bone className="h-11 w-20" /><Bone className="h-11 w-28" /></div>
+      </div>
+    </AdminSurface>
+  );
 
   // full: metrics + chart grid + table
   return (

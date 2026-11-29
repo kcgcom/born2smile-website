@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useMemo } from "react";
-import useSWR, { preload, mutate as globalMutate } from "swr";
+import useSWR, { mutate as globalMutate } from "swr";
 import { getAccessToken } from "@/lib/supabase";
 
 // -------------------------------------------------------------
@@ -27,6 +27,21 @@ async function adminFetcher<T>(endpoint: string): Promise<T> {
   return ("data" in json ? json.data : json) as T;
 }
 
+const preloadedRequests = new Map<string, Promise<unknown>>();
+
+async function fetchWithPreload<T>(endpoint: string): Promise<T> {
+  const preloaded = preloadedRequests.get(endpoint);
+  if (preloaded) {
+    preloadedRequests.delete(endpoint);
+    try {
+      return (await preloaded) as T;
+    } catch {
+      // The page gets a fresh request if navigation raced with a failed preload.
+    }
+  }
+  return adminFetcher<T>(endpoint);
+}
+
 // 느린 엔드포인트 — 짧은 세션 캐시를 먼저 보여주고 최신 응답 확인
 const SLOW_ENDPOINTS = [
   "/api/dev/pagespeed",
@@ -41,7 +56,11 @@ const KEEP_PREVIOUS_ENDPOINTS = [
 ];
 
 function isSlowEndpoint(endpoint: string): boolean {
-  return SLOW_ENDPOINTS.some((p) => endpoint.startsWith(p));
+  return !isPageSpeedSummary(endpoint) && SLOW_ENDPOINTS.some((p) => endpoint.startsWith(p));
+}
+
+function isPageSpeedSummary(endpoint: string): boolean {
+  return endpoint.startsWith("/api/dev/pagespeed?") && /[?&]view=summary(?:&|$)/.test(endpoint);
 }
 
 function needsFreshAnalytics(endpoint: string): boolean {
@@ -92,13 +111,13 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
   const slow = isSlowEndpoint(endpoint);
   const keepPrevious = shouldKeepPreviousData(endpoint);
   const freshAnalytics = needsFreshAnalytics(endpoint);
-  const freshContentActions = endpoint === "/api/admin/content-coverage/actions";
+  const revalidateOnVisit = endpoint === "/api/admin/content-coverage/actions" || isPageSpeedSummary(endpoint);
   const cached = useMemo(() => slow ? getSessionData<T>(endpoint) : undefined, [endpoint, slow]);
   const [lastResponse, setLastResponse] = useState<{ endpoint: string; at: number } | null>(null);
 
   const { data, error: swrError, isLoading, isValidating, mutate } = useSWR<T>(
     enabled ? endpoint : null,
-    adminFetcher<T>,
+    fetchWithPreload<T>,
     {
       dedupingInterval: freshAnalytics ? 60_000 : slow ? 6 * 60 * 60 * 1000 : 30_000,
       revalidateOnFocus: !slow || freshAnalytics,
@@ -106,7 +125,7 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
       fallbackData: cached?.data,
       ...(freshAnalytics && { revalidateOnMount: true, refreshInterval: 5 * 60 * 1000 }),
       // SWR shares pending requests. A completed request should not delay a new visit.
-      ...(freshContentActions && { revalidateOnMount: true, dedupingInterval: 0 }),
+      ...(revalidateOnVisit && { revalidateOnMount: true, dedupingInterval: 0 }),
       onSuccess: (d: T) => {
         setLastResponse({ endpoint, at: Date.now() });
         if (slow || keepPrevious) setSessionData(endpoint, d);
@@ -151,7 +170,12 @@ export async function forceRefetchAdminApi<T>(endpoint: string): Promise<T> {
 // -------------------------------------------------------------
 
 export function preloadAdminApi(endpoint: string) {
-  preload(endpoint, adminFetcher);
+  if (preloadedRequests.has(endpoint)) return;
+  const request = adminFetcher<unknown>(endpoint);
+  preloadedRequests.set(endpoint, request);
+  void request.catch(() => {
+    if (preloadedRequests.get(endpoint) === request) preloadedRequests.delete(endpoint);
+  });
 }
 
 // -------------------------------------------------------------
