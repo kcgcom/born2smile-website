@@ -716,7 +716,9 @@ test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다",
   await expect(notice).toHaveCount(0);
   await expect(calendar).toHaveCount(0);
   await expect(exceptions).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "시스템 세부 화면" }).getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
+  const settings = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  await expect(settings).toBeVisible();
+  await expect(settings.getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
 
   await hours.getByRole("button", { name: "편집", exact: true }).click();
   await hours.getByLabel("월요일 진료 시간").fill("10:00 - 18:30");

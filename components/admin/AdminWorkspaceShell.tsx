@@ -4,19 +4,14 @@ import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
-  Activity,
   BarChart3,
-  BookOpen,
-  ClipboardCheck,
+  Code2,
   FileText,
   Gauge,
-  Image,
   KanbanSquare,
   LayoutDashboard,
-  ScanSearch,
-  Send,
+  Server,
   Settings,
-  ShieldAlert,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
@@ -46,7 +41,7 @@ interface WorkspaceConfig {
   tabs: NavItem[];
 }
 
-const PERFORMANCE_PATH = "/admin/system/monitoring";
+const PERFORMANCE_PATH = ADMIN_HOME.system;
 const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
 const INDEXING_PATH = "/admin/analysis/indexing";
 const INDEXING_ENDPOINT = "/api/admin/indexing-status";
@@ -55,12 +50,31 @@ const STATISTICS_TABS = [
   { href: "/admin/analysis/traffic", label: "방문·읽기" },
   { href: "/admin/operations/conversion", label: "문의·공유" },
 ] as const;
+const SETTINGS_TABS = [
+  { href: "/admin/system/settings", label: "병원 정보·진료시간" },
+  { href: "/admin/operations/accounts", label: "계정·접속 관리" },
+] as const;
+const MONITORING_TABS = [
+  { href: PERFORMANCE_PATH, label: "성능" },
+  { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록" },
+  { href: INDEXING_PATH, label: "색인 상태" },
+  { href: "/admin/operations/indexnow", label: "IndexNow" },
+] as const;
+const DEVELOPMENT_TABS = [
+  { href: "/admin/system/devtools/project", label: "프로젝트 현황" },
+  { href: "/admin/system/devtools/ref", label: "레퍼런스" },
+] as const;
 const CONTENT_WORK_TABS = [
   { href: ADMIN_HOME.content, label: "작업 목록", related: ["/admin/content/revisions"] },
-  { href: "/admin/content/strategy/actions", label: "행동추천", related: ["/admin/content/strategy/reevaluation-review"] },
+  { href: "/admin/content/strategy/actions", label: "추천 작업", related: ["/admin/content/strategy/reevaluation-review"] },
   { href: "/admin/content/strategy", label: "기회 분석" },
   { href: "/admin/content/trends", label: "검색 트렌드·키워드" },
 ];
+const POST_MANAGEMENT_TABS = [
+  { href: "/admin/content/posts?status=published", label: "포스트" },
+  { href: "/admin/content/schedule", label: "발행 일정" },
+  { href: "/admin/content/images", label: "이미지" },
+] as const;
 
 function preloadTabData(href: string) {
   if (href === PERFORMANCE_PATH) preloadAdminApi(MOBILE_PSI_ENDPOINT);
@@ -74,10 +88,9 @@ const WORKSPACES: WorkspaceConfig[] = [
     label: "운영",
     icon: LayoutDashboard,
     tabs: [
-      { href: "/admin/operations/overview", label: "오늘 할 일", icon: LayoutDashboard },
+      { href: "/admin/operations/overview", label: "TODAY", icon: LayoutDashboard },
       { href: STATISTICS_TABS[0].href, label: "통계", icon: BarChart3, aliases: STATISTICS_TABS.slice(1).map(tab => tab.href) },
-      { href: "/admin/analysis/indexing", label: "색인 상태", icon: ScanSearch },
-      { href: "/admin/operations/indexnow", label: "IndexNow", icon: Send },
+      { href: SETTINGS_TABS[0].href, label: "설정", icon: Settings, aliases: SETTINGS_TABS.slice(1).map(tab => tab.href) },
     ],
   },
   {
@@ -87,29 +100,24 @@ const WORKSPACES: WorkspaceConfig[] = [
     icon: FileText,
     tabs: [
       { href: ADMIN_HOME.content, label: "작업함", icon: KanbanSquare, aliases: ["/admin/content/planner", "/admin/content/strategy", "/admin/content/trends", "/admin/content/revisions"] },
-      { href: "/admin/content/posts", label: "포스트", icon: FileText },
-      { href: "/admin/content/schedule", label: "발행 일정", icon: Activity },
-      { href: "/admin/content/images", label: "이미지", icon: Image },
+      { href: POST_MANAGEMENT_TABS[0].href, label: "게시물 관리", icon: FileText, aliases: POST_MANAGEMENT_TABS.slice(1).map(tab => tab.href) },
     ],
   },
   {
     id: "system",
     href: ADMIN_HOME.system,
     label: "시스템",
-    icon: Settings,
+    icon: Server,
     tabs: [
-      { href: "/admin/system/settings", label: "병원 설정", icon: Settings },
-      { href: "/admin/operations/accounts", label: "계정 관리", icon: Settings },
-      { href: "/admin/system/monitoring", label: "성능", icon: Gauge },
-      { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록", icon: ShieldAlert },
-      { href: "/admin/system/devtools/project", label: "프로젝트", icon: ClipboardCheck },
-      { href: "/admin/system/devtools/ref", label: "레퍼런스", icon: BookOpen },
+      { href: PERFORMANCE_PATH, label: "모니터링", icon: Gauge, aliases: MONITORING_TABS.slice(1).map(tab => tab.href) },
+      { href: DEVELOPMENT_TABS[0].href, label: "개발", icon: Code2, aliases: DEVELOPMENT_TABS.slice(1).map(tab => tab.href) },
     ],
   },
 ];
 
 function isActivePath(pathname: string, href: string) {
-  return pathname === href || pathname.startsWith(`${href}/`);
+  const [targetPath] = href.split("?", 1);
+  return pathname === targetPath || pathname.startsWith(`${targetPath}/`);
 }
 
 function isWorkspaceActive(pathname: string, workspace: WorkspaceConfig) {
@@ -174,11 +182,7 @@ function SectionTabs({
       className="rounded-xl bg-slate-100/80 p-1 lg:min-w-0 lg:flex-1"
       aria-label={`${workspace.label} 세부 화면`}
     >
-      <div className={`grid gap-1 lg:flex lg:flex-wrap ${workspace.tabs.length === 4
-        ? "grid-cols-2 sm:grid-cols-4"
-        : workspace.tabs.length === 6
-          ? "grid-cols-3 sm:grid-cols-6"
-          : "grid-cols-6 max-sm:[&>a]:col-span-2 max-sm:[&>a:nth-child(-n+2)]:col-span-3 sm:grid-cols-5"}`}>
+      <div className={`grid gap-1 lg:flex lg:flex-wrap ${workspace.tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {workspace.tabs.map((tab) => {
           const Icon = tab.icon;
           const active = isItemActive(pathname, tab);
@@ -205,16 +209,23 @@ function SectionTabs({
   );
 }
 
-function StatisticsNav({ pathname }: { pathname: string }) {
-  const active = STATISTICS_TABS.find(tab => isActivePath(pathname, tab.href));
+function SubsectionNav({ pathname, label, tabs }: {
+  pathname: string;
+  label: string;
+  tabs: readonly { href: string; label: string }[];
+}) {
+  const active = tabs.find(tab => isActivePath(pathname, tab.href));
   if (!active) return null;
 
+  const columns = tabs.length === 4 ? "grid-cols-2 sm:grid-cols-4" : tabs.length === 3 ? "grid-cols-3" : "grid-cols-2";
   return (
-    <nav aria-label="통계 세부 화면" className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100/80 p-1">
-      {STATISTICS_TABS.map(tab => (
+    <nav aria-label={label} className={`mt-2 grid gap-1 rounded-xl bg-slate-100/80 p-1 ${columns}`}>
+      {tabs.map(tab => (
         <Link
           key={tab.href}
           href={tab.href}
+          onPointerEnter={() => preloadTabData(tab.href)}
+          onFocus={() => preloadTabData(tab.href)}
           aria-current={tab === active ? "page" : undefined}
           className={`flex min-h-11 min-w-0 items-center justify-center rounded-lg border-b-2 px-2 py-2 text-center text-sm break-keep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
             tab === active
@@ -277,7 +288,11 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
             {access?.isOwner && <WorkspaceNav pathname={pathname} />}
             {workspace && <SectionTabs pathname={pathname} workspace={workspace} />}
           </div>
-          {access?.isOwner && <StatisticsNav pathname={pathname} />}
+          {access?.isOwner && <SubsectionNav pathname={pathname} label="통계 세부 화면" tabs={STATISTICS_TABS} />}
+          {access?.isOwner && <SubsectionNav pathname={pathname} label="설정 세부 화면" tabs={SETTINGS_TABS} />}
+          {access?.isOwner && <SubsectionNav pathname={pathname} label="모니터링 세부 화면" tabs={MONITORING_TABS} />}
+          {access?.isOwner && <SubsectionNav pathname={pathname} label="개발 세부 화면" tabs={DEVELOPMENT_TABS} />}
+          {access?.isOwner && <SubsectionNav pathname={pathname} label="게시물 관리 세부 화면" tabs={POST_MANAGEMENT_TABS} />}
           {access?.isOwner && <Suspense><ContentWorkNav pathname={pathname} /></Suspense>}
         </AdminSurface>
 
