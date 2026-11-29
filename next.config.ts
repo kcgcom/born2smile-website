@@ -7,6 +7,17 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
 });
 
+const isVercel = process.env.VERCEL === "1";
+
+function getSentryEnvironment() {
+  if (!isVercel) return "development";
+  const environment = process.env.VERCEL_ENV ?? process.env.VERCEL_TARGET_ENV;
+  if (environment === "production" || environment === "development") return environment;
+  return "preview";
+}
+
+const sentryEnvironment = getSentryEnvironment();
+
 function getCspOrigins(...values: Array<string | undefined>) {
   return Array.from(new Set(values.flatMap((value) => {
     if (!value) return [];
@@ -79,6 +90,9 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: sentryEnvironment,
+  },
   outputFileTracingIncludes: {
     "/*": ["./.cache/site-config/snapshot.json"],
     "/api/pdf-preview-assets/**": [
@@ -153,6 +167,12 @@ export default withSentryConfig(
     project: process.env.SENTRY_PROJECT,
     authToken: process.env.SENTRY_AUTH_TOKEN,
     silent: !process.env.CI,
+    release: isVercel ? {
+      deploy: {
+        env: sentryEnvironment,
+        url: process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+      },
+    } : undefined,
     sourcemaps: {
       disable: !process.env.SENTRY_AUTH_TOKEN,
     },

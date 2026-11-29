@@ -43,9 +43,7 @@
 | `CRUX_API_KEY` | Chrome UX Report API로 제한한 Google Cloud API 키 | 관리자 성능 화면에서 전체 사이트의 최신 집계와 주간 추세를 조회할 때 사용 |
 | `GEMINI_API_KEY` | Gemini Embedding API 키 | 검색 성과의 의미 기반 키워드 클러스터링 사용 시 |
 | `NEXT_PUBLIC_SENTRY_DSN` | Sentry 클라이언트 DSN | 에러 모니터링 사용 시 |
-| `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | 공개 환경명 | Sentry 사용 시 |
 | `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | 클라이언트 trace 샘플링 | Sentry 사용 시 |
-| `SENTRY_ENVIRONMENT` | 서버 환경명 | Sentry 사용 시 |
 | `SENTRY_ORG` | Sentry org slug | 빌드 소스맵 업로드 연동 시 |
 | `SENTRY_PROJECT` | Sentry project slug | 빌드 소스맵 업로드 연동 시 |
 | `SENTRY_AUTH_TOKEN` | Sentry 빌드 소스맵 업로드 토큰 | 빌드 소스맵 업로드 연동 시 |
@@ -132,6 +130,7 @@
 ### Sentry
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
+- `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정합니다.
 - 원장 화면의 운영 → 오늘 할 일과 시스템 → 오류 기록은 `SENTRY_ISSUES_AUTH_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.

@@ -149,9 +149,7 @@ export const ENV_VARIABLES: EnvVariable[] = [
 
   // ── Sentry ──
   { key: "NEXT_PUBLIC_SENTRY_DSN", label: "Sentry DSN", required: true, scope: "public", group: "sentry" },
-  { key: "NEXT_PUBLIC_SENTRY_ENVIRONMENT", label: "Sentry 공개 환경명", required: false, scope: "public", group: "sentry" },
   { key: "NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE", label: "Sentry Trace Sample Rate", required: false, scope: "public", group: "sentry" },
-  { key: "SENTRY_ENVIRONMENT", label: "Sentry 서버 환경명", required: false, scope: "private", group: "sentry" },
   { key: "SENTRY_ORG", label: "Sentry Org Slug", required: true, scope: "private", group: "sentry" },
   { key: "SENTRY_PROJECT", label: "Sentry Project Slug", required: true, scope: "private", group: "sentry" },
   { key: "SENTRY_AUTH_TOKEN", label: "Sentry Auth Token", required: true, scope: "private", group: "sentry" },

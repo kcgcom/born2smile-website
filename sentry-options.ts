@@ -1,5 +1,7 @@
 import type { ErrorEvent } from "@sentry/nextjs";
 
+const sentryEnvironment = process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development";
+
 function scrubErrorEvent(event: ErrorEvent) {
   delete event.user;
   delete event.breadcrumbs;
@@ -27,10 +29,7 @@ export function getClientSentryOptions() {
   return {
     dsn,
     enabled: Boolean(dsn),
-    environment:
-      process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT
-      ?? process.env.NEXT_PUBLIC_VERCEL_ENV
-      ?? process.env.NODE_ENV,
+    environment: sentryEnvironment,
     tracesSampleRate: parseSampleRate(
       process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
     ),
@@ -45,11 +44,7 @@ export function getServerSentryOptions() {
   return {
     dsn,
     enabled: Boolean(dsn),
-    environment:
-      process.env.SENTRY_ENVIRONMENT
-      ?? process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT
-      ?? process.env.VERCEL_ENV
-      ?? process.env.NODE_ENV,
+    environment: sentryEnvironment,
     tracesSampleRate: parseSampleRate(
       process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
     ),
