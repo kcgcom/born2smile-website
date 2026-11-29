@@ -75,7 +75,7 @@ export async function GET(request: Request) {
   }
   const org = process.env.SENTRY_ORG?.trim();
   const project = process.env.SENTRY_PROJECT?.trim();
-  const token = process.env.SENTRY_AUTH_TOKEN?.trim();
+  const token = process.env.SENTRY_ISSUES_AUTH_TOKEN?.trim() || process.env.SENTRY_AUTH_TOKEN?.trim();
   if (!org || !project || !token) {
     return Response.json({ data: { configured: false } satisfies SentryIssuesData }, { headers: HEADERS });
   }
@@ -97,13 +97,20 @@ export async function GET(request: Request) {
       redirect: "error",
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new Error("Sentry issue query failed");
+    if (!response.ok) {
+      console.warn("[sentry-issues] Sentry API returned an error", { status: response.status });
+      return unavailableResponse();
+    }
 
-    const issues = issuesSchema.parse(await response.json());
+    const parsed = issuesSchema.safeParse(await response.json());
+    if (!parsed.success) {
+      console.warn("[sentry-issues] Invalid Sentry API response");
+      return unavailableResponse();
+    }
     const data: SentryIssuesData = {
       configured: true,
       ...pageCursors(history ? response.headers.get("link") : null),
-      items: issues.slice(0, limit).map(issue => ({
+      items: parsed.data.slice(0, limit).map(issue => ({
         id: issue.id,
         shortId: issue.shortId,
         label: issueLabel((issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "")),
@@ -114,6 +121,11 @@ export async function GET(request: Request) {
     };
     return Response.json({ data }, { headers: HEADERS });
   } catch {
-    return Response.json({ message: "Sentry 이슈를 불러오지 못했습니다." }, { status: 503, headers: HEADERS });
+    console.warn("[sentry-issues] Sentry API request failed");
+    return unavailableResponse();
   }
+}
+
+function unavailableResponse() {
+  return Response.json({ message: "Sentry 이슈를 불러오지 못했습니다." }, { status: 503, headers: HEADERS });
 }

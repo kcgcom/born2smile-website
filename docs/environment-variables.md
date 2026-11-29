@@ -48,7 +48,8 @@
 | `SENTRY_ENVIRONMENT` | 서버 환경명 | Sentry 사용 시 |
 | `SENTRY_ORG` | Sentry org slug | 빌드 소스맵 업로드 연동 시 |
 | `SENTRY_PROJECT` | Sentry project slug | 빌드 소스맵 업로드 연동 시 |
-| `SENTRY_AUTH_TOKEN` | Sentry 인증 토큰 | 빌드 소스맵 업로드 또는 관리자 운영 오류 조회 사용 시 |
+| `SENTRY_AUTH_TOKEN` | Sentry 빌드 소스맵 업로드 토큰 | 빌드 소스맵 업로드 연동 시 |
+| `SENTRY_ISSUES_AUTH_TOKEN` | 관리자 오류 기록 조회 토큰 (`event:read`) | 관리자 운영 오류 조회 사용 시 |
 | `NEXT_PUBLIC_POSTHOG_TOKEN` | PostHog 웹 SDK 토큰 | 전환 측정 사용 시 |
 | `NEXT_PUBLIC_POSTHOG_HOST` | PostHog ingest host | 전환 측정 사용 시 |
 | `NEXT_PUBLIC_POSTHOG_UI_HOST` | PostHog UI host | 전환 리포트 링크 생성 시 |
@@ -131,7 +132,7 @@
 ### Sentry
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
-- 원장 화면의 운영 → 오늘 할 일과 시스템 → 오류 기록은 `SENTRY_AUTH_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 조회에 사용하는 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
+- 원장 화면의 운영 → 오늘 할 일과 시스템 → 오류 기록은 `SENTRY_ISSUES_AUTH_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.
 
