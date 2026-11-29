@@ -2,6 +2,9 @@ import { mkdir, readFile, rename, writeFile, rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { siteConfigDataSchema, siteConfigSnapshotSchema, SITE_CONFIG_SNAPSHOT_PATH, SITE_CONFIG_MAX_AGE_MS } from "../lib/site-config-snapshot-schema";
+import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-storage";
+
+const SNAPSHOT_TYPES = ["clinic", "links", "hours", "schedule"];
 
 export async function prepareSiteConfigSnapshot(options: {
   force?: boolean; required?: boolean; offline?: boolean; output?: string;
@@ -24,7 +27,8 @@ export async function prepareSiteConfigSnapshot(options: {
     if (options.offline || !origin || !options.key) throw new Error("Snapshot refresh unavailable");
     const url = new URL("/rest/v1/site_config", origin);
     url.searchParams.set("select", "type,data");
-    url.searchParams.set("type", "in.(clinic,links,hours,schedule)");
+    const types = [...SNAPSHOT_TYPES, HOURS_EXCEPTIONS_TYPE];
+    url.searchParams.set("type", `in.(${types.join(",")})`);
     const response = await (options.fetcher ?? fetch)(url, {
       headers: { apikey: options.key, Authorization: `Bearer ${options.key}` },
       signal: AbortSignal.timeout(10000), redirect: "error",
@@ -34,9 +38,10 @@ export async function prepareSiteConfigSnapshot(options: {
     if (!Array.isArray(rows)) throw new Error("Invalid snapshot response");
     const data: Record<string, unknown> = {};
     for (const row of rows) {
-      if (row && typeof row === "object" && ["clinic", "links", "hours", "schedule"].includes(row.type)) data[row.type] = row.data;
+      if (row && typeof row === "object" && types.includes(row.type)) data[row.type] = row.data;
     }
-    if (!["clinic", "links", "hours", "schedule"].every(type => type in data)) throw new Error("Incomplete snapshot");
+    if (!SNAPSHOT_TYPES.every(type => type in data)) throw new Error("Incomplete snapshot");
+    data.hours = mergeStoredSiteHours(data.hours, data[HOURS_EXCEPTIONS_TYPE]);
     const snapshot = siteConfigSnapshotSchema.parse({
       version: 1, fetchedAt: new Date(now).toISOString(), sourceOrigin: origin,
       data: siteConfigDataSchema.parse(data),

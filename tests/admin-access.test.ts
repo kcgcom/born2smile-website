@@ -4,8 +4,9 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { canOpenStaffPage, canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS, STAFF_ACCESS, type AdminAccess } from "../lib/admin-access";
-import { siteHoursExceptionsSchema, siteHoursSchema } from "../lib/blog-validation";
+import { siteHoursExceptionsSchema, siteHoursSchema, siteRegularHoursSchema } from "../lib/blog-validation";
 import { HOURS } from "../lib/constants";
+import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-storage";
 
 test("Google 세션과 인증 수단이 누락된 세션은 직원 비밀번호 로그인으로 인정하지 않는다", () => {
   assert.equal(hasPasswordAuthentication([{ method: "oauth" }]), false);
@@ -19,7 +20,7 @@ test("직원은 콘텐츠·행정 업무를 사용하고 원장 전용 화면과
   assert.equal(canOpenStaffPage("/staff/posts/draft"), true);
   assert.equal(canOpenStaffPage("/admin/system/monitoring"), false);
   for (const path of [
-    "/staff", "/staff/first-visit/review", "/staff/insurance-forms",
+    "/staff", "/staff/closures", "/staff/first-visit/review", "/staff/insurance-forms",
     "/staff/posts", "/staff/tasks", "/staff/review", "/staff/revisions/example",
     "/staff/schedule", "/staff/images", "/staff/preview/restorative/draft",
   ]) {
@@ -61,25 +62,34 @@ test("직원은 콘텐츠·행정 업무를 사용하고 원장 전용 화면과
   assert.equal(canUseAdminApi(OWNER_ACCESS, "POST", "/api/admin/content-revisions/123/apply"), true);
 });
 
-test("진료시간 부분 수정은 예외 일정만 허용한다", () => {
+test("기본 진료시간과 예외 일정의 부분 저장은 해당 항목만 허용한다", () => {
   const exceptions = [{ date: "2026-12-25", open: false, time: "휴진" }];
   assert.deepEqual(siteHoursExceptionsSchema.parse({ exceptions }), { exceptions });
   for (const field of ["schedule", "lunchTime", "closedDays", "notice"]) {
     assert.equal(siteHoursExceptionsSchema.safeParse({ exceptions, [field]: "" }).success, false);
   }
+  const regular = { schedule: [{ day: "월요일", open: true, time: "" }], lunchTime: "", closedDays: "", notice: "" };
+  assert.deepEqual(siteRegularHoursSchema.parse(regular), regular);
+  assert.equal(siteRegularHoursSchema.safeParse({ ...regular, exceptions }).success, false);
 });
 
-test("스태프 예외 일정 저장 중 원장이 기본 진료시간을 바꾸면 최신 값에 병합한다", async () => {
+test("기본 진료시간 행이 저장 도중 바뀌면 최신 값에 다시 병합한다", async () => {
   const compiled = ts.transpileModule(readFileSync("lib/site-config-supabase.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exceptions = [{ date: "2026-12-25", open: false, time: "휴진" }];
-  let row = { data: { lunchTime: "13:00 - 14:00", exceptions: [] as typeof exceptions }, updated_at: "2026-11-23T00:00:00.000Z" };
+  let row = { data: { lunchTime: "13:00 - 14:00", notice: "" }, updated_at: "2026-11-23T00:00:00.000Z" };
   let attempts = 0;
   let invalidations = 0;
   const eq = () => ({ maybeSingle: async () => ({ data: row }) });
   const from = () => ({
-    select: () => ({ eq }),
+    select: () => ({
+      eq,
+      in: async () => ({ data: [
+        { type: "hours", data: row.data },
+        { type: HOURS_EXCEPTIONS_TYPE, data: { exceptions } },
+      ] }),
+    }),
     update: (change: typeof row) => ({
       eq: () => ({
         eq: (column: string, previous: string) => ({
@@ -98,7 +108,7 @@ test("스태프 예외 일정 저장 중 원장이 기본 진료시간을 바꾸
       }),
     }),
   });
-  const exports: { updateSiteHours?: (patch: { exceptions: typeof exceptions }, email: string) => Promise<string> } = {};
+  const exports: { updateSiteHours?: (patch: { notice: string }, email: string) => Promise<string> } = {};
   const passthrough = (callback: unknown) => callback;
   const mocks: Record<string, unknown> = {
     react: { cache: passthrough },
@@ -106,6 +116,7 @@ test("스태프 예외 일정 저장 중 원장이 기본 진료시간을 바꾸
     "./site-config-local": { assertLiveSiteConfigWrite: () => {} },
     "./supabase-admin": { getSupabaseAdmin: () => ({ from }) },
     "./blog-validation": { siteHoursSchema },
+    "./site-hours-storage": { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours },
     "./constants": { HOURS },
     "./site-hours-global-config": {
       syncGlobalConfigHours: async (readCurrent: () => Promise<{ hours: { lunchTime: string; exceptions: typeof exceptions } }>) => {
@@ -117,9 +128,10 @@ test("스태프 예외 일정 저장 중 원장이 기본 진료시간을 바꾸
     },
   };
   runInNewContext(compiled, { exports, require: (id: string) => mocks[id] ?? {} });
-  assert.equal(await exports.updateSiteHours!({ exceptions }, "staff@example.invalid"), "synced");
+  assert.equal(await exports.updateSiteHours!({ notice: "안내 변경" }, "owner@example.invalid"), "synced");
   assert.equal(row.data.lunchTime, "12:30 - 13:30");
-  assert.deepEqual(row.data.exceptions, exceptions);
+  assert.equal(row.data.notice, "안내 변경");
+  assert.equal(Object.hasOwn(row.data, "exceptions"), false);
   assert.equal(attempts, 2);
   assert.equal(invalidations, 1);
 });

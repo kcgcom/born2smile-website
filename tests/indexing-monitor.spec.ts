@@ -1,13 +1,13 @@
 import { isValidCronAuthorization } from "../lib/cron-auth";
 import { expect, test } from "@playwright/test";
-import { decideSitemapSync, parseSitemapUrls } from "../lib/gsc-index-sitemap";
+import { compareSitemapUrls, decideSitemapSync, parseSitemapUrls } from "../lib/gsc-index-sitemap";
 import {
   classifyIndexStatus,
   getDailyInspectionLimit,
   getInspectionErrorStatus,
   getNextInspectionAt,
   getRunCompletionStatus,
-  nextObservationState,
+  hasObservationChanged,
   selectInspectionBatch,
   shouldAlertRunFailures,
 } from "../lib/admin-indexing-monitor";
@@ -19,6 +19,13 @@ test.describe("색인 검사 사이트맵 동기화", () => {
   const state = { urls: [about, home], lastVerifiedAt: "2026-11-17T15:20:30Z", holdReason: null };
   const beforeWeeklyCheck = new Date("2026-11-23T15:20:00Z");
   const weeklyCheck = new Date("2026-11-24T15:20:00Z");
+
+  test("중복을 빼고 누락 URL과 사이트맵에만 있는 URL을 구분한다", () => {
+    expect(compareSitemapUrls([home, faq, faq], [home, about, about])).toEqual({
+      missing: [about],
+      extra: [faq],
+    });
+  });
 
   test("URL 순서나 중복만 달라지면 기준 목록을 조회하지 않는다", async () => {
     let checks = 0;
@@ -99,7 +106,7 @@ test.describe("색인 상태 감시", () => {
     ]);
   });
 
-  test("실패와 변경 확인 중 URL을 다음 배치에서 먼저 재검사한다", () => {
+  test("검사 실패 URL과 이전 버전에서 재확인 대기 중이던 URL을 우선한다", () => {
     const batch = selectInspectionBatch([
       { url: "https://example.com/old", inspectedAt: "2026-09-01T00:00:00Z" },
       { url: "https://example.com/pending", inspectedAt: "2026-09-30T00:00:00Z", pendingCount: 1 },
@@ -157,30 +164,9 @@ test.describe("색인 상태 감시", () => {
     expect(isValidCronAuthorization("secret", "Bearer secret")).toBe(true);
   });
 
-  test("상태 변화는 두 번 연속 관측한 뒤 확정한다", () => {
-    const first = nextObservationState("indexed", null, 0, "discovered");
-    expect(first).toEqual({
-      confirmedSignature: "indexed",
-      pendingSignature: "discovered",
-      pendingCount: 1,
-      changed: false,
-    });
-    expect(nextObservationState(
-      first.confirmedSignature,
-      first.pendingSignature,
-      first.pendingCount,
-      "discovered",
-    )).toEqual({
-      confirmedSignature: "discovered",
-      pendingSignature: null,
-      pendingCount: 0,
-      changed: true,
-    });
-    expect(nextObservationState("indexed", "discovered", 1, "indexed")).toEqual({
-      confirmedSignature: "indexed",
-      pendingSignature: null,
-      pendingCount: 0,
-      changed: false,
-    });
+  test("첫 검사를 기준으로 저장하고 이후 상태 변화는 한 번에 확정한다", () => {
+    expect(hasObservationChanged(null, "indexed")).toBe(false);
+    expect(hasObservationChanged("indexed", "discovered")).toBe(true);
+    expect(hasObservationChanged("discovered", "discovered")).toBe(false);
   });
 });

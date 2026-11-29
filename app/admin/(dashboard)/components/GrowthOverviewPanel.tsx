@@ -5,9 +5,8 @@ import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import type { SentryIssuesData } from "@/lib/admin-sentry-issues";
 import type { IndexingMonitorData } from "@/lib/admin-indexing-monitor";
 import type { ContentPlannerItem } from "@/lib/content-planner";
-import type { SiteHours } from "@/lib/site-config-supabase";
 import { getTodayKST } from "@/lib/date";
-import { MIN_REVIEW_RESPONSES, MIN_UNRESOLVED_RESPONSES, MIN_PREVIOUS_SEARCH_CLICKS, MIN_SEARCH_CLICK_DROP, MIN_SEARCH_DROP_PERCENT, OVERVIEW_WINDOW_DAYS, overviewContent, type SearchAttention } from "@/lib/admin-overview";
+import { MIN_REVIEW_RESPONSES, MIN_UNRESOLVED_RESPONSES, MIN_PREVIOUS_SEARCH_CLICKS, MIN_SEARCH_CLICK_DROP, MIN_SEARCH_DROP_PERCENT, overviewContent, type SearchAttention } from "@/lib/admin-overview";
 import { BASE_URL } from "@/lib/constants";
 import { getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { AdminErrorState } from "./AdminErrorState";
@@ -39,12 +38,10 @@ export function GrowthOverviewPanel() {
   const posts = useAdminApi<AdminBlogPost[]>("/api/admin/blog-posts", isOwner);
   const feedback = useAdminApi<BlogFeedbackData>("/api/admin/blog-feedback", isOwner);
   const indexing = useAdminApi<IndexingMonitorData>("/api/admin/indexing-status");
-  const hours = useAdminApi<SiteHours>("/api/admin/site-config/hours", isOwner);
   const searchAttention = useAdminApi<SearchAttention>("/api/admin/search-attention", isOwner);
   const sentry = useAdminApi<SentryIssuesData>("/api/admin/sentry-issues", isOwner);
   const today = getTodayKST();
   const content = overviewContent(posts.data ?? [], feedback.data?.feedback ?? {}, today);
-  const exceptions = (hours.data?.exceptions ?? []).filter(item => item.date >= today && item.date <= content.end).sort((a, b) => a.date.localeCompare(b.date));
   const indexingSummary = indexing.data?.summary;
   const failedChecks = indexingSummary?.failed;
   const needsAttention = indexingSummary?.needsAttention;
@@ -64,7 +61,6 @@ export function GrowthOverviewPanel() {
     { name: "포스트 목록", ...posts },
     { name: "독자 응답", ...feedback },
     { name: "검색 변화", ...searchAttention },
-    { name: "진료시간", ...hours },
   ];
   const issues = sources.filter(source => source.error);
   const pending = sources.some(source => source.loading);
@@ -101,7 +97,6 @@ export function GrowthOverviewPanel() {
       {isOwner && <SentryIssuesSummary query={sentry} />}
     </AdminSurface>
 
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
     <AdminSurface tone="white" className="min-w-0 rounded-2xl p-4 sm:p-6">
       <h2 className="text-base font-bold text-slate-900">검토할 콘텐츠</h2>
       <div className="mt-4 grid gap-5 xl:grid-cols-2">
@@ -140,27 +135,6 @@ export function GrowthOverviewPanel() {
           </>}
       </section>
     </AdminSurface>
-
-    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-      <h2 className="text-base font-bold text-slate-900">가까운 일정</h2>
-      <p className="mt-1 text-xs text-slate-500">{today} ~ {content.end} · 앞으로 {OVERVIEW_WINDOW_DAYS}일</p>
-      <div className="mt-4 grid gap-5">
-        <section aria-label="발행 예정">
-          <h3 className="font-semibold text-slate-900">발행 예정 글</h3>
-          {posts.loading ? <p className="mt-2 text-sm">일정 확인 중…</p> : posts.error || !posts.data ? <p className="mt-2 text-sm text-slate-600">발행 일정을 확인할 수 없습니다.</p> : content.scheduled.length ? <ul className="mt-3 space-y-2">{content.scheduled.slice(0, 5).map(post => <li key={post.slug} className="flex flex-wrap gap-x-3 gap-y-1 text-sm"><time dateTime={post.date} className="text-slate-600">{post.date}</time><a href={`/admin/content/posts/${post.slug}`} className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">{post.title}</a></li>)}</ul> : <p className="mt-2 text-sm text-slate-600">이 기간에 예약된 글이 없습니다.</p>}
-          <AdminActionLink tone="dark" href="/admin/content/schedule" className="mt-3">발행 일정 보기</AdminActionLink>
-        </section>
-        <section aria-label="진료 일정 변경">
-          <h3 className="font-semibold text-slate-900">휴진·진료시간 변경</h3>
-          {hours.loading ? <p className="mt-2 text-sm">진료 일정 확인 중…</p> : hours.error || !hours.data ? <p className="mt-2 text-sm text-slate-600">진료시간 설정을 확인할 수 없습니다.</p> : <>
-            {exceptions.length ? <ul className="mt-3 space-y-2">{exceptions.map(item => <li key={item.date} className="rounded-xl bg-slate-50 p-3 text-sm"><time dateTime={item.date}>{item.date}</time> · {item.open ? `변경 진료 ${item.time}` : "휴진"}{item.note && <p className="mt-1 text-slate-600">{item.note}</p>}</li>)}</ul> : <p className="mt-2 text-sm text-slate-600">현재 설정에 이 기간의 예외 일정이 없습니다.</p>}
-            {hours.data.notice && <p className="mt-3 text-sm text-slate-600">현재 진료 안내: {hours.data.notice}</p>}
-          </>}
-          <AdminActionLink tone="dark" href="/admin/system/settings" className="mt-3">진료시간·휴진 설정</AdminActionLink>
-        </section>
-      </div>
-    </AdminSurface>
-    </div>
 
     <BusinessProfileCard />
 

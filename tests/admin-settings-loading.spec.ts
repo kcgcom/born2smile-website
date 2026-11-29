@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type { SiteHours } from "../lib/site-config-supabase";
 import type { EmergencyNotice } from "../lib/emergency-notice";
@@ -61,7 +61,7 @@ async function openSettings(page: Page, section: Section, initial: "error" | "em
       return route.fulfill({ json: { data: { notice: emergencyNotice } } });
     }
     const key = path.split("/").at(-1) as Section;
-    if (route.request().method() === (staffWorkspace ? "PATCH" : "PUT") && key === section) {
+    if (route.request().method() === (key === "hours" ? "PATCH" : "PUT") && key === section) {
       const submitted = route.request().postDataJSON();
       writes.push(submitted);
       if (holdWrite) await holdWrite;
@@ -92,6 +92,15 @@ async function openSettings(page: Page, section: Section, initial: "error" | "em
   };
 }
 
+async function openClosureSettings(page: Page) {
+  if (!new URL(page.url()).pathname.startsWith("/staff")) await page.goto("/staff");
+  const navigation = page.getByRole("navigation", { name: "직원 업무 메뉴" });
+  const link = navigation.getByRole("link", { name: "휴진일 설정", exact: true });
+  await link.click();
+  await expect(page).toHaveURL("/staff/closures", { timeout: 30_000 });
+  await expect(link).toHaveAttribute("aria-current", "page");
+}
+
 test("진료시간 사본 갱신을 재시도해도 진료시간을 다시 저장하지 않는다", async ({ page }) => {
   const mock = await openSettings(page, "hours", "success");
   mock.failFallbackSync();
@@ -110,6 +119,7 @@ for (const isOwner of [true, false]) {
   test(`${isOwner ? "관리자" : "직원"} 설정에서 긴급 공지를 미리보고 게시한 뒤 내린다`, async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
     await openSettings(page, "hours", "success", undefined, isOwner);
+    await openClosureSettings(page);
     const card = page.getByRole("region", { name: "긴급 공지" });
     await card.getByLabel("공지 문구").fill("방문 전 전화로 문의해 주세요.");
     const date = card.getByRole("button", { name: /^종료 날짜/ });
@@ -144,6 +154,7 @@ test("긴급 공지에서 다른 날짜를 바로 선택하거나 날짜를 지�
   await page.setViewportSize({ width: 320, height: 700 });
   await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
   await openSettings(page, "hours", "success");
+  await openClosureSettings(page);
   const card = page.getByRole("region", { name: "긴급 공지" });
   const date = card.getByRole("button", { name: /^종료 날짜/ });
   const time = card.getByLabel("종료 시간", { exact: true });
@@ -199,8 +210,7 @@ test("휴진일 달력은 기본 요일보다 날짜별 운영 예외를 우선�
       { date: "2026-12-03", open: true, time: "10:00 - 15:00" },
     ],
   });
-  await page.goto("/staff#staff-hours");
-  await expect(page).toHaveURL("/staff#staff-hours");
+  await openClosureSettings(page);
   const calendar = page.getByRole("region", { name: "휴진일 달력" });
   for (const label of ["2026년 12월 2일 휴진", "2026년 12월 10일 정기 휴진"]) {
     await expect(calendar.getByRole("button", { name: label, exact: true })).toHaveClass(/\btext-red-700\b/);
@@ -220,36 +230,30 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await expect(clinic.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
     const hoursSummary = page.getByRole("region", { name: "진료시간", exact: true });
     await expect(hoursSummary.getByText(FIXTURES.hours.schedule[0].time, { exact: true })).toBeVisible();
-    const draftKey = "born2smile-settings-recovery:/api/admin/site-config/hours:patch";
-    await page.evaluate(({ key, baseline }) => {
-      sessionStorage.setItem(key, JSON.stringify({
-        baseline: JSON.stringify(baseline),
-        form: { ...baseline, exceptions: [{ date: "2026-12-15", open: false, time: "휴진" }] },
-      }));
-    }, { key: draftKey, baseline: FIXTURES.hours });
-    await page.reload();
+    await expect(page.getByRole("region", { name: "긴급 공지" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "휴진일 달력" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "예외 일정", exact: true })).toHaveCount(0);
+    const draftKey = "born2smile-settings-recovery:/api/admin/site-config/hours:exceptions";
     const nav = page.getByRole("navigation", { name: "직원 업무 메뉴" });
     const home = nav.getByRole("link", { name: "홈", exact: true });
     const blog = nav.getByRole("link", { name: "블로그 공유", exact: true });
+    const closures = nav.getByRole("link", { name: "휴진일 설정", exact: true });
     await expect(home).toHaveAttribute("aria-current", "page");
+    expect((await closures.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await openClosureSettings(page);
+    await expect(clinic).toHaveCount(0);
+    await expect(hoursSummary).toHaveCount(0);
     const hours = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
     await expect(hours.getByRole("heading", { name: "예외 일정", exact: true })).toHaveCount(1);
     await expect(hours.getByText("특정 날짜 휴진, 단축 진료, 추가 진료 같은 예외 운영을 등록합니다", { exact: true })).toBeVisible();
     await expect(hours.getByText(FIXTURES.hours.schedule[0].time, { exact: true })).toHaveCount(0);
     await expect(hours.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
-    await expect(hours.getByRole("button", { name: "예외 일정 추가", exact: true })).toHaveCount(0);
+    await expect(hours.getByRole("button", { name: "예외 일정 추가", exact: true })).toBeEnabled();
     await expect(page.getByRole("heading", { name: "SNS 링크", exact: true })).toHaveCount(0);
     expect(requests).not.toContain("links");
     const calendar = page.getByRole("region", { name: "휴진일 달력" });
     await expect(hours.getByRole("region", { name: "휴진일 달력" })).toHaveCount(0);
     await expect(calendar.getByText("2026년 12월", { exact: true })).toBeVisible();
-    const shortcut = page.getByRole("link", { name: "예외 일정 바로가기" });
-    await expect(shortcut).toBeInViewport({ ratio: 1 });
-    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await shortcut.press("Enter");
-    await expect(page).toHaveURL("/staff#staff-hours");
-    await expect(page.getByRole("region", { name: "예외 일정 관리" })).toBeFocused();
-    await expect(calendar).toBeInViewport();
     await expect(calendar.getByText("저장을 눌러야 서버에 반영됩니다.")).toHaveCount(0);
     await expect(hours.getByText("저장을 눌러야 서버에 반영됩니다.")).toHaveCount(0);
     await expect(calendar.getByRole("button", { name: "2026년 12월 15일", exact: true })).toBeEnabled();
@@ -257,21 +261,14 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await page.setViewportSize({ width: 1280, height: 900 });
     const notice = page.getByRole("region", { name: "긴급 공지", exact: true });
     const desktopNotice = (await notice.boundingBox())!;
-    const desktopClinic = (await clinic.boundingBox())!;
-    const desktopSummary = (await hoursSummary.boundingBox())!;
     const desktopCalendar = (await calendar.boundingBox())!;
-    expect(desktopClinic.x).toBe(desktopSummary.x);
-    expect(desktopNotice.x).toBe(desktopClinic.x);
-    expect(desktopNotice.y + desktopNotice.height).toBeLessThan(desktopClinic.y);
-    expect(desktopCalendar.x).toBeGreaterThan(desktopSummary.x + desktopSummary.width);
+    expect(desktopCalendar.x).toBeGreaterThan(desktopNotice.x + desktopNotice.width);
     expect(desktopCalendar.y).toBe(desktopNotice.y);
     await page.setViewportSize({ width: 360, height: 640 });
     const calendarBox = await calendar.boundingBox();
     const hoursBox = await hours.boundingBox();
-    const mobileSummary = (await hoursSummary.boundingBox())!;
     const mobileNotice = (await notice.boundingBox())!;
-    expect(mobileNotice.y + mobileNotice.height).toBeLessThan(mobileSummary.y);
-    expect(mobileSummary.y + mobileSummary.height).toBeLessThanOrEqual(calendarBox!.y);
+    expect(mobileNotice.y + mobileNotice.height).toBeLessThan(calendarBox!.y);
     expect(calendarBox!.y + calendarBox!.height).toBeLessThanOrEqual(hoursBox!.y);
     expect(calendarBox!.width).toBeGreaterThan(hoursBox!.width);
     const dateBox = await calendar.getByRole("button", { name: "2026년 12월 15일", exact: true }).boundingBox();
@@ -312,18 +309,18 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     expect(await closedDate.getByText("25", { exact: true }).evaluate(node => (node as HTMLElement).offsetTop)).toBe(dayOffset);
     expect(await followingWeek.evaluate(node => (node as HTMLElement).offsetTop)).toBe(followingWeekOffset);
     await expect(hours.getByRole("status")).toHaveText("저장을 눌러야 서버에 반영됩니다.");
-    expect(await page.evaluate(key => sessionStorage.getItem(key), draftKey)).toBeNull();
+    await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), draftKey)).not.toBeNull();
     await closedDate.click();
     await expect(availableDate).toHaveAttribute("aria-pressed", "false");
     await expect(hours.getByRole("button", { name: "저장", exact: true })).toHaveCount(0);
     expect(writes).toHaveLength(0);
-    expect(await page.evaluate(key => sessionStorage.getItem(key), draftKey)).toBeNull();
+    await expect.poll(() => page.evaluate(key => sessionStorage.getItem(key), draftKey)).toBeNull();
     const dialogs: string[] = [];
     page.on("dialog", async (dialog) => { dialogs.push(dialog.message()); await dialog.accept(); });
     await blog.click();
     await expect(page).toHaveURL("/staff/posts");
     expect(dialogs).toHaveLength(0);
-    await home.click();
+    await closures.click();
     await availableDate.click();
     await hours.getByRole("button", { name: "저장", exact: true }).click();
     await expect(hours.getByRole("status")).toHaveText("저장 완료");
@@ -354,8 +351,8 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await blog.click();
     await expect(page).toHaveURL("/staff/posts");
     expect(dialogs).toEqual(["저장하지 않은 변경사항이 있습니다. 이 화면을 나가시겠습니까?"]);
-    await home.click();
-    await expect(unsavedDate).toHaveAttribute("aria-pressed", "false");
+    await closures.click();
+    await expect(calendar.getByRole("button", { name: "2026년 12월 24일 휴진", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(closedDate).toHaveAttribute("aria-pressed", "true");
     await expect(regularOpening).toHaveAttribute("aria-pressed", "true");
     expect(writes).toHaveLength(2);
@@ -435,6 +432,7 @@ for (const section of ["clinic", "hours", "links"] as const) {
     await expect(card.getByText("저장 완료", { exact: true })).toHaveCount(0);
     expect(mock.writes[0][EDIT_FIELDS[section].key]).toBe("처음 저장할 값");
     if (section === "hours") {
+      expect(mock.writes[0]).not.toHaveProperty("exceptions");
       expect(mock.writes[0].schedule).toEqual([
         { ...FIXTURES.hours.schedule[0], open: false },
         ...FIXTURES.hours.schedule.slice(1),
@@ -443,7 +441,8 @@ for (const section of ["clinic", "hours", "links"] as const) {
     await card.getByRole("button", { name: "저장", exact: true }).click();
     await expect(card.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
     expect(mock.writes[1][EDIT_FIELDS[section].key]).toBe("요청 도중 추가한 값");
-    expect(await page.evaluate(key => sessionStorage.getItem(key), `born2smile-settings-recovery:/api/admin/site-config/${section}`)).toBeNull();
+    const draftKey = `born2smile-settings-recovery:/api/admin/site-config/${section}${section === "hours" ? ":regular" : ""}`;
+    expect(await page.evaluate(key => sessionStorage.getItem(key), draftKey)).toBeNull();
   });
 }
 
@@ -628,57 +627,61 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   expect(writes).toHaveLength(0);
 });
 
-test("병원 설정 카드의 편집 필드는 화면과 카드 너비를 넘지 않는다", async ({ page }) => {
+test("병원 설정과 휴진일 설정의 편집 필드는 카드 너비를 넘지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSettings(page, "clinic", "success");
-  const notice = page.getByRole("region", { name: "긴급 공지", exact: true });
   const clinic = settingsSection(page, "clinic");
   const hours = settingsSection(page, "hours");
   const links = settingsSection(page, "links");
-  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
   for (const card of [clinic, hours, links]) {
     await card.getByRole("button", { name: "편집", exact: true }).click();
     await expect(card.getByRole("button", { name: "편집 닫기", exact: true })).toHaveAttribute("aria-expanded", "true");
   }
+
+  const checkWidths = async (cards: Record<string, Locator>) => {
+    for (const width of [320, 360, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const [name, card] of Object.entries(cards)) {
+        const overflowing = await card.evaluate((element) => {
+          const { left, right } = element.getBoundingClientRect();
+          return Array.from(element.querySelectorAll("input, textarea, button")).filter((control) => {
+            const bounds = control.getBoundingClientRect();
+            return bounds.width > 0 && (bounds.left < left || bounds.right > right);
+          }).map((control) => control.getAttribute("aria-label") || control.id || control.textContent);
+        });
+        expect(overflowing, `${width}px ${name}`).toEqual([]);
+      }
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth, `${width}px`).toBeLessThanOrEqual(clientWidth);
+    }
+  };
+  await checkWidths({ clinic, hours, links });
+  await openClosureSettings(page);
+  const notice = page.getByRole("region", { name: "긴급 공지", exact: true });
+  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
   await exceptions.getByRole("button", { name: "예외 일정 추가", exact: true }).click();
   await expect(exceptions.getByLabel("예외 일정 1 날짜")).toBeVisible();
-
-  for (const width of [320, 360, 768, 1024, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const [name, card] of Object.entries({ notice, clinic, hours, links, exceptions })) {
-      const overflowing = await card.evaluate((element) => {
-        const { left, right } = element.getBoundingClientRect();
-        return Array.from(element.querySelectorAll("input, textarea, button")).filter((control) => {
-          const bounds = control.getBoundingClientRect();
-          return bounds.width > 0 && (bounds.left < left || bounds.right > right);
-        }).map((control) => control.getAttribute("aria-label") || control.id || control.textContent);
-      });
-      expect(overflowing, `${width}px ${name}`).toEqual([]);
-    }
-    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(scrollWidth, `${width}px`).toBeLessThanOrEqual(clientWidth);
-  }
+  await checkWidths({ notice, exceptions });
 });
 
-test("모바일 진료시간은 예외 일정을 편집하는 위치에서 저장하고 결과를 확인한다", async ({ page }) => {
+test("모바일 휴진일 설정에서 예외 일정을 편집하고 저장 결과를 확인한다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  const mock = await openSettings(page, "hours", "success");
-  const schedule = settingsSection(page, "hours");
+  const mock = await openSettings(page, "hours", "success", undefined, false);
+  await openClosureSettings(page);
   const card = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
-  const tabs = page.getByRole("navigation", { name: "시스템 세부 화면" }).getByRole("link");
+  const tabs = page.getByRole("navigation", { name: "직원 업무 메뉴" }).getByRole("link");
   await expect(tabs).toHaveCount(5);
-  await expect(tabs.first()).toHaveAttribute("aria-current", "page");
+  await expect(tabs.filter({ hasText: "휴진일 설정" })).toHaveAttribute("aria-current", "page");
   const boxes = await Promise.all((await tabs.all()).map(tab => tab.boundingBox()));
-  expect(new Set(boxes.map(box => box!.y)).size).toBe(2);
+  expect(new Set(boxes.map(box => box!.y)).size).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   await card.getByRole("button", { name: "예외 일정 추가", exact: true }).click();
   const date = card.getByLabel("예외 일정 1 날짜");
   await expect(date).toBeFocused();
-  await expect(schedule.getByRole("button", { name: "편집", exact: true })).toHaveAttribute("aria-expanded", "false");
-  await expect(schedule.getByLabel("월요일 진료 시간")).toHaveCount(0);
+  await expect(settingsSection(page, "hours")).toHaveCount(0);
   await date.fill("2026-12-25");
   const note = card.getByRole("textbox", { name: "예외 일정 1 비고" });
   await note.fill("성탄절 휴진");
@@ -687,7 +690,7 @@ test("모바일 진료시간은 예외 일정을 편집하는 위치에서 저�
   await save.click();
   await expect(card.getByRole("status")).toHaveText("저장 완료");
   expect(mock.writes).toHaveLength(1);
-  expect(mock.writes[0].schedule).toEqual(FIXTURES.hours.schedule);
+  expect(mock.writes[0]).toEqual({ exceptions: [{ date: "2026-12-25", open: false, time: "휴진", note: "성탄절 휴진" }] });
   await card.getByRole("button", { name: "예외 일정 편집 닫기", exact: true }).click();
   await expect(date).toHaveCount(0);
   await card.getByRole("button", { name: "2026.12.25 예외 일정 편집", exact: true }).click();
@@ -699,7 +702,7 @@ test("모바일 진료시간은 예외 일정을 편집하는 위치에서 저�
   await expect(note).toHaveValue("수정한 휴진 안내");
 });
 
-test("데스크톱 설정은 진료시간과 휴진일을 나란히 표시하고 함께 저장한다", async ({ page }) => {
+test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
   const { writes } = await openSettings(page, "hours", "success");
@@ -710,25 +713,61 @@ test("데스크톱 설정은 진료시간과 휴진일을 나란히 표시하고
   const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
   await expect(clinic).toBeVisible();
   await expect(hours).toBeVisible();
-  await expect(calendar).toBeVisible();
-  const clinicBox = (await clinic.boundingBox())!;
-  const noticeBox = (await notice.boundingBox())!;
-  const hoursBox = (await hours.boundingBox())!;
-  const calendarBox = (await calendar.boundingBox())!;
-  expect(clinicBox.x).toBe(hoursBox.x);
-  expect(noticeBox.x).toBe(clinicBox.x);
-  expect(noticeBox.width).toBeLessThan(calendarBox.width);
-  expect(calendarBox.x).toBeGreaterThan(hoursBox.x + hoursBox.width);
-  expect(calendarBox.y).toBe(noticeBox.y);
+  await expect(notice).toHaveCount(0);
+  await expect(calendar).toHaveCount(0);
+  await expect(exceptions).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "시스템 세부 화면" }).getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
 
   await hours.getByRole("button", { name: "편집", exact: true }).click();
   await hours.getByLabel("월요일 진료 시간").fill("10:00 - 18:30");
+  await hours.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(hours.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
+
+  await page.goto("/admin/system/closures");
+  await expect(page).toHaveURL("/staff/closures");
+  await expect(page.getByRole("navigation", { name: "직원 업무 메뉴" }).getByRole("link", { name: "휴진일 설정" })).toHaveAttribute("aria-current", "page");
+  await expect(clinic).toHaveCount(0);
+  await expect(hours).toHaveCount(0);
+  await expect(notice).toBeVisible();
+  await expect(calendar).toBeVisible();
   await calendar.getByRole("button", { name: "2026년 12월 25일", exact: true }).click();
   await exceptions.getByRole("button", { name: "저장", exact: true }).click();
   await expect(exceptions.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
-  expect(writes).toEqual([{
-    ...FIXTURES.hours,
-    schedule: [{ ...FIXTURES.hours.schedule[0], time: "10:00 - 18:30" }, ...FIXTURES.hours.schedule.slice(1)],
-    exceptions: [{ date: "2026-12-25", open: false, time: "휴진", note: "" }],
-  }]);
+  expect(writes).toEqual([
+    {
+      schedule: [{ ...FIXTURES.hours.schedule[0], time: "10:00 - 18:30" }, ...FIXTURES.hours.schedule.slice(1)],
+      lunchTime: FIXTURES.hours.lunchTime,
+      closedDays: FIXTURES.hours.closedDays,
+      notice: FIXTURES.hours.notice,
+    },
+    { exceptions: [{ date: "2026-12-25", open: false, time: "휴진", note: "" }] },
+  ]);
+});
+
+test("기존 진료시간 임시 입력을 나누고 기본 진료시간을 저장한 뒤에도 휴진일 초안을 복구한다", async ({ page }) => {
+  const { writes } = await openSettings(page, "hours", "success");
+  const hours = settingsSection(page, "hours");
+  await expect(hours).toBeVisible();
+  const exceptions = [{ date: "2026-12-25", open: false, time: "휴진", note: "복구할 휴진 안내" }];
+  await page.evaluate(({ baseline, exceptions }) => {
+    sessionStorage.setItem("born2smile-settings-recovery:/api/admin/site-config/hours", JSON.stringify({
+      baseline: JSON.stringify(baseline),
+      form: { ...baseline, notice: "복구할 기본 공지", exceptions },
+    }));
+  }, { baseline: FIXTURES.hours, exceptions });
+
+  await page.reload();
+  await hours.getByRole("button", { name: "편집", exact: true }).click();
+  await expect(hours.getByRole("textbox", { name: "공지사항", exact: true })).toHaveValue("복구할 기본 공지");
+  await hours.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(hours.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
+  expect(writes[0]).not.toHaveProperty("exceptions");
+
+  await openClosureSettings(page);
+  const closure = page.getByRole("region", { name: "예외 일정 관리" });
+  await expect(closure.getByText(/복구할 휴진 안내/)).toBeVisible();
+  await expect(closure.getByRole("button", { name: "이전 입력 복구", exact: true })).toHaveCount(0);
+  await closure.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(closure.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
+  expect(writes[1]).toEqual({ exceptions });
 });

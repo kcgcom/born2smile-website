@@ -106,7 +106,7 @@ test("관리자 색인 화면은 사이트 설정을 불러와 정상 렌더링�
     sitemapHold: null,
     lastRun: null,
     summary: {
-      total: 0, needsAttention: 0, pendingChanges: 0,
+      total: 0, needsAttention: 0,
       indexed: 0, unchecked: 0, failed: 0, discovered: 0, "crawled-not-indexed": 0, unknown: 0, excluded: 0,
     },
   };

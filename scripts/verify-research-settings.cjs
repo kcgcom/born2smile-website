@@ -206,6 +206,16 @@ for (const [type, getter, field, value] of [
   });
 }
 
+test("saving exceptions writes only the dedicated row", async () => {
+  const exceptions = [{ date: "2026-12-25", open: false, time: "휴진" }];
+  await settings.updateSiteHours({ exceptions }, "test");
+  assert.equal(state.reads.length, 0);
+  assert.deepEqual(state.writes.map(rows => rows.map(({ type, data }) => ({ type, data }))), [
+    [{ type: "hours-exceptions", data: { exceptions } }],
+  ]);
+  assert.deepEqual(state.tags, [["site-config-hours", { expire: 0 }]]);
+});
+
 test("schedule: live read errors reject and the next read recovers without caching", async () => {
   state.single.error = new Error("unavailable");
   await assert.rejects(settings.getSiteSchedule, /schedule read failed/);
@@ -216,9 +226,11 @@ test("schedule: live read errors reject and the next read recovers without cachi
 });
 
 test("public settings share a single read for clinic, hours, and links", async () => {
+  const exceptions = [{ date: "2026-12-25", open: false, time: "휴진" }];
   state.list.data = [
     { type: "clinic", data: { name: "테스트 치과" } },
-    { type: "hours", data: { notice: "진료 안내" } },
+    { type: "hours", data: { notice: "진료 안내", exceptions: [] } },
+    { type: "hours-exceptions", data: { exceptions } },
     { type: "links", data: { instagram: "https://example.com/" } },
   ];
   const [clinic, hours, links] = await Promise.all([
@@ -226,9 +238,10 @@ test("public settings share a single read for clinic, hours, and links", async (
   ]);
   assert.equal(clinic.name, "테스트 치과");
   assert.equal(hours.notice, "진료 안내");
+  assert.deepEqual(hours.exceptions, exceptions);
   assert.equal(links.instagram, "https://example.com/");
   assert.deepEqual(state.reads, [{
     table: "site_config", fields: "type, data",
-    filters: [["type", ["links", "clinic", "hours"]]],
+    filters: [["type", ["links", "clinic", "hours", "hours-exceptions"]]],
   }]);
 });

@@ -13,9 +13,8 @@ import {
   Image,
   KanbanSquare,
   LayoutDashboard,
-  MousePointerClick,
-  Search,
   ScanSearch,
+  Send,
   Settings,
   ShieldAlert,
 } from "lucide-react";
@@ -51,6 +50,11 @@ const PERFORMANCE_PATH = "/admin/system/monitoring";
 const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
 const INDEXING_PATH = "/admin/analysis/indexing";
 const INDEXING_ENDPOINT = "/api/admin/indexing-status";
+const STATISTICS_TABS = [
+  { href: "/admin/analysis/search", label: "검색 성과" },
+  { href: "/admin/analysis/traffic", label: "방문·읽기" },
+  { href: "/admin/operations/conversion", label: "문의·공유" },
+] as const;
 const CONTENT_WORK_TABS = [
   { href: ADMIN_HOME.content, label: "작업 목록", related: ["/admin/content/revisions"] },
   { href: "/admin/content/strategy/actions", label: "행동추천", related: ["/admin/content/strategy/reevaluation-review"] },
@@ -71,10 +75,9 @@ const WORKSPACES: WorkspaceConfig[] = [
     icon: LayoutDashboard,
     tabs: [
       { href: "/admin/operations/overview", label: "오늘 할 일", icon: LayoutDashboard },
-      { href: "/admin/analysis/search", label: "검색 성과", icon: Search },
-      { href: "/admin/analysis/traffic", label: "방문·읽기", icon: BarChart3 },
-      { href: "/admin/operations/conversion", label: "문의·공유", icon: MousePointerClick },
+      { href: STATISTICS_TABS[0].href, label: "통계", icon: BarChart3, aliases: STATISTICS_TABS.slice(1).map(tab => tab.href) },
       { href: "/admin/analysis/indexing", label: "색인 상태", icon: ScanSearch },
+      { href: "/admin/operations/indexnow", label: "IndexNow", icon: Send },
     ],
   },
   {
@@ -202,6 +205,30 @@ function SectionTabs({
   );
 }
 
+function StatisticsNav({ pathname }: { pathname: string }) {
+  const active = STATISTICS_TABS.find(tab => isActivePath(pathname, tab.href));
+  if (!active) return null;
+
+  return (
+    <nav aria-label="통계 세부 화면" className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100/80 p-1">
+      {STATISTICS_TABS.map(tab => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={tab === active ? "page" : undefined}
+          className={`flex min-h-11 min-w-0 items-center justify-center rounded-lg border-b-2 px-2 py-2 text-center text-sm break-keep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+            tab === active
+              ? "border-blue-700 bg-white font-semibold text-blue-800 shadow-sm"
+              : "border-transparent font-medium text-slate-700 hover:bg-white"
+          }`}
+        >
+          {tab.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function ContentWorkNav({ pathname }: { pathname: string }) {
   const searchParams = useSearchParams();
   const [lastListQuery, setLastListQuery] = useState("");
@@ -250,6 +277,7 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
             {access?.isOwner && <WorkspaceNav pathname={pathname} />}
             {workspace && <SectionTabs pathname={pathname} workspace={workspace} />}
           </div>
+          {access?.isOwner && <StatisticsNav pathname={pathname} />}
           {access?.isOwner && <Suspense><ContentWorkNav pathname={pathname} /></Suspense>}
         </AdminSurface>
 

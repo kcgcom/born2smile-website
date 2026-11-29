@@ -4,6 +4,7 @@ import { localSiteConfig, assertLiveSiteConfigWrite, readSiteConfigSnapshot } fr
 import { getTodayKST } from "./date";
 import { siteHoursSchema } from "./blog-validation";
 import { readGlobalConfigHours, syncGlobalConfigHours } from "./site-hours-global-config";
+import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "./site-hours-storage";
 import { getSupabaseAdmin } from "./supabase-admin";
 import { CLINIC_BASE, LINKS, HOURS, enrichClinicWithContact, type ClinicContactFields } from "./constants";
 
@@ -16,6 +17,7 @@ const SITE_CONFIG_CACHE_TAGS = {
   links: CACHE_TAG_LINKS,
   clinic: CACHE_TAG_CLINIC,
   hours: CACHE_TAG_HOURS,
+  [HOURS_EXCEPTIONS_TYPE]: CACHE_TAG_HOURS,
   schedule: CACHE_TAG_SCHEDULE,
 };
 
@@ -102,20 +104,20 @@ async function readSiteConfigLive() {
   const { data, error } = await getSupabaseAdmin()
     .from(TABLE)
     .select("type, data")
-    .in("type", ["links", "clinic", "hours"]);
+    .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE]);
   if (error) throw new Error("Site config read failed");
 
   const rows = Object.fromEntries(data.map((row) => [row.type, row.data]));
   return {
     links: { ...LINKS, ...pickSiteLinks(rows.links) },
     clinic: { ...CLINIC_BASE, ...stripLegacyClinicContactFields(rows.clinic ?? {}) },
-    hours: { ...defaultSiteHours(), ...rows.hours },
+    hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
   };
 }
 
 const getPublicSiteConfigLive = cache(unstable_cache(
   readSiteConfigLive,
-  ["site-config-public"],
+  ["site-config-public-v2"],
   { revalidate: CACHE_TTL, tags: [CACHE_TAG_LINKS, CACHE_TAG_CLINIC, CACHE_TAG_HOURS] },
 ));
 
@@ -186,6 +188,18 @@ export async function updateSiteHours(
 ): Promise<"synced" | "failed" | "not-configured"> {
   assertLiveSiteConfigWrite();
   const admin = getSupabaseAdmin();
+  const { exceptions, ...regularHours } = data;
+  if (exceptions !== undefined) {
+    const metadata = { updated_at: new Date().toISOString(), updated_by: updatedBy };
+    const exceptionRow = { type: HOURS_EXCEPTIONS_TYPE, data: { exceptions }, ...metadata };
+    const rows = Object.keys(regularHours).length
+      ? [{ type: "hours", data: regularHours, ...metadata }, exceptionRow]
+      : [exceptionRow];
+    const { error } = await admin.from(TABLE).upsert(rows, { onConflict: "type" });
+    if (error) throw error;
+    return syncSavedSiteHours();
+  }
+
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: current, error: readError } = await admin
       .from(TABLE)
@@ -194,10 +208,9 @@ export async function updateSiteHours(
       .maybeSingle();
     if (readError) throw readError;
 
-    // A staff exception edit must merge into the latest owner schedule.
     const previousTime = current ? Date.parse(current.updated_at) : 0;
     const change = {
-      data: { ...(current?.data ?? {}), ...data },
+      data: { ...(current?.data ?? {}), ...regularHours },
       updated_at: new Date(Math.max(Date.now(), previousTime + 1)).toISOString(),
       updated_by: updatedBy,
     };
@@ -206,28 +219,32 @@ export async function updateSiteHours(
       : admin.from(TABLE).upsert({ type: "hours", ...change }, { onConflict: "type", ignoreDuplicates: true });
     const { data: updated, error: writeError } = await write.select("type").maybeSingle();
     if (writeError) throw writeError;
-    if (updated) {
-      safeRevalidateTag(CACHE_TAG_HOURS, { expire: 0 });
-      try {
-        const synced = await republishSiteHoursFallback();
-        return synced ? "synced" : "not-configured";
-      } catch {
-        console.error("[site-config] clinic hours saved; Global Config synchronization failed");
-        return "failed";
-      }
-    }
+    if (updated) return syncSavedSiteHours();
   }
   throw new Error("다른 사용자가 진료시간을 수정 중입니다. 잠시 후 다시 저장해 주세요.");
+}
+
+async function syncSavedSiteHours(): Promise<"synced" | "failed" | "not-configured"> {
+  safeRevalidateTag(CACHE_TAG_HOURS, { expire: 0 });
+  try {
+    return await republishSiteHoursFallback() ? "synced" : "not-configured";
+  } catch {
+    console.error("[site-config] clinic hours saved; Global Config synchronization failed");
+    return "failed";
+  }
 }
 
 export async function republishSiteHoursFallback(): Promise<boolean> {
   assertLiveSiteConfigWrite();
   const admin = getSupabaseAdmin();
   return syncGlobalConfigHours(async () => {
-    const { data: row, error } = await admin
-      .from(TABLE).select("data, updated_at").eq("type", "hours").maybeSingle();
-    if (error || !row) throw new Error("Clinic hours synchronization source read failed");
-    return { hours: siteHoursSchema.parse({ ...defaultSiteHours(), ...row.data }), version: row.updated_at };
+    const { data: rows, error } = await admin
+      .from(TABLE).select("type, data").in("type", ["hours", HOURS_EXCEPTIONS_TYPE]);
+    if (error || !rows.length) throw new Error("Clinic hours synchronization source read failed");
+    const regular = rows.find(row => row.type === "hours");
+    const exceptions = rows.find(row => row.type === HOURS_EXCEPTIONS_TYPE);
+    const hours = siteHoursSchema.parse({ ...defaultSiteHours(), ...mergeStoredSiteHours(regular?.data, exceptions?.data) });
+    return { hours, version: JSON.stringify(hours) };
   });
 }
 

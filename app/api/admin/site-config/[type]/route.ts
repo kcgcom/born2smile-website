@@ -18,6 +18,7 @@ import {
   siteClinicSchema,
   siteHoursSchema,
   siteHoursExceptionsSchema,
+  siteRegularHoursSchema,
   siteScheduleSchema,
 } from "@/lib/blog-validation";
 
@@ -77,10 +78,10 @@ async function writeSetting(
     );
   }
 
-  const exceptionsOnly = request.method === "PATCH";
-  if (exceptionsOnly && type !== "hours") {
+  const isPatch = request.method === "PATCH";
+  if (isPatch && type !== "hours") {
     return Response.json(
-      { error: "METHOD_NOT_ALLOWED", message: "부분 수정은 진료시간 예외 일정에만 사용할 수 있습니다" },
+      { error: "METHOD_NOT_ALLOWED", message: "부분 수정은 진료시간 설정에서 사용할 수 있습니다" },
       { status: 405, headers: { ...CACHE_HEADERS, Allow: "GET, PUT" } },
     );
   }
@@ -105,7 +106,10 @@ async function writeSetting(
       validated = siteClinicSchema.parse(body);
       await updateSiteClinic(validated, auth.email);
     } else if (type === "hours") {
-      validated = (exceptionsOnly ? siteHoursExceptionsSchema : siteHoursSchema).parse(body);
+      const patchSchema = auth.access?.isOwner
+        ? siteHoursExceptionsSchema.or(siteRegularHoursSchema)
+        : siteHoursExceptionsSchema;
+      validated = (isPatch ? patchSchema : siteHoursSchema).parse(body);
       fallbackSync = await updateSiteHours(validated, auth.email);
     } else {
       validated = siteScheduleSchema.parse(body);

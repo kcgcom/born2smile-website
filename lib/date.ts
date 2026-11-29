@@ -11,6 +11,16 @@ export function getTodayKST(now = new Date()): string {
   return new Date(now.getTime() + kstOffset).toISOString().slice(0, 10);
 }
 
+const DATE_TIME_KST = new Intl.DateTimeFormat("ko-KR", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Seoul",
+});
+
+export function formatDateTimeKST(value: string | null): string {
+  return value ? DATE_TIME_KST.format(new Date(value)) : "—";
+}
+
 export type ClinicStatus = "open" | "lunch" | "closed";
 
 export interface ClinicStatusInfo {

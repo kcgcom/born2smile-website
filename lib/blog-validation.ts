@@ -194,6 +194,7 @@ export const siteHoursSchema = z.object({
 });
 
 export const siteHoursExceptionsSchema = siteHoursSchema.pick({ exceptions: true }).strict();
+export const siteRegularHoursSchema = siteHoursSchema.omit({ exceptions: true }).strict();
 
 // ---------------------------------------------------------------------------
 // Publish Schedule Schema

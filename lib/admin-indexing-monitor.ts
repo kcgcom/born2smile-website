@@ -4,7 +4,7 @@ import { createSearchConsoleContext } from "./admin-search-console";
 import { getSupabaseAdmin } from "./supabase-admin";
 import { getBlogPostUrl, normalizeBlogCategory } from "./blog/category-slugs";
 import { getTodayKST } from "./date";
-import { decideSitemapSync, parseSitemapUrls, type SitemapHoldReason } from "./gsc-index-sitemap";
+import { compareSitemapUrls, decideSitemapSync, parseSitemapUrls, type SitemapHoldReason } from "./gsc-index-sitemap";
 import { getStaticSitemapUrls } from "./sitemap-urls";
 
 export const INDEXING_BATCH_SIZE = 50;
@@ -14,6 +14,7 @@ const INDEXING_CONCURRENCY = 5;
 const TABLE = "gsc_index_status";
 const EVENTS_TABLE = "gsc_index_events";
 const RUNS_TABLE = "gsc_index_monitor_runs";
+const INDEXING_EVENT_PAGE_SIZE = 100;
 
 export type IndexMonitorStatus =
   | "unchecked"
@@ -28,6 +29,7 @@ export interface IndexStatusItem {
   url: string;
   path: string;
   status: IndexMonitorStatus;
+  inspectionResultLink?: string | null;
   verdict: string | null;
   coverageState: string | null;
   robotsTxtState: string | null;
@@ -37,7 +39,6 @@ export interface IndexStatusItem {
   userCanonical: string | null;
   googleCanonical: string | null;
   canonicalMismatch: boolean;
-  pendingCount: number;
   inspectedAt: string | null;
   lastChangedAt: string | null;
   error: string | null;
@@ -49,6 +50,7 @@ interface IndexStatusRow {
   status: IndexMonitorStatus;
   verdict: string | null;
   coverage_state: string | null;
+  inspection_result_link?: string | null;
   robots_txt_state: string | null;
   indexing_state: string | null;
   page_fetch_state: string | null;
@@ -58,7 +60,6 @@ interface IndexStatusRow {
   canonical_mismatch: boolean;
   confirmed_signature: string | null;
   confirmed_status: IndexMonitorStatus | null;
-  pending_signature: string | null;
   pending_count: number;
   inspected_at: string | null;
   last_changed_at: string | null;
@@ -87,23 +88,28 @@ interface ActiveSitemap {
   hold_since: string | null;
   hold_differences: number | null;
   items: IndexStatusRow[];
-  events: Array<{
-    id: number;
-    url: string;
-    from_status: string | null;
-    to_status: string;
-    observed_at: string;
-  }>;
+}
+
+interface IndexEventRow {
+  id: number;
+  url: string;
+  from_status: string | null;
+  to_status: string;
+  observed_at: string;
 }
 
 export interface IndexingMonitorData {
   summary: Record<IndexMonitorStatus, number> & {
     total: number;
     needsAttention: number;
-    pendingChanges: number;
   };
   items: IndexStatusItem[];
-  sitemapHold: { reason: SitemapHoldReason; since: string | null; differences: number | null } | null;
+  sitemapHold: {
+    reason: SitemapHoldReason;
+    since: string | null;
+    differences: number | null;
+    currentDifferences?: ReturnType<typeof compareSitemapUrls> | null;
+  } | null;
   events: Array<{
     id: number;
     url: string;
@@ -246,15 +252,15 @@ export function shouldAlertRunFailures(succeeded: number, failed: number): boole
 }
 
 /**
- * 실패/변경 확인은 1일, 주의 상태는 7일, 안정적인 색인은 30일 뒤에 재검사한다.
+ * 검사 실패는 1일, 주의 상태는 7일, 안정적인 색인은 30일 뒤에 재검사한다.
  * 일일 검사량은 사이트맵 크기에 맞춰 조정해 30일 순환 주기를 목표로 한다.
  */
 export function getNextInspectionAt(
   status: IndexMonitorStatus,
-  options: { pendingChange?: boolean; canonicalMismatch?: boolean; failed?: boolean } = {},
+  options: { canonicalMismatch?: boolean; failed?: boolean } = {},
   now = new Date(),
 ): string {
-  const intervalDays = options.failed || options.pendingChange
+  const intervalDays = options.failed
     ? 1
     : status === "indexed" && !options.canonicalMismatch
       ? 30
@@ -262,22 +268,11 @@ export function getNextInspectionAt(
   return new Date(now.getTime() + intervalDays * 24 * 60 * 60 * 1000).toISOString();
 }
 
-export function nextObservationState(
+export function hasObservationChanged(
   confirmedSignature: string | null,
-  pendingSignature: string | null,
-  pendingCount: number,
   observedSignature: string,
-): { confirmedSignature: string; pendingSignature: string | null; pendingCount: number; changed: boolean } {
-  if (!confirmedSignature) {
-    return { confirmedSignature: observedSignature, pendingSignature: null, pendingCount: 0, changed: false };
-  }
-  if (observedSignature === confirmedSignature) {
-    return { confirmedSignature, pendingSignature: null, pendingCount: 0, changed: false };
-  }
-  if (observedSignature === pendingSignature && pendingCount >= 1) {
-    return { confirmedSignature: observedSignature, pendingSignature: null, pendingCount: 0, changed: true };
-  }
-  return { confirmedSignature, pendingSignature: observedSignature, pendingCount: 1, changed: false };
+): boolean {
+  return confirmedSignature !== null && confirmedSignature !== observedSignature;
 }
 
 async function fetchSitemapUrls(): Promise<string[]> {
@@ -305,8 +300,8 @@ async function fetchExpectedSitemapUrls(today: string): Promise<string[]> {
   ];
 }
 
-async function readActiveSitemap(includeEvents = false): Promise<ActiveSitemap> {
-  const { data, error } = await getSupabaseAdmin().rpc("read_gsc_active_sitemap", { p_include_events: includeEvents });
+async function readActiveSitemap(): Promise<ActiveSitemap> {
+  const { data, error } = await getSupabaseAdmin().rpc("read_gsc_active_sitemap");
   if (error) throw error;
   if (!data) throw new Error("저장된 사이트맵 목록을 가져올 수 없습니다.");
   return data as ActiveSitemap;
@@ -341,6 +336,7 @@ async function syncActiveSitemap(runId: string): Promise<ActiveSitemap> {
 function mapStatusRow(row: IndexStatusRow): IndexStatusItem {
   return {
     url: row.url,
+    inspectionResultLink: normalizeInspectionResultLink(row.inspection_result_link),
     path: row.path,
     status: row.status,
     verdict: row.verdict,
@@ -352,29 +348,21 @@ function mapStatusRow(row: IndexStatusRow): IndexStatusItem {
     userCanonical: row.user_canonical,
     googleCanonical: row.google_canonical,
     canonicalMismatch: row.canonical_mismatch,
-    pendingCount: row.pending_count,
     inspectedAt: row.inspected_at,
     lastChangedAt: row.last_changed_at,
     error: row.error_message,
   };
 }
 
-async function persistObservation(row: IndexStatusRow, observation: IndexObservation, inspectedAt: string) {
+async function persistObservation(row: IndexStatusRow, observation: IndexObservation, inspectedAt: string, inspectionResultLink: string | null) {
   const admin = getSupabaseAdmin();
-  const transition = nextObservationState(
-    row.confirmed_signature,
-    row.pending_signature,
-    row.pending_count,
-    observation.signature,
-  );
+  const changed = hasObservationChanged(row.confirmed_signature, observation.signature);
   const previousStatus = row.confirmed_status;
-  const confirmedStatus = !row.confirmed_signature || transition.changed
-    ? observation.status
-    : row.confirmed_status;
   const { error } = await admin.from(TABLE).update({
     status: observation.status,
     verdict: observation.verdict,
     coverage_state: observation.coverageState,
+    ...("inspection_result_link" in row && inspectionResultLink && { inspection_result_link: inspectionResultLink }),
     robots_txt_state: observation.robotsTxtState,
     indexing_state: observation.indexingState,
     page_fetch_state: observation.pageFetchState,
@@ -382,21 +370,20 @@ async function persistObservation(row: IndexStatusRow, observation: IndexObserva
     user_canonical: observation.userCanonical,
     google_canonical: observation.googleCanonical,
     canonical_mismatch: observation.canonicalMismatch,
-    confirmed_signature: transition.confirmedSignature,
-    confirmed_status: confirmedStatus,
-    pending_signature: transition.pendingSignature,
-    pending_count: transition.pendingCount,
+    confirmed_signature: observation.signature,
+    confirmed_status: observation.status,
+    pending_signature: null,
+    pending_count: 0,
     inspected_at: inspectedAt,
-    last_changed_at: transition.changed ? inspectedAt : row.last_changed_at,
+    last_changed_at: changed ? inspectedAt : row.last_changed_at,
     next_inspect_at: getNextInspectionAt(observation.status, {
-      pendingChange: transition.pendingCount > 0,
       canonicalMismatch: observation.canonicalMismatch,
     }, new Date(inspectedAt)),
     error_message: null,
   }).eq("url", row.url);
   if (error) throw error;
 
-  if (transition.changed && previousStatus !== observation.status) {
+  if (changed && previousStatus !== observation.status) {
     const { error: eventError } = await admin.from(EVENTS_TABLE).insert({
       url: row.url,
       from_status: previousStatus,
@@ -409,10 +396,10 @@ async function persistObservation(row: IndexStatusRow, observation: IndexObserva
   }
 
   return {
-    confirmedRegression: transition.changed
+    confirmedRegression: changed
       && previousStatus === "indexed"
       && observation.status !== "indexed",
-    confirmedCanonicalMismatch: transition.changed && observation.canonicalMismatch,
+    confirmedCanonicalMismatch: changed && observation.canonicalMismatch,
   };
 }
 
@@ -474,6 +461,7 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
       activeSitemap.items.map((row) => ({
         ...row,
         inspectedAt: row.inspected_at,
+        // 이전 검사에서 재확인을 기다리던 URL은 다음 성공한 검사까지 우선한다.
         pendingCount: row.pending_count,
         nextInspectionAt: row.next_inspect_at,
         error: row.error_message,
@@ -513,6 +501,7 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
             rowByUrl.get(item.url)!,
             classifyIndexStatus(result),
             inspectedAt,
+            normalizeInspectionResultLink(response.data.inspectionResult?.inspectionResultLink),
           );
           succeeded += 1;
           if (observation.confirmedRegression) confirmedRegressions += 1;
@@ -567,13 +556,87 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
   }
 }
 
+async function readCurrentSitemapDifferences() {
+  try {
+    const [sitemap, expected] = await Promise.all([
+      fetchSitemapUrls(),
+      fetchExpectedSitemapUrls(getTodayKST()),
+    ]);
+    return compareSitemapUrls(sitemap, expected);
+  } catch {
+    return null;
+  }
+}
+
+function normalizeInspectionResultLink(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const link = new URL(value);
+    if (link.origin === "https://search.google.com" && link.pathname === "/search-console/inspect"
+      && !link.username && !link.password && link.searchParams.get("id") && link.searchParams.get("resource_id")) {
+      return link.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export async function getSearchConsoleInspectionLink(url: string): Promise<string | null> {
+  const sitemap = await readActiveSitemap();
+  if (!sitemap.urls.includes(url)) return null;
+  const row = sitemap.items.find((item) => item.url === url);
+  const savedLink = normalizeInspectionResultLink(row?.inspection_result_link);
+  if (savedLink) return savedLink;
+
+  const { searchconsole, siteUrl } = await createSearchConsoleContext();
+  const { data } = await searchconsole.urlInspection.index.inspect({
+    requestBody: { inspectionUrl: url, siteUrl, languageCode: "ko-KR" },
+  }, { timeout: 10_000 });
+  const link = normalizeInspectionResultLink(data.inspectionResult?.inspectionResultLink);
+  if (!link) {
+    throw new Error("Search Console 검사 링크를 확인할 수 없습니다.");
+  }
+  return link;
+}
+
+async function readIndexEvents(activeUrls: string[]): Promise<IndexEventRow[]> {
+  if (activeUrls.length === 0) return [];
+
+  const active = new Set(activeUrls);
+  const admin = getSupabaseAdmin();
+  const events: IndexEventRow[] = [];
+  let beforeId: number | undefined;
+  for (;;) {
+    const query = admin.from(EVENTS_TABLE)
+      .select("id,url,from_status,to_status,observed_at")
+      .order("id", { ascending: false })
+      .limit(INDEXING_EVENT_PAGE_SIZE);
+    if (beforeId !== undefined) query.lt("id", beforeId);
+    const { data, error } = await query.returns<IndexEventRow[]>();
+    if (error) throw error;
+    if (!data.length) break;
+    events.push(...data.filter(({ url }) => active.has(url)));
+    beforeId = data[data.length - 1].id;
+  }
+
+  return events.sort((a, b) => {
+    if (a.observed_at === b.observed_at) return b.id - a.id;
+    return a.observed_at < b.observed_at ? 1 : -1;
+  });
+}
+
 export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
   const admin = getSupabaseAdmin();
   const [activeSitemap, runResult] = await Promise.all([
-    readActiveSitemap(true),
+    readActiveSitemap(),
     admin.from(RUNS_TABLE).select("status,processed_count,success_count,failure_count,completed_at,error_message").order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (runResult.error) throw runResult.error;
+  const [events, currentDifferences] = await Promise.all([
+    readIndexEvents(activeSitemap.urls),
+    activeSitemap.hold_reason === "url_mismatch" ? readCurrentSitemapDifferences() : undefined,
+  ]);
   const items = activeSitemap.items.map(mapStatusRow);
   const baseSummary = {
     unchecked: 0,
@@ -595,15 +658,15 @@ export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
       needsAttention: items.filter((item) =>
         item.error || item.canonicalMismatch || (item.status !== "indexed" && item.status !== "unchecked"),
       ).length,
-      pendingChanges: items.filter((item) => item.pendingCount > 0).length,
     },
     items,
     sitemapHold: activeSitemap.hold_reason ? {
       reason: activeSitemap.hold_reason,
       since: activeSitemap.hold_since,
       differences: activeSitemap.hold_differences,
+      ...(currentDifferences !== undefined && { currentDifferences }),
     } : null,
-    events: activeSitemap.events.map((row) => ({
+    events: events.map((row) => ({
       id: row.id,
       url: row.url,
       fromStatus: row.from_status,

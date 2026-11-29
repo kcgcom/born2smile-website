@@ -33,15 +33,20 @@ test("expiry refreshes all settings in one request and strips private keys", () 
   const result = await prepareSiteConfigSnapshot({ output, now, url: origin, key: "fake-test-key", fetcher: async (url, init) => {
     calls++;
     assert.equal(new URL(String(url)).searchParams.get("select"), "type,data");
+    assert.match(new URL(String(url)).searchParams.get("type") ?? "", /hours-exceptions/);
     assert.equal(init?.method ?? "GET", "GET");
     return Response.json([
       { type: "clinic", data: { name: "테스트 치과", secret: "must-not-save" } },
-      { type: "links", data: {} }, { type: "hours", data: {} }, { type: "schedule", data: {} },
+      { type: "links", data: {} },
+      { type: "hours", data: { notice: "진료 안내", exceptions: [{ date: "2026-12-31", time: "휴진", open: false }] } },
+      { type: "hours-exceptions", data: { exceptions: [] } },
+      { type: "schedule", data: {} },
       { type: "private", data: { key: "must-not-save" } },
     ]);
   } });
   assert.equal(result, "refreshed"); assert.equal(calls, 1);
   const content = await readFile(output, "utf8");
+  assert.deepEqual(JSON.parse(content).data.hours, { notice: "진료 안내", exceptions: [] });
   assert.equal(content.includes("must-not-save"), false);
   assert.equal(content.includes("fake-test-key"), false);
 }));

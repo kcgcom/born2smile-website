@@ -26,6 +26,7 @@ export function useDraftRecovery<T extends object>(
   restore: (value: T) => void,
   storageKey: string,
   persist = true,
+  serialize: (form: T) => string = JSON.stringify,
 ) {
   const mounted = useRef(false);
   useEffect(() => {
@@ -37,7 +38,7 @@ export function useDraftRecovery<T extends object>(
   const [ready, setReady] = useState(false);
   const [conflict, setConflict] = useState<{ raw: string; draft: Draft<T> | null } | null>(null);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
-  const dirty = ready && form !== null && JSON.stringify(form) !== baseline;
+  const dirty = ready && form !== null && serialize(form) !== baseline;
 
   useEffect(() => {
     if (ready || form === null) return;
@@ -46,7 +47,7 @@ export function useDraftRecovery<T extends object>(
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
-      const initial = JSON.stringify(form);
+      const initial = serialize(form);
       setBaseline(initial);
       if (!persist) {
         try { sessionStorage.removeItem(storageKey); } catch {}
@@ -70,7 +71,7 @@ export function useDraftRecovery<T extends object>(
       setReady(true);
     });
     return () => { cancelled = true; };
-  }, [form, persist, ready, restore, storageKey]);
+  }, [form, persist, ready, restore, serialize, storageKey]);
 
   useEffect(() => {
     if (!persist || !ready || conflict || form === null) return;
@@ -90,13 +91,13 @@ export function useDraftRecovery<T extends object>(
     // An old request may complete after the user has opened a new editor for
     // the same record. It must not remove that editor's recovery data.
     if (!mounted.current) return;
-    setBaseline(JSON.stringify(saved));
+    setBaseline(serialize(saved));
     setRecoveryNotice(null);
     // Do not clear a conflict as a side effect of saving or revalidation.
     if (persist && !conflict) {
       try { sessionStorage.removeItem(storageKey); } catch {}
     }
-  }, [conflict, persist, storageKey]);
+  }, [conflict, persist, serialize, storageKey]);
 
   const restoreConflict = () => {
     if (!conflict?.draft) return;

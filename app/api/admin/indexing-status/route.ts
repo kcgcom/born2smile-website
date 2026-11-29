@@ -1,10 +1,23 @@
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
-import { getIndexingMonitorData } from "@/lib/admin-indexing-monitor";
+import { getIndexingMonitorData, getSearchConsoleInspectionLink } from "@/lib/admin-indexing-monitor";
 
 export async function GET(request: Request) {
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return unauthorizedResponse(auth);
+
+  const headers = { "Cache-Control": "private, no-store" };
+  const inspectionUrl = new URL(request.url).searchParams.get("inspect");
+  if (inspectionUrl !== null) {
+    try {
+      const link = await getSearchConsoleInspectionLink(inspectionUrl);
+      return link
+        ? Response.json({ data: { link } }, { headers })
+        : Response.json({ message: "색인 검사 대상 URL을 찾을 수 없습니다." }, { status: 404, headers });
+    } catch {
+      return Response.json({ message: "Search Console 검사 링크를 불러오지 못했습니다." }, { status: 502, headers });
+    }
+  }
 
   try {
     return Response.json(

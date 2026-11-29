@@ -14,7 +14,7 @@
 | `blog_content_revisions` | `id` | 검토용 수정안과 적용 상태 | Supabase Admin 전용 |
 | `blog_question_feedback` | `id`, `slug + visitor_hash` 고유 | 질문 해결 여부·구 클라이언트 호환용 선택 이유 | 서버 API 전용 |
 | `blog_likes` | `slug` | 폐기된 좋아요 저장소, 025에서 기록 삭제 | 기존 조회만 유지 |
-| `site_config` | `type` (`links\|clinic\|hours\|schedule`) | 사이트 설정 + 발행 스케줄 | Supabase Admin 전용 |
+| `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|schedule`) | 사이트 설정 + 발행 스케줄 | Supabase Admin 전용 |
 | `api_cache` | `key` | 외부 API 캐시와 관리자 검토 결과 | Supabase Admin 전용 |
 | `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` | `url` / `id` | URL 색인 상태·변경 이력·검사 작업 | Supabase Admin 전용 |
 | `research_pages` | `slug` | 검증 상태를 포함한 연구 자료 페이지 | 공개 읽기 + Supabase Admin 쓰기 |
@@ -125,6 +125,8 @@ CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`�
 ## DB 변경에 따른 공개 캐시 갱신
 
 운영 Supabase에서는 `public.blog_posts`와 `public.site_config`에 각각 `born2smile_cache_webhook` 트리거가 활성화되어 있다. 두 트리거는 `INSERT`, `UPDATE`, `DELETE` 후 행 단위로 `born2smile_internal.send_cache_webhook()`을 실행한다. 같은 테이블에 대시보드에서 Database Webhook을 추가하면 이벤트가 중복 전송될 수 있다.
+
+기본 진료시간은 `site_config.hours`, 날짜별 예외 일정은 `site_config.hours-exceptions`에 저장한다. 두 편집 화면은 변경하는 행만 저장하며 공개 사이트와 장애 대비 사본은 조회할 때 두 행을 합친다. 이관 전 데이터도 읽을 수 있으므로 운영에서는 새 코드를 배포한 직후 이관을 적용하고, 그 뒤 휴진일 설정의 저장을 확인한다. [예외 일정 이관](../supabase/migrations/20261129001146_separate_site_hours_exceptions.sql)
 
 함수는 Supabase Vault에서 비밀값을 읽어 `pg_net`으로 `https://www.born2smile.co.kr/api/webhooks/database`에 JSON POST를 보낸다. 수신 라우트는 `Authorization: Bearer <비밀값>`을 Vercel 서버 환경변수 `DATABASE_WEBHOOK_SECRET`과 대조한다. 점검할 때 비밀값과 인증 헤더 원문은 출력하지 않는다.
 

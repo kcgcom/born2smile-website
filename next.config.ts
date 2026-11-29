@@ -97,6 +97,11 @@ const nextConfig: NextConfig = {
         destination: "https://www.born2smile.co.kr/:path*",
         permanent: true,
       },
+      {
+        source: "/admin/system/closures",
+        destination: "/staff/closures",
+        permanent: false,
+      },
     ];
   },
   experimental: {

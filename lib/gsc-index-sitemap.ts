@@ -22,11 +22,13 @@ function sortedUnique(urls: string[]): string[] {
   return [...new Set(urls)].sort();
 }
 
-function countUrlDifferences(left: string[], right: string[]): number {
-  const leftSet = new Set(left);
-  const rightSet = new Set(right);
-  return [...leftSet].filter((url) => !rightSet.has(url)).length
-    + [...rightSet].filter((url) => !leftSet.has(url)).length;
+export function compareSitemapUrls(sitemapUrls: string[], expectedUrls: string[]) {
+  const sitemap = new Set(sitemapUrls);
+  const expected = new Set(expectedUrls);
+  return {
+    missing: [...expected].filter((url) => !sitemap.has(url)).sort(),
+    extra: [...sitemap].filter((url) => !expected.has(url)).sort(),
+  };
 }
 
 export function parseSitemapUrls(xml: string): string[] {
@@ -93,8 +95,9 @@ export async function decideSitemapSync(
 
   const verificationDue = !state.lastVerifiedAt
     || Date.parse(getTodayKST(now)) - Date.parse(getTodayKST(new Date(state.lastVerifiedAt))) >= VERIFICATION_INTERVAL_MS;
-  if (!state.holdReason && !verificationDue && countUrlDifferences(state.urls, urls) === 0) {
-    return { kind: "unchanged" };
+  if (!state.holdReason && !verificationDue) {
+    const { missing, extra } = compareSitemapUrls(urls, state.urls);
+    if (!missing.length && !extra.length) return { kind: "unchanged" };
   }
 
   let expectedUrls: string[];
@@ -104,7 +107,8 @@ export async function decideSitemapSync(
     return { kind: "deferred", reason: "verification_unavailable", differences: null };
   }
 
-  const differences = countUrlDifferences(urls, expectedUrls);
+  const { missing, extra } = compareSitemapUrls(urls, expectedUrls);
+  const differences = missing.length + extra.length;
   return differences
     ? { kind: "deferred", reason: "url_mismatch", differences }
     : { kind: "verified", urls };

@@ -5,6 +5,7 @@ import { revalidateBlogCaches } from "@/app/api/admin/_lib/blog-cache";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { BLOG_CATEGORY_LABELS_LIST, BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
 import { expireSiteConfigCache } from "@/lib/site-config-supabase";
+import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 
 const blogRecord = z.object({
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/),
@@ -14,7 +15,7 @@ const blogRecord = z.object({
 });
 
 const configRecord = z.object({
-  type: z.enum(["links", "clinic", "hours", "schedule"]),
+  type: z.enum(["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "schedule"]),
 });
 
 const eventSchema = z.object({
