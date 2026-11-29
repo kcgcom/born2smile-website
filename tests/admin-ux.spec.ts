@@ -457,7 +457,57 @@ test("개요는 Sentry 조회 실패를 알리고 다시 시도하면 미해결 
   await expect(issues.getByText("블로그 관리 오류")).toBeVisible();
   await expect(issues.locator("time")).toContainText("09:30");
   await expect(issues.getByRole("link", { name: "Sentry에서 WEBSITE-1 보기 (새 탭)" })).toHaveAttribute("href", href);
+  await expect(issues.getByRole("link", { name: "전체 오류 보기" })).toHaveAttribute("href", "/admin/system/errors");
   await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.")).toHaveCount(0);
+});
+
+test("시스템 오류 기록은 미해결 오류와 발생 횟수를 표시하고 앞뒤 페이지를 연다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  const cursor = "1763000000:0:0";
+  const previousCursor = "1763000100:0:1";
+  await page.route("**/api/admin/sentry-issues?*", route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.get("view")).toBe("history");
+    const nextPage = params.get("cursor") === cursor;
+    const id = nextPage ? "456" : "123";
+    return route.fulfill({ json: { data: {
+      configured: true,
+      previousCursor: nextPage ? previousCursor : null,
+      nextCursor: nextPage ? null : cursor,
+      items: [{
+        id,
+        shortId: `WEBSITE-${id}`,
+        label: nextPage ? "이미지 관리 오류" : "블로그 관리 오류",
+        lastSeen: "2026-11-14T00:30:00Z",
+        href: `https://clinic.sentry.io/issues/${id}/`,
+        occurrences: { count: nextPage ? 4 : 1234, lifetime: nextPage },
+      }],
+    } } });
+  });
+
+  await page.goto("/admin/system/settings");
+  const menu = page.getByRole("navigation", { name: "시스템 세부 화면" });
+  const menuLink = menu.getByRole("link", { name: "오류 기록", exact: true });
+  await menuLink.click();
+  await expect(page).toHaveURL("/admin/system/errors");
+  await expect(menuLink).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "오류 기록", level: 1 })).toBeVisible();
+  const items = page.getByRole("list", { name: "미해결 이슈" });
+  await expect(items.getByText("블로그 관리 오류")).toBeVisible();
+  await expect(items.locator("time")).toContainText("9:30");
+  await expect(items.getByText("1,234회", { exact: true })).toBeVisible();
+  await expect(items.getByRole("link", { name: "Sentry에서 WEBSITE-123 보기 (새 탭)" }))
+    .toHaveAttribute("href", "https://clinic.sentry.io/issues/123/");
+
+  await page.getByRole("link", { name: "다음 페이지" }).click();
+  await expect(items.getByText("이미지 관리 오류")).toBeVisible();
+  await expect(items.getByText("이슈 누적 발생", { exact: true })).toBeVisible();
+  await expect(items.getByText("4회", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "다음 페이지" })).toHaveCount(0);
+  await page.getByRole("link", { name: "이전 페이지" }).click();
+  await expect(items.getByText("블로그 관리 오류")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
 test("개요 검토 기준과 공통 날짜 범위는 표본·예약·KST 경계를 구분한다", async () => {

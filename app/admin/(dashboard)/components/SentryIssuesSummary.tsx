@@ -1,4 +1,5 @@
-import type { SentryIssuesData } from "@/app/api/admin/sentry-issues/route";
+import { AdminActionLink } from "@/components/admin/AdminChrome";
+import { SENTRY_ISSUE_HISTORY_PATH, type SentryIssuesData } from "@/lib/admin-sentry-issues";
 import type { useAdminApi } from "./useAdminApi";
 import { AdminErrorState } from "./AdminErrorState";
 
@@ -47,6 +48,7 @@ export function SentryIssuesSummary({ query }: { query: ReturnType<typeof useAdm
           </ul>
         </>
       ))}
+      <AdminActionLink tone="dark" href={SENTRY_ISSUE_HISTORY_PATH} className="mt-3">전체 오류 보기</AdminActionLink>
     </section>
   );
 }

@@ -17,6 +17,7 @@ import {
   Search,
   ScanSearch,
   Settings,
+  ShieldAlert,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
@@ -24,6 +25,7 @@ import { AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { AdminBrowserPresence } from "@/components/admin/AdminBrowserPresence";
 import { ADMIN_HOME } from "@/lib/admin-access";
+import { SENTRY_ISSUE_HISTORY_PATH } from "@/lib/admin-sentry-issues";
 import { preloadAdminApi } from "@/app/admin/(dashboard)/components/useAdminApi";
 
 interface AdminWorkspaceShellProps {
@@ -96,6 +98,7 @@ const WORKSPACES: WorkspaceConfig[] = [
       { href: "/admin/system/settings", label: "병원 설정", icon: Settings },
       { href: "/admin/operations/accounts", label: "계정 관리", icon: Settings },
       { href: "/admin/system/monitoring", label: "성능", icon: Gauge },
+      { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록", icon: ShieldAlert },
       { href: "/admin/system/devtools/project", label: "프로젝트", icon: ClipboardCheck },
       { href: "/admin/system/devtools/ref", label: "레퍼런스", icon: BookOpen },
     ],

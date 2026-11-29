@@ -1,23 +1,26 @@
 import { z } from "zod";
+import { SENTRY_ISSUE_PAGE_SIZE, type SentryIssue, type SentryIssuesData } from "@/lib/admin-sentry-issues";
 import { forbidden, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 
-const ISSUE_LIMIT = 5;
+const SUMMARY_LIMIT = 5;
 const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" };
 const issueDate = z.iso.datetime({ offset: true });
+const cursorPattern = /^[\w.:=+/-]{1,200}$/;
+const eventCount = z.union([z.int().nonnegative(), z.string().regex(/^\d{1,15}$/).transform(Number)]).nullish();
 
 const issuesSchema = z.array(z.object({
   id: z.string().regex(/^\d+$/),
   shortId: z.string().regex(/^[A-Z0-9_-]+$/i).max(100),
   lastSeen: issueDate,
-  filtered: z.object({ lastSeen: issueDate.nullish() }).nullish(),
+  count: eventCount,
+  filtered: z.object({ lastSeen: issueDate.nullish(), count: eventCount }).nullish(),
+  lifetime: z.object({ count: eventCount }).nullish(),
   permalink: z.string().nullish(),
   transaction: z.string().nullish(),
   culprit: z.string().nullish(),
 }));
 
-export type SentryIssuesData =
-  | { configured: false }
-  | { configured: true; items: { id: string; shortId: string; label: string; lastSeen: string; href: string }[] };
+type SentryApiIssue = z.infer<typeof issuesSchema>[number];
 
 function issueLabel(transaction: string) {
   if (/^\/?api\/cron\/rebuild(?:\/|$)/.test(transaction)) return "예약 발행 캐시 갱신 오류";
@@ -29,7 +32,7 @@ function issueLabel(transaction: string) {
   return "사이트 오류";
 }
 
-function issueLink(issue: z.infer<typeof issuesSchema>[number], org: string) {
+function issueLink(issue: SentryApiIssue, org: string) {
   const permalink = URL.parse(issue.permalink ?? "");
   if (permalink?.protocol === "https:" && !permalink.username && !permalink.password && !permalink.port
     && (permalink.hostname === "sentry.io" || permalink.hostname.endsWith(".sentry.io"))
@@ -39,11 +42,37 @@ function issueLink(issue: z.infer<typeof issuesSchema>[number], org: string) {
   return `https://sentry.io/organizations/${encodeURIComponent(org)}/issues/${issue.id}/`;
 }
 
+function issueOccurrences(issue: SentryApiIssue): SentryIssue["occurrences"] {
+  if (issue.filtered?.count != null) return { count: issue.filtered.count, lifetime: false };
+  const count = issue.lifetime?.count ?? issue.count;
+  return count == null ? null : { count, lifetime: true };
+}
+
+function pageCursors(header: string | null) {
+  let previousCursor = null;
+  let nextCursor = null;
+  for (const link of header?.split(/,\s*(?=<)/) ?? []) {
+    const [, href, params] = link.trim().match(/^<([^>]+)>(.*)$/) ?? [];
+    if (!href || !/;\s*results="true"/.test(params)) continue;
+    const cursor = /;\s*cursor="([^"]+)"/.exec(params)?.[1] ?? URL.parse(href)?.searchParams.get("cursor");
+    if (!cursor || !cursorPattern.test(cursor)) continue;
+    if (/;\s*rel="previous"/.test(params)) previousCursor = cursor;
+    if (/;\s*rel="next"/.test(params)) nextCursor = cursor;
+  }
+  return { previousCursor, nextCursor };
+}
+
 export async function GET(request: Request) {
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return unauthorizedResponse(auth);
   if (!auth.access?.isOwner) return unauthorizedResponse(forbidden());
 
+  const params = new URL(request.url).searchParams;
+  const history = params.get("view") === "history";
+  const cursor = params.get("cursor");
+  if (cursor !== null && (!history || !cursorPattern.test(cursor))) {
+    return Response.json({ message: "잘못된 오류 기록 페이지입니다." }, { status: 400, headers: HEADERS });
+  }
   const org = process.env.SENTRY_ORG?.trim();
   const project = process.env.SENTRY_PROJECT?.trim();
   const token = process.env.SENTRY_AUTH_TOKEN?.trim();
@@ -52,14 +81,16 @@ export async function GET(request: Request) {
   }
 
   try {
+    const limit = history ? SENTRY_ISSUE_PAGE_SIZE : SUMMARY_LIMIT;
     const url = new URL(`https://sentry.io/api/0/organizations/${encodeURIComponent(org)}/issues/`);
     url.search = new URLSearchParams({
       project,
       environment: "production",
       query: "is:unresolved issue.category:error",
       sort: "date",
-      limit: String(ISSUE_LIMIT),
+      limit: String(limit),
     }).toString();
+    if (cursor) url.searchParams.set("cursor", cursor);
     const response = await fetch(url, {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       cache: "no-store",
@@ -71,12 +102,14 @@ export async function GET(request: Request) {
     const issues = issuesSchema.parse(await response.json());
     const data: SentryIssuesData = {
       configured: true,
-      items: issues.slice(0, ISSUE_LIMIT).map(issue => ({
+      ...pageCursors(history ? response.headers.get("link") : null),
+      items: issues.slice(0, limit).map(issue => ({
         id: issue.id,
         shortId: issue.shortId,
         label: issueLabel((issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "")),
         lastSeen: issue.filtered?.lastSeen ?? issue.lastSeen,
         href: issueLink(issue, org),
+        occurrences: issueOccurrences(issue),
       })),
     };
     return Response.json({ data }, { headers: HEADERS });

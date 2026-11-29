@@ -131,7 +131,7 @@
 ### Sentry
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
-- 원장 화면의 운영 → 오늘 할 일은 `SENTRY_AUTH_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 조회에 사용하는 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
+- 원장 화면의 운영 → 오늘 할 일과 시스템 → 오류 기록은 `SENTRY_AUTH_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 조회에 사용하는 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.
 

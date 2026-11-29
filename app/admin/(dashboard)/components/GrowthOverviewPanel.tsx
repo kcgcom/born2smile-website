@@ -2,7 +2,7 @@
 
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import type { SentryIssuesData } from "@/app/api/admin/sentry-issues/route";
+import type { SentryIssuesData } from "@/lib/admin-sentry-issues";
 import type { IndexingMonitorData } from "@/lib/admin-indexing-monitor";
 import type { ContentPlannerItem } from "@/lib/content-planner";
 import type { SiteHours } from "@/lib/site-config-supabase";
