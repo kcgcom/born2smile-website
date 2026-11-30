@@ -1,6 +1,6 @@
 # 고객 분석 측정 명세
 
-공개 블로그의 본문 읽기, 질문 해결 피드백, 공유, 문의 동작을 해석하는 기준이다. 최초 도입 전 집계와 재현 쿼리는 [2026-11-14 수집 점검](customer-analytics-audit-2026-11-14.md)에 있다.
+공개 블로그의 본문 읽기, 질문 해결 피드백, 공유, 문의 동작을 해석하는 기준이다.
 
 ## 1. 측정 범위
 
@@ -74,7 +74,7 @@
 
 | 종류 | 유지할 이벤트 | 보완 |
 |---|---|---|
-| 질문 해결 피드백 | `blog_feedback_prompt_viewed`, `blog_question_feedback` | 질문 영역 노출과 저장에 성공한 응답을 각각 기록한다. [전환 기록](question-feedback-rollout.md) |
+| 질문 해결 피드백 | `blog_feedback_prompt_viewed`, `blog_question_feedback` | 질문 영역 노출(50% 이상 1초)과 저장에 성공한 응답을 각각 기록한다. 선택형 이유 없이 해결/미해결 두 응답만 수집한다. |
 | 공유 | `blog_post_shared` | `method`는 `shared` 또는 `copied`다. `surface`, `source`, `blog_slug`를 기록한다. 사용자 취소나 실패는 집계에서 제외한다. |
 | 공유 유입 | `blog_share_visit` | `share_source`는 URL의 유입 출처로 유지; 공유 버튼 위치와 같은 의미로 취급하지 않음 |
 | 전화 | `footer_phone_click` 등 전화 클릭 이벤트 | `contact_channel=phone`, 현재 페이지 종류/경로, 버튼 위치 |
@@ -87,6 +87,13 @@
 전역 Header/Footer/FloatingCTA의 위치는 `cta_location`으로 표현하고 `page_type`은 현재 페이지 종류로 정규화한다. 과거 `page_type=global`은 정규 경로로 분류 가능한 경우만 호환 집계한다. `slug`/`blog_slug`는 공통 글 식별자로 정규화하며 사용자 정의 문자열을 믿고 임의 글에 귀속하지 않는다.
 
 공유 발생 위치를 집계할 때 `source`를 읽고, 유입 위치는 `share_source`를 읽는다. 두 값의 대응을 검증할 수 없는 행은 unknown으로 남긴다. 공유 횟수 대비 유입은 현재처럼 비율이 아닌 ‘공유 1회당 유입’이며 동일 기간의 일대일 전환이 아니다.
+
+### 질문 해결 피드백 저장 및 관리자 제외 계약
+
+- `POST /api/blog/feedback`: 동일 출처 JSON 요청, 제한된 크기, slug·UUID·응답 검증, 발행된 글과 KST 날짜를 확인한다. 자유입력과 선택형 이유는 수집하지 않으며(이유 필드는 구 클라이언트 호환용으로만 유지), DB에는 브라우저 생성 UUID의 SHA-256 해시만 저장한다. 같은 브라우저·글의 재응답은 upsert로 최종 선택 1건만 유지한다.
+- 저장 실패 시 선택 상태와 성공 메시지를 확정하지 않고 실패를 표시하며, 저장이 성공한 응답만 PostHog 이벤트를 전송한다. GA4에는 별도 이벤트를 추가하지 않는다.
+- 관리자 저장 제외: 서버에서 `ADMIN_EMAILS`와 Supabase 토큰·세션 쿠키를 대조해 원장 계정은 저장을 거부한다. 세션 검증 실패·검증 서비스 장애·허용 목록 미설정도 저장 거부로 처리한다. `blog_question_feedback`은 RLS로 공개 직접 쓰기·읽기를 차단하고 검증된 요청만 `service_role`로 저장한다.
+- `GET /api/admin/blog-feedback`: 인증된 관리자에게 글별 누적 해결/미해결 총계를 반환한다. DB 전체 누적 응답과 PostHog 기간별 측정 가능 세션 집계는 서로 다른 모집단으로 구분한다.
 
 ## 6. 관리자 지표 계약
 

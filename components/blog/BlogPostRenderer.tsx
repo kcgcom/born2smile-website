@@ -31,11 +31,11 @@ export function getHeadingList(post: { blocks: BlogBlock[] }): string[] {
     : []);
 }
 
-export function isExternalHref(href: string): boolean {
+function isExternalHref(href: string): boolean {
   return /^https?:\/\//.test(href);
 }
 
-export function getReferenceSource(
+function getReferenceSource(
   href: string,
 ): { label: string; host: string; isOfficial: boolean } | null {
   try {

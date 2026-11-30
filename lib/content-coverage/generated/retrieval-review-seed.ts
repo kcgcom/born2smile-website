@@ -1,4 +1,4 @@
-// 자동 생성: pnpm generate-content-coverage-retrieval-review
+// 1차 검색 평가 기준선 시드 (고정 스냅샷)
 import type { RetrievalReviewFile } from "../retrieval-evaluation";
 
 export const RETRIEVAL_REVIEW_SEED: RetrievalReviewFile = {

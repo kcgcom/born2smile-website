@@ -153,4 +153,13 @@ test.describe('Smoke Tests', () => {
       expect(new URL(response.headers().location, response.url()).pathname).toBe('/staff/login');
     }
   });
+
+  test('인증 쿠키가 없거나 이름만 일치하는 쿠키로는 미리보기 권한을 얻을 수 없다', async ({ request }) => {
+    const preview = '/admin/preview/implant/test-unpublished-preview';
+    for (const headers of [undefined, { Cookie: 'sb-preview-probe-auth-token=present' }]) {
+      const response = await request.get(preview, { maxRedirects: 0, headers });
+      expect(response.status()).toBe(307);
+      expect(new URL(response.headers().location, response.url()).pathname).toBe('/admin/login');
+    }
+  });
 });

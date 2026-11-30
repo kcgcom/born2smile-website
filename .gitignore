@@ -55,8 +55,6 @@ playwright-report/
 /_workspace/
 supabase/.temp/
 
-# cargo / rust build outputs
-services/ai-ops-agent/target/
 .gstack/
 
 

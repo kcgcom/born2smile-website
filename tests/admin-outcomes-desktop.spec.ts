@@ -71,14 +71,14 @@ test("방문 차트는 한국어 페이지명과 원본 상세 연결을 유지�
   await page.screenshot({ path: testInfo.outputPath("reading-desktop.png"), fullPage: true });
 });
 
-test("데스크톱 색인은 확인 필요를 그룹으로 표시하고 전체에서 원문을 보여준다", async ({ page }) => {
+test("데스크톱 색인은 확인 필요를 그룹으로 표시하고 상태 필터를 전환한다", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await setupOutcomes(page);
   await page.goto("/admin/analysis/indexing");
   await expect(page.getByRole("heading", { name: "발견됨 · 1개" })).toBeVisible();
   await expect(page.getByRole("list", { name: "색인 URL 요약" }).getByRole("link")).toHaveText(path + " (새 창)");
-  await page.getByRole("button", { name: "전체", exact: true }).click();
-  const table = page.getByRole("table");
-  await expect(table.getByText("발견됨", { exact: true })).toBeVisible();
-  await expect(table.getByText("Discovered - currently not indexed", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /검사 실패/ }).click();
+  await expect(page.getByText("조건에 맞는 URL이 없습니다.")).toBeVisible();
+  await page.getByRole("button", { name: "전체 URL 보기", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "발견됨 · 1개" })).toBeVisible();
 });

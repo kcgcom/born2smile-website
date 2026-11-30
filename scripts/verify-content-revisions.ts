@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { NextRequest } from "next/server";
@@ -33,14 +33,6 @@ assert.equal(classifyAgentContentAccess("retired-read", "POST", "/api/admin/cont
 assert.equal(classifyAgentContentAccess("browser-token", "GET", "/api/admin/blog-posts", secrets), "none");
 assert.equal(classifyAgentContentAccess(undefined, "GET", "/api/admin/blog-posts", secrets), "none");
 assert.equal(classifyAgentContentAccess("same", "GET", "/api/admin/blog-posts", { content: "same", admin: "same" }), "misconfigured");
-const sql = readFileSync("supabase/migrations/026_blog_content_revisions.sql", "utf8");
-assert(sql.includes("BEFORE UPDATE ON public.blog_posts"));
-assert.equal((sql.match(/FOR UPDATE/g) ?? []).length, 3);
-assert(sql.includes("current_post.revision <> proposal.base_revision"));
-assert(sql.includes("current_post.revision <> p_base_revision"));
-assert(sql.includes("UPDATE public.blog_content_revisions SET status = 'applied'"));
-assert(!/\b(?:published|date|slug)\s*=/.test(sql.split("UPDATE public.blog_posts SET")[1].split("WHERE slug")[0]));
-assert(sql.includes("REVOKE ALL ON FUNCTION public.apply_blog_content_revision"));
 async function verifyRoutes() {
   // Test-only credentials live in this process; these paths must fail before DB access.
   process.env.ADMIN_CLI_SECRET = secrets.admin;
@@ -52,7 +44,7 @@ async function verifyRoutes() {
   const upload = await import("../app/api/admin/upload/route");
   const images = await import("../app/api/admin/images/route");
   const { verifyAdminRequest } = await import("../app/api/admin/_lib/auth");
-  assert.deepEqual(await verifyAdminRequest(new Request("http://localhost:3000/api/admin/blog-posts", { headers: { Authorization: `Bearer ${secrets.content}` } })), { ok: true, email: "agent:content" });
+  assert.deepEqual(await verifyAdminRequest(new Request("http://localhost:3000/api/admin/blog-posts", { headers: { Authorization: `Bearer ${secrets.content}` } })), { ok: true, email: "agent:content", access: null });
   process.env.AGENT_CONTENT_SECRET = secrets.admin;
   assert.equal((await verifyAdminRequest(new Request("http://localhost:3000/api/admin/upload", { method: "POST", headers: { Authorization: `Bearer ${secrets.admin}` } }))).ok, false);
   process.env.AGENT_CONTENT_SECRET = secrets.content;

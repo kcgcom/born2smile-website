@@ -39,7 +39,7 @@ export function getEditableBlogSlug(page: string) {
   return isBlogCategorySlug(category) ? slug : null;
 }
 
-export function getBlogCategoryFromPage(page: string): BlogCategorySlug | null {
+function getBlogCategoryFromPage(page: string): BlogCategorySlug | null {
   const blogMatch = getSearchPagePath(page).match(/^\/blog\/([^/]+)(?:\/[^/]+)?\/?$/);
   if (blogMatch && isBlogCategorySlug(blogMatch[1])) {
     return blogMatch[1];
@@ -66,7 +66,7 @@ export function getBlogCategoryFromPage(page: string): BlogCategorySlug | null {
 // Analysis helpers
 // ---------------------------------------------------------------
 
-export function buildSuggestedTitles(query: string, category?: BlogCategorySlug | null) {
+function buildSuggestedTitles(query: string, category?: BlogCategorySlug | null) {
   const currentYear = new Date().getFullYear();
   const categoryLabel = category ? getCategoryLabel(category) : null;
   const categoryPrefix = categoryLabel ? `${categoryLabel} ` : "";

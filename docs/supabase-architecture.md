@@ -2,7 +2,7 @@
 
 블로그 포스트의 Single Source of Truth는 **Supabase**(`blog_posts` 테이블)다. 다만 공개 블로그는 안정적인 정적 생성을 위해 `pnpm dev`, `pnpm build` 시점에는 빌드 직전 생성한 snapshot(`lib/blog/generated/posts-snapshot.ts`)을 기준으로 렌더링하며, 런타임 공개 조회는 Supabase 우선 + snapshot 폴백 전략을 사용한다.
 
-> 2026-11-22 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
+> 2026-11-30 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
 
 ## 테이블 구조
 
@@ -16,10 +16,13 @@
 | `blog_likes` | `slug` | 폐기된 좋아요 저장소, 025에서 기록 삭제 | 기존 조회만 유지 |
 | `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|schedule`) | 사이트 설정 + 발행 스케줄 | Supabase Admin 전용 |
 | `api_cache` | `key` | 외부 API 캐시와 관리자 검토 결과 | Supabase Admin 전용 |
-| `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` | `url` / `id` | URL 색인 상태·변경 이력·검사 작업 | Supabase Admin 전용 |
+| `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` / `gsc_index_sitemap` | `url` / `id` / `singleton` | URL 색인 상태·검사 결과 링크·변경 이력·검사 작업·활성 사이트맵 목록 | Supabase Admin 전용 |
+| `indexnow_submission_state` | `scope` | 사이트 및 게시물별 IndexNow 최근·접수 실행 상태 | Supabase Admin 전용 |
+| `pagespeed_measurement_runs` | `strategy` (대상별 확장) | PageSpeed(Lighthouse) 실행 조정 상태 | Supabase Admin 전용 |
 | `research_pages` | `slug` | 검증 상태를 포함한 연구 자료 페이지 | 공개 읽기 + Supabase Admin 쓰기 |
 | `admin_staff_accounts` | `email` | 직원 권한과 사용 여부 | Supabase Admin 전용 |
 | `admin_browser_presence` | `email + browser_id` | 관리자 브라우저의 최근 접속 상태 | Supabase Admin 전용 |
+| Storage `dental-insurance-forms` | 버킷 객체 UUID PDF | 치과 보험 서식 PDF 및 메타데이터(`insurer`, `title`, 출처 URL) | 비공개 버킷, Supabase Admin 전용 |
 
 ### 콘텐츠 계획
 
@@ -60,6 +63,10 @@ Row Level Security로 보안:
 - `get_like(p_slug)`: 구 클라이언트 호환용 읽기 함수
 - `get_blog_question_feedback_stats()`: 글별 최종 해결/미해결 응답 집계, service_role만 실행
 - `find_admin_staff_auth_user(account_email)`: 직원 비밀번호 설정 시 기존 Supabase Auth 사용자 ID 조회, service_role만 실행
+- `record_admin_browser_presence(...)`: 관리자 브라우저 접속 상태를 3분 간격으로 스로틀 기록, service_role만 실행
+- `record_indexnow_submission(p_slugs, p_run)`: 사이트·게시물별 IndexNow 실행 결과 원자적 기록, service_role만 실행
+- `list_dental_insurance_forms()`: 비공개 Storage 버킷 `dental-insurance-forms`의 PDF 목록과 메타데이터·출처 조회, service_role만 실행
+- `finish_pagespeed_measurement(...)`: 대상 페이지·전략별 PageSpeed 측정 종료 및 결과 반영, service_role만 실행
 - `activate_keyword_taxonomy(...)`: 새 택소노미를 즉시 활성화하고 기존 active 버전을 보관
 - `save_pending_keyword_taxonomy(...)`: 검토 중인 택소노미 버전과 승인 후보 저장
 - `discard_pending_keyword_taxonomy()`: pending 버전을 폐기하고 연결된 후보 상태 복원
@@ -118,7 +125,11 @@ CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`�
 | IndexNow 실행·게시물별 접수 상태 | `027_indexnow_runs.sql` |
 | 연구 자료 조회·캐시 페이로드 최적화 | `20261122002356_reduce_cache_and_research_payloads.sql` |
 | 원고 검토·직원 계정·브라우저 접속 관리 | `20261122061923_add_blog_publication_review.sql`, `20261122061940_admin_accounts_and_presence.sql`, `20261122061943_admin_staff_password_lookup.sql` |
-| PageSpeed 측정 조정·최신 결과 유지 및 API 캐시 정리 | `20261122061953_coordinate_pagespeed_measurements.sql`, `20261122070941_optimize_api_cache.sql`, `20261122072047_keep_latest_pagespeed_results.sql` |
+| PageSpeed 측정 조정·대상 페이지 확장·필드 데이터 정리 및 API 캐시 정리 | `20261122061953_coordinate_pagespeed_measurements.sql`, `20261122070941_optimize_api_cache.sql`, `20261122072047_keep_latest_pagespeed_results.sql`, `20261124235239_extend_pagespeed_to_selected_pages.sql`, `20261125073602_remove_pagespeed_field_data.sql` |
+| 색인 활성 사이트맵 추적 및 검사 결과 링크 저장 | `20261124235140_track_active_gsc_sitemap.sql`, `20261128234409_store_gsc_inspection_result_link.sql` |
+| 관리자 브라우저 접속 기록 스로틀링 | `20261125014607_throttle_admin_browser_presence.sql` |
+| 치과 보험 서식 Storage 버킷·출처 메타데이터 | `20261126234604_dental_insurance_forms.sql`, `20261127015400_dental_insurance_form_sources.sql` |
+| 진료시간 기본값과 날짜별 예외 일정 분리 | `20261129001146_separate_site_hours_exceptions.sql` |
 
 `003_ai_write_logs.sql`~`006_ai_ops_low_traffic.sql`은 과거 기능의 이력이다. 해당 테이블은 `010_drop_ai_ops.sql`과 `011_drop_ai_write_logs.sql`에서 삭제되므로 현재 스키마에 포함하지 않는다.
 

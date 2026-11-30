@@ -59,7 +59,8 @@ LAN 기기는 OPNsense를 DNS로 사용해야 합니다. AdGuard Home의 업스�
 | `pnpm start` | 로컬 프로덕션 서버 |
 | `pnpm exec tsc --noEmit` | TypeScript 검사 |
 | `pnpm lint` | ESLint 실행 |
-| `pnpm test:e2e` | tests/의 Playwright 전체 테스트 |
+| `pnpm test:unit` | `node:test` 기반 순수 단위 테스트 실행 |
+| `pnpm test:e2e` | tests/의 Playwright 전체 E2E 테스트 |
 | `pnpm test:e2e:production` | 로컬 프로덕션 빌드 후 Playwright 배포 전 검증 |
 | `pnpm agent:context --target /treatments/implant --period 90d` | 에이전트 분석 자료 수집 (부분 수집·offline은 종료 코드 2) |
 | `pnpm verify:agent-context` | 외부 호출 없이 수집 계약 검증 |
@@ -75,9 +76,11 @@ LAN 기기는 OPNsense를 DNS로 사용해야 합니다. AdGuard Home의 업스�
 
 ```text
 app/                  # Next.js App Router 페이지/라우트
-  admin/              # 운영·분석·콘텐츠·시스템 경로 기반 관리자 화면
+  admin/              # 운영·분석·콘텐츠·시스템 경로 기반 원장 관리자 화면
+  staff/              # 직원 전용 작업 공간 (포스트·일정·휴진일·보험 서식 등)
   api/                # API Routes (GA4, Search Console, PostHog, 블로그 CRUD 등)
   blog/               # 블로그 (카테고리/슬러그 계층 구조)
+  review/             # 환자 후기 안내 페이지 (noindex)
   treatments/         # 진료 과목 (6개)
 components/           # React 컴포넌트 (blog/admin/layout/ui/analytics/research)
 hooks/                # 공유 훅 (인증 상태, 발행 팝업, 모달 접근성)
@@ -101,14 +104,13 @@ scripts/              # 빌드/마이그레이션/IndexNow 스크립트
 | [docs/agent-content-workflow.md](docs/agent-content-workflow.md) | 에이전트 자료 수집과 분석·보강 절차 |
 | [docs/blog-writing-guide.md](docs/blog-writing-guide.md) | 블로그 작성 가이드 |
 | [docs/source-link-policy.md](docs/source-link-policy.md) | 콘텐츠 출처·인용 정책 |
-| [docs/question-feedback-rollout.md](docs/question-feedback-rollout.md) | 질문 해결 피드백, 관리자 응답 제외, DB 전환 및 배포 상태 |
 | [docs/admin-post-performance.md](docs/admin-post-performance.md) | 포스트 성과 패널과 운영 개요의 정보 구성·집계 기준 |
 | [docs/customer-analytics-card-measurement.md](docs/customer-analytics-card-measurement.md) | 글 카드 노출·클릭 측정 기준 |
-| [docs/customer-analytics-measurement-contract.md](docs/customer-analytics-measurement-contract.md) | 읽기·반응·문의의 측정 기준과 집계 방식 |
-| [docs/customer-analytics-audit-2026-11-14.md](docs/customer-analytics-audit-2026-11-14.md) | 2026-11-14 PostHog 수집 점검 기록 |
+| [docs/customer-analytics-measurement-contract.md](docs/customer-analytics-measurement-contract.md) | 읽기·피드백·반응·문의의 측정 기준과 집계 방식 |
 | [docs/opportunity-scoring.md](docs/opportunity-scoring.md) | 콘텐츠 기회 점수 모델 |
 | [docs/content-coverage-retrieval-evaluation.md](docs/content-coverage-retrieval-evaluation.md) | 검색 평가 기준선과 운영 검토 흐름 |
-| [docs/designs/keyword-candidate-recommendation-v2.md](docs/designs/keyword-candidate-recommendation-v2.md) | 키워드 후보 shadow 평가 설계·구현 이력 |
+| [docs/marketing/compliance.md](docs/marketing/compliance.md) | 의료광고·개인정보 마케팅 준수 정책 |
+| [docs/marketing/search-reference.md](docs/marketing/search-reference.md) | 김포 지역 검색·AI 검색 참고 문서 |
 
 ## 배포
 

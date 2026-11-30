@@ -12,8 +12,12 @@ import { join } from "path";
 import { parseArgs } from "node:util";
 
 const BASE_URL = "https://www.born2smile.co.kr";
-const INDEXNOW_KEY = "7d01a83dddd13f9abf9186b937921369";
+const DEFAULT_INDEXNOW_KEY = "7d01a83dddd13f9abf9186b937921369";
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
+
+function getIndexNowKey() {
+  return process.env.INDEXNOW_KEY?.trim() || DEFAULT_INDEXNOW_KEY;
+}
 function loadEnvFile(filePath) {
   if (!existsSync(filePath)) return;
   const content = readFileSync(filePath, "utf8");
@@ -89,24 +93,25 @@ async function fetchPublishedPosts(from, to) {
   }
 }
 
-// lib/constants.ts에서 진료 과목 ID 추출
-async function getTreatmentIds() {
+// lib/constants.ts의 TREATMENTS에서 진료 과목 경로 추출
+async function getTreatmentPaths() {
   const constantsPath = join(process.cwd(), "lib/constants.ts");
   const content = await readFile(constantsPath, "utf-8");
-  const ids = [];
-  const regex = /id:\s*["']([a-z-]+)["']/g;
+  const paths = [];
+  const regex = /href:\s*["'](\/treatments\/[a-z-]+)["']/g;
   let match;
   while ((match = regex.exec(content)) !== null) {
-    ids.push(match[1]);
+    paths.push(match[1]);
   }
-  return ids;
+  return [...new Set(paths)];
 }
 
 async function submitToIndexNow(urls) {
+  const key = getIndexNowKey();
   const body = {
     host: "www.born2smile.co.kr",
-    key: INDEXNOW_KEY,
-    keyLocation: `${BASE_URL}/${INDEXNOW_KEY}.txt`,
+    key,
+    keyLocation: `${BASE_URL}/${key}.txt`,
     urlList: urls,
   };
 
@@ -149,9 +154,7 @@ async function main() {
   if (isAll) {
     console.log("[IndexNow] --all 모드: 전체 사이트 URL 제출");
 
-    const [treatmentIds] = await Promise.all([
-      getTreatmentIds(),
-    ]);
+    const treatmentPaths = await getTreatmentPaths();
 
     const categoryHubUrls = [...new Set(Object.values(CATEGORY_SLUG_MAP))].map(
       (catSlug) => `${BASE_URL}/blog/${catSlug}`,
@@ -161,11 +164,13 @@ async function main() {
       BASE_URL,
       `${BASE_URL}/about`,
       `${BASE_URL}/treatments`,
-      ...treatmentIds.map((id) => `${BASE_URL}/treatments/${id}`),
+      ...treatmentPaths.map((path) => `${BASE_URL}${path}`),
       `${BASE_URL}/blog`,
       ...categoryHubUrls,
       ...postUrls,
+      `${BASE_URL}/faq`,
       `${BASE_URL}/contact`,
+      `${BASE_URL}/privacy`,
     ];
   } else {
     if (postUrls.length === 0) {

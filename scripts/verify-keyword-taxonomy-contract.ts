@@ -6,6 +6,7 @@ import {
 } from "../lib/admin-naver-datalab-keywords";
 import { isBlogCategorySlug } from "../lib/blog";
 import { validateKeywordTaxonomy } from "../lib/admin-keyword-taxonomy";
+import { getTaxonomyDiffCount, getTaxonomyDiffLines, getTaxonomyRefreshPlan } from "../lib/admin-taxonomy-refresh";
 
 const taxonomy = validateKeywordTaxonomy(CATEGORY_KEYWORDS);
 const categorySlugs = taxonomy.map((category) => category.slug);
@@ -40,6 +41,25 @@ assert.equal(categorySlugs.includes("general-care"), true);
 assert.equal(categorySlugs.includes("health-tips"), true);
 assert.equal(taxonomy.find((category) => category.slug === "general-care")?.subGroups.some((group) => group.name === "잇몸재생"), true);
 assert.equal(taxonomy.find((category) => category.slug === "prevention")?.subGroups.some((group) => group.name.includes("잇몸재생")), false);
+
+assert.equal(getTaxonomyRefreshPlan({ pendingVersion: null, codeMatchesActive: true, codeMatchesPending: false }), "refresh");
+assert.equal(getTaxonomyRefreshPlan({ pendingVersion: null, codeMatchesActive: false, codeMatchesPending: false }), "stage-and-refresh");
+assert.equal(getTaxonomyRefreshPlan({ pendingVersion: 5, codeMatchesActive: false, codeMatchesPending: true }), "refresh-pending");
+assert.equal(getTaxonomyRefreshPlan({ pendingVersion: 5, codeMatchesActive: false, codeMatchesPending: false }), "conflict");
+assert.equal(getTaxonomyRefreshPlan({ pendingVersion: 5, codeMatchesActive: true, codeMatchesPending: false }), "conflict");
+
+const diff = {
+  addedKeywords: [{ category: "prevention" as const, subgroup: "구강관리제품", keyword: "워터픽" }],
+  removedKeywords: [{ category: "prevention" as const, subgroup: "구강위생", keyword: "워터픽" }],
+  addedSubgroups: [{ category: "prevention" as const, subgroup: "구강관리제품" }],
+  removedSubgroups: [],
+};
+assert.deepEqual(getTaxonomyDiffCount(diff), { added: 2, removed: 1 });
+assert.deepEqual(getTaxonomyDiffLines(diff, () => "예방관리"), [
+  "+ 새 서브그룹: 예방관리 / 구강관리제품",
+  "+ 키워드: 예방관리 / 구강관리제품 / 워터픽",
+  "- 키워드: 예방관리 / 구강위생 / 워터픽",
+]);
 
 console.log(JSON.stringify({
   ok: true,

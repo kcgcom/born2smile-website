@@ -1,34 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { mockAdminSession } from "./helpers/admin-auth";
 
 const EDITOR = "/admin/content/posts/navigation-test";
 const POST = { slug: "navigation-test", title: "원래 포스트 제목입니다", subtitle: "테스트용 부제입니다", excerpt: "테스트용 요약문입니다. 충분한 길이의 요약을 사용합니다.", category: "prosthetics", tags: [], date: "2026-11-12", published: false, blocks: [{ type: "paragraph", text: "테스트용 본문입니다. 충분한 길이의 본문을 사용합니다." }] };
 
 async function openEditor(page: Page, failSave = false, blocks = POST.blocks) {
-  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    ?? readFileSync(".env.local", "utf8").match(/^NEXT_PUBLIC_SUPABASE_URL=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
-  if (!publicUrl) throw new Error("브라우저 편집 테스트에 NEXT_PUBLIC_SUPABASE_URL이 필요합니다.");
-  const cookieName = `sb-${new URL(publicUrl).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript((name) => {
-    const session = {
-      access_token: "test-only-access-token", refresh_token: "test-only-refresh-token",
-      token_type: "bearer", expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600,
-      user: { id: "00000000-0000-4000-8000-000000000001", email: "citation-test@example.invalid", app_metadata: {}, user_metadata: {} },
-    };
-    const value = `${name}=base64-${btoa(JSON.stringify(session)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
-    const cookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie")!;
-    // Client-side session double only: don't install a real cookie or send a
-    // fabricated credential to the server/Supabase authentication service.
-    Object.defineProperty(document, "cookie", {
-      configurable: true,
-      get: () => [cookie.get?.call(document), value].filter(Boolean).join("; "),
-      set: (next: string) => { if (!next.startsWith(name)) cookie.set?.call(document, next); },
-    });
-    localStorage.setItem("born2smile-admin", "1");
-  }, cookieName);
-  // The local proxy checks cookie presence only. This marker is not a credential.
-  await page.context().addCookies([{ name: "sb-ui-test-auth-token", value: "test-marker", domain: "localhost", path: "/" }]);
-  await page.route("**/*.supabase.co/**", route => route.abort());
+  await mockAdminSession(page, { email: "citation-test@example.invalid" });
   let stored = { ...POST, blocks };
   const writes: typeof POST[] = [];
   await page.route("**/api/admin/**", async route => {
@@ -149,7 +126,7 @@ test("페이지 편집기에서 Escape는 입력을 유지한다", async ({ page
   await expect(page.getByRole("textbox", { name: /^제목/ })).toHaveValue("저장하지 않은 새 제목");
 });
 
-for (const target of ["닫기", "취소", "포스트 목록", "성과", "미리보기"] as const) {
+for (const target of ["닫기", "취소", "포스트 목록", "운영", "미리보기"] as const) {
   test(`미저장 상태에서 ${target} 이탈을 취소하면 입력을 유지한다`, async ({ page }) => {
     await openEditor(page);
     await page.getByRole("textbox", { name: /^제목/ }).fill("저장하지 않은 새 제목");
@@ -387,3 +364,43 @@ test("읽을 수 없는 복구본도 자동 삭제하지 않고 편집을 차단
   await expect(page.getByRole("textbox", { name: /^제목/ })).toBeDisabled();
   expect(await page.evaluate(key => sessionStorage.getItem(key), RECOVERY_KEY)).toBe(raw);
 });
+
+for (const failSchedule of [false, true]) {
+  test(`발행 추천은 ${failSchedule ? "조회 실패를 표시하고 예약을 차단" : "KST 기준으로 점유된 날짜를 건너뜀"}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-11-12T01:00:00+09:00"));
+    await mockAdminSession(page, { email: "schedule-test@example.invalid" });
+    await page.route("**/api/admin/**", (route) => {
+      const pathname = new URL(route.request().url()).pathname;
+      if (route.request().method() !== "GET") return route.fulfill({ status: 403, json: { message: "테스트 저장 차단" } });
+      if (pathname.endsWith("/blog-feedback")) return route.fulfill({ json: { data: { feedback: {}, totalResponses: 0 } } });
+      if (pathname.endsWith("/auth-check")) return route.fulfill({ json: { ok: true, access: { isOwner: true, permissions: ["operations", "content", "staff"] } } });
+      if (pathname.endsWith("/site-config/schedule")) return route.fulfill({ status: failSchedule ? 503 : 200, json: failSchedule ? { message: "일정 조회 실패" } : { data: { publishDays: [1, 3, 5] } } });
+      if (pathname === "/api/admin/blog-posts/schedule-test") return route.fulfill({ json: { data: {
+        slug: "schedule-test", title: "일정 검사 원고", subtitle: "일정 추천을 확인하는 테스트 원고입니다", excerpt: "발행 추천 날짜와 일정 조회 실패 시의 동작을 확인하는 원고입니다.",
+        category: "prevention", tags: [], date: "2026-11-12", published: false,
+        blocks: [{ type: "paragraph", text: "발행 전 내용을 검토하고 추천 날짜를 확인하기 위한 테스트 본문입니다." }],
+      } } });
+      if (pathname === "/api/admin/content-revisions") return route.fulfill({ json: { data: [] } });
+      if (pathname.endsWith("/blog-posts")) return route.fulfill({ json: { data: [
+        { slug: "schedule-test", title: "일정 검사 원고", subtitle: "", excerpt: "", category: "prevention", tags: [], date: "2026-11-12", published: false, readTime: "1분" },
+        { slug: "occupied-date", title: "예약된 글", subtitle: "", excerpt: "", category: "prevention", tags: [], date: "2026-11-13", published: true, readTime: "1분" },
+      ] } });
+      return route.fulfill({ json: { data: {} } });
+    });
+    await page.goto("/admin/content/posts");
+    await page.locator("li").filter({ has: page.getByRole("link", { name: "일정 검사 원고", exact: true }) }).getByRole("button", { name: "상세", exact: true }).click();
+    await page.getByRole("button", { name: "일정 검사 원고 검토·발행", exact: true }).click();
+    await expect(page).toHaveURL("/admin/content/posts/schedule-test");
+    await page.getByRole("button", { name: "저장 후 발행", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "발행", exact: true });
+    if (failSchedule) {
+      await expect(dialog.getByText(/발행 일정을 확인할 수 없습니다/)).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "발행 예약", exact: true })).toBeDisabled();
+      await dialog.getByRole("radio", { name: /즉시 발행/ }).check();
+      await expect(dialog.getByRole("button", { name: "즉시 발행", exact: true })).toBeEnabled();
+    } else {
+      await expect(dialog.getByText("추천 날짜: 2026-11-16")).toBeVisible();
+      await expect(dialog.getByRole("button", { name: "발행 예약", exact: true })).toBeEnabled();
+    }
+  });
+}

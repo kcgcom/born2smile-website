@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { mockAdminSession } from "./helpers/admin-auth";
 import type { ContentPlannerItem, PlannerStatus } from "../lib/content-planner";
 import { workStage, internalTarget, workResult } from "../app/admin/(dashboard)/components/planner/work-inbox";
 
@@ -7,18 +7,7 @@ const statuses: PlannerStatus[] = ["deferred", "approved", "in_progress", "revie
 const tasks: ContentPlannerItem[] = statuses.map((status, i) => ({ id: `task-${i}`, opportunityKey: `blog:sample:${i}`, itemType: "blog", title: `${status} 콘텐츠 작업 제목`, category: "implant", targetPage: "/blog/implant/example-post", status, priority: "now", rationale: "환자 질문에 대한 설명을 보강합니다.", brief: { outline: ["진료 후 관리 안내"], checklist: ["설명과 근거 확인"] }, sourceSnapshot: { source: "legacy" }, dueDate: null, createdBy: "test@example.invalid", createdAt: "2026-11-15T00:00:00Z", updatedAt: "2026-11-15T00:00:00Z" }));
 
 async function openInbox(page: Page, initialPath = "/admin/content/tasks", fail = false, initialTasks = tasks) {
-  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? readFileSync(".env.local", "utf8").match(/^NEXT_PUBLIC_SUPABASE_URL=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
-  if (!publicUrl) throw new Error("NEXT_PUBLIC_SUPABASE_URL이 필요합니다.");
-  const name = `sb-${new URL(publicUrl).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript(name => {
-    const session = { access_token: "test-only-access-token", refresh_token: "test-only-refresh-token", token_type: "bearer", expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600, user: { id: "00000000-0000-4000-8000-000000000001", email: "test@example.invalid", app_metadata: {}, user_metadata: {} } };
-    const value = `${name}=base64-${btoa(JSON.stringify(session)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
-    const cookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie")!;
-    Object.defineProperty(document, "cookie", { configurable: true, get: () => [cookie.get?.call(document), value].filter(Boolean).join("; "), set: next => { if (!next.startsWith(name)) cookie.set?.call(document, next); } });
-    localStorage.setItem("born2smile-admin", "1");
-  }, name);
-  await page.context().addCookies([{ name: "sb-ui-test-auth-token", value: "test-marker", domain: "localhost", path: "/" }]);
-  await page.route("**/*.supabase.co/**", route => route.abort());
+  await mockAdminSession(page, { email: "test@example.invalid" });
   const stored = structuredClone(initialTasks);
   const writes: unknown[] = [];
   let failed = fail;
@@ -37,6 +26,7 @@ async function openInbox(page: Page, initialPath = "/admin/content/tasks", fail 
       return route.fulfill({ json: { data: item } });
     }
     if (path === "/api/admin/content-planner") return route.fulfill({ json: { data: stored } });
+    if (path === "/api/admin/publication-review") return route.fulfill({ json: { data: { drafts: [], revisions: [] } } });
     if (initialPath === "/admin/operations/overview" && path !== "/api/admin/blog-posts") {
       return route.fulfill({ status: 503, json: { message: "테스트 자료 없음" } });
     }

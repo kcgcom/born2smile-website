@@ -1,6 +1,6 @@
 # 블로그 카드 노출·클릭 측정
 
-기존 읽기 측정에 블로그 카드 노출 기회와 선택 행동을 추가한다. 하단의 검증 결과는 2026-11-14 초기 구현 기록이다. [읽기 측정 명세](customer-analytics-measurement-contract.md)
+기존 읽기 측정에 블로그 카드 노출 기회와 선택 행동을 추가한다. [읽기 측정 명세](customer-analytics-measurement-contract.md)
 
 ## 범위
 
@@ -44,7 +44,7 @@
 
 위치·영역별 클릭률을 우선 비교한다. 예를 들어 목록 첫 줄과 글 맨 아래의 노출을 섞어 우열을 판정하지 않는다. 적은 표본의 높은 클릭률도 곧바로 순위 변경에 사용하지 않는다.
 
-PostHog에서 두 이벤트를 위 속성으로 집계할 수 있다. 관리자는 방문·읽기의 블로그 보기(`/admin/analysis/traffic?view=blog`)에서 카드 노출·클릭 집계를 확인한다. 질문 해결 피드백은 독립된 응답 지표로 관리한다. [질문 해결 피드백 전환 기록](question-feedback-rollout.md)
+PostHog에서 두 이벤트를 위 속성으로 집계할 수 있다. 관리자는 방문·읽기의 블로그 보기(`/admin/analysis/traffic?view=blog`)에서 카드 노출·클릭 집계를 확인한다. 질문 해결 피드백은 독립된 응답 지표로 관리한다. [질문 해결 피드백 계약](customer-analytics-measurement-contract.md#질문-해결-피드백-저장-및-관리자-제외-계약)
 
 ## 제어와 구현 위치
 
@@ -52,11 +52,3 @@ PostHog에서 두 이벤트를 위 속성으로 집계할 수 있다. 관리자�
 - [트래커](../components/blog/BlogCardTracker.tsx): IntersectionObserver·노출 타이머·링크 클릭 위임·동적 카드 관찰. 타이머/관찰자는 페이지 해제 시 정리한다.
 - [카드 표식](../lib/blog/card-tracking.ts): 정규 내부 글 링크 검증·위치 속성·면적 계산.
 - [테스트](../tests/blog-reading.spec.ts): 실제 이벤트 payload를 가로채 운영 전송 없이 검증한다.
-
-## 검증 결과
-
-- `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm build` 각각 성공.
-- 읽기·카드 측정, 필터 URL, 목록 복귀, FAQ 관련 Playwright 29개 통과.
-- 노출과 클릭 연결, 좋아요/공유 버튼 제외, 노출 전 빠른 클릭, 숨김 탭 제외, 재노출 중복 방지, SDK 자동 URL 속성의 검색어 제거를 검증했다.
-- instrumentation-client 수정 직후 개발 HMR 모듈 캐시 오류가 발생했으며 서버 재시작 후 회귀 검사와 프로덕션 빌드가 통과했다.
-- 위 항목은 카드 측정 구현 당시의 검증 기록이다. 운영 테스트 이벤트는 생성하지 않았고, 배포 후 실제 수집 확인은 남아 있다.

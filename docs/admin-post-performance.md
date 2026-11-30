@@ -1,6 +1,6 @@
 # 포스트 성과 패널과 운영 개요
 
-포스트 성과와 운영 개요의 현재 코드 동작을 설명한다. 하단의 검증 수치는 2026-11-14 초기 개편 당시의 기록이다.
+포스트 성과와 운영 개요의 현재 코드 동작을 설명한다.
 
 ## 포스트 성과 패널
 
@@ -36,18 +36,7 @@
 
 - [글별 조회 API](../app/api/admin/blog-posts/[slug]/performance/route.ts): 관리자 인증 후 slug·기간 검증, DB의 현재 글 상태 조회, 기존 캐시 헬퍼 재사용. 부분 실패 결과는 정상 결과로 캐시하지 않는다.
 - [성과 집계](../lib/admin-post-performance.ts): 공급자별 병렬 조회, 누적 응답과 기간별 데이터 분리.
-- [성과 패널](../app/admin/(dashboard)/components/blog/PostPerformancePanel.tsx): 선택 시 지연 로드, 공통 모달 키보드 동작 재사용.
-- [운영 개요](../app/admin/(dashboard)/components/GrowthOverviewPanel.tsx), [후보 기준](../lib/admin-overview.ts), [검색 변화 API](../app/api/admin/search-attention/route.ts).
-
-실제 읽기 전용 조회에서 Search Console·GA4·PostHog·DB 연결이 모두 정상 응답했고 검색 변화 비교 조회도 정상 실행됐다. 조회 내용·검색어 원문·계정 식별자는 이 문서에 기록하지 않는다.
-
-## 검증 결과
-
-- TypeScript, lint, 프로덕션 build 각각 성공.
-- 편집·예약·새 화면 회귀 42개 통과. 검색 변화 후보 연결 후 성과 패널·운영 개요·예약·읽기 관련 최종 회귀 31개 통과.
-- 패널의 최초 지연 로딩, 기간 변경 시 이전 값 숨김, 초안 외부 조회 생략, 부분 실패, Escape와 포커스 복원, 예약 날짜 입력 보존을 확인했다.
-- 운영 개요의 오류 복구, 표본 기준, 지난/먼 일정 제외와 모바일 가로 넘침을 확인했다. 화면 검증은 모의 데이터로 수행했으며 저장 작업은 하지 않았다.
-- 별도로 실제 집계 코드의 네 서비스 연결과 검색 두 기간 비교를 읽기 전용으로 확인했다.
-- 배포 브랜치 최종 전체 회귀 187개와 TypeScript·lint가 통과했다. DB 변경은 없으며, 실제 운영 배포 완료는 PR과 Vercel 상태로 확인한다.
+- [성과 패널](../app/admin/%28dashboard%29/components/blog/PostPerformancePanel.tsx): 선택 시 지연 로드, 공통 모달 키보드 동작 재사용.
+- [운영 개요](../app/admin/%28dashboard%29/components/GrowthOverviewPanel.tsx), [후보 기준](../lib/admin-overview.ts), [검색 변화 API](../app/api/admin/search-attention/route.ts).
 
 날짜 정의 참고: [Search Console 조회 날짜](https://developers.google.com/webmaster-tools/v1/searchanalytics/query), [GA4 응답 시간대](https://developers.google.com/analytics/devguides/reporting/data/v1/rest/v1beta/ResponseMetaData).

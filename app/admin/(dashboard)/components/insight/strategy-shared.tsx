@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import type { KeywordCategorySlug, SearchIntent } from "@/lib/admin-naver-datalab-keywords";
 import type { ContentGapItem, InsightActionItem } from "./shared";
 
-export const CATEGORY_SCATTER_COLORS: Record<KeywordCategorySlug, string> = {
+const CATEGORY_SCATTER_COLORS: Record<KeywordCategorySlug, string> = {
   implant: "#2563EB",
   orthodontics: "#C9962B",
   prosthetics: "#16A34A",

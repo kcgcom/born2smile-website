@@ -1,33 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { mockAdminSession } from "./helpers/admin-auth";
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const CONTENT = { title: "수정 전 원본 제목", subtitle: "원본의 충분한 길이 부제입니다", excerpt: "원본 요약을 확인하기 위한 충분한 길이의 설명입니다.", category: "implant", tags: [], blocks: [{ type: "paragraph", text: "수정 전 원본에 작성된 충분한 길이의 설명입니다." }] };
 async function openRevision(page: Page, options: { conflict?: boolean; failApply?: boolean; sourceError?: boolean; applied?: boolean; hold?: Promise<void> } = {}) {
-  const publicUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-    ?? readFileSync(".env.local", "utf8").match(/^NEXT_PUBLIC_SUPABASE_URL=(.*)$/m)?.[1]?.trim().replace(/^["']|["']$/g, "");
-  if (!publicUrl) throw new Error("브라우저 편집 테스트에 NEXT_PUBLIC_SUPABASE_URL이 필요합니다.");
-  const cookieName = `sb-${new URL(publicUrl).hostname.split(".")[0]}-auth-token`;
-  await page.addInitScript((name) => {
-    const session = {
-      access_token: "test-only-access-token", refresh_token: "test-only-refresh-token",
-      token_type: "bearer", expires_at: Math.floor(Date.now() / 1000) + 3600, expires_in: 3600,
-      user: { id: "00000000-0000-4000-8000-000000000001", email: "citation-test@example.invalid", app_metadata: {}, user_metadata: {} },
-    };
-    const value = `${name}=base64-${btoa(JSON.stringify(session)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
-    const cookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie")!;
-    // Client-side session double only: don't install a real cookie or send a
-    // fabricated credential to the server/Supabase authentication service.
-    Object.defineProperty(document, "cookie", {
-      configurable: true,
-      get: () => [cookie.get?.call(document), value].filter(Boolean).join("; "),
-      set: (next: string) => { if (!next.startsWith(name)) cookie.set?.call(document, next); },
-    });
-    localStorage.setItem("born2smile-admin", "1");
-  }, cookieName);
-  // The local proxy checks cookie presence only. This marker is not a credential.
-  await page.context().addCookies([{ name: "sb-ui-test-auth-token", value: "test-marker", domain: "localhost", path: "/" }]);
-  await page.route("**/*.supabase.co/**", route => route.abort());
+  await mockAdminSession(page, { email: "citation-test@example.invalid" });
   let applied = options.applied ?? false;
   let fail = options.failApply ?? false;
   const writes: unknown[] = [];

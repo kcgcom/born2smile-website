@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 import { GET as rebuild } from "../app/api/cron/rebuild/route";
 import { GET as searchadSync } from "../app/api/cron/searchad-sync/route";
 import { GET as indexingMonitor } from "../app/api/cron/indexing-monitor/route";
@@ -13,7 +14,7 @@ for (const [name, handler] of [["rebuild", rebuild], ["searchad-sync", searchadS
         else process.env.CRON_SECRET = secret;
         for (const authorization of [null, "Bearer undefined", "Bearer ", "Bearer wrong"]) {
           const response = await handler(new Request(`http://localhost/api/cron/${name}`, { headers: authorization ? { authorization } : {} }));
-          expect(response.status).toBe(401);
+          assert.equal(response.status, 401);
         }
       }
     } finally {
