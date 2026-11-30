@@ -1,5 +1,5 @@
-import { SettingsTabShell } from "../../components/AdminSettingsTab";
+import { SettingsTab } from "../../components/SettingsTab";
 
 export default function AdminSystemSettingsPage() {
-  return <SettingsTabShell />;
+  return <SettingsTab />;
 }

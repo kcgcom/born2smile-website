@@ -478,11 +478,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
           publishing={popup.publishing}
           today={popup.today}
           error={popup.error}
-          onModeChange={(mode) => {
-            popup.setPublishMode(mode);
-            if (mode === "schedule") popup.setPublishDate(popup.scheduledDate);
-            else if (mode === "immediate") popup.setPublishDate(popup.today);
-          }}
+          onModeChange={popup.setPublishMode}
           onDateChange={popup.setPublishDate}
           onConfirm={popup.confirm}
           onClose={popup.close}

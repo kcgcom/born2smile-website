@@ -1,5 +1,5 @@
-import { SettingsTabShell } from "@/app/admin/(dashboard)/components/AdminSettingsTab";
+import { SettingsTab } from "@/app/admin/(dashboard)/components/SettingsTab";
 
 export default function StaffHome() {
-  return <SettingsTabShell staffWorkspace />;
+  return <SettingsTab staffWorkspace />;
 }

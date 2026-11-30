@@ -125,61 +125,64 @@ const getPublicSiteConfigLive = cache(unstable_cache(
 // Write Functions
 // =============================================================
 
-export async function updateSiteLinks(
-  data: Partial<SiteLinks>,
+async function upsertSiteConfigRow(
+  type: "links" | "clinic" | "schedule",
+  merge: (current: Record<string, unknown>) => unknown,
   updatedBy: string,
+  cacheTag: string,
 ): Promise<void> {
   assertLiveSiteConfigWrite();
   const admin = getSupabaseAdmin();
   const { data: current, error: readError } = await admin
     .from(TABLE)
     .select("data")
-    .eq("type", "links")
+    .eq("type", type)
     .maybeSingle();
   if (readError) throw readError;
-  const merged = {
-    ...LINKS,
-    ...pickSiteLinks((current?.data ?? {}) as Record<string, unknown>),
-    ...pickSiteLinks(data as Record<string, unknown>),
-  };
+  const merged = merge((current?.data ?? {}) as Record<string, unknown>);
   const { error: writeError } = await admin
     .from(TABLE)
     .upsert({
-      type: "links",
+      type,
       data: merged,
       updated_at: new Date().toISOString(),
       updated_by: updatedBy,
     }, { onConflict: "type" });
   if (writeError) throw writeError;
-  safeRevalidateTag(CACHE_TAG_LINKS);
+  safeRevalidateTag(cacheTag);
+}
+
+export async function updateSiteLinks(
+  data: Partial<SiteLinks>,
+  updatedBy: string,
+): Promise<void> {
+  return upsertSiteConfigRow(
+    "links",
+    (current) => ({
+      ...LINKS,
+      ...pickSiteLinks(current),
+      ...pickSiteLinks(data as Record<string, unknown>),
+    }),
+    updatedBy,
+    CACHE_TAG_LINKS,
+  );
 }
 
 export async function updateSiteClinic(
   data: Partial<SiteClinic>,
   updatedBy: string,
 ): Promise<void> {
-  assertLiveSiteConfigWrite();
-  const admin = getSupabaseAdmin();
-  const { data: current, error: readError } = await admin
-    .from(TABLE)
-    .select("data")
-    .eq("type", "clinic")
-    .maybeSingle();
-  if (readError) throw readError;
-  const currentBase = stripLegacyClinicContactFields(
-    (current?.data ?? {}) as Partial<SiteClinic & Partial<ClinicContactFields>>,
+  return upsertSiteConfigRow(
+    "clinic",
+    (current) => ({
+      ...stripLegacyClinicContactFields(
+        current as Partial<SiteClinic & Partial<ClinicContactFields>>,
+      ),
+      ...data,
+    }),
+    updatedBy,
+    CACHE_TAG_CLINIC,
   );
-  const merged = { ...currentBase, ...data };
-  const { error: writeError } = await admin
-    .from(TABLE)
-    .upsert({
-      type: "clinic",
-      data: merged,
-      updated_at: new Date().toISOString(),
-      updated_by: updatedBy,
-    }, { onConflict: "type" });
-  if (writeError) throw writeError;
-  safeRevalidateTag(CACHE_TAG_CLINIC);
 }
 
 export async function updateSiteHours(
@@ -268,25 +271,12 @@ export async function updateSiteSchedule(
   data: SiteSchedule,
   updatedBy: string,
 ): Promise<void> {
-  assertLiveSiteConfigWrite();
-  const admin = getSupabaseAdmin();
-  const { data: current, error: readError } = await admin
-    .from(TABLE)
-    .select("data")
-    .eq("type", "schedule")
-    .maybeSingle();
-  if (readError) throw readError;
-  const merged = { ...(current?.data ?? {}), ...data };
-  const { error: writeError } = await admin
-    .from(TABLE)
-    .upsert({
-      type: "schedule",
-      data: merged,
-      updated_at: new Date().toISOString(),
-      updated_by: updatedBy,
-    }, { onConflict: "type" });
-  if (writeError) throw writeError;
-  safeRevalidateTag(CACHE_TAG_SCHEDULE);
+  return upsertSiteConfigRow(
+    "schedule",
+    (current) => ({ ...current, ...data }),
+    updatedBy,
+    CACHE_TAG_SCHEDULE,
+  );
 }
 
 

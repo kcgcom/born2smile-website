@@ -34,3 +34,42 @@ export function getGoogleWorkloadIdentity(scopes: string[]) {
 
   return { projectId, credentials, scopes };
 }
+
+export interface GoogleServiceAccountKey {
+  client_email: string;
+  private_key: string;
+}
+
+export type ResolvedGoogleAuth =
+  | { kind: "wif"; config: NonNullable<ReturnType<typeof getGoogleWorkloadIdentity>>; serviceAccountEmail: string }
+  | { kind: "service-account-key"; key: GoogleServiceAccountKey }
+  | { kind: "adc" };
+
+/**
+ * Resolves Google Cloud credentials in priority order:
+ * 1) Vercel OIDC Workload Identity Federation (GCP_* env vars)
+ * 2) GOOGLE_SERVICE_ACCOUNT_KEY JSON
+ * 3) Application Default Credentials (ADC)
+ */
+export function resolveGoogleCredentials(scopes: string[]): ResolvedGoogleAuth {
+  const workloadIdentity = getGoogleWorkloadIdentity(scopes);
+  if (workloadIdentity) {
+    return {
+      kind: "wif",
+      config: workloadIdentity,
+      serviceAccountEmail: process.env.GCP_SERVICE_ACCOUNT_EMAIL?.trim() ?? "",
+    };
+  }
+
+  const keyJson = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
+  if (keyJson) {
+    try {
+      const key = JSON.parse(keyJson) as GoogleServiceAccountKey;
+      return { kind: "service-account-key", key };
+    } catch {
+      console.error("GOOGLE_SERVICE_ACCOUNT_KEY JSON 파싱 실패. ADC로 폴백합니다.");
+    }
+  }
+
+  return { kind: "adc" };
+}

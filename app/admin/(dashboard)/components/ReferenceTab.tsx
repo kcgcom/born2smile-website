@@ -10,7 +10,7 @@ import {
   DATABASE_TABLES,
   CACHE_TTLS,
 } from "@/lib/dev-data";
-import { StatCard } from "@/app/admin/(dashboard)/components/StatCard";
+import { MetricCard } from "@/app/admin/(dashboard)/components/MetricCard";
 import { DataTable } from "@/app/admin/(dashboard)/components/DataTable";
 
 // -------------------------------------------------------------
@@ -129,9 +129,9 @@ function DependenciesContent() {
 
       {/* 패키지 통계 */}
       <div className="grid grid-cols-3 gap-3">
-        <StatCard label="총 패키지" value={dependencyStats.total} variant="elevated" />
-        <StatCard label="Production" value={dependencyStats.prod} color="text-green-600" variant="elevated" />
-        <StatCard label="Dev" value={dependencyStats.dev} color="text-purple-600" variant="elevated" />
+        <MetricCard label="총 패키지" value={dependencyStats.total} variant="elevated" />
+        <MetricCard label="Production" value={dependencyStats.prod} color="text-green-600" variant="elevated" />
+        <MetricCard label="Dev" value={dependencyStats.dev} color="text-purple-600" variant="elevated" />
       </div>
 
       {/* 전체 의존성 테이블 */}
@@ -263,22 +263,22 @@ function RoutesContent() {
     <div className="space-y-4">
       {/* 렌더링 전략 통계 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <StatCard label="페이지" value={routeStats.totalPages} variant="elevated" />
-        <StatCard label="API" value={routeStats.totalApi} color="text-purple-600" />
+        <MetricCard label="페이지" value={routeStats.totalPages} variant="elevated" />
+        <MetricCard label="API" value={routeStats.totalApi} color="text-purple-600" variant="compact" />
         {Object.entries(routeStats.byRendering)
           .filter(([key]) => key !== "Server")
           .map(([key, count]) => (
-            <StatCard key={key} label={key} value={count as number} />
+            <MetricCard key={key} label={key} value={count as number} variant="compact" />
           ))}
       </div>
 
       {/* 프로젝트 구조 통계 */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <StatCard label="총 파일" value={projectStats.totalFiles} variant="elevated" />
-        <StatCard label="컴포넌트" value={projectStats.components} color="text-sky-600" />
-        <StatCard label="lib 모듈" value={projectStats.libModules} color="text-emerald-600" />
-        <StatCard label="hooks" value={projectStats.hooks} color="text-orange-600" />
-        <StatCard label="블로그 포스트" value={projectStats.blogPosts} color="text-purple-600" />
+        <MetricCard label="총 파일" value={projectStats.totalFiles} variant="elevated" />
+        <MetricCard label="컴포넌트" value={projectStats.components} color="text-sky-600" variant="compact" />
+        <MetricCard label="lib 모듈" value={projectStats.libModules} color="text-emerald-600" variant="compact" />
+        <MetricCard label="hooks" value={projectStats.hooks} color="text-orange-600" variant="compact" />
+        <MetricCard label="블로그 포스트" value={projectStats.blogPosts} color="text-purple-600" variant="compact" />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

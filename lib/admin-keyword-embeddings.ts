@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "./supabase-admin";
 import {
+  cosineSimilarity as sharedCosineSimilarity,
   embedGeminiTexts,
   GEMINI_EMBEDDING_DIMS,
   GEMINI_EMBEDDING_MODEL as SHARED_GEMINI_EMBEDDING_MODEL,
@@ -212,18 +213,7 @@ export function tokenJaccard(a: string, b: string): number {
   return unionSize === 0 ? 0 : intersection / unionSize;
 }
 
-export function cosineSimilarity(a: number[], b: number[]): number {
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  return denom === 0 ? 0 : dot / denom;
-}
+export const cosineSimilarity = sharedCosineSimilarity;
 
 export function shouldMergeKeywordPair(
   a: string,

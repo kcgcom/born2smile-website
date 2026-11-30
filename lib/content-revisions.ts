@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 import { blogPostSchema } from "./blog-validation";
 import { normalizeBlogBlocks } from "./blog/normalize-blocks";
+import { calculateBlogReadTime } from "./blog/read-time";
 import { BLOG_CATEGORY_SLUGS } from "./blog/types";
 
 export const revisionContentSchema = blogPostSchema.pick({ title: true, subtitle: true, excerpt: true, category: true, tags: true, blocks: true })
@@ -21,16 +22,5 @@ export function mapRevisionSource(row: Record<string, unknown>) {
 }
 
 export function revisionReadTime(content: RevisionContent): string {
-  const text = content.blocks.map(block => {
-    switch (block.type) {
-      case "paragraph": case "heading": return block.text;
-      case "faq": return block.question + block.answer;
-      case "list": return block.items.join("");
-      case "table": return block.headers.join("") + block.rows.flat().join("");
-      case "image": return block.hidden ? "" : block.caption ?? "";
-      case "relatedLinks": return block.items.map(item => item.title + item.href + (item.description ?? "")).join("");
-      case "researchCallout": return block.title + block.description + block.href + block.linkText;
-    }
-  }).join("");
-  return `${Math.max(1, Math.ceil(text.length / 500))}분`;
+  return calculateBlogReadTime(content.blocks);
 }

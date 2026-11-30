@@ -1,14 +1,15 @@
 import type { SiteHours } from "./site-config-supabase";
 import { DAY_NAMES, DAYS, getIntervals } from "./clinic-hours";
 
+export const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
 /**
  * KST(한국 표준시) 기준 오늘 날짜를 YYYY-MM-DD 형식으로 반환합니다.
  * UTC 기준 new Date().toISOString().slice(0,10) 사용 시
  * KST 00:00~08:59 사이에 전날 날짜가 반환되는 문제를 방지합니다.
  */
 export function getTodayKST(now = new Date()): string {
-  const kstOffset = 9 * 60 * 60 * 1000;
-  return new Date(now.getTime() + kstOffset).toISOString().slice(0, 10);
+  return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 const DATE_TIME_KST = new Intl.DateTimeFormat("ko-KR", {
@@ -45,7 +46,7 @@ function formatTime(time: string) {
 
 /** 운영 진료시간과 날짜별 예외를 KST 기준으로 평가한다. */
 export function getClinicStatus(hours: SiteHours, now = new Date()): ClinicStatusInfo {
-  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
   const date = kst.toISOString().slice(0, 10);
   const time = kst.toISOString().slice(11, 16);
   const intervals = intervalsForDate(hours, date);

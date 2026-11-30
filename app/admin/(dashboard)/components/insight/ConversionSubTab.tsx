@@ -16,81 +16,11 @@ import { forceRefetchAdminApi, useAdminApi } from "../useAdminApi";
 import type { AdminBlogPost } from "../blog/blog-helpers";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getSearchPageLabel } from "@/lib/search-page";
-
-interface PostHogHealthSummary {
-  events24h: number | null;
-  ctaEvents24h: number | null;
-  lastEventAt: string | null;
-  healthy: boolean;
-}
-
-interface PostHogHealthData {
-  env: {
-    tokenConfigured: boolean;
-    hostConfigured: boolean;
-    projectIdConfigured: boolean;
-    apiKeyConfigured: boolean;
-  };
-  summary: PostHogHealthSummary;
-  links: Record<string, string | null>;
-}
-
-interface ConversionData {
-  configured: boolean;
-  period: "30d" | "90d" | "180d";
-  warnings: string[];
-  meta: {
-    fetchedAt: string;
-    partial: boolean;
-    cacheTtlSeconds: number;
-  };
-  summary: {
-    totalCtaClicks: number;
-    totalPhoneClicks: number;
-    totalContactClicks: number;
-    totalNavigationClicks?: number;
-    contactPageViews: number;
-    contactToPhoneRate: number | null;
-    totalShareActions: number;
-    totalShareVisits: number;
-    shareVisitRate: number | null;
-    nativeShareActions: number;
-    copyShareActions: number;
-  };
-  byLocation: Array<{
-    ctaLocation: string;
-    clicks: number;
-    percentage: number;
-  }>;
-  topPages: Array<{
-    pagePath: string;
-    totalClicks: number;
-    phoneClicks: number;
-    contactClicks: number;
-  }>;
-  topBlogPosts: Array<{
-    slug: string;
-    totalClicks: number;
-    phoneClicks: number;
-    contactClicks: number;
-  }>;
-  topSharedBlogPosts: Array<{
-    slug: string;
-    shareActions: number;
-    shareVisits: number;
-    visitRate: number | null;
-    copiedShares: number;
-    nativeShares: number;
-  }>;
-  shareSources: Array<{
-    shareSource: string;
-    shareActions: number;
-    shareVisits: number;
-    visitRate: number | null;
-  }>;
-}
+import type { ConversionData, PostHogHealthData } from "@/lib/admin-posthog";
 
 const PERIOD_LABELS: Record<ConversionData["period"], string> = {
+  "7d": "7일",
+  "28d": "28일",
   "30d": "30일",
   "90d": "90일",
   "180d": "180일",

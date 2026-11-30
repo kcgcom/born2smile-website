@@ -2,17 +2,8 @@
 
 import { useState } from "react";
 import type { BlogBlock, BlogCategorySlug } from "@/lib/blog/types";
-import { getAccessToken } from "@/lib/supabase";
+import { uploadBlogImage } from "@/lib/blog/upload-image";
 import { inputClass } from "./shared";
-
-interface UploadResponseData {
-  url: string;
-  width?: number;
-  height?: number;
-  size?: number;
-  contentType?: string;
-  optimized?: boolean;
-}
 
 export function ImageBlockEditor({
   block,
@@ -32,44 +23,21 @@ export function ImageBlockEditor({
   const [dragging, setDragging] = useState(false);
 
   const handleUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setUploadError("이미지 파일만 업로드 가능합니다");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("파일 크기는 5MB 이하여야 합니다");
-      return;
-    }
     setUploading(true);
     setUploadError(null);
-    try {
-      const token = await getAccessToken();
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("category", uploadContext.category);
-      fd.append("slug", uploadContext.slug);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      const json = await res.json() as { data?: UploadResponseData; message?: string };
-      if (!res.ok) {
-        setUploadError(json.message ?? "업로드 실패");
-        return;
-      }
-      setBlock(idx, {
-        ...block,
-        src: json.data!.url,
-        ...(json.data?.width && json.data?.height
-          ? { width: json.data.width, height: json.data.height }
-          : {}),
-      });
-    } catch {
-      setUploadError("업로드 중 오류가 발생했습니다");
-    } finally {
-      setUploading(false);
+    const result = await uploadBlogImage(file, uploadContext);
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
     }
+    setBlock(idx, {
+      ...block,
+      src: result.data.url,
+      ...(result.data.width && result.data.height
+        ? { width: result.data.width, height: result.data.height }
+        : {}),
+    });
   };
 
   return (

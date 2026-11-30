@@ -1,24 +1,20 @@
 import { BetaAnalyticsDataClient } from "@google-analytics/data";
 import { calcChange } from "./admin-utils";
-import { getGoogleWorkloadIdentity } from "./google-workload-identity";
+import { resolveGoogleCredentials } from "./google-workload-identity";
 
 const GA4_PROPERTY_ID = process.env.GA4_PROPERTY_ID ?? "";
 const GA4_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 
 function getClient(): BetaAnalyticsDataClient {
-  const workloadIdentity = getGoogleWorkloadIdentity([GA4_SCOPE]);
-  if (workloadIdentity) return new BetaAnalyticsDataClient(workloadIdentity);
-
-  const keyJson = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
-  if (keyJson) {
-    try {
-      const key = JSON.parse(keyJson) as { client_email: string; private_key: string };
-      return new BetaAnalyticsDataClient({
-        credentials: { client_email: key.client_email, private_key: key.private_key },
-      });
-    } catch {
-      console.error("GOOGLE_SERVICE_ACCOUNT_KEY JSON 파싱 실패. ADC로 폴백합니다.");
-    }
+  const resolved = resolveGoogleCredentials([GA4_SCOPE]);
+  if (resolved.kind === "wif") return new BetaAnalyticsDataClient(resolved.config);
+  if (resolved.kind === "service-account-key") {
+    return new BetaAnalyticsDataClient({
+      credentials: {
+        client_email: resolved.key.client_email,
+        private_key: resolved.key.private_key,
+      },
+    });
   }
   return new BetaAnalyticsDataClient(); // ADC
 }

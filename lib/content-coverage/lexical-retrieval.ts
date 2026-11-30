@@ -1,9 +1,8 @@
 import { CATEGORY_KEYWORDS } from "../admin-naver-datalab-keywords";
+import { BASE_COVERAGE_STOP_WORDS, normalizeCompactText, tokenizeKoreanText } from "./text-utils";
 import type { ContentDocument, CoverageTopicSpec, EvidenceUnit } from "./types";
 
-const STOP_WORDS = new Set([
-  "치과", "치료", "관련", "대한", "위한", "방법", "내용", "설명", "설명한다", "필요", "경우", "기준", "정보", "환자", "일반", "주요", "확인",
-]);
+const STOP_WORDS = new Set<string>(BASE_COVERAGE_STOP_WORDS);
 
 export interface LexicalEvidenceCandidate {
   topicSpecId: string;
@@ -20,22 +19,10 @@ export interface LexicalEvidenceCandidate {
   excerpt: string;
 }
 
-function normalize(value: string): string {
-  return value.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-}
+const normalize = normalizeCompactText;
 
 function tokens(value: string): string[] {
-  const normalizeToken = (token: string) => {
-    const suffixes = ["으로", "에서", "까지", "부터", "에게", "처럼", "보다", "하고", "하며", "하면", "한다", "되는", "대한", "위한", "과", "와", "은", "는", "이", "가", "을", "를", "에", "의", "도", "만", "중", "후", "전"];
-    const suffix = suffixes.find((candidate) => token.length > candidate.length + 1 && token.endsWith(candidate));
-    return suffix ? token.slice(0, -suffix.length) : token;
-  };
-  return [...new Set((value
-    .normalize("NFKC")
-    .toLowerCase()
-    .match(/[가-힣a-z0-9]+/g) ?? [])
-    .map(normalizeToken))]
-    .filter((token) => token.length >= 2 && !STOP_WORDS.has(token));
+  return tokenizeKoreanText(value, STOP_WORDS);
 }
 
 function topicKeywords(spec: CoverageTopicSpec): string[] {

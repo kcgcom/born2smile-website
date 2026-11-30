@@ -1,7 +1,9 @@
+import { getTodayKST } from "@/lib/date";
+
 /** Dates in analytics responses are calendar dates, compared in KST. */
 export function dataAgeDays(value: string, now = new Date()): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const today = new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = getTodayKST(now);
   const age = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${value}T00:00:00Z`)) / 86_400_000;
   return Number.isFinite(age) && age >= 0 ? age : null;
 }

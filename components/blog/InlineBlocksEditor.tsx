@@ -23,6 +23,18 @@ import { getBlogCitations } from "@/lib/blog/citations";
 import { CitationFields } from "./CitationFields";
 import { blogPostUpdateSchema } from "@/lib/blog-validation";
 import { duplicateBlogBlockAt, insertBlogBlocks, prepareBlockConversion, replaceBlogBlock } from "@/lib/blog/block-editing";
+import { uploadBlogImage } from "@/lib/blog/upload-image";
+import {
+  TABLE_MIN_COLUMNS,
+  TABLE_MIN_ROWS,
+  addTableColumn,
+  addTableRow,
+  removeTableColumn,
+  removeTableRow,
+  updateTableCell,
+  updateTableHeader,
+  type TableGrid,
+} from "@/lib/blog/table-editing";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -34,15 +46,6 @@ interface PostMeta {
   category: BlogCategorySlug;
   tags: string[];
   date: string;
-}
-
-interface UploadResponseData {
-  url: string;
-  width?: number;
-  height?: number;
-  size?: number;
-  contentType?: string;
-  optimized?: boolean;
 }
 
 // ─── Block type metadata ──────────────────────────────────────────────────────
@@ -850,43 +853,20 @@ function ImageEditForm({
   }, uploading ? "이미지 업로드가 끝난 뒤 저장해 주세요." : null);
 
   const handleUpload = async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setUploadError("이미지 파일만 업로드 가능합니다");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("파일 크기는 5MB 이하여야 합니다");
-      return;
-    }
-
     setUploading(true);
     setUploadError(null);
-    try {
-      const token = await getAccessToken();
-      const fd = new FormData();
-      fd.append("file", file);
-      if (post) {
-        fd.append("category", post.category);
-        fd.append("slug", post.slug);
-      }
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      const json = await res.json() as { data?: UploadResponseData; message?: string };
-      if (!res.ok) {
-        setUploadError(json.message ?? "업로드 실패");
-        return;
-      }
-      setSrc(json.data?.url ?? "");
-      setImageWidth(json.data?.width);
-      setImageHeight(json.data?.height);
-    } catch {
-      setUploadError("업로드 중 오류가 발생했습니다");
-    } finally {
-      setUploading(false);
+    const result = await uploadBlogImage(
+      file,
+      post ? { category: post.category, slug: post.slug } : undefined,
+    );
+    setUploading(false);
+    if (!result.ok) {
+      setUploadError(result.error);
+      return;
     }
+    setSrc(result.data.url);
+    setImageWidth(result.data.width);
+    setImageHeight(result.data.height);
   };
 
   return (
@@ -997,22 +977,15 @@ function TableEditForm({
   blockTypeOptions,
 }: BlockFormProps & { blockTypeOptions: { type: BlogBlock["type"]; label: string; desc: string }[] }) {
   const b = block as Extract<BlogBlock, { type: "table" }>;
-  const [headers, setHeaders] = useState<string[]>([...b.headers]);
-  const [rows, setRows] = useState<string[][]>(b.rows.map((row) => [...row]));
+  const [table, setTable] = useState<TableGrid>(() => ({
+    headers: [...b.headers],
+    rows: b.rows.map((row) => [...row]),
+  }));
+  const { headers, rows } = table;
   const tableError = headers.some((header) => !header.trim())
     || rows.some((row) => row.length !== headers.length || row.some((cell) => !cell.trim()))
     ? "표의 제목과 셀을 모두 입력하고 열 개수를 확인해 주세요." : null;
   const draft = useBlockDraft({ type: "table" as const, headers: headers.map((header) => header.trim()), rows: rows.map((row) => row.map((cell) => cell.trim())) }, tableError);
-
-  const updateHeader = (idx: number, value: string) => {
-    setHeaders((prev) => prev.map((header, i) => (i === idx ? value : header)));
-  };
-
-  const updateCell = (rowIdx: number, cellIdx: number, value: string) => {
-    setRows((prev) => prev.map((row, i) => (
-      i === rowIdx ? row.map((cell, j) => (j === cellIdx ? value : cell)) : row
-    )));
-  };
 
   return (
     <form
@@ -1026,21 +999,14 @@ function TableEditForm({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              if (headers.length >= 8) return;
-              setHeaders((prev) => [...prev, ""]);
-              setRows((prev) => prev.map((row) => [...row, ""]));
-            }}
+            onClick={() => setTable(addTableColumn)}
             className="rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-600 hover:border-blue-400 hover:text-blue-700"
           >
             열 추가
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (rows.length >= 20) return;
-              setRows((prev) => [...prev, Array.from({ length: headers.length }, () => "")]);
-            }}
+            onClick={() => setTable(addTableRow)}
             className="rounded-lg border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-600 hover:border-blue-400 hover:text-blue-700"
           >
             행 추가
@@ -1057,17 +1023,14 @@ function TableEditForm({
                       <input
                         type="text"
                         value={header}
-                        onChange={(e) => updateHeader(idx, e.target.value)}
+                        onChange={(e) => setTable((prev) => updateTableHeader(prev, idx, e.target.value))}
                         className="w-full rounded border border-gray-200 px-2 py-1.5 font-medium text-gray-700 focus:border-blue-400 focus:outline-none"
                         placeholder={`헤더 ${idx + 1}`}
                       />
-                      {headers.length > 2 && (
+                      {headers.length > TABLE_MIN_COLUMNS && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setHeaders((prev) => prev.filter((_, i) => i !== idx));
-                            setRows((prev) => prev.map((row) => row.filter((_, i) => i !== idx)));
-                          }}
+                          onClick={() => setTable((prev) => removeTableColumn(prev, idx))}
                           className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50"
                         >
                           삭제
@@ -1086,15 +1049,15 @@ function TableEditForm({
                       <div className="flex items-start gap-2">
                         <textarea
                           value={cell}
-                          onChange={(e) => updateCell(rowIdx, cellIdx, e.target.value)}
+                          onChange={(e) => setTable((prev) => updateTableCell(prev, rowIdx, cellIdx, e.target.value))}
                           rows={2}
                           className="w-full resize-y rounded border border-gray-200 px-2 py-1.5 text-sm text-gray-700 focus:border-blue-400 focus:outline-none"
                           placeholder={`행 ${rowIdx + 1}, 열 ${cellIdx + 1}`}
                         />
-                        {cellIdx === row.length - 1 && rows.length > 1 && (
+                        {cellIdx === row.length - 1 && rows.length > TABLE_MIN_ROWS && (
                           <button
                             type="button"
-                            onClick={() => setRows((prev) => prev.filter((_, i) => i !== rowIdx))}
+                            onClick={() => setTable((prev) => removeTableRow(prev, rowIdx))}
                             className="rounded px-2 py-1 text-xs text-red-500 hover:bg-red-50"
                           >
                             삭제

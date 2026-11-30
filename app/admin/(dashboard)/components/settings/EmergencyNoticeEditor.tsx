@@ -6,9 +6,9 @@ import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome"
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { EmergencyNoticeDatePicker } from "./EmergencyNoticeDatePicker";
+import { formatDateTimeKST, KST_OFFSET_MS } from "@/lib/date";
 
 const ENDPOINT = "/api/admin/emergency-notice";
-const timeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Seoul" });
 
 export function EmergencyNoticeEditor() {
   const { data, loading, error, refetch, updatedAt } = useAdminApi<{ notice: EmergencyNotice | null }>(ENDPOINT);
@@ -59,7 +59,7 @@ export function EmergencyNoticeEditor() {
         <div className="rounded-lg border border-[var(--border)] p-3 text-sm">
           <p className="font-medium">게시된 공지</p>
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{active.message}</p>
-          <p>종료 {timeFormat.format(new Date(active.expiresAt))} (한국 시간)</p>
+          <p>종료 {formatDateTimeKST(active.expiresAt)} (한국 시간)</p>
         </div>
       )}
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void save("PUT"); }}>
@@ -85,7 +85,7 @@ export function EmergencyNoticeEditor() {
           <AdminActionButton type="button" tone="dark" disabled={saving || loading || !active} onClick={() => void save("DELETE")}>지금 내리기</AdminActionButton>
           {active && <AdminActionButton type="button" tone="dark" disabled={saving} onClick={() => {
             setMessage(active.message);
-            const localExpiration = new Date(Date.parse(active.expiresAt) + 9 * 60 * 60 * 1000).toISOString();
+            const localExpiration = new Date(Date.parse(active.expiresAt) + KST_OFFSET_MS).toISOString();
             setExpirationDate(localExpiration.slice(0, 10));
             setExpirationTime(localExpiration.slice(11, 16));
           }}>게시 문구 불러오기</AdminActionButton>}

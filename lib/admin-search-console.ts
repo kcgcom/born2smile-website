@@ -4,7 +4,7 @@ import { calcChange } from "./admin-utils";
 import { BASE_URL } from "./constants";
 import { performanceRange } from "./post-performance";
 import { searchReviewCandidates, type SearchAttention } from "./admin-overview";
-import { getGoogleWorkloadIdentity } from "./google-workload-identity";
+import { resolveGoogleCredentials } from "./google-workload-identity";
 
 const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
 const SEARCH_CONSOLE_READABLE_PERMISSION_LEVELS = new Set([
@@ -81,29 +81,21 @@ export async function createSearchConsoleContext() {
   if (!configuredSiteUrl) throw new Error("SEARCH_CONSOLE_SITE_URL 환경변수가 설정되지 않았습니다");
 
   const { google } = await import("googleapis");
-  const workloadIdentity = getGoogleWorkloadIdentity([SEARCH_CONSOLE_SCOPE]);
-  const keyJson = process.env.GOOGLE_SERVICE_ACCOUNT_KEY;
+  const resolved = resolveGoogleCredentials([SEARCH_CONSOLE_SCOPE]);
   let auth;
   let actorLabel = "현재 인증 계정이";
 
-  if (workloadIdentity) {
-    auth = new google.auth.GoogleAuth(workloadIdentity);
-    actorLabel = `서비스 계정(${process.env.GCP_SERVICE_ACCOUNT_EMAIL?.trim()})이`;
-  } else if (keyJson) {
-    try {
-      const key = JSON.parse(keyJson) as { client_email: string; private_key: string };
-      auth = new google.auth.JWT({
-        email: key.client_email,
-        key: key.private_key,
-        scopes: [SEARCH_CONSOLE_SCOPE],
-      });
-      actorLabel = key.client_email ? `서비스 계정(${key.client_email})이` : actorLabel;
-    } catch {
-      console.error("GOOGLE_SERVICE_ACCOUNT_KEY JSON 파싱 실패. ADC로 폴백합니다.");
-    }
-  }
-
-  if (!auth) {
+  if (resolved.kind === "wif") {
+    auth = new google.auth.GoogleAuth(resolved.config);
+    actorLabel = `서비스 계정(${resolved.serviceAccountEmail})이`;
+  } else if (resolved.kind === "service-account-key") {
+    auth = new google.auth.JWT({
+      email: resolved.key.client_email,
+      key: resolved.key.private_key,
+      scopes: [SEARCH_CONSOLE_SCOPE],
+    });
+    actorLabel = resolved.key.client_email ? `서비스 계정(${resolved.key.client_email})이` : actorLabel;
+  } else {
     auth = new google.auth.GoogleAuth({ scopes: [SEARCH_CONSOLE_SCOPE] });
   }
 

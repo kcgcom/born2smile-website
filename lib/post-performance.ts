@@ -39,8 +39,12 @@ export function performanceRange(period: PerformancePeriod, now = new Date(), en
     ? Date.parse(`${endDate}T00:00:00+09:00`) + 86400_000
     : now.getTime() - 2 * 86400_000);
   const range = readingPeriodRange(period, anchor);
-  const dateKST = (value: number) => new Date(value + 9 * 3600_000).toISOString().slice(0, 10);
-  return { ...range, start: dateKST(Date.parse(range.periodStart)), end: dateKST(Date.parse(range.periodEndExclusive) - 1), anchor: anchor.toISOString() };
+  return {
+    ...range,
+    start: getTodayKST(new Date(Date.parse(range.periodStart))),
+    end: getTodayKST(new Date(Date.parse(range.periodEndExclusive) - 1)),
+    anchor: anchor.toISOString(),
+  };
 }
 
 export function validPerformanceEnd(value: string, now: Date) {

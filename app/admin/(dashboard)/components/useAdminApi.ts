@@ -3,6 +3,7 @@
 import { useState, useCallback, useMemo } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
 import { getAccessToken } from "@/lib/supabase";
+import { getTodayKST } from "@/lib/date";
 
 // -------------------------------------------------------------
 // SWR fetcher — Supabase Auth 토큰 주입
@@ -86,7 +87,7 @@ function getSessionData<T>(endpoint: string): { data: T; savedAt: number } | und
     if (!raw) return undefined;
     const entry = JSON.parse(raw) as { data: T; savedAt: number };
     const age = Date.now() - entry.savedAt;
-    const kstDay = (time: number) => new Date(time + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const kstDay = (time: number) => getTodayKST(new Date(time));
     if (!Number.isFinite(entry.savedAt) || age < 0 || age > (needsFreshAnalytics(endpoint) ? SESSION_CACHE_TTL : 6 * 60 * 60 * 1000) || kstDay(entry.savedAt) !== kstDay(Date.now())) return undefined;
     return entry;
   } catch {

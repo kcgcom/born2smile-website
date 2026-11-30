@@ -105,6 +105,8 @@ export function usePublishPopup(options?: UsePublishPopupOptions) {
     setPublishMode: (mode: PublishMode) => {
       modeRef.current = mode;
       setPublishMode(mode);
+      if (mode === "schedule") setPublishDate(scheduledDate);
+      else if (mode === "immediate") setPublishDate(today);
     },
     open,
     close,

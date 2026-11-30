@@ -12,6 +12,7 @@ import type { BlogBlock, BlogPost, BlogPostMeta } from "./blog/types";
 import type { BlogCategorySlug, BlogCategoryValue } from "./blog/types";
 import { normalizeBlogCategory } from "./blog";
 import { getCategoryLabel } from "./blog/category-slugs";
+import { calculateBlogReadTime } from "./blog/read-time";
 import { getTodayKST } from "./date";
 import { BLOG_POSTS_SNAPSHOT, type BlogSnapshotPost } from "./blog/generated/posts-snapshot";
 
@@ -56,40 +57,8 @@ function isBlogBlockArray(value: unknown): value is BlogBlock[] {
   ));
 }
 
-function calculateReadTimeFromBlocks(blocks: BlogBlock[]): string {
-  const totalChars = blocks.reduce((sum, block) => {
-    switch (block.type) {
-      case "heading":
-      case "paragraph":
-        return sum + block.text.length;
-      case "image":
-        return block.hidden ? sum : sum + (block.caption?.length ?? 0);
-      case "list":
-        return sum + block.items.reduce((acc, item) => acc + item.length, 0);
-      case "faq":
-        return sum + block.question.length + block.answer.length;
-      case "relatedLinks":
-        return sum + block.items.reduce(
-          (acc, item) => acc + item.title.length + item.href.length + (item.description?.length ?? 0),
-          0,
-        );
-      case "table":
-        return sum + block.headers.reduce((acc, item) => acc + item.length, 0)
-          + block.rows.reduce(
-            (rowAcc, row) => rowAcc + row.reduce((cellAcc, cell) => cellAcc + cell.length, 0),
-            0,
-          );
-      case "researchCallout":
-        return sum + block.title.length + block.description.length + block.href.length + block.linkText.length;
-      default:
-        return sum;
-    }
-  }, 0);
-  return `${Math.max(1, Math.ceil(totalChars / 500))}분`;
-}
-
 function calculateReadTime(data: Pick<BlogPost, "blocks">): string {
-  return calculateReadTimeFromBlocks(data.blocks);
+  return calculateBlogReadTime(data.blocks);
 }
 
 // --- DB row <-> TypeScript object mapping ---
@@ -158,7 +127,7 @@ function snapshotToMeta(post: BlogSnapshotPost): BlogPostMeta {
     tags: post.tags,
     date: post.date,
     dateModified: post.dateModified,
-    readTime: post.readTime ?? calculateReadTimeFromBlocks(isBlogBlockArray(post.blocks) ? post.blocks : []),
+    readTime: post.readTime ?? calculateBlogReadTime(isBlogBlockArray(post.blocks) ? post.blocks : []),
   };
 }
 

@@ -1,9 +1,10 @@
 import { READING_VERSION } from "./reading";
+import { getTodayKST } from "../date";
 
 export const READING_PERIODS = ["7d", "28d", "30d", "90d", "180d"] as const;
 export type ReadingPeriod = typeof READING_PERIODS[number];
 export function readingPeriodRange(period: ReadingPeriod, now = new Date()) {
-  const kstDate = new Date(now.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+  const kstDate = getTodayKST(now);
   const end = new Date(`${kstDate}T00:00:00+09:00`);
   const start = new Date(end.getTime() - Number(period.slice(0, -1)) * 86400_000);
   return { periodStart: start.toISOString(), periodEndExclusive: end.toISOString(), timezone: "Asia/Seoul" as const, measurementVersion: READING_VERSION };

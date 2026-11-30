@@ -179,11 +179,7 @@ export function calcRelatedVolume(item: Pick<ContentGapItem, "relatedKeywords">,
 // 공유 포맷 유틸리티
 // ---------------------------------------------------------------
 
-export function formatDuration(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
+export { formatDuration } from "@/lib/format";
 
 // ---------------------------------------------------------------
 // 공유 뱃지 컴포넌트
@@ -199,14 +195,28 @@ export function CategoryBadge({ category }: { category: KeywordCategorySlug }) {
   );
 }
 
+const LEVEL_BADGE_STYLES = {
+  high: { label: "HIGH", className: "bg-red-100 text-red-700" },
+  medium: { label: "MED", className: "bg-yellow-100 text-yellow-700" },
+  low: { label: "LOW", className: "bg-green-100 text-green-700" },
+} as const;
+
+function LevelBadge({ level, paddingClass }: { level: "high" | "medium" | "low"; paddingClass: string }) {
+  const { label, className } = LEVEL_BADGE_STYLES[level];
+  return (
+    <span className={`inline-flex items-center rounded-full ${paddingClass} py-0.5 text-xs font-semibold ${className}`}>
+      {label}
+    </span>
+  );
+}
+
 export function ValueScoreBadge({ score }: { score: number }) {
-  if (score >= CONTENT_GAP_LARGE_THRESHOLD) {
-    return <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700">HIGH</span>;
-  }
-  if (score >= CONTENT_GAP_COVERED_THRESHOLD) {
-    return <span className="inline-flex items-center rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-semibold text-yellow-700">MED</span>;
-  }
-  return <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">LOW</span>;
+  const level = score >= CONTENT_GAP_LARGE_THRESHOLD
+    ? "high"
+    : score >= CONTENT_GAP_COVERED_THRESHOLD
+      ? "medium"
+      : "low";
+  return <LevelBadge level={level} paddingClass="px-2" />;
 }
 
 const SEARCH_INTENT_STYLES: Record<SearchIntent, { label: string; className: string }> = {
@@ -226,11 +236,5 @@ export function SearchIntentBadge({ intent }: { intent: SearchIntent }) {
 }
 
 export function PriorityBadge({ priority }: { priority: "high" | "medium" | "low" }) {
-  if (priority === "high") {
-    return <span className="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">HIGH</span>;
-  }
-  if (priority === "medium") {
-    return <span className="inline-flex items-center rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-semibold text-yellow-700">MED</span>;
-  }
-  return <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">LOW</span>;
+  return <LevelBadge level={priority} paddingClass="px-2.5" />;
 }

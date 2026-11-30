@@ -1,6 +1,16 @@
 "use client";
 
 import type { BlogBlock } from "@/lib/blog/types";
+import {
+  addTableColumn,
+  addTableRow,
+  removeTableColumn,
+  removeTableRow,
+  TABLE_MIN_COLUMNS,
+  TABLE_MIN_ROWS,
+  updateTableCell,
+  updateTableHeader,
+} from "@/lib/blog/table-editing";
 import { inputClass } from "./shared";
 
 export function TableBlockEditor({
@@ -14,52 +24,15 @@ export function TableBlockEditor({
   setBlock: (idx: number, block: BlogBlock) => void;
   hasError: boolean;
 }) {
-  const updateHeader = (headerIdx: number, value: string) => {
-    const headers = block.headers.map((header, i) => (i === headerIdx ? value : header));
-    const rows = block.rows.map((row) => {
-      if (row.length === headers.length) return row;
-      return [...row, ...Array.from({ length: headers.length - row.length }, () => "")].slice(0, headers.length);
-    });
-    setBlock(idx, { ...block, headers, rows });
+  const applyGrid = (next: { headers: string[]; rows: string[][] }) => {
+    setBlock(idx, { ...block, ...next });
   };
-
-  const updateCell = (rowIdx: number, cellIdx: number, value: string) => {
-    const rows = block.rows.map((row, i) => (
-      i === rowIdx ? row.map((cell, j) => (j === cellIdx ? value : cell)) : row
-    ));
-    setBlock(idx, { ...block, rows });
-  };
-
-  const addColumn = () => {
-    if (block.headers.length >= 8) return;
-    setBlock(idx, {
-      ...block,
-      headers: [...block.headers, ""],
-      rows: block.rows.map((row) => [...row, ""]),
-    });
-  };
-
-  const removeColumn = (columnIdx: number) => {
-    if (block.headers.length <= 2) return;
-    setBlock(idx, {
-      ...block,
-      headers: block.headers.filter((_, i) => i !== columnIdx),
-      rows: block.rows.map((row) => row.filter((_, i) => i !== columnIdx)),
-    });
-  };
-
-  const addRow = () => {
-    if (block.rows.length >= 20) return;
-    setBlock(idx, {
-      ...block,
-      rows: [...block.rows, Array.from({ length: block.headers.length }, () => "")],
-    });
-  };
-
-  const removeRow = (rowIdx: number) => {
-    if (block.rows.length <= 1) return;
-    setBlock(idx, { ...block, rows: block.rows.filter((_, i) => i !== rowIdx) });
-  };
+  const updateHeader = (headerIdx: number, value: string) => applyGrid(updateTableHeader(block, headerIdx, value));
+  const updateCell = (rowIdx: number, cellIdx: number, value: string) => applyGrid(updateTableCell(block, rowIdx, cellIdx, value));
+  const addColumn = () => applyGrid(addTableColumn(block));
+  const removeColumn = (columnIdx: number) => applyGrid(removeTableColumn(block, columnIdx));
+  const addRow = () => applyGrid(addTableRow(block));
+  const removeRow = (rowIdx: number) => applyGrid(removeTableRow(block, rowIdx));
 
   return (
     <div className="space-y-3">
@@ -95,7 +68,7 @@ export function TableBlockEditor({
                       className={inputClass(hasError)}
                       aria-label={`테이블 헤더 ${headerIdx + 1}`}
                     />
-                    {block.headers.length > 2 && (
+                    {block.headers.length > TABLE_MIN_COLUMNS && (
                       <button
                         type="button"
                         onClick={() => removeColumn(headerIdx)}
@@ -124,7 +97,7 @@ export function TableBlockEditor({
                         className={`${inputClass(hasError)} resize-y`}
                         aria-label={`테이블 행 ${rowIdx + 1}, 열 ${cellIdx + 1}`}
                       />
-                      {cellIdx === row.length - 1 && block.rows.length > 1 && (
+                      {cellIdx === row.length - 1 && block.rows.length > TABLE_MIN_ROWS && (
                         <button
                           type="button"
                           onClick={() => removeRow(rowIdx)}

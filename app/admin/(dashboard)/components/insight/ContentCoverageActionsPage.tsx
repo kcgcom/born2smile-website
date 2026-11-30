@@ -4,12 +4,14 @@ import { useMemo, useState } from "react";
 import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, ExternalLink, ListPlus, LockKeyhole, Send } from "lucide-react";
 import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { formatDateTimeKST } from "@/lib/date";
 import type { ActionValueAudit, ActionWorkflowItem } from "@/lib/content-coverage/action-workflow-store";
 import type { TopicExpansionFlag, TopicExpansionReport } from "@/lib/content-coverage/topic-expansion";
 import type { ContentActionType } from "@/lib/content-coverage/types";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
+import { CompactMetric } from "./ConceptReviewShared";
 
 const ENDPOINT = "/api/admin/content-coverage/actions";
 
@@ -110,11 +112,11 @@ export function ContentCoverageActionsPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Metric label="검토 대기" value={query.data.stats.reviewsPending} />
-            <Metric label="전환 가능" value={query.data.stats.ready} />
-            <Metric label="차단" value={query.data.stats.blocked} />
-            <Metric label="작업함 등록" value={query.data.stats.promoted} />
-            <Metric label="재평가 대기" value={query.data.stats.reevaluationPending} />
+            <CompactMetric label="검토 대기" value={query.data.stats.reviewsPending} />
+            <CompactMetric label="전환 가능" value={query.data.stats.ready} />
+            <CompactMetric label="차단" value={query.data.stats.blocked} />
+            <CompactMetric label="작업함 등록" value={query.data.stats.promoted} />
+            <CompactMetric label="재평가 대기" value={query.data.stats.reevaluationPending} />
           </div>
         </div>
         <p className="mt-5 text-xs text-slate-400">
@@ -296,10 +298,6 @@ function compareActionPriority(a: ActionWorkflowItem, b: ActionWorkflowItem) {
     || a.title.localeCompare(b.title, "ko");
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
-  return <div className="min-w-24 rounded-2xl bg-slate-50 px-3 py-3 text-center"><strong className="block text-lg">{value}</strong><span className="text-xs text-slate-500">{label}</span></div>;
-}
-
 function EmptyState({ text }: { text: string }) {
   return <AdminSurface tone="white" className="rounded-2xl p-8 text-center text-sm text-slate-500 xl:col-span-2">{text}</AdminSurface>;
 }
@@ -309,5 +307,5 @@ function urgencyLabel(value: ActionWorkflowItem["urgency"]) {
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  return formatDateTimeKST(value);
 }

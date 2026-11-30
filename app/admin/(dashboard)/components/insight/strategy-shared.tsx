@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import type { KeywordCategorySlug, SearchIntent } from "@/lib/admin-naver-datalab-keywords";
-import type { ContentGapItem, InsightActionItem } from "./shared";
+import { SearchIntentBadge, type ContentGapItem, type InsightActionItem } from "./shared";
 
 const CATEGORY_SCATTER_COLORS: Record<KeywordCategorySlug, string> = {
   implant: "#2563EB",
@@ -67,22 +67,11 @@ export const OpportunityScatter = dynamic(
                   content={({ payload }) => {
                     if (!payload || payload.length === 0) return null;
                     const d = payload[0].payload as ScatterPoint;
-                    const intentStyles: Record<SearchIntent, { label: string; className: string }> = {
-                      informational: { label: "정보형", className: "bg-blue-100 text-blue-700" },
-                      commercial:    { label: "비교/검토", className: "bg-orange-100 text-orange-700" },
-                      transactional: { label: "전환형", className: "bg-green-100 text-green-700" },
-                      navigational:  { label: "탐색형", className: "bg-[var(--background)] text-[var(--muted)]" },
-                    };
-                    const intentStyle = d.searchIntent ? intentStyles[d.searchIntent] : null;
                     return (
                       <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 shadow text-xs">
                         <p className="font-semibold">{d.subGroup}</p>
                         <p className="text-[var(--muted)]">{d.category}</p>
-                        {intentStyle && (
-                          <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${intentStyle.className}`}>
-                            {intentStyle.label}
-                          </span>
-                        )}
+                        {d.searchIntent && <SearchIntentBadge intent={d.searchIntent} />}
                         <p>검색량: {d.x.toLocaleString("ko-KR")}/월</p>
                         <p>콘텐츠 공백: {d.y.toFixed(0)}</p>
                       </div>

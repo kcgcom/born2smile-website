@@ -1,21 +1,9 @@
-import { ImageResponse } from "next/og";
-import { readFileSync } from "fs";
-import { join } from "path";
 import { BLOG_CATEGORY_LABELS } from "@/lib/blog/category-slugs";
 import type { BlogCategorySlug } from "@/lib/blog/types";
+import { createOgImageResponse, OG_CATEGORY_COLORS } from "@/lib/og-image";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const CATEGORY_COLORS: Record<string, string> = {
-  prevention: "#2563EB",
-  restorative: "#15803D",
-  prosthetics: "#7C3AED",
-  implant: "#E11D48",
-  orthodontics: "#A67B1E",
-  pediatric: "#EA580C",
-  "health-tips": "#0F766E",
-};
 
 function splitTitleLines(title: string): string[] {
   const compactTitle = title.trim();
@@ -80,7 +68,7 @@ export default async function Image({
 }) {
   const { category, slug } = await params;
   const categoryLabel = BLOG_CATEGORY_LABELS[category as BlogCategorySlug] ?? category;
-  const accentColor = CATEGORY_COLORS[category] ?? "#2563EB";
+  const accentColor = OG_CATEGORY_COLORS[category] ?? "#2563EB";
 
   const rawTitle = await getPostTitle(slug);
   const displayTitle = rawTitle
@@ -96,16 +84,8 @@ export default async function Image({
         ? 54
         : 48;
 
-  const fontData400 = readFileSync(
-    join(process.cwd(), "public/fonts/Pretendard-400.ttf"),
-  );
-  const fontData700 = readFileSync(
-    join(process.cwd(), "public/fonts/Pretendard-700.ttf"),
-  );
-
-  return new ImageResponse(
-    (
-      <div
+  return createOgImageResponse(
+    <div
         style={{
           background: "#0D1B2A",
           width: "100%",
@@ -228,22 +208,6 @@ export default async function Image({
         >
           www.born2smile.co.kr
         </div>
-      </div>
-    ),
-    {
-      ...size,
-      fonts: [
-        {
-          name: "Pretendard",
-          data: fontData400,
-          weight: 400,
-        },
-        {
-          name: "Pretendard",
-          data: fontData700,
-          weight: 700,
-        },
-      ],
-    },
+      </div>,
   );
 }
