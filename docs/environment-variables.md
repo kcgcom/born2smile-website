@@ -9,6 +9,8 @@
 - **기능별 선택**: GA4 / Search Console / Gemini / Naver / PageSpeed / PostHog / Sentry
 - **운영 자동화**: `CRON_SECRET`, `INDEXNOW_KEY`
 
+관리자 개발도구의 환경변수 상태는 현재 앱 서버에 값이 설정됐는지 표시합니다. 기능별 변수는 선택으로 표시하며, Vercel 운영 환경에서는 `CRON_SECRET`도 필수로 확인합니다. 새로 추가된 상태 점검 항목은 값 복사 대상에 포함되지 않습니다.
+
 ## 변수 목록
 
 | 변수 | 용도 | 필요 시점 |

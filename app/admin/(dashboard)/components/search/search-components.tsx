@@ -1,9 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef } from "react";
-import dynamic from "next/dynamic";
+import { useEffect, useRef } from "react";
 import type {
-  KeywordChartItem,
   PageQueryDrilldownProps,
   QueryPageDrilldownProps,
 } from "./search-types";
@@ -12,84 +10,6 @@ import {
   getMetaChecklist,
   getQueryActionRecommendation,
 } from "./search-utils";
-
-// ---------------------------------------------------------------
-// KeywordBarChart (dynamic Recharts import)
-// ---------------------------------------------------------------
-
-export const KeywordBarChart = dynamic(
-  () =>
-    import("recharts").then((mod) => {
-      function Chart({ data }: { data: KeywordChartItem[] }) {
-        const truncate = (s: string, n = 10) =>
-          s.length > n ? s.slice(0, n) + "…" : s;
-        const chartData = data.slice(0, 10).map((d) => ({
-          ...d,
-          label: truncate(d.query),
-        }));
-        const tooltipFormatter = (
-          value: number | string | undefined,
-          name: string | undefined,
-        ) => [
-          Number(value ?? 0).toLocaleString("ko-KR"),
-          name === "impressions" ? "노출" : "클릭",
-        ] as [string, string];
-        const tooltipLabelFormatter = (label: ReactNode) => {
-          const labelText =
-            typeof label === "string" || typeof label === "number"
-              ? String(label)
-              : "";
-          const item = chartData.find((d) => d.label === labelText);
-          return item?.query ?? labelText;
-        };
-        return (
-          <mod.ResponsiveContainer width="100%" height={300}>
-            <mod.BarChart
-              data={chartData}
-              margin={{ top: 4, right: 8, left: 0, bottom: 52 }}
-            >
-              <mod.CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <mod.XAxis
-                dataKey="label"
-                tick={{ fontSize: 11, fill: "#6B7280" }}
-                angle={-35}
-                textAnchor="end"
-                interval={0}
-              />
-              <mod.YAxis tick={{ fontSize: 11, fill: "#6B7280" }} width={44} />
-              <mod.Tooltip
-                formatter={tooltipFormatter}
-                labelFormatter={tooltipLabelFormatter}
-                contentStyle={{ fontSize: 12 }}
-              />
-              <mod.Legend
-                formatter={(value) =>
-                  value === "impressions" ? "노출" : "클릭"
-                }
-                wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
-              />
-              <mod.Bar
-                dataKey="impressions"
-                name="impressions"
-                fill="#2563EB"
-                radius={[2, 2, 0, 0]}
-                maxBarSize={32}
-              />
-              <mod.Bar
-                dataKey="clicks"
-                name="clicks"
-                fill="#C9962B"
-                radius={[2, 2, 0, 0]}
-                maxBarSize={32}
-              />
-            </mod.BarChart>
-          </mod.ResponsiveContainer>
-        );
-      }
-      return Chart;
-    }),
-  { ssr: false },
-);
 
 // ---------------------------------------------------------------
 // PageQueryDrilldown

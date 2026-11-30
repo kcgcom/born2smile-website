@@ -3,7 +3,7 @@ import {
   verifyAdminRequest,
   unauthorizedResponse,
 } from "@/app/api/admin/_lib/auth";
-import { ENV_VARIABLES } from "@/lib/dev-data";
+import { ENV_VALUE_VARIABLES } from "@/lib/dev-data";
 
 /**
  * GET /api/dev/env-value?key=ENV_VAR_NAME
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   // 허용 목록에 있는 변수만 반환
-  const allowed = ENV_VARIABLES.find((v) => v.key === key);
+  const allowed = ENV_VALUE_VARIABLES.some((v) => v.key === key);
   if (!allowed) {
     return NextResponse.json(
       { error: "허용되지 않은 환경변수입니다." },

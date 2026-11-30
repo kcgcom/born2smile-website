@@ -3,10 +3,8 @@ import type { BlogCategorySlug } from "@/lib/blog/types";
 import { getCategoryLabel, isBlogCategorySlug } from "@/lib/blog/category-slugs";
 import type {
   QueryActionRecommendation,
-  RewriteReasonBadge,
   SearchConsoleData,
   SearchMetricRow,
-  SearchPriorityRow,
 } from "./search-types";
 
 // ---------------------------------------------------------------
@@ -19,14 +17,6 @@ export const DEFAULT_SORT_DIRECTION = {
   ctr: "desc",
   position: "asc",
 } as const;
-
-// ---------------------------------------------------------------
-// Type guards
-// ---------------------------------------------------------------
-
-export function hasQuery(row: SearchPriorityRow): row is SearchConsoleData["topQueries"][number] {
-  return "query" in row;
-}
 
 // ---------------------------------------------------------------
 // Formatting
@@ -75,43 +65,6 @@ export function getBlogCategoryFromPage(page: string): BlogCategorySlug | null {
 // ---------------------------------------------------------------
 // Analysis helpers
 // ---------------------------------------------------------------
-
-export function getRewriteReasonBadges(row: SearchMetricRow): RewriteReasonBadge[] {
-  const badges: RewriteReasonBadge[] = [];
-
-  if (row.ctr < 1.5) {
-    badges.push({
-      label: "CTR 매우 낮음",
-      className: "bg-rose-50 text-rose-700 ring-rose-100",
-    });
-  } else if (row.ctr < 2.5) {
-    badges.push({
-      label: "CTR 개선 필요",
-      className: "bg-amber-50 text-amber-700 ring-amber-100",
-    });
-  }
-
-  if (row.position > 12) {
-    badges.push({
-      label: "순위 낮음",
-      className: "bg-violet-50 text-violet-700 ring-violet-100",
-    });
-  } else if (row.position > 8) {
-    badges.push({
-      label: "본문 보강 후보",
-      className: "bg-blue-50 text-blue-700 ring-blue-100",
-    });
-  }
-
-  if (row.impressions >= 150 && row.clicks < 8) {
-    badges.push({
-      label: "노출 대비 클릭 약함",
-      className: "bg-slate-100 text-slate-700 ring-slate-200",
-    });
-  }
-
-  return badges;
-}
 
 export function buildSuggestedTitles(query: string, category?: BlogCategorySlug | null) {
   const currentYear = new Date().getFullYear();

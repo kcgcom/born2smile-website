@@ -1,8 +1,7 @@
 "use client";
 
 import { memo, useState, useMemo, useCallback } from "react";
-import type { KeywordCluster, QueryRow } from "./keyword-cluster";
-import type { SemanticCluster, TableSortKey, SortDirection } from "./search-types";
+import type { QueryRow, SemanticCluster, TableSortKey, SortDirection } from "./search-types";
 import { formatCtr } from "./search-utils";
 import { DataTable } from "../DataTable";
 
@@ -38,7 +37,7 @@ const ClusterRow = memo(function ClusterRow({
   onSelectQuery,
   selectedQuery,
 }: {
-  cluster: KeywordCluster;
+  cluster: SemanticCluster;
   onSelectQuery?: (query: string) => void;
   selectedQuery?: string | null;
 }) {
@@ -150,8 +149,7 @@ type Props = {
 // Main component
 // ---------------------------------------------------------------
 
-/** Convert server-side SemanticCluster[] to KeywordCluster[] for rendering */
-function fromSemanticClusters(semantic: SemanticCluster[]): KeywordCluster[] {
+function fromSemanticClusters(semantic: SemanticCluster[]): SemanticCluster[] {
   return semantic.map((sc) => ({
     representative: sc.representative,
     keywords: sc.keywords.map((kw) => ({

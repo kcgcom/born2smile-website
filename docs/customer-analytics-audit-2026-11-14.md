@@ -99,4 +99,4 @@ ORDER BY events DESC
 LIMIT 60
 ```
 
-원시 개인별 데이터는 문서에 저장하지 않았다. 다음 단계의 계약과 작업 목록은 [측정 명세 v1](customer-analytics-measurement-contract.md), 전체 배경은 [재설계안](customer-analytics-redesign-plan.md)을 따른다.
+원시 개인별 데이터는 문서에 저장하지 않았다. 점검 이후 도입한 읽기·반응·문의 집계의 정의는 [고객 분석 측정 명세](customer-analytics-measurement-contract.md)에서 확인할 수 있다.

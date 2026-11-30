@@ -24,6 +24,7 @@ interface EnvStatusVariable {
   key: string;
   label: string;
   configured: boolean;
+  copyable: boolean;
   required: boolean;
   scope: "public" | "private";
   group: EnvGroup;
@@ -150,8 +151,8 @@ function EnvHealthSection() {
 
   if (!envData) return null;
 
-  const hasMissing = envData.summary.missing > 0;
-  const missingVars = envData.variables.filter((v) => !v.configured);
+  const missingRequired = envData.variables.filter((v) => v.required && !v.configured);
+  const hasMissingRequired = missingRequired.length > 0;
 
   return (
     <AdminSurface tone="white" className="rounded-2xl p-5">
@@ -168,10 +169,10 @@ function EnvHealthSection() {
       >
         <span
           className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-            hasMissing ? "bg-amber-100 text-amber-600" : "bg-green-100 text-green-600"
+            hasMissingRequired ? "bg-amber-100 text-amber-600" : "bg-green-100 text-green-600"
           }`}
         >
-          {hasMissing ? (
+          {hasMissingRequired ? (
             <AlertTriangle className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
           ) : (
             <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
@@ -235,7 +236,7 @@ function EnvHealthSection() {
                         <span className="font-medium text-[var(--foreground)]">{v.label}</span>
                         <span className="ml-1.5 break-all text-[var(--muted)]">({v.key})</span>
                       </span>
-                      {v.configured && canCopy && (
+                      {v.configured && v.copyable && canCopy && (
                         <div className="flex shrink-0 flex-col items-end">
                           <button
                             type="button"
@@ -273,13 +274,13 @@ function EnvHealthSection() {
       )}
 
       {/* 미설정 경고 (아코디언 닫혀있을 때만 표시) */}
-      {!expanded && missingVars.filter((v) => v.required).length > 0 && (
+      {!expanded && hasMissingRequired && (
         <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
           <p className="text-xs font-semibold text-red-700">
-            필수 환경변수 미설정 ({missingVars.filter((v) => v.required).length}건)
+            필수 환경변수 미설정 ({missingRequired.length}건)
           </p>
           <p className="mt-1 text-xs text-red-600">
-            {missingVars.filter((v) => v.required).map((v) => v.key).join(", ")}
+            {missingRequired.map((v) => v.key).join(", ")}
           </p>
         </div>
       )}

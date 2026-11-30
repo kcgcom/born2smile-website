@@ -1,7 +1,7 @@
 # 개발도구 API
 
 - `env-status/route.ts`, `env-value/route.ts`, `pagespeed/route.ts` 모두 관리자 인증을 요구한다.
-- 환경변수 정의와 허용 목록은 `lib/dev-data.ts`의 ENV_VARIABLES를 확인한다.
+- `lib/dev-data.ts`에서 상태 전용 목록과 값 조회 허용 목록을 관리한다. 상태 확인을 위해 추가하는 키는 상태 전용 목록에 둔다.
 - env-status는 설정 여부, env-value는 허용된 키의 실제 값을 반환하는 별개 경로다. env-value 응답·테스트·로그에 비밀값이 남지 않도록 하며 허용 범위를 임의 확대하지 않는다.
 - PageSpeed 대상은 `lib/pagespeed-targets.ts`에 정의한다. 임의 URL 프록시로 바꾸지 않는다.
 - Google에 전달하는 검사 URL에만 성능 검사 표시를 붙인다. 공개 페이지는 이 표시가 있으면 GA4와 PostHog 이벤트를 수집하지 않는다.

@@ -1,22 +1,11 @@
 import type { BlogCategorySlug } from "@/lib/blog/types";
 import type { MetricValue } from "../insight/shared";
 
-export type KeywordChartItem = {
-  query: string;
-  impressions: number;
-  clicks: number;
-};
-
 export interface SearchMetricRow {
   impressions: number;
   clicks: number;
   ctr: number;
   position: number;
-}
-
-export interface RewriteReasonBadge {
-  label: string;
-  className: string;
 }
 
 export interface QueryActionRecommendation {
@@ -110,6 +99,8 @@ export interface SearchConsoleData {
   blogSemanticClusters?: SemanticCluster[] | null;
 }
 
+export type QueryRow = SearchMetricRow & { query: string };
+
 export type SemanticCluster = {
   representative: string;
   keywords: Array<{
@@ -125,11 +116,6 @@ export type SemanticCluster = {
   ctr: number;
   position: number;
 };
-
-export type SearchPriorityRow =
-  | SearchConsoleData["topPages"][number]
-  | SearchConsoleData["topQueries"][number]
-  | SearchConsoleData["blogPages"][number];
 
 export type TableSortKey = keyof SearchMetricRow;
 export type SortDirection = "asc" | "desc";

@@ -23,8 +23,12 @@ export async function prepareSiteConfigSnapshot(options: {
     console.log(`[site-config] snapshot reused: ${previous.fetchedAt}`);
     return "reused";
   }
+  let failure = "사이트 설정 조회에 실패했습니다.";
   try {
-    if (options.offline || !origin || !options.key) throw new Error("Snapshot refresh unavailable");
+    if (options.offline || !origin || !options.key) {
+      failure = "오프라인 모드이거나 Supabase 연결 환경변수가 없습니다.";
+      throw new Error(failure);
+    }
     const url = new URL("/rest/v1/site_config", origin);
     url.searchParams.set("select", "type,data");
     const types = [...SNAPSHOT_TYPES, HOURS_EXCEPTIONS_TYPE];
@@ -33,7 +37,11 @@ export async function prepareSiteConfigSnapshot(options: {
       headers: { apikey: options.key, Authorization: `Bearer ${options.key}` },
       signal: AbortSignal.timeout(10000), redirect: "error",
     });
-    if (!response.ok) throw new Error("Snapshot request failed");
+    if (!response.ok) {
+      failure = `Supabase가 HTTP ${response.status}을 반환했습니다.`;
+      throw new Error(failure);
+    }
+    failure = "Supabase 응답에 필요한 사이트 설정이 없거나 형식이 맞지 않습니다.";
     const rows: unknown = await response.json();
     if (!Array.isArray(rows)) throw new Error("Invalid snapshot response");
     const data: Record<string, unknown> = {};
@@ -46,6 +54,7 @@ export async function prepareSiteConfigSnapshot(options: {
       version: 1, fetchedAt: new Date(now).toISOString(), sourceOrigin: origin,
       data: siteConfigDataSchema.parse(data),
     });
+    failure = "로컬 사이트 설정 스냅샷을 저장하지 못했습니다.";
     await mkdir(dirname(output), { recursive: true });
     const temporary = `${output}.${process.pid}.tmp`;
     try {
@@ -54,9 +63,16 @@ export async function prepareSiteConfigSnapshot(options: {
     } finally { await rm(temporary, { force: true }); }
     console.log(`[site-config] snapshot refreshed: ${snapshot.fetchedAt}`);
     return "refreshed";
-  } catch {
+  } catch (error) {
     // Do not log request headers, credentials, URLs or response bodies.
-    if (options.required) throw new Error("최신 사이트 설정을 가져오지 못해 빌드를 중단합니다.");
+    if (options.required) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        failure = "Supabase 사이트 설정 조회 시간이 초과되었습니다.";
+      } else if (error instanceof Error && error.cause instanceof Error && "code" in error.cause && error.cause.code === "ENOTFOUND") {
+        failure = "Supabase 주소를 DNS에서 확인하지 못했습니다.";
+      }
+      throw new RequiredSnapshotError(failure);
+    }
     if (!previous) await rm(output, { force: true });
     console.warn(previous
       ? `[site-config] refresh failed; using snapshot from ${previous.fetchedAt}`
@@ -64,6 +80,8 @@ export async function prepareSiteConfigSnapshot(options: {
     return previous ? "stale" : "defaults";
   }
 }
+
+class RequiredSnapshotError extends Error {}
 
 async function main() {
   const flags = new Set(process.argv.slice(2));
@@ -90,5 +108,9 @@ async function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main().catch(() => { console.error("[site-config] required snapshot refresh failed"); process.exitCode = 1; });
+  main().catch((error: unknown) => {
+    console.error("[site-config] required snapshot refresh failed");
+    if (error instanceof RequiredSnapshotError) console.error(`[site-config] ${error.message}`);
+    process.exitCode = 1;
+  });
 }

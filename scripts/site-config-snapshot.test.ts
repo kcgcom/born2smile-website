@@ -76,6 +76,17 @@ test("required refresh fails instead of silently using stale data", () => isolat
   await assert.rejects(prepareSiteConfigSnapshot({ output, now, url: origin, force: true, required: true, offline: true }));
 }));
 
+test("required refresh reports timeout without exposing the network error message", () => isolated(async output => {
+  await assert.rejects(prepareSiteConfigSnapshot({
+    output,
+    now,
+    url: origin,
+    key: "fake-test-key",
+    required: true,
+    fetcher: async () => { throw new DOMException("must-not-log", "TimeoutError"); },
+  }), { message: "Supabase 사이트 설정 조회 시간이 초과되었습니다." });
+}));
+
 test("fixture mode skips optional preparation and still attempts a required refresh", () => {
   const run = (...flags: string[]) => spawnSync(
     process.execPath,

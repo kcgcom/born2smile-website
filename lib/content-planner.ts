@@ -34,20 +34,6 @@ export interface ContentPlannerItem {
   updatedAt: string;
 }
 
-export const createPlannerItemSchema = z.object({
-  opportunityKey: z.string().min(3).max(240),
-  itemType: z.enum(plannerItemTypes),
-  title: z.string().min(2).max(160),
-  category: z.string().min(1).max(80),
-  targetPage: z.string().min(1).max(500),
-  status: z.enum(plannerStatuses).default("approved"),
-  priority: z.enum(plannerPriorities).default("now"),
-  rationale: z.string().max(1000).default(""),
-  brief: z.record(z.string(), z.unknown()).default({}),
-  sourceSnapshot: z.record(z.string(), z.unknown()).default({}),
-  dueDate: z.iso.date().nullable().default(null),
-});
-
 export const updatePlannerItemSchema = z.object({
   baseUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   status: z.enum(plannerStatuses).optional(),

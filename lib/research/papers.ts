@@ -44,10 +44,6 @@ export function getResearchPage(slug: string): ResearchPage | undefined {
   return RESEARCH_PAGES_SNAPSHOT.find((p) => p.slug === slug);
 }
 
-export function getAllResearchSlugs(): string[] {
-  return RESEARCH_PAGES_SNAPSHOT.map((p) => p.slug);
-}
-
 // ─── Public (verified only) ───────────────────────────────────────────────────
 
 // React cache is scoped to a server render, not shared across requests. Metadata
@@ -151,24 +147,3 @@ export async function getResearchPageAdmin(
   if (page) return { page, verified: false };
   return undefined;
 }
-
-/** 관리자용 — 전체 슬러그 + verified 상태 */
-export async function getAllResearchSlugsAdmin(): Promise<
-  Array<{ slug: string; verified: boolean }>
-> {
-  try {
-    const supabase = getSupabaseAdmin();
-    const { data } = await supabase
-      .from("research_pages")
-      .select("slug, verified")
-      .order("slug");
-
-    if (data && data.length > 0) {
-      return data.map((r) => ({ slug: r.slug, verified: r.verified ?? false }));
-    }
-  } catch {
-    // fallback
-  }
-  return getAllResearchSlugs().map((slug) => ({ slug, verified: false }));
-}
-
