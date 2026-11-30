@@ -8,10 +8,13 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
 const RESEARCH_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,120}$/;
 
+const optionalText = (max: number) =>
+  z.string().trim().max(max).nullish().transform((value) => (value ? value : undefined));
+
 const keyFindingSchema = z.object({
   stat: z.string().trim().min(1, "핵심 수치를 입력해 주세요").max(200),
   label: z.string().trim().min(1, "수치 설명을 입력해 주세요").max(300),
-  context: z.string().trim().max(1000).optional(),
+  context: optionalText(1000),
 });
 
 const researchPaperSchema = z.object({
@@ -20,12 +23,14 @@ const researchPaperSchema = z.object({
   titleKo: z.string().trim().min(1, "한국어 제목을 입력해 주세요").max(500),
   journal: z.string().trim().min(1, "저널명을 입력해 주세요").max(300),
   year: z.number().int().min(1900).max(2100),
-  sampleSize: z.string().trim().max(300).optional(),
-  followUpPeriod: z.string().trim().max(200).optional(),
+  sampleSize: optionalText(300),
+  followUpPeriod: optionalText(200),
   keyFindings: z.array(keyFindingSchema).max(20),
   summary: z.string().trim().min(1, "요약을 입력해 주세요").max(5000),
-  clinicalNote: z.string().trim().max(3000).optional(),
-  pubmedUrl: z.string().trim().url("유효한 논문 링크(URL)를 입력해 주세요").max(500),
+  clinicalNote: optionalText(3000),
+  pubmedUrl: z.string().trim().url("유효한 논문 링크(URL)를 입력해 주세요")
+    .refine((value) => /^https?:\/\//i.test(value), "http 또는 https URL만 허용됩니다")
+    .max(500),
 });
 
 const relatedBlogSlugSchema = z.object({
@@ -39,10 +44,10 @@ const researchPageSchema = z.object({
   title: z.string().trim().min(1, "페이지 제목을 입력해 주세요").max(300),
   subtitle: z.string().trim().max(500),
   description: z.string().trim().min(1, "설명을 입력해 주세요").max(1000),
-  hubSummary: z.string().trim().max(500).optional(),
-  hubHighlightStat: z.string().trim().max(120).optional(),
-  hubHighlightLabel: z.string().trim().max(200).optional(),
-  hubHighlightContext: z.string().trim().max(500).optional(),
+  hubSummary: optionalText(500),
+  hubHighlightStat: optionalText(120),
+  hubHighlightLabel: optionalText(200),
+  hubHighlightContext: optionalText(500),
   category: z.string().trim().min(1, "카테고리를 입력해 주세요").max(100),
   papers: z.array(researchPaperSchema).max(50),
   relatedBlogSlugs: z.array(relatedBlogSlugSchema).max(30),

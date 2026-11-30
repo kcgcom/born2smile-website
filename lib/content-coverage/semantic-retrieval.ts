@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { capPerDocument } from "./helpers";
 import {
   cosineSimilarity,
   embedGeminiTexts,
@@ -138,15 +139,7 @@ export async function buildSemanticBaseline(
         excerpt: item.evidence.text.replace(/\s+/g, " ").trim().slice(0, 220),
       } satisfies SemanticEvidenceCandidate;
     }).sort((a, b) => b.similarity - a.similarity || a.documentId.localeCompare(b.documentId) || a.evidenceUnitId.localeCompare(b.evidenceUnitId));
-    const perDocument = new Map<string, number>();
-    candidates[spec.id] = [];
-    for (const candidate of ranked) {
-      const count = perDocument.get(candidate.documentId) ?? 0;
-      if (count >= 2) continue;
-      candidates[spec.id].push(candidate);
-      perDocument.set(candidate.documentId, count + 1);
-      if (candidates[spec.id].length >= limit) break;
-    }
+    candidates[spec.id] = capPerDocument(ranked, limit, 2);
   });
   return {
     candidates,

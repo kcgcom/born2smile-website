@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { getSupabaseAdmin } from "../supabase-admin";
+import { readCacheJson, writeCacheJson } from "../supabase-kv";
 import conceptReviewBaselineJson from "./generated/concept-review-baseline.json";
 import conceptReviewSeedJson from "./generated/concept-review-seed.json";
 import { applyConceptReviewBaseline, type ConceptReviewBaseline, type ConceptReviewSeed, type ConceptSupportLabel } from "./concept-review";
+import { getLatestCompletedReevaluationsByTopic, hasMatchingConceptLabelKeys } from "./helpers";
 import { listContentReevaluationStates, type ContentReevaluationState } from "./reevaluation-store";
 import type { RetrievalReviewLabel } from "./retrieval-evaluation";
 
@@ -24,18 +25,14 @@ interface SavedConceptReviewData {
 }
 
 async function loadSavedData(): Promise<SavedConceptReviewData> {
-  const { data, error } = await getSupabaseAdmin().from("api_cache").select("data").eq("key", CACHE_KEY).maybeSingle();
-  if (error) throw error;
-  const saved = data?.data as Partial<SavedConceptReviewData> | null;
+  const saved = await readCacheJson<Partial<SavedConceptReviewData>>(CACHE_KEY);
   return { labels: saved?.labels && typeof saved.labels === "object" ? saved.labels : {} };
 }
 
 function validateConceptLabels(itemId: string, labels: Record<string, ConceptSupportLabel>) {
   const item = SEED.items.find((candidate) => candidate.id === itemId);
   if (!item) throw new Error("CONCEPT_REVIEW_ITEM_NOT_FOUND");
-  const expected = [...item.conceptIds].sort();
-  const received = Object.keys(labels).sort();
-  if (expected.length !== received.length || expected.some((conceptId, index) => conceptId !== received[index])) {
+  if (!hasMatchingConceptLabelKeys(item.conceptIds, labels)) {
     throw new Error("CONCEPT_REVIEW_LABEL_MISMATCH");
   }
   return item;
@@ -58,13 +55,7 @@ export function buildOperationalConceptReviewSnapshot(
     const entry = savedLabels[item.id];
     return entry ? { ...item, ...entry } : item;
   });
-  const latestCompletedByTopic = new Map<string, ContentReevaluationState>();
-  for (const state of reevaluations.filter((candidate) => candidate.status === "completed" && candidate.candidateSet && candidate.topicSpecId)) {
-    const current = latestCompletedByTopic.get(state.topicSpecId!);
-    if (!current || (state.completedAt ?? state.requestedAt) > (current.completedAt ?? current.requestedAt)) {
-      latestCompletedByTopic.set(state.topicSpecId!, state);
-    }
-  }
+  const latestCompletedByTopic = getLatestCompletedReevaluationsByTopic(reevaluations, { requireCandidateSet: true });
   for (const [topicSpecId, state] of latestCompletedByTopic) {
     items = [...items.filter((item) => item.topicSpecId !== topicSpecId), ...state.candidateSet!.items];
   }
@@ -114,7 +105,6 @@ export async function saveConceptReviewEntry(
   const saved = await loadSavedData();
   const entry: SavedConceptReviewEntry = { ...input, updatedAt: new Date().toISOString(), updatedBy };
   saved.labels[id] = entry;
-  const { error } = await getSupabaseAdmin().from("api_cache").upsert({ key: CACHE_KEY, data: saved, fetched_at: entry.updatedAt });
-  if (error) throw error;
+  await writeCacheJson(CACHE_KEY, saved, entry.updatedAt);
   return entry;
 }

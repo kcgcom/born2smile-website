@@ -18,7 +18,7 @@ import { getAdminPreviewUrl, getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { normalizeBlogCategory } from "@/lib/blog";
 import { getTodayKST } from "@/lib/date";
 import { BLOG_EDITOR_DRAFT_KEY, BLOG_EDITOR_PREFILL_KEY } from "./blog-editor-draft";
-import { getNextPublishDate } from "./posts-subtab-shared";
+import { getNextPublishDate } from "@/lib/publish-schedule";
 import { RevisionList } from "./RevisionList";
 
 interface BlogEditorScreenProps {

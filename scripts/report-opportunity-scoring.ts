@@ -4,14 +4,14 @@ import { loadLocalEnv } from "./_lib/env.mjs";
 async function main() {
   loadLocalEnv();
   const [{ getTrendOverviewBaseData }, { getAllPublishedPostsUncached }, { analyzeContentGap, isContentGapApplicable }, { evaluateOpportunities }, { buildPageUpdateOpportunities }] = await Promise.all([
-    import("../app/api/admin/naver-datalab/_lib/overview"),
+    import("../lib/naver-datalab/trend-overview"),
     import("../lib/blog-supabase"),
     import("../lib/trend-analysis"),
     import("../lib/opportunity-scoring"),
     import("../lib/trend-insights"),
   ]);
   const [base, posts] = await Promise.all([
-    getTrendOverviewBaseData("3m", "strategy", false, "short"),
+    getTrendOverviewBaseData("strategy", false, "short"),
     getAllPublishedPostsUncached(),
   ]);
   const gaps = analyzeContentGap(base.successfulCategoryData, posts, base.keywordTaxonomy, base.volumeData);

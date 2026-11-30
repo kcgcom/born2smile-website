@@ -40,9 +40,8 @@ export function ImageBlockEditor({
     onChange({
       ...block,
       src: result.data.url,
-      ...(result.data.width && result.data.height
-        ? { width: result.data.width, height: result.data.height }
-        : {}),
+      width: result.data.width && result.data.height ? result.data.width : undefined,
+      height: result.data.width && result.data.height ? result.data.height : undefined,
     });
   };
 

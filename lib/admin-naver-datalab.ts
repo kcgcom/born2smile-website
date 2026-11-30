@@ -1,7 +1,8 @@
 // Naver DataLab Search Trend API client
 // https://openapi.naver.com/v1/datalab/search
 
-import type { KeywordSubGroup } from "./admin-naver-datalab-keywords";
+import type { KeywordSubGroup } from "./keyword-taxonomy/types";
+import { addDaysYMD, getTodayKST } from "./date";
 
 interface DatalabRequestFilter {
   device?: "pc" | "mo";
@@ -34,15 +35,14 @@ export interface NaverDatalabData {
   }>;
 }
 
+const DATALAB_MIN_DATE = "2016-01-01";
+
 /**
  * 기간 문자열로부터 DataLab API 요청에 필요한 startDate, endDate, timeUnit을 계산한다.
  *
  * @param period - "7d" | "28d" | "90d" (SearchTab 호환) | "1m" | "3m" | "1y" | "3y" | "10y" (StrategySubTab)
  */
 function getPeriodDates(period: string) {
-  const kstOffset = 9 * 60 * 60 * 1000;
-  const kstNow = new Date(Date.now() + kstOffset);
-
   const PERIOD_MAP: Record<string, { days: number; timeUnit: string }> = {
     "7d":  { days: 7,    timeUnit: "date" },
     "28d": { days: 28,   timeUnit: "date" },
@@ -57,23 +57,20 @@ function getPeriodDates(period: string) {
 
   const config = PERIOD_MAP[period] ?? { days: 90, timeUnit: "week" };
 
-  const endDate = new Date(kstNow);
-  endDate.setDate(endDate.getDate() - 1); // DataLab data available up to yesterday
-  const startDate = new Date(endDate);
-  startDate.setDate(startDate.getDate() - config.days + 1);
+  // DataLab data available up to yesterday (KST)
+  const endDate = addDaysYMD(getTodayKST(), -1);
+  let startDate = addDaysYMD(endDate, -(config.days - 1));
 
   if (config.timeUnit === "month") {
-    startDate.setDate(1);
+    startDate = `${startDate.slice(0, 7)}-01`;
   }
 
   // DataLab 데이터는 2016-01-01부터 존재 — startDate 클램핑
-  const minDate = new Date("2016-01-01T00:00:00Z");
-  if (startDate < minDate) {
-    startDate.setTime(minDate.getTime());
+  if (startDate < DATALAB_MIN_DATE) {
+    startDate = DATALAB_MIN_DATE;
   }
 
-  const fmt = (d: Date) => d.toISOString().slice(0, 10);
-  return { startDate: fmt(startDate), endDate: fmt(endDate), timeUnit: config.timeUnit };
+  return { startDate, endDate, timeUnit: config.timeUnit };
 }
 
 function delay(ms: number) {

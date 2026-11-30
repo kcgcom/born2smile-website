@@ -1,6 +1,7 @@
 import type { ContentPlannerItem } from "../content-planner";
-import { getSupabaseAdmin } from "../supabase-admin";
+import { listCacheJsonByPrefix, readCacheJson, readCacheJsonBatch, writeCacheJson } from "../supabase-kv";
 import type { ConceptReviewSeed, ConceptSupportLabel } from "./concept-review";
+import { hasMatchingConceptLabelKeys } from "./helpers";
 import { getCurrentTargetEvidenceRevision } from "./operational-evidence";
 import type { RetrievalReviewLabel } from "./retrieval-evaluation";
 
@@ -85,20 +86,13 @@ export function buildContentReevaluationState(
 }
 
 async function loadState(actionKey: string): Promise<ContentReevaluationState | null> {
-  const { data, error } = await getSupabaseAdmin().from("api_cache").select("data").eq("key", cacheKey(actionKey)).maybeSingle();
-  if (error) throw error;
-  const state = data?.data as ContentReevaluationState | null;
+  const state = await readCacheJson<ContentReevaluationState>(cacheKey(actionKey));
   return state?.schemaVersion === CONTENT_REEVALUATION_VERSION ? state : null;
 }
 
 async function persistState(state: ContentReevaluationState) {
   const next = { ...state, updatedAt: new Date().toISOString() };
-  const { error } = await getSupabaseAdmin().from("api_cache").upsert({
-    key: cacheKey(next.actionKey),
-    data: next,
-    fetched_at: next.updatedAt,
-  });
-  if (error) throw error;
+  await writeCacheJson(cacheKey(next.actionKey), next, next.updatedAt);
   return next;
 }
 
@@ -128,24 +122,19 @@ export async function cancelContentReevaluation(item: ContentPlannerItem, cancel
 
 export async function loadContentReevaluationStates(actionKeys: string[]): Promise<Map<string, ContentReevaluationState>> {
   if (actionKeys.length === 0) return new Map();
-  const keys = [...new Set(actionKeys)].map(cacheKey);
-  const { data, error } = await getSupabaseAdmin().from("api_cache").select("data").in("key", keys);
-  if (error) throw error;
-  const states = (data ?? []).flatMap((row) => {
-    const state = row.data as ContentReevaluationState | null;
-    return state?.schemaVersion === CONTENT_REEVALUATION_VERSION ? [state] : [];
-  });
+  const rows = await readCacheJsonBatch<ContentReevaluationState | null>(actionKeys.map(cacheKey));
+  const states = rows.filter(
+    (state): state is ContentReevaluationState => state?.schemaVersion === CONTENT_REEVALUATION_VERSION,
+  );
   return new Map(states.map((state) => [state.actionKey, state]));
 }
 
 export async function listContentReevaluationStates(): Promise<ContentReevaluationState[]> {
   const prefix = `content-coverage:reevaluation:${CONTENT_REEVALUATION_VERSION}:`;
-  const { data, error } = await getSupabaseAdmin().from("api_cache").select("data").like("key", `${prefix}%`);
-  if (error) throw error;
-  return (data ?? []).flatMap((row) => {
-    const state = row.data as ContentReevaluationState | null;
-    return state?.schemaVersion === CONTENT_REEVALUATION_VERSION ? [state] : [];
-  }).sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
+  const rows = await listCacheJsonByPrefix<ContentReevaluationState | null>(prefix);
+  return rows
+    .filter((state): state is ContentReevaluationState => state?.schemaVersion === CONTENT_REEVALUATION_VERSION)
+    .sort((left, right) => right.requestedAt.localeCompare(left.requestedAt));
 }
 
 export async function claimContentReevaluation(actionKey?: string) {
@@ -206,9 +195,7 @@ export async function saveContentReevaluationReviewEntry(
   if (state.status !== "needs-review") throw new Error("REEVALUATION_NOT_REVIEWABLE");
   const item = state.candidateSet.items.find((candidate) => candidate.id === id);
   if (!item) throw new Error("REEVALUATION_ITEM_NOT_FOUND");
-  const expectedConceptIds = [...item.conceptIds].sort();
-  const receivedConceptIds = Object.keys(input.conceptLabels).sort();
-  if (expectedConceptIds.join("|") !== receivedConceptIds.join("|")) throw new Error("REEVALUATION_LABEL_MISMATCH");
+  if (!hasMatchingConceptLabelKeys(item.conceptIds, input.conceptLabels)) throw new Error("REEVALUATION_LABEL_MISMATCH");
   const items = state.candidateSet.items.map((candidate) => candidate.id === id ? { ...candidate, ...input } : candidate);
   const complete = items.every((candidate) => candidate.topicReviewLabel != null
     && candidate.conceptIds.every((conceptId) => candidate.conceptLabels[conceptId] != null));

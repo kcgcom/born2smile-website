@@ -9,7 +9,7 @@ import {
   VALID_PERIODS,
   type TrendDetailScope,
   type TrendOverviewMode,
-} from "../_lib/overview";
+} from "@/lib/naver-datalab/trend-overview";
 
 export const maxDuration = 30;
 
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const data = await getTrendOverviewWithGapData(period, mode, force, detail);
+    const data = await getTrendOverviewWithGapData(mode, force, detail);
 
     if (strategyMode) {
       const opportunityEvaluations = evaluateOpportunities(data.contentGap);

@@ -1,34 +1,50 @@
 "use client";
 
-import { useState, useRef, useLayoutEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import {
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  EyeOff,
-  Pencil,
-  RotateCcw,
-  Save,
-  X,
-} from "lucide-react";
+import { CheckCircle2, EyeOff, Pencil, Save, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useResearchEdit } from "@/components/admin/ResearchEditContext";
-import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminNotice } from "@/components/admin/AdminNotice";
 import { getAccessToken } from "@/lib/supabase";
 import type { ResearchPage } from "@/lib/research/types";
+import { InlineEditToolbarShell, InlineMetaSectionHeader } from "./InlineEditToolbarShell";
 
 interface Props {
   page: ResearchPage;
   verified: boolean;
 }
 
+interface EditableResearchMeta {
+  title: string;
+  subtitle: string;
+  description: string;
+  hubSummary: string;
+  hubHighlightStat: string;
+  hubHighlightLabel: string;
+  hubHighlightContext: string;
+}
+
+const INPUT_CLASS =
+  "w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none";
+
+function toEditableMeta(page: ResearchPage): EditableResearchMeta {
+  return {
+    title: page.title,
+    subtitle: page.subtitle,
+    description: page.description,
+    hubSummary: page.hubSummary ?? "",
+    hubHighlightStat: page.hubHighlightStat ?? "",
+    hubHighlightLabel: page.hubHighlightLabel ?? "",
+    hubHighlightContext: page.hubHighlightContext ?? "",
+  };
+}
+
 export function InlineResearchEditButton({ page, verified: initialVerified }: Props) {
   const isAdmin = useAdminAuth();
   const { isEditMode, setIsEditMode } = useResearchEdit();
   const router = useRouter();
-  const toolbarRef = useRef<HTMLDivElement | null>(null);
-  const [toolbarHeight, setToolbarHeight] = useState<number | null>(null);
 
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -36,38 +52,13 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
   const [metaCollapsed, setMetaCollapsed] = useState(false);
   const [verified, setVerified] = useState(initialVerified);
   const [verifying, setVerifying] = useState(false);
+  const [meta, setMeta] = useState<EditableResearchMeta>(() => toEditableMeta(page));
 
-  // 메타 편집 상태
-  const [title, setTitle] = useState(page.title);
-  const [subtitle, setSubtitle] = useState(page.subtitle);
-  const [description, setDescription] = useState(page.description);
-  const [hubSummary, setHubSummary] = useState(page.hubSummary ?? "");
-  const [hubHighlightStat, setHubHighlightStat] = useState(page.hubHighlightStat ?? "");
-  const [hubHighlightLabel, setHubHighlightLabel] = useState(page.hubHighlightLabel ?? "");
-  const [hubHighlightContext, setHubHighlightContext] = useState(page.hubHighlightContext ?? "");
-
-  useLayoutEffect(() => {
-    const el = toolbarRef.current;
-    if (!el) return;
-    const sync = () => setToolbarHeight(Math.ceil(el.getBoundingClientRect().height));
-    sync();
-    const ro = new ResizeObserver(sync);
-    ro.observe(el);
-    window.addEventListener("resize", sync);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", sync);
-    };
-  }, [isEditMode]);
+  const patchMeta = (patch: Partial<EditableResearchMeta>) =>
+    setMeta((prev) => ({ ...prev, ...patch }));
 
   const handleReset = () => {
-    setTitle(page.title);
-    setSubtitle(page.subtitle);
-    setDescription(page.description);
-    setHubSummary(page.hubSummary ?? "");
-    setHubHighlightStat(page.hubHighlightStat ?? "");
-    setHubHighlightLabel(page.hubHighlightLabel ?? "");
-    setHubHighlightContext(page.hubHighlightContext ?? "");
+    setMeta(toEditableMeta(page));
     setSaveError(null);
   };
 
@@ -117,17 +108,17 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-          body: JSON.stringify({
-            ...page,
-            title,
-            subtitle,
-            description,
-            hubSummary: hubSummary.trim() || undefined,
-            hubHighlightStat: hubHighlightStat.trim() || undefined,
-            hubHighlightLabel: hubHighlightLabel.trim() || undefined,
-            hubHighlightContext: hubHighlightContext.trim() || undefined,
-          }),
-        });
+        body: JSON.stringify({
+          ...page,
+          title: meta.title,
+          subtitle: meta.subtitle,
+          description: meta.description,
+          hubSummary: meta.hubSummary.trim() || undefined,
+          hubHighlightStat: meta.hubHighlightStat.trim() || undefined,
+          hubHighlightLabel: meta.hubHighlightLabel.trim() || undefined,
+          hubHighlightContext: meta.hubHighlightContext.trim() || undefined,
+        }),
+      });
       if (!res.ok) {
         const json = (await res.json().catch(() => ({}))) as { message?: string };
         throw new Error(json.message ?? "저장에 실패했어요");
@@ -140,207 +131,170 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
     } finally {
       setSaving(false);
     }
-  }, [page, title, subtitle, description, hubSummary, hubHighlightStat, hubHighlightLabel, hubHighlightContext, router, setIsEditMode]);
+  }, [page, meta, router, setIsEditMode]);
 
   if (!isAdmin) return null;
 
   return (
     <>
-      <AdminSurface
-        tone="dark"
-        className="fixed top-[76px] right-0 left-0 z-40"
-        ref={toolbarRef}
-      >
-        <div className="px-4 py-2">
-          <div className="mx-auto flex max-w-4xl items-center gap-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <AdminPill tone="amber" className="shrink-0">관리자</AdminPill>
-              <p className="hidden truncate text-sm font-medium text-slate-100 md:block">
-                연구 자료 편집 도구
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {/* 검증 토글 */}
-              {verified ? (
-                <AdminActionButton
-                  type="button"
-                  onClick={() => handleVerify(false)}
-                  disabled={verifying}
-                  tone="ghost"
-                  className="rounded-full bg-emerald-500/20 px-3 text-emerald-300 hover:bg-red-500/20 hover:text-red-300"
-                >
-                  <CheckCircle2 size={14} />
-                  {verifying ? "처리 중..." : "공개 중"}
-                </AdminActionButton>
-              ) : (
-                <AdminActionButton
-                  type="button"
-                  onClick={() => handleVerify(true)}
-                  disabled={verifying}
-                  tone="ghost"
-                  className="rounded-full bg-amber-500/20 px-3 text-amber-300 hover:bg-emerald-500/20 hover:text-emerald-300"
-                >
-                  <EyeOff size={14} />
-                  {verifying ? "처리 중..." : "검증 완료"}
-                </AdminActionButton>
-              )}
+      <InlineEditToolbarShell
+        title="연구 자료 편집 도구"
+        pillLabel="관리자"
+        topClass="top-[76px]"
+        maxWidthClass="max-w-4xl"
+        resizeKey={isEditMode}
+        actions={
+          <>
+            {verified ? (
+              <AdminActionButton
+                type="button"
+                onClick={() => handleVerify(false)}
+                disabled={verifying}
+                tone="ghost"
+                className="rounded-full bg-emerald-500/20 px-3 text-emerald-300 hover:bg-red-500/20 hover:text-red-300"
+              >
+                <CheckCircle2 size={14} />
+                {verifying ? "처리 중..." : "공개 중"}
+              </AdminActionButton>
+            ) : (
+              <AdminActionButton
+                type="button"
+                onClick={() => handleVerify(true)}
+                disabled={verifying}
+                tone="ghost"
+                className="rounded-full bg-amber-500/20 px-3 text-amber-300 hover:bg-emerald-500/20 hover:text-emerald-300"
+              >
+                <EyeOff size={14} />
+                {verifying ? "처리 중..." : "검증 완료"}
+              </AdminActionButton>
+            )}
 
-              {/* 편집 모드 토글 */}
-              {isEditMode ? (
-                <>
-                  <AdminActionButton
-                    type="button"
-                    onClick={handleSaveMeta}
-                    disabled={saving}
-                    tone="primary"
-                    className="rounded-full px-4"
-                  >
-                    <Save size={14} />
-                    {saving ? "저장 중..." : "메타 저장"}
-                  </AdminActionButton>
-                  <AdminActionButton
-                    type="button"
-                    onClick={handleExit}
-                    disabled={saving}
-                    tone="ghost"
-                    className="rounded-full bg-white/10 px-4 text-white hover:bg-white/15"
-                  >
-                    <X size={14} />
-                    편집 종료
-                  </AdminActionButton>
-                </>
-              ) : (
+            {isEditMode ? (
+              <>
                 <AdminActionButton
                   type="button"
-                  onClick={() => setIsEditMode(true)}
+                  onClick={handleSaveMeta}
+                  disabled={saving}
                   tone="primary"
                   className="rounded-full px-4"
                 >
-                  <Pencil size={14} />
-                  편집 모드
+                  <Save size={14} />
+                  {saving ? "저장 중..." : "메타 저장"}
                 </AdminActionButton>
-              )}
-            </div>
-          </div>
-        </div>
-      </AdminSurface>
-
-      <div
-        aria-hidden="true"
-        className="h-[52px]"
-        style={toolbarHeight ? { height: `${toolbarHeight}px` } : undefined}
+                <AdminActionButton
+                  type="button"
+                  onClick={handleExit}
+                  disabled={saving}
+                  tone="ghost"
+                  className="rounded-full bg-white/10 px-4 text-white hover:bg-white/15"
+                >
+                  <X size={14} />
+                  편집 종료
+                </AdminActionButton>
+              </>
+            ) : (
+              <AdminActionButton
+                type="button"
+                onClick={() => setIsEditMode(true)}
+                tone="primary"
+                className="rounded-full px-4"
+              >
+                <Pencil size={14} />
+                편집 모드
+              </AdminActionButton>
+            )}
+          </>
+        }
       />
 
-      {/* 편집 모드: 페이지 메타만 표시 (논문은 각 카드에서 직접 편집) */}
       {isEditMode && (
         <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-6">
           <div className="mx-auto max-w-4xl space-y-4">
-            {notice && (
-              <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-medium text-sky-800">
-                {notice}
-              </p>
-            )}
-            {saveError && (
-              <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
-                {saveError}
-              </p>
-            )}
+            {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
+            {saveError && <AdminNotice tone="error">{saveError}</AdminNotice>}
 
             <AdminSurface tone="white" className="rounded-2xl p-4 md:p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <p className="text-sm font-semibold text-slate-800">페이지 메타</p>
-                <div className="flex gap-2">
-                  <AdminActionButton
-                    type="button"
-                    onClick={handleReset}
-                    tone="dark"
-                    className="px-3 py-1.5 text-xs"
-                  >
-                    <RotateCcw size={12} /> 되돌리기
-                  </AdminActionButton>
-                  <AdminActionButton
-                    type="button"
-                    onClick={() => setMetaCollapsed((v) => !v)}
-                    tone="dark"
-                    className="px-3 py-1.5 text-xs"
-                  >
-                    {metaCollapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
-                    {metaCollapsed ? "펼치기" : "접기"}
-                  </AdminActionButton>
-                </div>
+              <div className="mb-4">
+                <InlineMetaSectionHeader
+                  title="페이지 메타"
+                  collapsed={metaCollapsed}
+                  onToggleCollapsed={() => setMetaCollapsed((v) => !v)}
+                  onReset={handleReset}
+                  resetLabel="되돌리기"
+                />
               </div>
               {!metaCollapsed && (
                 <div className="space-y-3">
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">제목</label>
                     <input
-                      value={title}
-                      onChange={(e) => setTitle(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none"
+                      value={meta.title}
+                      onChange={(e) => patchMeta({ title: e.target.value })}
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">부제</label>
                     <input
-                      value={subtitle}
-                      onChange={(e) => setSubtitle(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none"
+                      value={meta.subtitle}
+                      onChange={(e) => patchMeta({ subtitle: e.target.value })}
+                      className={INPUT_CLASS}
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">설명 (SEO meta description)</label>
                     <textarea
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
+                      value={meta.description}
+                      onChange={(e) => patchMeta({ description: e.target.value })}
                       rows={3}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none resize-y"
+                      className={`${INPUT_CLASS} resize-y`}
                     />
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">허브 카드 설명</label>
                     <textarea
-                      value={hubSummary}
-                      onChange={(e) => setHubSummary(e.target.value)}
+                      value={meta.hubSummary}
+                      onChange={(e) => patchMeta({ hubSummary: e.target.value })}
                       rows={2}
                       placeholder="research 허브 목록 카드에 노출할 짧은 설명"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none resize-y"
+                      className={`${INPUT_CLASS} resize-y`}
                     />
                   </div>
                   <div className="grid gap-3 md:grid-cols-2">
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-600">허브 하이라이트 수치</label>
                       <input
-                        value={hubHighlightStat}
-                        onChange={(e) => setHubHighlightStat(e.target.value)}
+                        value={meta.hubHighlightStat}
+                        onChange={(e) => patchMeta({ hubHighlightStat: e.target.value })}
                         placeholder="예: 89%"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-slate-600">허브 하이라이트 라벨</label>
                       <input
-                        value={hubHighlightLabel}
-                        onChange={(e) => setHubHighlightLabel(e.target.value)}
+                        value={meta.hubHighlightLabel}
+                        onChange={(e) => patchMeta({ hubHighlightLabel: e.target.value })}
                         placeholder="예: 시술 후 1주 내 통증 없음"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </div>
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-semibold text-slate-600">허브 하이라이트 보조 문구</label>
                     <textarea
-                      value={hubHighlightContext}
-                      onChange={(e) => setHubHighlightContext(e.target.value)}
+                      value={meta.hubHighlightContext}
+                      onChange={(e) => patchMeta({ hubHighlightContext: e.target.value })}
                       rows={2}
                       placeholder="예: 통증은 대개 빠르게 줄어듭니다"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/40 px-3 py-2 text-sm text-slate-900 focus:border-[var(--color-primary)] focus:outline-none resize-y"
+                      className={`${INPUT_CLASS} resize-y`}
                     />
                   </div>
                 </div>
               )}
             </AdminSurface>
 
-            <p className="text-xs text-slate-500 text-center">
+            <p className="text-center text-xs text-slate-500">
               논문 내용은 각 카드 우측 상단의 <strong>편집</strong> 버튼으로 수정하세요.
             </p>
           </div>

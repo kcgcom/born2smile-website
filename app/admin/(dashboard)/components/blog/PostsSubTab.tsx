@@ -15,16 +15,9 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { AdminBlogPost, BlogFeedbackData, SortKey, StatusFilter } from "./blog-helpers";
 import { BLOG_EDITOR_DRAFT_KEY } from "./blog-editor-draft";
 import { CategoryDistributionPanel } from "./CategoryDistributionPanel";
-import {
-  PostListItem,
-  PostsFilterPanel,
-  PostsHero,
-  PostsSummaryCards,
-  UNTAGGED_FILTER,
-  getBlogStats,
-  getDraftRankMap,
-  getFilteredPosts,
-} from "./posts-subtab-shared";
+import { PostListItem } from "./PostListItem";
+import { PostsFilterPanel, PostsHero, PostsSummaryCards } from "./PostsFilterPanel";
+import { UNTAGGED_FILTER, getBlogStats, getDraftRankMap, getFilteredPosts } from "./posts-filtering";
 
 const PostPerformancePanel = dynamic(() => import("./PostPerformancePanel").then(module => module.PostPerformancePanel), { loading: () => <p role="status">성과 패널을 준비하는 중…</p> });
 
@@ -60,9 +53,7 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
   const [refreshing, setRefreshing] = useState(false);
   const [refreshNotice, setRefreshNotice] = useState<{ error: boolean; message: string } | null>(null);
   const [editingDateSlug, setEditingDateSlug] = useState<string | null>(null);
-  const [editingDateValue, setEditingDateValue] = useState("");
-  const [rescheduling, setRescheduling] = useState(false);
-  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [reschedulingSlug, setReschedulingSlug] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const posts = useMemo(() => {
@@ -148,18 +139,15 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
     else refetchPosts();
   };
 
-  const handleReschedule = async (slug: string, newDate: string) => {
-    if (!newDate || rescheduling) return;
-    setRescheduleError(null);
-    setRescheduling(true);
+  const handleReschedule = async (slug: string, newDate: string): Promise<string | null> => {
+    if (!newDate || reschedulingSlug) return null;
+    setReschedulingSlug(slug);
     const { error } = await mutate(`/api/admin/blog-posts/${slug}`, "PUT", { date: newDate });
-    setRescheduling(false);
-    if (error) {
-      setRescheduleError(error);
-      return;
-    }
-    setEditingDateSlug(null);
+    setReschedulingSlug(null);
+    if (error) return error;
+    setEditingDateSlug((current) => (current === slug ? null : current));
     refetchPosts();
+    return null;
   };
 
   const handleRefreshCache = async () => {
@@ -239,31 +227,27 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
                     feedbackLoading={feedbackLoading}
                     expanded={expandedSlug === post.slug}
                     draftRank={draftRankMap?.get(post.slug) ?? null}
-                    editingDateSlug={editingDateSlug}
-                    editingDateValue={editingDateValue}
-                    rescheduling={rescheduling}
-                    rescheduleError={rescheduleError}
-                    onToggleExpanded={(slug) => setExpandedSlug((current) => (current === slug ? null : slug))}
+                    isEditingDate={editingDateSlug === post.slug}
+                    rescheduling={reschedulingSlug !== null}
+                    onToggleExpanded={(slug) => {
+                      if (reschedulingSlug === slug) return;
+                      setExpandedSlug((current) => {
+                        const next = current === slug ? null : slug;
+                        if (next !== slug && editingDateSlug === slug) setEditingDateSlug(null);
+                        return next;
+                      });
+                    }}
                     onShowPerformance={publishedOnly ? undefined : showPerformance}
                     onEdit={handleEdit}
                     canPublish={canPublish}
                     onDelete={handleDelete}
-                    onStartEditingDate={(targetPost) => {
-                      if (rescheduling) return;
-                      setRescheduleError(null);
-                      setEditingDateSlug(targetPost.slug);
-                      setEditingDateValue(targetPost.date);
+                    onStartEditingDate={(slug) => {
+                      if (!reschedulingSlug) setEditingDateSlug(slug);
                     }}
-                    onEditingDateValueChange={(value) => {
-                      setRescheduleError(null);
-                      setEditingDateValue(value);
+                    onCancelEditingDate={() => {
+                      if (!reschedulingSlug) setEditingDateSlug(null);
                     }}
                     onReschedule={handleReschedule}
-                    onCancelEditingDate={() => {
-                      if (rescheduling) return;
-                      setRescheduleError(null);
-                      setEditingDateSlug(null);
-                    }}
                   />
                 ))}
               </ul>

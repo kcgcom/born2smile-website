@@ -12,6 +12,27 @@ export function getTodayKST(now = new Date()): string {
   return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** YYYY-MM-DD 날짜에 일수를 더한 YYYY-MM-DD를 반환합니다(로컬 시간대 무관). */
+export function addDaysYMD(ymd: string, days: number): string {
+  const date = new Date(`${ymd}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** KST 기준 현재 기간과 직전 동일 길이 비교 기간을 계산합니다. */
+export function getKstComparisonPeriod(days: number, endOffsetDays = -1, now = new Date()): {
+  start: string;
+  end: string;
+  compareStart: string;
+  compareEnd: string;
+} {
+  const end = addDaysYMD(getTodayKST(now), endOffsetDays);
+  const start = addDaysYMD(end, -(days - 1));
+  const compareEnd = addDaysYMD(start, -1);
+  const compareStart = addDaysYMD(compareEnd, -(days - 1));
+  return { start, end, compareStart, compareEnd };
+}
+
 const DATE_TIME_KST = new Intl.DateTimeFormat("ko-KR", {
   dateStyle: "medium",
   timeStyle: "short",

@@ -433,7 +433,7 @@ function BlockEditSession({
           </label>
           <select
             value={draft.type}
-            disabled={saving}
+            disabled={saving || uploading}
             aria-label="블록 타입"
             onChange={(e) => {
               const nextType = e.target.value as BlogBlock["type"];

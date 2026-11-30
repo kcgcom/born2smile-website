@@ -6,11 +6,16 @@ import ts from "typescript";
 import { PAGESPEED_TARGETS } from "../lib/pagespeed-targets";
 import { PERFORMANCE_AUDIT_PARAM } from "../lib/performance-audit";
 
-// Execute the real route with isolated auth, DB, Google API and Next after() mocks.
+// Execute the real route and service modules with isolated auth, DB, Google API and Next after() mocks.
 // No test request can reach the connected database or consume PageSpeed quota.
-const code = ts.transpileModule(readFileSync("app/api/dev/pagespeed/route.ts", "utf8"), {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText;
+function transpileFile(filePath: string) {
+  return ts.transpileModule(readFileSync(filePath, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+}
+const parserCode = transpileFile("lib/pagespeed/psi-parser.ts");
+const runnerCode = transpileFile("lib/pagespeed/psi-runner.ts");
+const routeCode = transpileFile("app/api/dev/pagespeed/route.ts");
 const today = "2026-11-12";
 type Row = { key: string; data: unknown };
 const result = (strategy: string, fetchedAt = "2026-11-11T15:00:00Z") => ({ strategy, fetchedAt, url: "https://www.born2smile.co.kr", categories: [], audits: [] });
@@ -111,9 +116,9 @@ function setup(options: {
     "@/lib/date": { getTodayKST: (date?: Date) => date ? new Date(date.getTime() + 9 * 3_600_000).toISOString().slice(0, 10) : today },
     "node:timers/promises": { setTimeout: async () => {} },
   };
-  const exports: { GET?: (request: Request) => Promise<Response> } = {};
-  runInNewContext(code, {
-    exports, URL, URLSearchParams, AbortSignal, Date, process: { env: { PAGESPEED_API_KEY: "test-only" } },
+  const loadedModules: Record<string, Record<string, unknown>> = {};
+  const sharedGlobals = {
+    URL, URLSearchParams, AbortSignal, Date, process: { env: { PAGESPEED_API_KEY: "test-only" } },
     console: {
       error: () => {},
       info: (message: string, details: (typeof measurementLogs)[number]) => {
@@ -122,7 +127,6 @@ function setup(options: {
         measurementLogs.push(details);
       },
     },
-    require: (id: string) => { assert.ok(id in mocks, `Unexpected dependency: ${id}`); return mocks[id]; },
     fetch: async (url: string) => {
       const parsed = new URL(url);
       assert.equal(parsed.hostname, "www.googleapis.com");
@@ -138,7 +142,30 @@ function setup(options: {
         loadingExperience: { overall_category: "FAST", metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: 1200 } } },
       });
     },
-  });
+  };
+  const loadInternalModule = (key: string, source: string) => {
+    if (!loadedModules[key]) {
+      const modExports: Record<string, unknown> = {};
+      loadedModules[key] = modExports;
+      runInNewContext(source, {
+        ...sharedGlobals,
+        exports: modExports,
+        require: (id: string) => resolveRequire(id),
+      });
+    }
+    return loadedModules[key];
+  };
+  const resolveRequire = (id: string): unknown => {
+    if (id === "./psi-parser" || id === "@/lib/pagespeed/psi-parser") {
+      return loadInternalModule("psi-parser", parserCode);
+    }
+    if (id === "@/lib/pagespeed/psi-runner") {
+      return loadInternalModule("psi-runner", runnerCode);
+    }
+    assert.ok(id in mocks, `Unexpected dependency: ${id}`);
+    return mocks[id];
+  };
+  const exports = loadInternalModule("route", routeCode) as { GET?: (request: Request) => Promise<Response> };
   return { calls, urls, writes, filters, pending, measurementLogs, get: (queryString: string) => exports.GET!(new Request(`http://localhost/api/dev/pagespeed${queryString}`)) };
 }
 

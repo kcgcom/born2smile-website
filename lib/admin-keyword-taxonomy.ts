@@ -178,7 +178,6 @@ export async function getKeywordTaxonomyByVersion(version: number): Promise<Acti
 async function savePendingKeywordTaxonomy(
   taxonomy: CategoryKeywords[],
   createdBy: string,
-  _summary: string,
   candidateIds: string[],
 ): Promise<number> {
   const validated = validateKeywordTaxonomy(taxonomy);
@@ -355,7 +354,6 @@ export async function stageCodeKeywordTaxonomy(createdBy: string): Promise<numbe
   return savePendingKeywordTaxonomy(
     CATEGORY_KEYWORDS,
     createdBy,
-    "코드 택소노미 적용 준비",
     [],
   );
 }
@@ -372,7 +370,6 @@ export async function restoreKeywordTaxonomyVersion(version: number, createdBy: 
   return savePendingKeywordTaxonomy(
     restored.taxonomy,
     createdBy,
-    `v${version} 복원 대기`,
     [],
   );
 }
@@ -409,6 +406,43 @@ function diffTaxonomies(active: CategoryKeywords[], pending: CategoryKeywords[])
   };
 }
 
+interface CandidateApprovalEntry {
+  keyword: string;
+  category: string;
+  subgroup: string;
+}
+
+function applyCandidateApprovals(
+  baseTaxonomy: CategoryKeywords[],
+  entries: readonly CandidateApprovalEntry[],
+  options: {
+    missingTargetMessage?: (entry: CandidateApprovalEntry) => string;
+    maxKeywordsMessage?: (entry: CandidateApprovalEntry) => string;
+  } = {},
+): CategoryKeywords[] {
+  const next = structuredClone(baseTaxonomy);
+  for (const entry of entries) {
+    const category = next.find((item) => item.slug === entry.category);
+    const subgroup = category?.subGroups.find((item) => item.name === entry.subgroup);
+    if (!category || !subgroup) {
+      throw new TaxonomyValidationError(
+        options.missingTargetMessage?.(entry) ?? `${entry.category}/${entry.subgroup}을 찾을 수 없습니다.`,
+      );
+    }
+    const alreadyRegistered = subgroup.keywords.some(
+      (keyword) => normalizeTaxonomyKeyword(keyword) === normalizeTaxonomyKeyword(entry.keyword),
+    );
+    if (alreadyRegistered) continue;
+    if (subgroup.keywords.length >= 20) {
+      throw new TaxonomyValidationError(
+        options.maxKeywordsMessage?.(entry) ?? `${entry.category}/${entry.subgroup}의 키워드 20개 제한을 초과합니다.`,
+      );
+    }
+    subgroup.keywords.push(entry.keyword);
+  }
+  return next;
+}
+
 export async function reviewKeywordTaxonomyCandidate(
   id: string,
   action: "approve" | "defer" | "reject",
@@ -425,27 +459,17 @@ export async function reviewKeywordTaxonomyCandidate(
 
   if (action === "approve") {
     const state = await getKeywordTaxonomyState();
-    const next = structuredClone(state.pending?.taxonomy ?? state.active.taxonomy);
     const targetCategory = target?.category ?? candidate.suggested_category;
     const targetSubgroup = target?.subgroup ?? candidate.suggested_subgroup;
-    const category = next.find((item) => item.slug === targetCategory);
-    const subgroup = category?.subGroups.find((item) => item.name === targetSubgroup);
-    if (!category || !subgroup) throw new TaxonomyValidationError("추천된 카테고리 또는 서브그룹을 찾을 수 없습니다.");
-    const alreadyRegistered = subgroup.keywords.some(
-      (keyword) => normalizeTaxonomyKeyword(keyword) === normalizeTaxonomyKeyword(candidate.keyword),
+    const next = applyCandidateApprovals(
+      state.pending?.taxonomy ?? state.active.taxonomy,
+      [{ keyword: candidate.keyword, category: targetCategory, subgroup: targetSubgroup }],
+      {
+        missingTargetMessage: () => "추천된 카테고리 또는 서브그룹을 찾을 수 없습니다.",
+        maxKeywordsMessage: () => "DataLab 서브그룹 키워드 20개 제한을 초과합니다.",
+      },
     );
-    if (!alreadyRegistered) {
-      if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError("DataLab 서브그룹 키워드 20개 제한을 초과합니다.");
-      subgroup.keywords.push(candidate.keyword);
-      await savePendingKeywordTaxonomy(
-        next,
-        reviewedBy,
-        `${category.slug}/${subgroup.name} 핵심 키워드 추가: ${candidate.keyword}`,
-        [candidate.id],
-      );
-    } else {
-      await savePendingKeywordTaxonomy(next, reviewedBy, `기등록 키워드 승인 처리: ${candidate.keyword}`, [candidate.id]);
-    }
+    await savePendingKeywordTaxonomy(next, reviewedBy, [candidate.id]);
     return;
   }
 
@@ -500,12 +524,7 @@ export async function createTaxonomySubgroupFromCandidates(
     aspect: topicAspect,
   });
 
-  await savePendingKeywordTaxonomy(
-    next,
-    reviewedBy,
-    `${categorySlug} 새 서브그룹 생성: ${subgroupName} (${candidates.length}개 키워드)`,
-    candidateIds,
-  );
+  await savePendingKeywordTaxonomy(next, reviewedBy, candidateIds);
 }
 
 export async function approveKeywordTaxonomyCandidates(
@@ -525,27 +544,17 @@ export async function approveKeywordTaxonomyCandidates(
   }
 
   const state = await getKeywordTaxonomyState();
-  const next = structuredClone(state.pending?.taxonomy ?? state.active.taxonomy);
   const candidateById = new Map(candidates.map((candidate) => [candidate.id, candidate]));
-  const summaries: string[] = [];
-
-  for (const item of items) {
-    const candidate = candidateById.get(item.id)!;
-    const category = next.find((entry) => entry.slug === item.category);
-    const subgroup = category?.subGroups.find((entry) => entry.name === item.subgroup);
-    if (!category || !subgroup) throw new TaxonomyValidationError(`${item.category}/${item.subgroup}을 찾을 수 없습니다.`);
-    if (subgroup.keywords.some((keyword) => normalizeTaxonomyKeyword(keyword) === normalizeTaxonomyKeyword(candidate.keyword))) continue;
-    if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError(`${item.category}/${item.subgroup}의 키워드 20개 제한을 초과합니다.`);
-    subgroup.keywords.push(candidate.keyword);
-    summaries.push(`${item.category}/${item.subgroup}: ${candidate.keyword}`);
-  }
-
-  await savePendingKeywordTaxonomy(
-    next,
-    reviewedBy,
-    `핵심 키워드 ${items.length}개 승인 · ${summaries.join(", ")}`,
-    items.map((item) => item.id),
+  const next = applyCandidateApprovals(
+    state.pending?.taxonomy ?? state.active.taxonomy,
+    items.map((item) => ({
+      keyword: candidateById.get(item.id)!.keyword,
+      category: item.category,
+      subgroup: item.subgroup,
+    })),
   );
+
+  await savePendingKeywordTaxonomy(next, reviewedBy, items.map((item) => item.id));
 }
 
 export async function batchReviewKeywordTaxonomyCandidates(
@@ -573,28 +582,19 @@ export async function batchReviewKeywordTaxonomyCandidates(
   // 1. Process approvals → single taxonomy version
   if (approvals.length > 0) {
     const state = await getKeywordTaxonomyState();
-    const next = structuredClone(state.pending?.taxonomy ?? state.active.taxonomy);
-    const summaries: string[] = [];
-
-    for (const item of approvals) {
-      const candidate = candidateById.get(item.id)!;
-      const targetCategory = item.category ?? candidate.suggested_category;
-      const targetSubgroup = item.subgroup ?? candidate.suggested_subgroup;
-      const category = next.find((entry) => entry.slug === targetCategory);
-      const subgroup = category?.subGroups.find((entry) => entry.name === targetSubgroup);
-      if (!category || !subgroup) throw new TaxonomyValidationError(`${targetCategory}/${targetSubgroup}을 찾을 수 없습니다.`);
-      if (subgroup.keywords.some((kw) => normalizeTaxonomyKeyword(kw) === normalizeTaxonomyKeyword(candidate.keyword))) continue;
-      if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError(`${targetCategory}/${targetSubgroup}의 키워드 20개 제한을 초과합니다.`);
-      subgroup.keywords.push(candidate.keyword);
-      summaries.push(`${targetCategory}/${targetSubgroup}: ${candidate.keyword}`);
-    }
-
-    await savePendingKeywordTaxonomy(
-      next,
-      reviewedBy,
-      `일괄 검토: 승인 ${approvals.length}개${deferIds.length ? `, 보류 ${deferIds.length}개` : ""}${rejectIds.length ? `, 제외 ${rejectIds.length}개` : ""} · ${summaries.join(", ")}`,
-      approvals.map((item) => item.id),
+    const next = applyCandidateApprovals(
+      state.pending?.taxonomy ?? state.active.taxonomy,
+      approvals.map((item) => {
+        const candidate = candidateById.get(item.id)!;
+        return {
+          keyword: candidate.keyword,
+          category: item.category ?? candidate.suggested_category,
+          subgroup: item.subgroup ?? candidate.suggested_subgroup,
+        };
+      }),
     );
+
+    await savePendingKeywordTaxonomy(next, reviewedBy, approvals.map((item) => item.id));
   }
 
   // 2. Batch update defer/reject statuses

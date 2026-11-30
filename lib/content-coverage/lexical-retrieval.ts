@@ -1,4 +1,5 @@
 import { CATEGORY_KEYWORDS } from "../admin-naver-datalab-keywords";
+import { capPerDocument } from "./helpers";
 import { BASE_COVERAGE_STOP_WORDS, normalizeCompactText, tokenizeKoreanText } from "./text-utils";
 import type { ContentDocument, CoverageTopicSpec, EvidenceUnit } from "./types";
 
@@ -105,16 +106,7 @@ export function retrieveLexicalEvidence(
       || b.exactPhraseMatches.length - a.exactPhraseMatches.length
       || a.documentId.localeCompare(b.documentId)
       || a.evidenceUnitId.localeCompare(b.evidenceUnitId));
-  const perDocument = new Map<string, number>();
-  const selected: LexicalEvidenceCandidate[] = [];
-  for (const candidate of sorted) {
-    const count = perDocument.get(candidate.documentId) ?? 0;
-    if (count >= 2) continue;
-    selected.push(candidate);
-    perDocument.set(candidate.documentId, count + 1);
-    if (selected.length >= limit) break;
-  }
-  return selected;
+  return capPerDocument(sorted, limit, 2);
 }
 
 export function buildLexicalBaseline(

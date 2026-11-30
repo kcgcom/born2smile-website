@@ -1,6 +1,8 @@
 import type { ContentPlannerItem, PlannerItemType, PlannerPriority } from "../content-planner";
 import { mapPlannerRow } from "../content-planner";
 import { getSupabaseAdmin } from "../supabase-admin";
+import { readCacheJson, writeCacheJson } from "../supabase-kv";
+import { getLatestCompletedReevaluationsByTopic } from "./helpers";
 import { ACTION_RECOMMENDATION_VERSION } from "./action-recommendation";
 import { getCurrentActionRecommendationReport } from "./action-recommendation-data";
 import { getCurrentTargetEvidenceRevision } from "./operational-evidence";
@@ -83,9 +85,7 @@ function cacheKey(retrievalVersion: string, assessmentInputVersion: string) {
 }
 
 async function loadSavedData(retrievalVersion: string, assessmentInputVersion: string): Promise<SavedActionWorkflowData> {
-  const { data, error } = await getSupabaseAdmin().from("api_cache").select("data").eq("key", cacheKey(retrievalVersion, assessmentInputVersion)).maybeSingle();
-  if (error) throw error;
-  const saved = data?.data as Partial<SavedActionWorkflowData> | null;
+  const saved = await readCacheJson<Partial<SavedActionWorkflowData>>(cacheKey(retrievalVersion, assessmentInputVersion));
   return { reviewStates: saved?.reviewStates && typeof saved.reviewStates === "object" ? saved.reviewStates : {} };
 }
 
@@ -190,11 +190,7 @@ export async function getActionWorkflowData() {
     listContentReevaluationStates(),
   ]);
   const reevaluationByActionKey = new Map(reevaluationStates.map((state) => [state.actionKey, state]));
-  const latestCompletedByTopic = new Map<string, ContentReevaluationState>();
-  for (const state of reevaluationStates.filter((candidate) => candidate.status === "completed" && candidate.topicSpecId)) {
-    const current = latestCompletedByTopic.get(state.topicSpecId!);
-    if (!current || (state.completedAt ?? state.requestedAt) > (current.completedAt ?? current.requestedAt)) latestCompletedByTopic.set(state.topicSpecId!, state);
-  }
+  const latestCompletedByTopic = getLatestCompletedReevaluationsByTopic(reevaluationStates);
   const recommendations: ActionWorkflowItem[] = report.recommendations.map((recommendation) => {
     const reviewState = saved.reviewStates[recommendation.actionKey] ?? null;
     const unresolvedBlockerKeys = recommendation.blockedBy
@@ -252,12 +248,7 @@ export async function saveActionReviewState(
   const saved = await loadSavedData(workflow.retrievalVersion, workflow.assessmentInput.version);
   const reviewState: SavedActionReviewState = { ...input, notes: input.notes.trim(), updatedAt: new Date().toISOString(), updatedBy };
   saved.reviewStates[actionKey] = reviewState;
-  const { error } = await getSupabaseAdmin().from("api_cache").upsert({
-    key: cacheKey(workflow.retrievalVersion, workflow.assessmentInput.version),
-    data: saved,
-    fetched_at: reviewState.updatedAt,
-  });
-  if (error) throw error;
+  await writeCacheJson(cacheKey(workflow.retrievalVersion, workflow.assessmentInput.version), saved, reviewState.updatedAt);
   return reviewState;
 }
 

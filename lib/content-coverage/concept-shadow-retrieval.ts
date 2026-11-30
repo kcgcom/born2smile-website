@@ -1,4 +1,5 @@
 import { cosineSimilarity } from "../gemini-embeddings";
+import { capPerDocument } from "./helpers";
 import { buildSemanticSearchVectors } from "./semantic-retrieval";
 import { BASE_COVERAGE_STOP_WORDS, normalizeCompactText, tokenizeKoreanText } from "./text-utils";
 import type { ContentDocument, CoverageConcept, CoverageTopicSpec, EvidenceUnit } from "./types";
@@ -228,6 +229,46 @@ function selectIntegrated(
     || a.evidenceUnitId.localeCompare(b.evidenceUnitId));
 }
 
+function getPrimaryPlacement(evidence: EvidenceUnit) {
+  return evidence.placements.find((candidate) => candidate.visible && candidate.indexable) ?? null;
+}
+
+function summarizeExcerpt(text: string, maxLength: number): string {
+  return text.replace(/\s+/g, " ").trim().slice(0, maxLength);
+}
+
+function evaluateConceptAcceptance(params: {
+  hasIdentityMatch: boolean;
+  contextAccepted: boolean;
+  hasCriterionMatch: boolean;
+  hasExclusions: boolean;
+  topicPercentile: number;
+  semanticPercentile: number;
+}): {
+  accepted: boolean;
+  rejectionCodes: ConceptFallbackAuditCandidate["rejectionCodes"];
+  rejectionReasons: string[];
+} {
+  const { hasIdentityMatch, contextAccepted, hasCriterionMatch, hasExclusions, topicPercentile, semanticPercentile } = params;
+  const semanticOrCriterionAccepted = semanticPercentile >= 0.8 || hasCriterionMatch;
+  const explicitCriterionOverride = hasIdentityMatch && contextAccepted && hasCriterionMatch && semanticPercentile >= 0.95;
+  const topicScopeAccepted = topicPercentile >= 0.75 || explicitCriterionOverride;
+  const accepted = hasIdentityMatch && contextAccepted && !hasExclusions && topicScopeAccepted && semanticOrCriterionAccepted;
+
+  const rejections: Array<{ code: ConceptFallbackAuditCandidate["rejectionCodes"][number]; reason: string }> = [];
+  if (!hasIdentityMatch) rejections.push({ code: "identity-not-explicit", reason: "식별 표현이 본문에 명시되지 않음" });
+  if (!contextAccepted) rejections.push({ code: "required-context-missing", reason: "필수 문맥 표현이 본문에 없음" });
+  if (!topicScopeAccepted) rejections.push({ code: "topic-scope-below-threshold", reason: "주제 정체성 순위가 수용 기준보다 낮음" });
+  if (!semanticOrCriterionAccepted) rejections.push({ code: "semantic-and-criteria-below-threshold", reason: "개념 의미 순위와 기준 일치가 모두 부족함" });
+  if (hasExclusions) rejections.push({ code: "explicit-exclusion", reason: "문서 전체에 제외 표현이 있음" });
+
+  return {
+    accepted,
+    rejectionCodes: rejections.map((item) => item.code),
+    rejectionReasons: rejections.map((item) => item.reason),
+  };
+}
+
 export async function buildConceptShadowRetrieval(
   specs: CoverageTopicSpec[],
   documents: ContentDocument[],
@@ -291,17 +332,14 @@ export async function buildConceptShadowRetrieval(
           .filter((exclusion) => normalize(documentScopeText).includes(normalize(exclusion)));
         const exclusionPercentile = exclusions.length === 0 ? 0 : Math.max(...exclusions.map((index) => queryPercentiles[index][unitIndex]));
         const semanticExclusion = exclusionPercentile >= 0.985 && exclusionPercentile > semanticPercentiles[unitIndex] + 0.02;
-        const explicitCriterionOverride = identity.matches.length > 0
-          && contextAccepted
-          && criterion.matched.length > 0
-          && semanticPercentiles[unitIndex] >= 0.95;
-        const explicitIdentityAccepted = identity.matches.length > 0
-          && ((topicPercentiles[unitIndex] >= 0.75
-            && (semanticPercentiles[unitIndex] >= 0.8 || criterion.matched.length > 0))
-            || explicitCriterionOverride);
-        const accepted = contextAccepted
-          && exclusionMatches.length === 0
-          && explicitIdentityAccepted;
+        const acceptance = evaluateConceptAcceptance({
+          hasIdentityMatch: identity.matches.length > 0,
+          contextAccepted,
+          hasCriterionMatch: criterion.matched.length > 0,
+          hasExclusions: exclusionMatches.length > 0,
+          topicPercentile: topicPercentiles[unitIndex],
+          semanticPercentile: semanticPercentiles[unitIndex],
+        });
         const rerankScore = Math.max(0, semanticPercentiles[unitIndex] * 0.3
           + identity.score * 0.3
           + topicPercentiles[unitIndex] * 0.15
@@ -310,7 +348,7 @@ export async function buildConceptShadowRetrieval(
           + specificity(unit.evidence.kind) * 0.05
           - (unit.evidence.kind === "summary" ? 0.08 : 0)
           - (semanticExclusion ? 0.15 : 0));
-        return { identity, context, accepted, explicitCriterionOverride, criterion, scopeScore, exclusionMatches, semanticExclusion, rerankScore };
+        return { identity, context, acceptance, criterion, scopeScore, exclusionMatches, semanticExclusion, rerankScore };
       });
       const identityScores = featureRows.map((row) => row.identity.score);
       const lexicalScores = featureRows.map((row) => row.criterion.score);
@@ -319,10 +357,10 @@ export async function buildConceptShadowRetrieval(
         ...candidatePool(semanticScores, topicScores, identityScores),
         ...featureRows.flatMap((row, unitIndex) => row.identity.matches.length > 0 ? [unitIndex] : []),
       ]);
-      const ranked = [...pool].filter((unitIndex) => featureRows[unitIndex].accepted).map((unitIndex) => {
+      const ranked = [...pool].filter((unitIndex) => featureRows[unitIndex].acceptance.accepted).map((unitIndex) => {
         const unit = search.units[unitIndex];
         const row = featureRows[unitIndex];
-        const placement = unit.evidence.placements.find((candidate) => candidate.visible && candidate.indexable) ?? null;
+        const placement = getPrimaryPlacement(unit.evidence);
         const discoveryOnly = unit.evidence.kind === "summary";
         const evidenceLevel: ConceptEvidenceCandidate["evidenceLevel"] = discoveryOnly
           ? "discovery-only"
@@ -367,7 +405,7 @@ export async function buildConceptShadowRetrieval(
             ...(row.criterion.matched.length > 0 ? [`기준 일치 ${row.criterion.matched.join(", ")}`] : []),
             ...(discoveryOnly ? ["상세 설명이 없는 요약문"] : []),
           ],
-          excerpt: unit.evidence.text.replace(/\s+/g, " ").trim().slice(0, 220),
+          excerpt: summarizeExcerpt(unit.evidence.text, 220),
         } satisfies ConceptEvidenceCandidate;
       }).sort((a, b) => b.rerankScore - a.rerankScore || a.semanticRank - b.semanticRank || a.evidenceUnitId.localeCompare(b.evidenceUnitId));
 
@@ -375,23 +413,7 @@ export async function buildConceptShadowRetrieval(
       if (fallbackTargetKeys.has(fallbackKey)) {
         const auditRows = search.units.map((unit, unitIndex) => {
           const row = featureRows[unitIndex];
-          const placement = unit.evidence.placements.find((candidate) => candidate.visible && candidate.indexable) ?? null;
-          const contextAccepted = contextPhrases.length === 0 || row.context.matches.length > 0;
-          const semanticOrCriterionAccepted = semanticPercentiles[unitIndex] >= 0.8 || row.criterion.matched.length > 0;
-          const rejectionCodes: ConceptFallbackAuditCandidate["rejectionCodes"] = [
-            ...(row.identity.matches.length === 0 ? ["identity-not-explicit" as const] : []),
-            ...(!contextAccepted ? ["required-context-missing" as const] : []),
-            ...(topicPercentiles[unitIndex] < 0.75 && !row.explicitCriterionOverride ? ["topic-scope-below-threshold" as const] : []),
-            ...(!semanticOrCriterionAccepted ? ["semantic-and-criteria-below-threshold" as const] : []),
-            ...(row.exclusionMatches.length > 0 ? ["explicit-exclusion" as const] : []),
-          ];
-          const rejectionReasons = [
-            ...(row.identity.matches.length === 0 ? ["식별 표현이 본문에 명시되지 않음"] : []),
-            ...(!contextAccepted ? ["필수 문맥 표현이 본문에 없음"] : []),
-            ...(topicPercentiles[unitIndex] < 0.75 && !row.explicitCriterionOverride ? ["주제 정체성 순위가 수용 기준보다 낮음"] : []),
-            ...(!semanticOrCriterionAccepted ? ["개념 의미 순위와 기준 일치가 모두 부족함"] : []),
-            ...(row.exclusionMatches.length > 0 ? ["문서 전체에 제외 표현이 있음"] : []),
-          ];
+          const placement = getPrimaryPlacement(unit.evidence);
           const fallbackScore = Math.max(0,
             semanticPercentiles[unitIndex] * 0.35
             + row.identity.score * 0.25
@@ -408,7 +430,7 @@ export async function buildConceptShadowRetrieval(
             path: placement?.path ?? null,
             surface: placement?.surface ?? null,
             kind: unit.evidence.kind,
-            excerpt: unit.evidence.text.replace(/\s+/g, " ").trim().slice(0, 320),
+            excerpt: summarizeExcerpt(unit.evidence.text, 320),
             fallbackScore: round(fallbackScore),
             conceptSimilarity: round(semanticScores[unitIndex]),
             conceptPercentile: round(semanticPercentiles[unitIndex]),
@@ -419,22 +441,18 @@ export async function buildConceptShadowRetrieval(
             contextMatches: row.context.matches,
             matchedCriteria: row.criterion.matched,
             exclusionMatches: row.exclusionMatches,
-            strictAccepted: row.accepted,
-            rejectionCodes,
-            rejectionReasons,
+            strictAccepted: row.acceptance.accepted,
+            rejectionCodes: row.acceptance.rejectionCodes,
+            rejectionReasons: row.acceptance.rejectionReasons,
           };
         }).sort((left, right) => right.fallbackScore - left.fallbackScore
           || right.conceptPercentile - left.conceptPercentile
           || left.evidenceUnitId.localeCompare(right.evidenceUnitId));
-        const candidates: ConceptFallbackAuditCandidate[] = [];
-        const perDocument = new Map<string, number>();
-        for (const row of auditRows) {
-          const documentCount = perDocument.get(row.documentId) ?? 0;
-          if (documentCount >= 2) continue;
-          candidates.push({ rank: candidates.length + 1, ...row });
-          perDocument.set(row.documentId, documentCount + 1);
-          if (candidates.length >= (options.fallbackAuditLimit ?? 10)) break;
-        }
+        const candidates: ConceptFallbackAuditCandidate[] = capPerDocument(
+          auditRows,
+          options.fallbackAuditLimit ?? 10,
+          2,
+        ).map((row, idx) => ({ rank: idx + 1, ...row }));
         fallbackAudit.targets[fallbackKey] = { topicSpecId: spec.id, conceptId: concept.id, candidates };
       }
 
