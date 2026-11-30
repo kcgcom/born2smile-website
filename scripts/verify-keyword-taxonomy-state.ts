@@ -1,23 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
-
-function loadEnvFile(filePath: string) {
-  if (!fs.existsSync(filePath)) return;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 async function main() {
-  loadEnvFile(path.resolve(process.cwd(), ".env"));
-  loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+  loadLocalEnv();
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BlogPost } from "../lib/blog/types";
@@ -11,24 +10,11 @@ import { RETRIEVAL_REVIEW_SEED } from "../lib/content-coverage/generated/retriev
 import { applyRetrievalReviewBaseline, type RetrievalReviewBaseline } from "../lib/content-coverage/retrieval-evaluation";
 import { COVERAGE_TOPIC_SPECS } from "../lib/content-coverage/topic-specs";
 import { TREATMENT_DETAILS } from "../lib/treatments";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 const OUTPUT_PATH = path.resolve(process.cwd(), "lib/content-coverage/generated/concept-review-seed.json");
 
-function loadEnvFile(filePath: string) {
-  if (!fs.existsSync(filePath)) return;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
-
-loadEnvFile(path.resolve(process.cwd(), ".env"));
-loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+loadLocalEnv();
 
 async function main() {
   const baseline = applyRetrievalReviewBaseline(

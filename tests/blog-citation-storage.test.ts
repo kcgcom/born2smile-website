@@ -7,7 +7,7 @@ import { getResearchCalloutNotices, restoreResearchCalloutLabels } from "../lib/
 import { getCitationTargetIssues, filterPublicCitationTargets, type CitationResearchTarget } from "../lib/blog/citation-targets";
 import { getBlogCitations } from "../lib/blog/citations";
 import type { BlogBlock } from "../lib/blog/types";
-import { emptyBlock } from "../app/admin/(dashboard)/components/blog/block-editors/shared";
+import { emptyBlock } from "../components/blog/block-editors/shared";
 import citations from "./fixtures/swallowed-prosthesis-citations.json";
 import { getSupabaseAdmin } from "../lib/supabase-admin";
 import { validateBlogCitationTargets, filterPublicBlogCitations } from "../lib/blog/citation-targets-server";

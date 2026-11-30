@@ -1,10 +1,63 @@
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
+import * as Sentry from "@sentry/nextjs";
+import { z } from "zod/v4";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import type { ResearchPage } from "@/lib/research/types";
 
-const HEADERS = { "Cache-Control": "private, no-store" } as const;
+const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
+const RESEARCH_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,120}$/;
+
+const keyFindingSchema = z.object({
+  stat: z.string().trim().min(1, "핵심 수치를 입력해 주세요").max(200),
+  label: z.string().trim().min(1, "수치 설명을 입력해 주세요").max(300),
+  context: z.string().trim().max(1000).optional(),
+});
+
+const researchPaperSchema = z.object({
+  id: z.string().trim().min(1).max(160),
+  title: z.string().trim().min(1, "원문 제목을 입력해 주세요").max(500),
+  titleKo: z.string().trim().min(1, "한국어 제목을 입력해 주세요").max(500),
+  journal: z.string().trim().min(1, "저널명을 입력해 주세요").max(300),
+  year: z.number().int().min(1900).max(2100),
+  sampleSize: z.string().trim().max(300).optional(),
+  followUpPeriod: z.string().trim().max(200).optional(),
+  keyFindings: z.array(keyFindingSchema).max(20),
+  summary: z.string().trim().min(1, "요약을 입력해 주세요").max(5000),
+  clinicalNote: z.string().trim().max(3000).optional(),
+  pubmedUrl: z.string().trim().url("유효한 논문 링크(URL)를 입력해 주세요").max(500),
+});
+
+const relatedBlogSlugSchema = z.object({
+  category: z.string().trim().min(1).max(100),
+  slug: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(300),
+});
+
+const researchPageSchema = z.object({
+  slug: z.string().regex(RESEARCH_SLUG_REGEX).optional(),
+  title: z.string().trim().min(1, "페이지 제목을 입력해 주세요").max(300),
+  subtitle: z.string().trim().max(500),
+  description: z.string().trim().min(1, "설명을 입력해 주세요").max(1000),
+  hubSummary: z.string().trim().max(500).optional(),
+  hubHighlightStat: z.string().trim().max(120).optional(),
+  hubHighlightLabel: z.string().trim().max(200).optional(),
+  hubHighlightContext: z.string().trim().max(500).optional(),
+  category: z.string().trim().min(1, "카테고리를 입력해 주세요").max(100),
+  papers: z.array(researchPaperSchema).max(50),
+  relatedBlogSlugs: z.array(relatedBlogSlugSchema).max(30),
+});
+
+const verifySchema = z.object({
+  verified: z.boolean(),
+});
+
+function invalidSlugResponse() {
+  return Response.json(
+    { error: "BAD_REQUEST", message: "유효하지 않은 연구 페이지 경로입니다" },
+    { status: 400, headers: HEADERS },
+  );
+}
 
 export async function PUT(
   request: NextRequest,
@@ -14,10 +67,11 @@ export async function PUT(
   if (!auth.ok) return unauthorizedResponse(auth);
 
   const { slug } = await params;
+  if (!RESEARCH_SLUG_REGEX.test(slug)) return invalidSlugResponse();
 
-  let body: Partial<ResearchPage>;
+  let rawBody: unknown;
   try {
-    body = await request.json();
+    rawBody = await request.json();
   } catch {
     return Response.json(
       { error: "BAD_REQUEST", message: "요청 본문을 파싱할 수 없습니다" },
@@ -25,16 +79,37 @@ export async function PUT(
     );
   }
 
+  const parsed = researchPageSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return Response.json(
+      {
+        error: "VALIDATION_ERROR",
+        message: parsed.error.issues[0]?.message ?? "연구 페이지 입력값이 올바르지 않습니다",
+        issues: parsed.error.issues,
+      },
+      { status: 400, headers: HEADERS },
+    );
+  }
+
+  if (parsed.data.slug && parsed.data.slug !== slug) {
+    return Response.json(
+      { error: "BAD_REQUEST", message: "요청 경로와 본문의 slug가 일치하지 않습니다" },
+      { status: 400, headers: HEADERS },
+    );
+  }
+
+  const data = { ...parsed.data, slug };
   const supabase = getSupabaseAdmin();
 
   const { error } = await supabase
     .from("research_pages")
     .upsert(
-      { slug, data: body, updated_at: new Date().toISOString() },
+      { slug, data, updated_at: new Date().toISOString() },
       { onConflict: "slug" },
     );
 
   if (error) {
+    Sentry.captureException(error);
     return Response.json(
       { error: "DB_ERROR", message: "저장에 실패했습니다" },
       { status: 500, headers: HEADERS },
@@ -54,10 +129,11 @@ export async function PATCH(
   if (!auth.ok) return unauthorizedResponse(auth);
 
   const { slug } = await params;
+  if (!RESEARCH_SLUG_REGEX.test(slug)) return invalidSlugResponse();
 
-  let body: { verified: boolean };
+  let rawBody: unknown;
   try {
-    body = await request.json();
+    rawBody = await request.json();
   } catch {
     return Response.json(
       { error: "BAD_REQUEST", message: "요청 본문을 파싱할 수 없습니다" },
@@ -65,7 +141,8 @@ export async function PATCH(
     );
   }
 
-  if (typeof body.verified !== "boolean") {
+  const parsed = verifySchema.safeParse(rawBody);
+  if (!parsed.success) {
     return Response.json(
       { error: "BAD_REQUEST", message: "verified 필드가 필요합니다" },
       { status: 400, headers: HEADERS },
@@ -75,10 +152,11 @@ export async function PATCH(
   const supabase = getSupabaseAdmin();
   const { error } = await supabase
     .from("research_pages")
-    .update({ verified: body.verified, updated_at: new Date().toISOString() })
+    .update({ verified: parsed.data.verified, updated_at: new Date().toISOString() })
     .eq("slug", slug);
 
   if (error) {
+    Sentry.captureException(error);
     return Response.json(
       { error: "DB_ERROR", message: "저장에 실패했습니다" },
       { status: 500, headers: HEADERS },
@@ -88,5 +166,5 @@ export async function PATCH(
   revalidatePath(`/research/${slug}`);
   revalidatePath("/research");
 
-  return Response.json({ ok: true, verified: body.verified }, { headers: HEADERS });
+  return Response.json({ ok: true, verified: parsed.data.verified }, { headers: HEADERS });
 }

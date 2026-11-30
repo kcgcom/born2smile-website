@@ -3,6 +3,7 @@ import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { unauthorizedResponse, verifyAdminRequest } from "../../_lib/auth";
 import {
+  TaxonomyValidationError,
   listKeywordTaxonomyCandidates,
   refreshKeywordTaxonomyCandidates,
   reviewKeywordTaxonomyCandidate,
@@ -96,8 +97,30 @@ export async function POST(request: NextRequest) {
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return unauthorizedResponse(auth);
 
+  let rawBody: unknown;
   try {
-    const input = reviewSchema.parse(await request.json());
+    rawBody = await request.json();
+  } catch {
+    return Response.json(
+      { error: "BAD_REQUEST", message: "요청 본문을 파싱할 수 없습니다." },
+      { status: 400, headers: HEADERS },
+    );
+  }
+
+  const parsed = reviewSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return Response.json(
+      {
+        error: "VALIDATION_ERROR",
+        message: parsed.error.issues[0]?.message ?? "요청 입력값이 올바르지 않습니다.",
+        issues: parsed.error.issues,
+      },
+      { status: 400, headers: HEADERS },
+    );
+  }
+
+  try {
+    const input = parsed.data;
     if (input.action === "create-subgroup") {
       await createTaxonomySubgroupFromCandidates(
         input.candidateIds,
@@ -132,8 +155,13 @@ export async function POST(request: NextRequest) {
     }
     return Response.json({ data: { ok: true } }, { headers: HEADERS });
   } catch (error) {
+    if (error instanceof TaxonomyValidationError) {
+      return Response.json({ error: "CANDIDATE_REVIEW_ERROR", message: error.message }, { status: 400, headers: HEADERS });
+    }
     Sentry.captureException(error);
-    const message = error instanceof Error ? error.message : "키워드 후보를 처리할 수 없습니다.";
-    return Response.json({ error: "CANDIDATE_REVIEW_ERROR", message }, { status: 400, headers: HEADERS });
+    return Response.json(
+      { error: "CANDIDATE_REVIEW_ERROR", message: "키워드 후보를 처리할 수 없습니다." },
+      { status: 500, headers: HEADERS },
+    );
   }
 }

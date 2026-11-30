@@ -11,7 +11,7 @@ import type { BlogBlock, BlogCategorySlug } from "@/lib/blog/types";
 import { getCategoryLabel } from "@/lib/blog";
 import { MAX_BLOG_BLOCKS } from "@/lib/blog/normalize-blocks";
 import { prepareBlockConversion } from "@/lib/blog/block-editing";
-import { inputClass, emptyBlock, BLOCK_LABELS, BlockEditorRenderer } from "./blog/block-editors";
+import { inputClass, emptyBlock, BLOCK_LABELS, BlockEditorRenderer } from "@/components/blog/block-editors";
 import { useBlogEditorForm } from "./blog/useBlogEditorForm";
 import type { BlogEditorData } from "./blog/useBlogEditorForm";
 
@@ -341,8 +341,8 @@ export default function BlogEditor({
                     <BlockEditorRenderer
                       block={block}
                       idx={idx}
-                      setBlock={setBlock}
-                      fieldErrors={fieldErrors}
+                      onChange={(nextBlock) => setBlock(idx, nextBlock)}
+                      hasError={!!fieldErrors[`block_${idx}`]}
                       uploadContext={{ category: form.category, slug: form.slug }}
                     />
                     {fieldErrors[`block_${idx}`] && (

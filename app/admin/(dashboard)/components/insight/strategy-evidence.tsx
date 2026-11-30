@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { getKeywordCategoryLabel, type KeywordCategorySlug, type SearchIntent } from "@/lib/admin-naver-datalab-keywords";
+import { getKeywordCategoryLabel, type KeywordCategorySlug, type SearchIntent } from "@/lib/keyword-taxonomy/types";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { DataTable } from "../DataTable";
 import { CategoryBadge, ValueScoreBadge, SearchIntentBadge, calcRelatedVolume } from "./shared";

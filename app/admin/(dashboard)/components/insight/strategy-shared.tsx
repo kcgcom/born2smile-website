@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
-import type { KeywordCategorySlug, SearchIntent } from "@/lib/admin-naver-datalab-keywords";
+import type { KeywordCategorySlug, SearchIntent } from "@/lib/keyword-taxonomy/types";
 import { SearchIntentBadge, type ContentGapItem, type InsightActionItem } from "./shared";
 
 const CATEGORY_SCATTER_COLORS: Record<KeywordCategorySlug, string> = {

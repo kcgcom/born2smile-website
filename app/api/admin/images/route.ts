@@ -7,8 +7,15 @@ import type { BlogBlock, BlogCategoryValue } from "@/lib/blog/types";
 import { getTodayKST } from "@/lib/date";
 
 const BUCKET = "blog-images";
-const HEADERS = { "Cache-Control": "private, no-store" } as const;
+const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
 const PUBLIC_PATH_MARKER = `/storage/v1/object/public/${BUCKET}/`;
+const VALID_STORAGE_PATH_REGEX = /^blog\/(?:[a-zA-Z0-9._-]+\/)*[a-zA-Z0-9._-]+$/;
+
+function isSafeBlogStoragePath(value: string | null): value is string {
+  if (!value || !VALID_STORAGE_PATH_REGEX.test(value)) return false;
+  const segments = value.split("/");
+  return segments.every((segment) => segment !== "" && segment !== "." && segment !== "..");
+}
 
 interface ImageUsage {
   slug: string;
@@ -150,7 +157,7 @@ export async function DELETE(request: NextRequest) {
   if (!auth.ok) return unauthorizedResponse(auth);
 
   const path = request.nextUrl.searchParams.get("path");
-  if (!path || !path.startsWith("blog/")) {
+  if (!isSafeBlogStoragePath(path)) {
     return Response.json(
       { error: "BAD_REQUEST", message: "유효하지 않은 경로입니다" },
       { status: 400, headers: HEADERS },

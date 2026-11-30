@@ -1,10 +1,9 @@
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { classifyAgentContentAccess } from "@/lib/agent-content-access";
+import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
 
 import { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS, type AdminAccess } from "@/lib/admin-access";
 import { resolveAdminAccess } from "@/lib/admin-account-store";
-
-const ADMIN_CLI_SECRET = process.env.ADMIN_CLI_SECRET ?? "";
 
 interface AuthSuccess {
   ok: true;
@@ -26,16 +25,17 @@ export function forbidden(message = "이 작업을 수행할 권한이 없습니
 }
 
 export async function verifyAdminRequest(request: Request): Promise<AuthResult> {
-  const token = request.headers.get("Authorization")?.replace("Bearer ", "");
+  const token = extractBearerToken(request.headers.get("Authorization"));
   const pathname = new URL(request.url).pathname;
+  const adminCliSecret = process.env.ADMIN_CLI_SECRET ?? "";
 
   const agent = classifyAgentContentAccess(token, request.method, pathname, {
-    content: process.env.AGENT_CONTENT_SECRET, admin: ADMIN_CLI_SECRET,
+    content: process.env.AGENT_CONTENT_SECRET, admin: adminCliSecret,
   });
   if (agent === "denied" || agent === "misconfigured") return { ok: false, status: 403, error: "FORBIDDEN", message: agent === "misconfigured" ? "에이전트 키와 관리자 키를 서로 다른 값으로 설정해야 합니다" : "에이전트에게 허용되지 않은 작업입니다" };
   if (agent !== "none") return { ok: true, email: agent, access: null };
 
-  if (ADMIN_CLI_SECRET && token === ADMIN_CLI_SECRET) {
+  if (adminCliSecret && token && timingSafeStringEqual(token, adminCliSecret)) {
     return { ok: true, email: "cli@admin", access: OWNER_ACCESS };
   }
 
@@ -70,7 +70,7 @@ export function unauthorizedResponse(result: AuthFailure): Response {
     { error: result.error, message: result.message },
     {
       status: result.status,
-      headers: { "Cache-Control": "private, no-store" },
+      headers: { "Cache-Control": "private, no-store", Vary: "Authorization" },
     },
   );
 }

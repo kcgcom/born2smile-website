@@ -78,21 +78,33 @@ export interface KeywordTaxonomyDiff {
   removedSubgroups: Array<{ category: KeywordCategorySlug; subgroup: string }>;
 }
 
+export class TaxonomyValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "TaxonomyValidationError";
+  }
+}
+
 export function validateKeywordTaxonomy(value: unknown): CategoryKeywords[] {
   const taxonomy = taxonomySchema.parse(value) as CategoryKeywords[];
   for (const category of taxonomy) {
     if (category.category !== category.slug) {
-      throw new Error(`${category.slug}: category와 slug가 일치해야 합니다.`);
+      throw new TaxonomyValidationError(`${category.slug}: category와 slug가 일치해야 합니다.`);
     }
     for (const group of category.subGroups) {
       const seenKeywords = new Set<string>();
       for (const keyword of group.keywords) {
         const normalized = normalizeTaxonomyKeyword(keyword);
-        if (seenKeywords.has(normalized)) throw new Error(`키워드 중복: ${category.slug}/${group.name}/${keyword}`);
+        if (seenKeywords.has(normalized)) throw new TaxonomyValidationError(`키워드 중복: ${category.slug}/${group.name}/${keyword}`);
         seenKeywords.add(normalized);
       }
       if (!category.topicAngles.some((angle) => angle.subGroup === group.name)) {
-        throw new Error(`${category.slug}/${group.name}: 주제 템플릿이 없습니다.`);
+        throw new TaxonomyValidationError(`${category.slug}/${group.name}: 주제 템플릿이 없습니다.`);
+      }
+    }
+    for (const angle of category.topicAngles) {
+      if (!category.subGroups.some((group) => group.name === angle.subGroup)) {
+        throw new TaxonomyValidationError(`${category.slug}: 존재하지 않는 서브그룹("${angle.subGroup}")을 참조하는 주제 템플릿이 있습니다.`);
       }
     }
   }
@@ -338,7 +350,7 @@ export async function isCodeKeywordTaxonomyPending(): Promise<boolean> {
 export async function stageCodeKeywordTaxonomy(createdBy: string): Promise<number> {
   const { pending } = await getKeywordTaxonomyState();
   if (pending) {
-    throw new Error(`v${pending.version} 적용 대기 변경이 있습니다. 먼저 적용하거나 전체 취소한 뒤 코드 변경을 준비하세요.`);
+    throw new TaxonomyValidationError(`v${pending.version} 적용 대기 변경이 있습니다. 먼저 적용하거나 전체 취소한 뒤 코드 변경을 준비하세요.`);
   }
   return savePendingKeywordTaxonomy(
     CATEGORY_KEYWORDS,
@@ -418,12 +430,12 @@ export async function reviewKeywordTaxonomyCandidate(
     const targetSubgroup = target?.subgroup ?? candidate.suggested_subgroup;
     const category = next.find((item) => item.slug === targetCategory);
     const subgroup = category?.subGroups.find((item) => item.name === targetSubgroup);
-    if (!category || !subgroup) throw new Error("추천된 카테고리 또는 서브그룹을 찾을 수 없습니다.");
+    if (!category || !subgroup) throw new TaxonomyValidationError("추천된 카테고리 또는 서브그룹을 찾을 수 없습니다.");
     const alreadyRegistered = subgroup.keywords.some(
       (keyword) => normalizeTaxonomyKeyword(keyword) === normalizeTaxonomyKeyword(candidate.keyword),
     );
     if (!alreadyRegistered) {
-      if (subgroup.keywords.length >= 20) throw new Error("DataLab 서브그룹 키워드 20개 제한을 초과합니다.");
+      if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError("DataLab 서브그룹 키워드 20개 제한을 초과합니다.");
       subgroup.keywords.push(candidate.keyword);
       await savePendingKeywordTaxonomy(
         next,
@@ -455,7 +467,7 @@ export async function createTaxonomySubgroupFromCandidates(
   reviewedBy: string,
 ): Promise<void> {
   if (candidateIds.length < 2 || candidateIds.length > 20) {
-    throw new Error("새 서브그룹은 후보 키워드 2~20개를 선택해야 합니다.");
+    throw new TaxonomyValidationError("새 서브그룹은 후보 키워드 2~20개를 선택해야 합니다.");
   }
   const admin = getSupabaseAdmin();
   const { data: candidates, error } = await admin
@@ -465,17 +477,17 @@ export async function createTaxonomySubgroupFromCandidates(
     .eq("status", "pending");
   if (error) throw error;
   if (!candidates || candidates.length !== candidateIds.length) {
-    throw new Error("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
+    throw new TaxonomyValidationError("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
   }
 
   const state = await getKeywordTaxonomyState();
   const next = structuredClone(state.pending?.taxonomy ?? state.active.taxonomy);
   const category = next.find((item) => item.slug === categorySlug);
-  if (!category) throw new Error("카테고리를 찾을 수 없습니다.");
+  if (!category) throw new TaxonomyValidationError("카테고리를 찾을 수 없습니다.");
   if (category.subGroups.some((group) => group.name === subgroupName)) {
-    throw new Error("같은 이름의 서브그룹이 이미 있습니다.");
+    throw new TaxonomyValidationError("같은 이름의 서브그룹이 이미 있습니다.");
   }
-  if (category.subGroups.length >= 15) throw new Error("카테고리당 서브그룹 15개 제한을 초과합니다.");
+  if (category.subGroups.length >= 15) throw new TaxonomyValidationError("카테고리당 서브그룹 15개 제한을 초과합니다.");
 
   category.subGroups.push({
     name: subgroupName,
@@ -500,7 +512,7 @@ export async function approveKeywordTaxonomyCandidates(
   items: Array<{ id: string; category: KeywordCategorySlug; subgroup: string }>,
   reviewedBy: string,
 ): Promise<void> {
-  if (items.length < 1 || items.length > 50) throw new Error("한 번에 1~50개 후보를 승인할 수 있습니다.");
+  if (items.length < 1 || items.length > 50) throw new TaxonomyValidationError("한 번에 1~50개 후보를 승인할 수 있습니다.");
   const admin = getSupabaseAdmin();
   const { data: candidates, error } = await admin
     .from("keyword_taxonomy_candidates")
@@ -509,7 +521,7 @@ export async function approveKeywordTaxonomyCandidates(
     .eq("status", "pending");
   if (error) throw error;
   if (!candidates || candidates.length !== items.length) {
-    throw new Error("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
+    throw new TaxonomyValidationError("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
   }
 
   const state = await getKeywordTaxonomyState();
@@ -521,9 +533,9 @@ export async function approveKeywordTaxonomyCandidates(
     const candidate = candidateById.get(item.id)!;
     const category = next.find((entry) => entry.slug === item.category);
     const subgroup = category?.subGroups.find((entry) => entry.name === item.subgroup);
-    if (!category || !subgroup) throw new Error(`${item.category}/${item.subgroup}을 찾을 수 없습니다.`);
+    if (!category || !subgroup) throw new TaxonomyValidationError(`${item.category}/${item.subgroup}을 찾을 수 없습니다.`);
     if (subgroup.keywords.some((keyword) => normalizeTaxonomyKeyword(keyword) === normalizeTaxonomyKeyword(candidate.keyword))) continue;
-    if (subgroup.keywords.length >= 20) throw new Error(`${item.category}/${item.subgroup}의 키워드 20개 제한을 초과합니다.`);
+    if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError(`${item.category}/${item.subgroup}의 키워드 20개 제한을 초과합니다.`);
     subgroup.keywords.push(candidate.keyword);
     summaries.push(`${item.category}/${item.subgroup}: ${candidate.keyword}`);
   }
@@ -550,7 +562,7 @@ export async function batchReviewKeywordTaxonomyCandidates(
     .eq("status", "pending");
   if (error) throw error;
   if (!candidates || candidates.length !== items.length) {
-    throw new Error("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
+    throw new TaxonomyValidationError("선택한 후보 중 이미 처리됐거나 찾을 수 없는 항목이 있습니다.");
   }
 
   const candidateById = new Map(candidates.map((c) => [c.id, c]));
@@ -570,9 +582,9 @@ export async function batchReviewKeywordTaxonomyCandidates(
       const targetSubgroup = item.subgroup ?? candidate.suggested_subgroup;
       const category = next.find((entry) => entry.slug === targetCategory);
       const subgroup = category?.subGroups.find((entry) => entry.name === targetSubgroup);
-      if (!category || !subgroup) throw new Error(`${targetCategory}/${targetSubgroup}을 찾을 수 없습니다.`);
+      if (!category || !subgroup) throw new TaxonomyValidationError(`${targetCategory}/${targetSubgroup}을 찾을 수 없습니다.`);
       if (subgroup.keywords.some((kw) => normalizeTaxonomyKeyword(kw) === normalizeTaxonomyKeyword(candidate.keyword))) continue;
-      if (subgroup.keywords.length >= 20) throw new Error(`${targetCategory}/${targetSubgroup}의 키워드 20개 제한을 초과합니다.`);
+      if (subgroup.keywords.length >= 20) throw new TaxonomyValidationError(`${targetCategory}/${targetSubgroup}의 키워드 20개 제한을 초과합니다.`);
       subgroup.keywords.push(candidate.keyword);
       summaries.push(`${targetCategory}/${targetSubgroup}: ${candidate.keyword}`);
     }

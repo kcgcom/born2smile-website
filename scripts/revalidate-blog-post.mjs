@@ -6,33 +6,9 @@
 //   pnpm revalidate-blog --all
 //   pnpm revalidate-blog root-canal-after-pain-guide --base-url=https://www.born2smile.co.kr
 
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 const DEFAULT_BASE_URL = "https://www.born2smile.co.kr";
-
-function loadEnvFile(filePath) {
-  if (!existsSync(filePath)) return;
-
-  const content = readFileSync(filePath, "utf8");
-  for (const line of content.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex <= 0) continue;
-
-    const key = trimmed.slice(0, eqIndex).trim();
-    const rawValue = trimmed.slice(eqIndex + 1).trim();
-    const value = rawValue.replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
-
-function loadLocalEnv() {
-  loadEnvFile(join(process.cwd(), ".env"));
-  loadEnvFile(join(process.cwd(), ".env.local"));
-}
 
 function parseArgs(argv) {
   let slug = null;

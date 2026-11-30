@@ -7,9 +7,9 @@
 //   node scripts/submit-indexnow.mjs --all    # 전체 사이트 URL 제출
 
 import { readFile } from "fs/promises";
-import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { parseArgs } from "node:util";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 const BASE_URL = "https://www.born2smile.co.kr";
 const DEFAULT_INDEXNOW_KEY = "7d01a83dddd13f9abf9186b937921369";
@@ -17,20 +17,6 @@ const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
 function getIndexNowKey() {
   return process.env.INDEXNOW_KEY?.trim() || DEFAULT_INDEXNOW_KEY;
-}
-function loadEnvFile(filePath) {
-  if (!existsSync(filePath)) return;
-  const content = readFileSync(filePath, "utf8");
-  for (const line of content.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex <= 0) continue;
-    const key = trimmed.slice(0, eqIndex).trim();
-    const rawValue = trimmed.slice(eqIndex + 1).trim();
-    const value = rawValue.replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
 }
 
 // 레거시 카테고리 → URL 슬러그 매핑 (하위 호환)
@@ -55,11 +41,6 @@ function getTodayKST() {
 function getCategorySlug(category) {
   if (CATEGORY_SLUGS.has(category)) return category;
   return CATEGORY_SLUG_MAP[category] ?? "health-tips";
-}
-
-function loadLocalEnv() {
-  loadEnvFile(join(process.cwd(), ".env"));
-  loadEnvFile(join(process.cwd(), ".env.local"));
 }
 
 async function fetchPublishedPosts(from, to) {

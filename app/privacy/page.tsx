@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CLINIC, BASE_URL } from "@/lib/constants";
+import { getSiteClinic } from "@/lib/site-config-supabase";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 
 export const metadata: Metadata = {
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const clinic = await getSiteClinic();
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: "홈", href: "/" },
     { name: "개인정보처리방침", href: "/privacy" },
@@ -28,7 +30,7 @@ export default function PrivacyPage() {
             개인정보처리방침
           </h1>
           <p className="mt-4 text-gray-600">
-            {CLINIC.name}는 이용자의 개인정보를 소중히 여기며 관련 법령을 준수합니다.
+            {clinic.name}는 이용자의 개인정보를 소중히 여기며 관련 법령을 준수합니다.
           </p>
         </div>
       </section>
@@ -47,7 +49,7 @@ export default function PrivacyPage() {
                 1. 개인정보의 수집 항목 및 수집 방법
               </h2>
               <p className="mb-3">
-                {CLINIC.name}는 서비스 제공을 위해 아래와 같은 개인정보를 수집합니다.
+                {clinic.name}는 서비스 제공을 위해 아래와 같은 개인정보를 수집합니다.
               </p>
               <div className="overflow-x-auto rounded-xl border border-gray-100">
                 <table className="w-full text-sm">
@@ -130,7 +132,7 @@ export default function PrivacyPage() {
                 4. 개인정보의 제3자 제공
               </h2>
               <p>
-                {CLINIC.name}는 원칙적으로 이용자의 개인정보를 외부에 제공하지 않습니다.
+                {clinic.name}는 원칙적으로 이용자의 개인정보를 외부에 제공하지 않습니다.
                 다만, 이용자의 동의가 있거나 법령의 규정에 의한 경우에는 예외로 합니다.
               </p>
             </div>
@@ -203,10 +205,10 @@ export default function PrivacyPage() {
               </h2>
               <div className="rounded-xl border border-gray-100 bg-gray-50 p-5">
                 <ul className="space-y-2 text-sm">
-                  <li><span className="font-medium">성명:</span> {CLINIC.representative}</li>
+                  <li><span className="font-medium">성명:</span> {clinic.representative}</li>
                   <li><span className="font-medium">직책:</span> 대표원장</li>
-                  <li><span className="font-medium">전화:</span> {CLINIC.phone}</li>
-                  <li><span className="font-medium">주소:</span> {CLINIC.address}</li>
+                  <li><span className="font-medium">전화:</span> {clinic.phone}</li>
+                  <li><span className="font-medium">주소:</span> {clinic.address}</li>
                 </ul>
               </div>
               <p className="mt-3 text-sm text-gray-500">

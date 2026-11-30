@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { CATEGORY_KEYWORDS } from "../lib/admin-naver-datalab-keywords";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 const outFile = path.resolve(process.cwd(), "lib/keyword-taxonomy/generated/active-snapshot.ts");
 const SUPABASE_TIMEOUT_MS = 8_000;
@@ -14,22 +15,8 @@ function fetchWithTimeout(input: string | URL | Request, init?: RequestInit) {
   return fetch(input, { ...init, signal });
 }
 
-function loadEnvFile(filePath: string) {
-  if (!fs.existsSync(filePath)) return;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
-
 async function main() {
-  loadEnvFile(path.resolve(process.cwd(), ".env"));
-  loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+  loadLocalEnv();
 
   let version: number | null = null;
   let taxonomy: unknown = CATEGORY_KEYWORDS;

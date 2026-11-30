@@ -102,15 +102,14 @@ function detectRendering(filePath: string, isApi: boolean): RouteEntry["renderin
 }
 
 function fileToRoutePath(filePath: string, appDir: string): string {
-  let rel = path.relative(appDir, filePath);
-  // page.tsx 또는 route.ts 제거
-  rel = rel.replace(/\/(page\.tsx|route\.ts)$/, "");
+  let rel = path.relative(appDir, filePath).replace(/\\/g, "/");
+  // page.tsx 또는 route.ts 제거 (루트 파일 포함)
+  rel = rel.replace(/(^|\/)(page\.tsx|route\.ts)$/, "");
   // route group 제거: (groupName) → ""
-  rel = rel.replace(/\([^)]+\)\/?/g, "");
-  // 경로 정리
-  rel = "/" + rel.replace(/\\/g, "/");
-  if (rel === "/") return "/";
-  return rel.replace(/\/$/, "");
+  rel = rel.replace(/(^|\/)\([^)]+\)(?=\/|$)/g, "");
+  // 앞뒤 슬래시 정리
+  rel = "/" + rel.replace(/^\/+|\/+$/g, "");
+  return rel;
 }
 
 function scanRoutes(): {
@@ -238,9 +237,11 @@ function collectDatabaseInfo() {
     provider: "Supabase (PostgreSQL)",
     tables: [
       { name: "blog_posts", rls: true, access: "service_role 전용" },
-      { name: "blog_likes", rls: true, access: "anon SELECT + RPC toggle_like" },
       { name: "site_config", rls: true, access: "service_role 전용" },
       { name: "api_cache", rls: true, access: "service_role 전용" },
+      { name: "research_pages", rls: true, access: "service_role 전용" },
+      { name: "blog_question_feedback", rls: true, access: "service_role 전용" },
+      { name: "admin_accounts", rls: true, access: "service_role 전용" },
     ],
   };
 }

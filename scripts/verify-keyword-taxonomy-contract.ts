@@ -3,11 +3,13 @@ import {
   CATEGORY_KEYWORDS,
   KEYWORD_CATEGORY_SLUGS,
   getBlogCategoryForKeywordTopic,
+  validateCategoryKeywords,
 } from "../lib/admin-naver-datalab-keywords";
 import { isBlogCategorySlug } from "../lib/blog";
 import { validateKeywordTaxonomy } from "../lib/admin-keyword-taxonomy";
 import { getTaxonomyDiffCount, getTaxonomyDiffLines, getTaxonomyRefreshPlan } from "../lib/admin-taxonomy-refresh";
 
+validateCategoryKeywords();
 const taxonomy = validateKeywordTaxonomy(CATEGORY_KEYWORDS);
 const categorySlugs = taxonomy.map((category) => category.slug);
 assert.deepEqual(

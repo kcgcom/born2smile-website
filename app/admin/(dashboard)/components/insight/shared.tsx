@@ -2,9 +2,10 @@ import { categoryColors } from "@/lib/blog/category-colors";
 import type { BlogCategorySlug } from "@/lib/blog/types";
 import {
   getKeywordCategoryLabel,
+  type CategoryKeywords,
   type KeywordCategorySlug,
   type SearchIntent,
-} from "@/lib/admin-naver-datalab-keywords";
+} from "@/lib/keyword-taxonomy/types";
 import type { InsightAction } from "@/lib/trend-insights";
 import type { OpportunityEvaluation } from "@/lib/opportunity-scoring";
 import {
@@ -12,7 +13,6 @@ import {
   CONTENT_GAP_LARGE_THRESHOLD,
   type CategoryTrendData,
 } from "@/lib/trend-analysis";
-import type { CategoryKeywords } from "@/lib/admin-naver-datalab-keywords";
 
 // ---------------------------------------------------------------
 // 공유 타입 (insight 서브탭 간 공유)

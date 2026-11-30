@@ -1,5 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 type ExpectedResult = "merge" | "separate";
 
@@ -164,19 +163,6 @@ const REPRESENTATIVE_CASES: RepresentativeCase[] = [
   },
 ];
 
-function loadEnvFile(filePath: string) {
-  if (!existsSync(filePath)) return;
-  for (const line of readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const separator = trimmed.indexOf("=");
-    if (separator <= 0) continue;
-    const key = trimmed.slice(0, separator).trim();
-    const value = trimmed.slice(separator + 1).trim().replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
-
 function parseThreshold(): number | undefined {
   const argument = process.argv.find((item) => item.startsWith("--threshold="));
   if (!argument) return undefined;
@@ -211,8 +197,7 @@ function scoreGroups(expected: string[][], actual: string[][]) {
   return { correct, total, falseMerges, missedMerges };
 }
 
-loadEnvFile(path.resolve(process.cwd(), ".env"));
-loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+loadLocalEnv();
 
 async function main() {
   const {

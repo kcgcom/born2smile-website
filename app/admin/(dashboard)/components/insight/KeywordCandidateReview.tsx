@@ -10,7 +10,7 @@ import {
   type KeywordCategorySlug,
   type SearchIntent,
   type CategoryKeywords,
-} from "@/lib/admin-naver-datalab-keywords";
+} from "@/lib/keyword-taxonomy/types";
 import type { KeywordTaxonomyCandidate } from "@/lib/admin-keyword-taxonomy";
 import { triageKeywordCandidate, type CandidateTriageKind } from "@/lib/keyword-candidate-triage";
 import { TaxonomyViewer } from "./TaxonomyViewer";

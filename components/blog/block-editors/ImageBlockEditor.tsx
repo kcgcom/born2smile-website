@@ -8,15 +8,19 @@ import { inputClass } from "./shared";
 export function ImageBlockEditor({
   block,
   idx,
-  setBlock,
+  onChange,
   hasError,
+  disabled = false,
   uploadContext,
+  onUploadingChange,
 }: {
   block: Extract<BlogBlock, { type: "image" }>;
   idx: number;
-  setBlock: (idx: number, block: BlogBlock) => void;
+  onChange: (block: BlogBlock) => void;
   hasError: boolean;
-  uploadContext: { category: BlogCategorySlug; slug: string };
+  disabled?: boolean;
+  uploadContext?: { category: BlogCategorySlug; slug: string };
+  onUploadingChange?: (uploading: boolean) => void;
 }) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -24,14 +28,16 @@ export function ImageBlockEditor({
 
   const handleUpload = async (file: File) => {
     setUploading(true);
+    onUploadingChange?.(true);
     setUploadError(null);
     const result = await uploadBlogImage(file, uploadContext);
     setUploading(false);
+    onUploadingChange?.(false);
     if (!result.ok) {
       setUploadError(result.error);
       return;
     }
-    setBlock(idx, {
+    onChange({
       ...block,
       src: result.data.url,
       ...(result.data.width && result.data.height
@@ -43,9 +49,14 @@ export function ImageBlockEditor({
   return (
     <div className="space-y-2">
       <div
-        onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+        onDragOver={(e) => {
+          if (disabled) return;
+          e.preventDefault();
+          setDragging(true);
+        }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
+          if (disabled) return;
           e.preventDefault();
           setDragging(false);
           const file = e.dataTransfer.files[0];
@@ -69,6 +80,7 @@ export function ImageBlockEditor({
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 className="sr-only"
+                disabled={uploading || disabled}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) void handleUpload(file);
@@ -92,7 +104,7 @@ export function ImageBlockEditor({
       <input
         type="text"
         value={block.src}
-        onChange={(e) => setBlock(idx, {
+        onChange={(e) => onChange({
           ...block,
           src: e.target.value,
           width: undefined,
@@ -105,15 +117,18 @@ export function ImageBlockEditor({
       <input
         type="text"
         value={block.alt}
-        onChange={(e) => setBlock(idx, { ...block, alt: e.target.value })}
+        onChange={(e) => onChange({ ...block, alt: e.target.value })}
         placeholder={block.decorative ? "장식용 이미지는 비워둡니다" : "이미지 대체 텍스트 (정보성 이미지일 때 필수)"}
         disabled={block.decorative ?? false}
         className={inputClass(hasError)}
         aria-label={`블록 ${idx + 1} 이미지 대체 텍스트`}
       />
+      {!block.decorative && block.alt.trim().length < 2 && (
+        <p className="text-xs text-amber-600">대체 텍스트는 선택사항이지만, 정보성 이미지라면 입력하는 편이 좋습니다.</p>
+      )}
       <textarea
         value={block.caption ?? ""}
-        onChange={(e) => setBlock(idx, { ...block, caption: e.target.value })}
+        onChange={(e) => onChange({ ...block, caption: e.target.value })}
         rows={2}
         placeholder="이미지 캡션 (선택)"
         className={`${inputClass(false)} resize-y`}
@@ -123,7 +138,7 @@ export function ImageBlockEditor({
         <input
           type="checkbox"
           checked={block.decorative ?? false}
-          onChange={(e) => setBlock(idx, { ...block, decorative: e.target.checked, alt: e.target.checked ? "" : block.alt })}
+          onChange={(e) => onChange({ ...block, decorative: e.target.checked, alt: e.target.checked ? "" : block.alt })}
           className="h-4 w-4 rounded border-[var(--border)]"
         />
         <span>장식용 이미지로 처리</span>
@@ -132,7 +147,7 @@ export function ImageBlockEditor({
         <input
           type="checkbox"
           checked={block.hidden ?? false}
-          onChange={(e) => setBlock(idx, { ...block, hidden: e.target.checked })}
+          onChange={(e) => onChange({ ...block, hidden: e.target.checked })}
           className="h-4 w-4 rounded border-[var(--border)]"
         />
         <span>이 이미지를 본문에서 숨기기</span>

@@ -3,54 +3,25 @@
 // 9개 카테고리 × 최대 15개 서브그룹 (브릿지 배칭으로 5개 제한 해제)
 // =============================================================
 
-import { BLOG_CATEGORY_LABELS } from "./blog";
-import { BLOG_CATEGORY_SLUGS, type BlogCategoryLabel, type BlogCategorySlug } from "./blog/types";
+import {
+  getKeywordCategoryLabel,
+  type CategoryKeywords,
+} from "./keyword-taxonomy/types";
 
-export const KEYWORD_CATEGORY_SLUGS = [
-  ...BLOG_CATEGORY_SLUGS,
-  "general-care",
-  "dental-choice",
-] as const;
-export type KeywordCategorySlug = (typeof KEYWORD_CATEGORY_SLUGS)[number];
-export type KeywordCategoryLabel = BlogCategoryLabel | "기타 진료" | "치과선택";
+export {
+  KEYWORD_CATEGORY_SLUGS,
+  KEYWORD_CATEGORY_LABELS,
+  getBlogCategoryForKeywordTopic,
+  getKeywordCategoryLabel,
+  type KeywordCategorySlug,
+  type KeywordCategoryLabel,
+  type SearchIntent,
+  type KeywordSubGroup,
+  type TopicAngle,
+  type CategoryKeywords,
+} from "./keyword-taxonomy/types";
 
-export const KEYWORD_CATEGORY_LABELS: Record<KeywordCategorySlug, KeywordCategoryLabel> = {
-  ...BLOG_CATEGORY_LABELS,
-  "general-care": "기타 진료",
-  "dental-choice": "치과선택",
-};
-
-/** 분석 주제를 실제 공개 블로그 카테고리로 변환한다. */
-export function getBlogCategoryForKeywordTopic(category: KeywordCategorySlug, subGroup: string): BlogCategorySlug {
-  if (category === "general-care" && subGroup === "잇몸재생") return "prevention";
-  if (category === "general-care" || category === "dental-choice") return "health-tips";
-  return category;
-}
-
-export function getKeywordCategoryLabel(category: KeywordCategorySlug): KeywordCategoryLabel {
-  return KEYWORD_CATEGORY_LABELS[category];
-}
-
-export type SearchIntent = "informational" | "commercial" | "transactional" | "navigational";
-
-export interface KeywordSubGroup {
-  name: string;             // 서브그룹명 (예: "비용/가격")
-  keywords: string[];       // DataLab 분석과 SearchAd 주제 검색량에 함께 사용하는 핵심 키워드 5~8개
-  searchIntent: SearchIntent; // 검색 의도 분류
-}
-
-export interface TopicAngle {
-  template: string;  // 제목 템플릿 (예: "{year}년 {keyword} 총정리: {aspect}")
-  subGroup: string;  // 연결된 서브그룹명 (KeywordSubGroup.name과 일치)
-  aspect: string;    // 절사 앵글 (예: "건강보험 적용부터 종류별 가격 비교까지")
-}
-
-export interface CategoryKeywords {
-  category: KeywordCategorySlug; // canonical category slug
-  slug: KeywordCategorySlug;     // 영어 URL 슬러그
-  subGroups: KeywordSubGroup[]; // 최대 15개 서브그룹 (브릿지 배칭 지원)
-  topicAngles: TopicAngle[];   // 블로그 주제 템플릿
-}
+export { isRelevantRelatedKeyword } from "./keyword-taxonomy/filters";
 
 // =============================================================
 // CATEGORY_KEYWORDS — 9개 카테고리 키워드 택소노미
@@ -979,50 +950,7 @@ export const CATEGORY_KEYWORDS: CategoryKeywords[] = [
 ];
 
 // =============================================================
-// 연관 키워드 필터링 — 비치과 동음이의어 & 타 지역 키워드 제외
-// =============================================================
-
-/** 비치과 산업 용어 (명확한 비치과 키워드 즉시 차단) */
-const NON_DENTAL_PATTERN =
-  /방수|우레탄|방화|실리콘|코킹|건축|타일|방습|접착|페인트|도장|배관|창호|외벽|지붕|바닥재|에폭시|폴리|몰탈|줄눈|커튼월|욕실|창틀|레진아트|레진공예|레진테이블|피부스케일링|피부 스케일링|도요타|토요타|자동차/;
-
-/** 동음이의어 — "실란트", "레진" 등 치과 외 산업에서도 쓰이는 단어 */
-const AMBIGUOUS_BASE_PATTERN = /실란트|레진/;
-
-/** 동음이의어 키워드에서 치과 맥락을 판별하는 패턴 */
-const DENTAL_CONTEXT_PATTERN =
-  /치과|치아|충치|불소|어린이|소아|아이|유치|영구치|예방|도포|치료|효과|비용|가격|보험|후기|잇몸|구강|스케일링|신경|크라운|인레이|보존|보철|심미|앞니|수명|변색|관리|홈메우기/;
-
-/** 김포 외 주요 지역명 (타 지역 치과 키워드 차단) */
-const NON_LOCAL_REGION_PATTERN =
-  /강남|서초|송파|강동|마포|용산|종로|강서|양천|영등포|구로|관악|동작|서대문|은평|성북|동대문|중랑|노원|도봉|강북|광진|성동|수원|성남|분당|용인|화성|평택|안양|안산|시흥|광명|군포|의왕|과천|하남|이천|여주|양평|가평|포천|동두천|연천|양주|의정부|구리|남양주|고양|파주|부천|오산|안성|인천|청라|부평|대구|부산|서면|해운대|동래|대전|둔산|유성|광주|울산|세종|서울|고덕|제주|천안|청주|전주|춘천|원주|강릉|속초|여수|순천|포항|경주|창원|진주|김해|양산|목포|군산|익산|당진|서산|아산|홍성/;
-
-/** 김포 지역 허용 패턴 (이 패턴에 매칭되면 지역 필터 통과) */
-const LOCAL_AREA_PATTERN =
-  /김포|고촌|한강신도시|한강센트럴자이|서울본치과|일산|검단|장기동|풍무동|구래동|마산동|양촌|걸포동|운양동|사우동|감정동/;
-
-/**
- * 검색광고 API 연관 키워드가 치과·지역 관련성을 충족하는지 확인.
- * overview/route.ts에서 연관 키워드를 서브그룹에 배정하기 전에 호출.
- */
-export function isRelevantRelatedKeyword(keyword: string): boolean {
-  // 1) 명확한 비치과 산업 용어 차단
-  if (NON_DENTAL_PATTERN.test(keyword)) return false;
-
-  // 2) 동음이의어(실란트·레진): 치과 맥락이 없으면 차단
-  if (AMBIGUOUS_BASE_PATTERN.test(keyword) && !DENTAL_CONTEXT_PATTERN.test(keyword)) return false;
-
-  // 3) 김포 지역 키워드는 항상 허용
-  if (LOCAL_AREA_PATTERN.test(keyword)) return true;
-
-  // 4) 타 지역명이 포함된 키워드 차단
-  if (NON_LOCAL_REGION_PATTERN.test(keyword)) return false;
-
-  return true;
-}
-
-// =============================================================
-// 런타임 검증 — subGroups.length <= 15 (브릿지 배칭 지원)
+// 택소노미 계약 검증 — scripts/verify-keyword-taxonomy-contract.ts에서 실행
 // =============================================================
 
 export function validateCategoryKeywords(): void {
@@ -1066,6 +994,3 @@ export function validateCategoryKeywords(): void {
     }
   }
 }
-
-// 모듈 로드 시 즉시 검증
-validateCategoryKeywords();

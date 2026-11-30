@@ -1,8 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeStringEqual } from "@/lib/secret-compare";
 
 interface Secrets { content?: string; admin?: string }
 function matches(token: string, secret?: string) {
-  return Boolean(secret && Buffer.byteLength(token) === Buffer.byteLength(secret) && timingSafeEqual(Buffer.from(token), Buffer.from(secret)));
+  return Boolean(secret && timingSafeStringEqual(token, secret));
 }
 
 export function classifyAgentContentAccess(token: string | undefined, method: string, pathname: string, secrets: Secrets): "none" | "denied" | "misconfigured" | "agent:content" {

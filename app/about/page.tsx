@@ -14,7 +14,8 @@ import {
   Check,
   ShieldCheck,
 } from "lucide-react";
-import { CLINIC, DOCTORS, HOURS, STAFF, BASE_URL } from "@/lib/constants";
+import { CLINIC, DOCTORS, STAFF, BASE_URL } from "@/lib/constants";
+import { getSiteClinic, getSiteHours } from "@/lib/site-config-supabase";
 import { getBreadcrumbJsonLd, getDoctorJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { KakaoMap } from "@/components/ui/KakaoMap";
@@ -48,7 +49,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const [clinic, hours] = await Promise.all([
+    getSiteClinic(),
+    getSiteHours(),
+  ]);
   const doctor = DOCTORS[0];
 
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
@@ -263,7 +268,7 @@ export default function AboutPage() {
                 <div className="group relative overflow-hidden rounded-2xl">
                   <Image
                     src={item.src}
-                    alt={`${CLINIC.name} ${item.name} - ${item.desc}`}
+                    alt={`${clinic.name} ${item.name} - ${item.desc}`}
                     width={600}
                     height={450}
                     sizes="(min-width: 1152px) 368px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
@@ -388,7 +393,7 @@ export default function AboutPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {HOURS.schedule.map((item) => (
+                    {hours.schedule.map((item) => (
                       <tr
                         key={item.day}
                         className="border-b border-[var(--background)] last:border-0"
@@ -411,9 +416,34 @@ export default function AboutPage() {
                   </tbody>
                 </table>
                 <div className="border-t border-[var(--border)] bg-[var(--background)] px-5 py-3 text-sm text-[var(--muted)]">
-                  점심시간: {HOURS.lunchTime} | {HOURS.closedDays}
-                  <br />
-                  {HOURS.notice}
+                  점심시간: {hours.lunchTime} | {hours.closedDays}
+                  {hours.notice && (
+                    <>
+                      <br />
+                      {hours.notice}
+                    </>
+                  )}
+                  {hours.needsVisitConfirmation && (
+                    <p className="mt-2 font-medium text-[var(--foreground)]">
+                      최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.
+                    </p>
+                  )}
+                  {hours.exceptions.length > 0 && (
+                    <div className="mt-3 border-t border-[var(--border)] pt-3">
+                      <p className="font-medium text-[var(--foreground)]">운영 예외 / 날짜별 공지</p>
+                      <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
+                        {hours.exceptions.map((exception, index) => (
+                          <li key={`${exception.date}-${index}`}>
+                            <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
+                            <span className="ml-2">
+                              {exception.time || (exception.open ? "운영시간 미설정" : "휴진")}
+                            </span>
+                            {exception.note ? <span className="ml-2 text-[var(--muted)]">· {exception.note}</span> : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -435,7 +465,7 @@ export default function AboutPage() {
                     className="mt-0.5 shrink-0 text-[var(--color-primary)]"
                   />
                   <div>
-                    <span className="text-[var(--foreground)]">{CLINIC.address}</span>
+                    <span className="text-[var(--foreground)]">{clinic.address}</span>
                     <p className="mt-1 text-sm text-[var(--muted)]">
                       한강센트럴자이 아파트 101동 대각선
                       <br />
@@ -449,11 +479,11 @@ export default function AboutPage() {
                     className="mt-0.5 shrink-0 text-[var(--color-primary)]"
                   />
                   <a
-                    href={CLINIC.phoneHref}
-                    aria-label={`전화 상담 ${CLINIC.phone}`}
+                    href={clinic.phoneHref}
+                    aria-label={`전화 상담 ${clinic.phone}`}
                     className="-my-2.5 inline-flex min-h-11 items-center font-medium text-[var(--color-primary)]"
                   >
-                    {CLINIC.phone}
+                    {clinic.phone}
                   </a>
                 </div>
               </div>

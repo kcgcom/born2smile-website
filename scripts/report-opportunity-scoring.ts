@@ -1,23 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
 import assert from "node:assert/strict";
-
-function loadEnvFile(filePath: string) {
-  if (!fs.existsSync(filePath)) return;
-  for (const line of fs.readFileSync(filePath, "utf8").split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const index = trimmed.indexOf("=");
-    if (index <= 0) continue;
-    const key = trimmed.slice(0, index).trim();
-    const value = trimmed.slice(index + 1).trim().replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 async function main() {
-  loadEnvFile(path.resolve(process.cwd(), ".env"));
-  loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+  loadLocalEnv();
   const [{ getTrendOverviewBaseData }, { getAllPublishedPostsUncached }, { analyzeContentGap, isContentGapApplicable }, { evaluateOpportunities }, { buildPageUpdateOpportunities }] = await Promise.all([
     import("../app/api/admin/naver-datalab/_lib/overview"),
     import("../lib/blog-supabase"),

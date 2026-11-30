@@ -7,7 +7,7 @@ import { normalizeBlogCategory } from "@/lib/blog";
 import { MAX_BLOG_BLOCKS, normalizeBlogBlocks } from "@/lib/blog/normalize-blocks";
 import { getAccessToken } from "@/lib/supabase";
 import { useEditorRecovery } from "./useEditorRecovery";
-import { emptyBlock } from "./block-editors";
+import { emptyBlock } from "@/components/blog/block-editors";
 import { blogPostUpdateSchema } from "@/lib/blog-validation";
 import { duplicateBlogBlockAt, insertBlogBlocks, replaceBlogBlock } from "@/lib/blog/block-editing";
 

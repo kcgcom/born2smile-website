@@ -37,6 +37,7 @@ import { InlineBlogEditButton } from "@/components/admin/InlineBlogEditButton";
 import { fitMetaDescription } from "@/lib/seo";
 import {
   getHeadingList,
+  renderBlocks,
 } from "@/components/blog/BlogPostRenderer";
 import InlineBlocksEditor from "@/components/blog/InlineBlocksEditor";
 import { filterPublicBlogCitations } from "@/lib/blog/citation-targets-server";
@@ -359,6 +360,14 @@ export default async function BlogPostPage({
                   tags: post.tags,
                   date: post.date,
                 }}
+                readOnlyFallback={
+                  <div className="space-y-10" data-blog-reading-root="">
+                    {renderBlocks(visibleBlocks, {
+                      trackReading: true,
+                      hideResearchCallouts: true,
+                    })}
+                  </div>
+                }
               />
             </div>
             <div className="mt-8 rounded-2xl border border-blue-200 bg-blue-50/70 p-5 md:p-6">

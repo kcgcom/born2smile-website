@@ -15,17 +15,15 @@ import { inputClass } from "./shared";
 
 export function TableBlockEditor({
   block,
-  idx,
-  setBlock,
+  onChange,
   hasError,
 }: {
   block: Extract<BlogBlock, { type: "table" }>;
-  idx: number;
-  setBlock: (idx: number, block: BlogBlock) => void;
+  onChange: (block: BlogBlock) => void;
   hasError: boolean;
 }) {
   const applyGrid = (next: { headers: string[]; rows: string[][] }) => {
-    setBlock(idx, { ...block, ...next });
+    onChange({ ...block, ...next });
   };
   const updateHeader = (headerIdx: number, value: string) => applyGrid(updateTableHeader(block, headerIdx, value));
   const updateCell = (rowIdx: number, cellIdx: number, value: string) => applyGrid(updateTableCell(block, rowIdx, cellIdx, value));

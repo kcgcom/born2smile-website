@@ -3,27 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import type { ResearchPage } from "../lib/research/types";
+import { loadLocalEnv } from "./_lib/env.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outFile = path.resolve(__dirname, "../lib/research/generated/pages-snapshot.ts");
 
-function loadEnvFile(filePath: string) {
-  if (!fs.existsSync(filePath)) return;
-  const content = fs.readFileSync(filePath, "utf8");
-  for (const line of content.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIndex = trimmed.indexOf("=");
-    if (eqIndex <= 0) continue;
-    const key = trimmed.slice(0, eqIndex).trim();
-    const rawValue = trimmed.slice(eqIndex + 1).trim();
-    const value = rawValue.replace(/^['"]|['"]$/g, "");
-    if (!(key in process.env)) process.env[key] = value;
-  }
-}
-
-loadEnvFile(path.resolve(process.cwd(), ".env"));
-loadEnvFile(path.resolve(process.cwd(), ".env.local"));
+loadLocalEnv();
 
 async function main() {
   const supabase = createClient(
@@ -51,6 +36,7 @@ import type { ResearchPage } from "@/lib/research/types";
 export const RESEARCH_PAGES_SNAPSHOT: ResearchPage[] = ${JSON.stringify(pages, null, 2)};
 `;
 
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, output, "utf8");
   console.log(`Generated research snapshot for ${pages.length} pages → lib/research/generated/pages-snapshot.ts`);
 }
