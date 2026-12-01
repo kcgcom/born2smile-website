@@ -21,8 +21,9 @@ export function loadEnvFile(filePath) {
 
     const rawValue = trimmed.slice(eqIndex + 1).trim();
     const value =
-      (rawValue.startsWith('"') && rawValue.endsWith('"')) ||
-      (rawValue.startsWith("'") && rawValue.endsWith("'"))
+      rawValue.length >= 2 &&
+      ((rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+        (rawValue.startsWith("'") && rawValue.endsWith("'")))
         ? rawValue.slice(1, -1)
         : rawValue;
 

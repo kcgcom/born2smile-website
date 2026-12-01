@@ -1,14 +1,15 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { revalidateBlogCaches } from "@/app/api/admin/_lib/blog-cache";
+import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { BLOG_CATEGORY_LABELS_LIST, BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
+import { timingSafeStringEqual } from "@/lib/secret-compare";
 import { expireSiteConfigCache } from "@/lib/site-config-supabase";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 
 const blogRecord = z.object({
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/),
+  slug: z.string().regex(BLOG_SLUG_REGEX),
   category: z.enum([...BLOG_CATEGORY_SLUGS, ...BLOG_CATEGORY_LABELS_LIST])
     .transform((value) => normalizeBlogCategory(value) ?? undefined),
   published: z.boolean(),
@@ -29,10 +30,7 @@ const eventSchema = z.object({
 export async function POST(request: Request) {
   const secret = process.env.DATABASE_WEBHOOK_SECRET;
   const authorization = request.headers.get("authorization");
-  if (!secret || !authorization || !timingSafeEqual(
-    createHash("sha256").update(authorization).digest(),
-    createHash("sha256").update(`Bearer ${secret}`).digest(),
-  )) {
+  if (!secret || !authorization || !timingSafeStringEqual(authorization, `Bearer ${secret}`)) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 

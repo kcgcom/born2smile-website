@@ -93,8 +93,14 @@ export default function BlogEditor({
     return result;
   } : onPublish });
 
+  const [uploadingCount, setUploadingCount] = React.useState(0);
+  const handleBlockUploadingChange = React.useCallback((uploading: boolean) => {
+    setUploadingCount((count) => Math.max(0, count + (uploading ? 1 : -1)));
+  }, []);
+  const isUploadingImage = uploadingCount > 0;
+
   const handleClose = () => {
-    if (!saving && !publishing && confirmLeave()) onClose();
+    if (!saving && !publishing && !isUploadingImage && confirmLeave()) onClose();
   };
   const modalRef = useModalA11y(handleClose, !isPage);
   const editorRef = React.useRef<HTMLDivElement>(null);
@@ -344,6 +350,7 @@ export default function BlogEditor({
                       onChange={(nextBlock) => setBlock(idx, nextBlock)}
                       hasError={!!fieldErrors[`block_${idx}`]}
                       uploadContext={{ category: form.category, slug: form.slug }}
+                      onUploadingChange={handleBlockUploadingChange}
                     />
                     {fieldErrors[`block_${idx}`] && (
                       <p id={`${editorId}-block-${idx}-error`} className="mt-1 text-xs text-red-700">{fieldErrors[`block_${idx}`]}</p>
@@ -392,7 +399,7 @@ export default function BlogEditor({
           <AdminActionButton
             type="button"
             onClick={handleClose}
-            disabled={saving || publishing}
+            disabled={saving || publishing || isUploadingImage}
             tone="dark"
             className="px-3 sm:px-5"
           >
@@ -402,7 +409,7 @@ export default function BlogEditor({
             <AdminActionButton
               type="button"
               onClick={handlePublish}
-              disabled={hasConflict || saving || publishing || fetchingContent}
+              disabled={hasConflict || saving || publishing || fetchingContent || isUploadingImage}
               tone="dark"
               className="px-3 sm:px-5"
             >
@@ -413,7 +420,7 @@ export default function BlogEditor({
           <AdminActionButton
             type="button"
             onClick={handleSubmit}
-            disabled={hasConflict || saving || publishing || fetchingContent}
+            disabled={hasConflict || saving || publishing || fetchingContent || isUploadingImage}
             tone="primary"
             className="px-3 sm:px-5"
           >

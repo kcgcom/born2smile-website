@@ -1,4 +1,5 @@
 import type { KeywordCategorySlug, SearchIntent } from "./admin-naver-datalab-keywords";
+import { normalizeCompactText } from "./text";
 import { CONTENT_GAP_COVERED_THRESHOLD, type ContentGap } from "./trend-analysis";
 import { TREATMENT_DETAILS } from "./treatments";
 
@@ -128,7 +129,7 @@ const PAGE_STATUS_OVERRIDES: Partial<Record<string, PageContentStatus>> = {
 };
 
 function normalize(value: string): string {
-  return value.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(value);
 }
 
 function keywordPool(gap: ContentGap): string[] {

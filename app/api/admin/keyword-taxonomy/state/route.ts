@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
-import { unauthorizedResponse, verifyAdminRequest } from "../../_lib/auth";
+import { ADMIN_HEADERS, unauthorizedResponse, verifyAdminRequest } from "../../_lib/auth";
 import {
   TaxonomyValidationError,
   discardPendingKeywordTaxonomy,
@@ -16,7 +16,7 @@ import {
   stageCodeKeywordTaxonomy,
 } from "@/lib/admin-keyword-taxonomy";
 
-const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
+const HEADERS = ADMIN_HEADERS;
 
 const actionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("discard-pending") }),
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
           taxonomy: target.taxonomy,
           activeTaxonomy: state.active.taxonomy,
         },
-      }, { headers: { "Cache-Control": "private, no-store", Vary: "Authorization" } });
+      }, { headers: HEADERS });
     }
 
     const [state, versions, diff, codeDiff, codeMatchesActive, codeMatchesPending, pendingCandidateCount] = await Promise.all([
@@ -76,8 +76,14 @@ export async function GET(request: NextRequest) {
         codeMatchesPending,
         pendingCandidateCount,
       },
-    }, { headers: { "Cache-Control": "private, no-store", Vary: "Authorization" } });
+    }, { headers: HEADERS });
   } catch (error) {
+    if (error instanceof TaxonomyValidationError) {
+      return Response.json(
+        { error: "TAXONOMY_VALIDATION_ERROR", message: error.message },
+        { status: 400, headers: HEADERS },
+      );
+    }
     Sentry.captureException(error);
     return Response.json(
       { error: "TAXONOMY_STATE_ERROR", message: "택소노미 상태를 확인할 수 없습니다." },

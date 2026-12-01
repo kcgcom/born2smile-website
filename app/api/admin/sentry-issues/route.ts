@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { SENTRY_ISSUE_PAGE_SIZE, type SentryIssue, type SentryIssuesData } from "@/lib/admin-sentry-issues";
-import { forbidden, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
+import { ADMIN_HEADERS, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 
 const SUMMARY_LIMIT = 5;
-const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const HEADERS = ADMIN_HEADERS;
 const issueDate = z.iso.datetime({ offset: true });
 const cursorPattern = /^[\w.:=+/-]{1,200}$/;
 const eventCount = z.union([z.int().nonnegative(), z.string().regex(/^\d{1,15}$/).transform(Number)]).nullish();
@@ -63,9 +63,8 @@ function pageCursors(header: string | null) {
 }
 
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, { requireOwner: true });
   if (!auth.ok) return unauthorizedResponse(auth);
-  if (!auth.access?.isOwner) return unauthorizedResponse(forbidden());
 
   const params = new URL(request.url).searchParams;
   const history = params.get("view") === "history";

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { INSURANCE_FORM_MAX_BYTES, INSURANCE_FORM_NAME_LENGTH, INSURANCE_FORM_URL_LENGTH, type InsuranceForm } from "@/lib/insurance-forms";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { forbidden, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
+import { unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 import { formsResponse, insuranceFormsBucket } from "./_lib/forms";
 
 const nameSchema = z.string().trim().min(1).max(INSURANCE_FORM_NAME_LENGTH);
@@ -20,9 +20,8 @@ const formsSchema = z.array(metadataSchema.extend({ id: z.uuid(), createdAt: z.i
 const PAGE_SIZE = 100;
 
 export async function GET(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, { requireAccess: true });
   if (!auth.ok) return unauthorizedResponse(auth);
-  if (!auth.access) return unauthorizedResponse(forbidden());
 
   const db = getSupabaseAdmin();
   const forms: InsuranceForm[] = [];
@@ -38,9 +37,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, { requireAccess: true });
   if (!auth.ok) return unauthorizedResponse(auth);
-  if (!auth.access) return unauthorizedResponse(forbidden());
 
   const form = await request.formData().catch(() => null);
   if (!form) return formsResponse({ message: "양식 등록 요청을 읽을 수 없습니다." }, 400);

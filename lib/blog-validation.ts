@@ -1,10 +1,10 @@
 import { z } from "zod/v4";
-import { BLOG_TAGS } from "./blog/types";
+import { BLOG_SLUG_REGEX, BLOG_TAGS } from "./blog/types";
 import { normalizeBlogCategory } from "./blog/category-slugs";
 import { MAX_BLOG_BLOCKS } from "./blog/normalize-blocks";
 import { getCitationQuoteError, isCitationSourceHref, isResearchCitationHref } from "./blog/citations";
 
-const slugRegex = /^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/;
+export { BLOG_SLUG_REGEX };
 
 const categorySchema = z
   .string()
@@ -90,7 +90,7 @@ const blogBlockSchema = z.discriminatedUnion("type", [
 ]);
 
 const blogPostBaseSchema = z.object({
-  slug: z.string().regex(slugRegex, "slug은 소문자, 숫자, 하이픈만 허용 (2자 이상)"),
+  slug: z.string().regex(BLOG_SLUG_REGEX, "slug은 소문자, 숫자, 하이픈만 허용 (2자 이상)"),
   title: z.string().min(5).max(100),
   subtitle: z.string().min(5).max(150),
   excerpt: z.string().min(20).max(500),

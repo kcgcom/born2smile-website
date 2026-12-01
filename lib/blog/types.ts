@@ -2,6 +2,8 @@
 // 블로그 타입 정의
 // =============================================================
 
+export const BLOG_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/;
+
 export interface BlogRelatedLinkItem {
   title: string;
   href: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BlogBlock, BlogCategorySlug } from "@/lib/blog/types";
 import { uploadBlogImage } from "@/lib/blog/upload-image";
 import { inputClass } from "./shared";
@@ -26,19 +26,52 @@ export function ImageBlockEditor({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  const blockRef = useRef(block);
+  const onChangeRef = useRef(onChange);
+  const onUploadingChangeRef = useRef(onUploadingChange);
+  const uploadingRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    blockRef.current = block;
+  }, [block]);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    onUploadingChangeRef.current = onUploadingChange;
+  }, [onUploadingChange]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (uploadingRef.current) {
+        uploadingRef.current = false;
+        onUploadingChangeRef.current?.(false);
+      }
+    };
+  }, []);
+
   const handleUpload = async (file: File) => {
+    if (disabled || uploadingRef.current) return;
+    uploadingRef.current = true;
     setUploading(true);
-    onUploadingChange?.(true);
+    onUploadingChangeRef.current?.(true);
     setUploadError(null);
     const result = await uploadBlogImage(file, uploadContext);
+    if (!mountedRef.current) return;
+    uploadingRef.current = false;
     setUploading(false);
-    onUploadingChange?.(false);
+    onUploadingChangeRef.current?.(false);
     if (!result.ok) {
       setUploadError(result.error);
       return;
     }
-    onChange({
-      ...block,
+    onChangeRef.current({
+      ...blockRef.current,
       src: result.data.url,
       width: result.data.width && result.data.height ? result.data.width : undefined,
       height: result.data.width && result.data.height ? result.data.height : undefined,
@@ -49,13 +82,13 @@ export function ImageBlockEditor({
     <div className="space-y-2">
       <div
         onDragOver={(e) => {
-          if (disabled) return;
+          if (disabled || uploading) return;
           e.preventDefault();
           setDragging(true);
         }}
         onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
-          if (disabled) return;
+          if (disabled || uploading) return;
           e.preventDefault();
           setDragging(false);
           const file = e.dataTransfer.files[0];

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import type { ResearchPage } from "./types";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isMissingRpcError } from "@/lib/supabase-errors";
 import { RESEARCH_PAGES_SNAPSHOT } from "./generated/pages-snapshot";
 
 type ResearchHubCard = Pick<ResearchPage,
@@ -28,7 +29,7 @@ async function readResearchHubCards(includeUnverified: boolean): Promise<Verifie
     if (!Array.isArray(data)) throw new Error("Invalid research hub response");
     return data as VerifiedResearchHubCard[];
   }
-  if (error.code !== "PGRST202") throw error;
+  if (!isMissingRpcError(error)) throw error;
 
   // Keep the hub available while the database migration is pending.
   let query = admin.from("research_pages").select(HUB_COLUMNS).not("data", "is", null);

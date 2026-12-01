@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { blogPostSchema } from "./blog-validation";
+import { BLOG_SLUG_REGEX, blogPostSchema } from "./blog-validation";
 import { normalizeBlogBlocks } from "./blog/normalize-blocks";
 import { calculateBlogReadTime } from "./blog/read-time";
 import { BLOG_CATEGORY_SLUGS } from "./blog/types";
@@ -7,7 +7,7 @@ import { BLOG_CATEGORY_SLUGS } from "./blog/types";
 export const revisionContentSchema = blogPostSchema.pick({ title: true, subtitle: true, excerpt: true, category: true, tags: true, blocks: true })
   .extend({ category: z.enum(BLOG_CATEGORY_SLUGS) }).strict();
 export const createRevisionSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/),
+  slug: z.string().regex(BLOG_SLUG_REGEX),
   baseRevision: z.uuid(),
   reason: z.string().trim().min(5).max(2000),
   candidate: z.preprocess(value => value && typeof value === "object" && "blocks" in value

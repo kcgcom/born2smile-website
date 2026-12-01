@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { Pencil, Calendar, Check, FileEdit } from "lucide-react";
 import { useAdminAuthState } from "./AdminAuthProvider";
 import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
-import { getAccessToken } from "@/lib/supabase";
 import { usePublishPopup } from "@/hooks/usePublishPopup";
 import { PublishPopup } from "./PublishPopup";
 
@@ -34,13 +33,8 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
     if (!isAdmin) return;
     (async () => {
       try {
-        const token = await getAccessToken();
-        const res = await fetch(`/api/admin/blog-posts/${slug}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        const post = json.data ?? json;
+        const { adminFetchJson } = await import("@/lib/admin-fetch");
+        const post = await adminFetchJson<{ published?: boolean }>(`/api/admin/blog-posts/${slug}`);
         setIsDraft(post.published === false);
       } catch {
         // silently ignore — bar simply won't appear
@@ -48,7 +42,7 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
     })();
   }, [isAdmin, slug]);
 
-  if (!isAdmin || isDraft !== true) return null;
+  if (!isAdmin) return null;
 
   // 발행 완료 후 확인 메시지
   if (publishedDate) {
@@ -64,6 +58,8 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
       </div>
     );
   }
+
+  if (isDraft !== true) return null;
 
   return (
     <>

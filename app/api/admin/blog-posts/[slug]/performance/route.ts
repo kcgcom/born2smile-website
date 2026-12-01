@@ -1,14 +1,15 @@
 import { NextRequest } from "next/server";
-import { verifyAdminRequest, unauthorizedResponse } from "../../../_lib/auth";
+import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../../../_lib/auth";
 import { createCachedFetcher, CACHE_TTL } from "../../../_lib/cache";
 import { streamAdminUpdates } from "../../../_lib/stream";
 import { getLatestFinalSearchDate } from "../../../_lib/search-console-cache";
 import { getPerformancePost, fetchPostPerformance } from "@/lib/admin-post-performance";
+import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { getTodayKST } from "@/lib/date";
 import { READING_VERSION } from "@/lib/blog/reading";
 import { isPublicPerformancePost, PERFORMANCE_PERIODS, PERFORMANCE_SOURCES, performanceRange, validPerformanceEnd, type PerformancePeriod, type PerformanceSourceKey, type PerformanceUpdate } from "@/lib/post-performance";
 
-const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" };
+const HEADERS = ADMIN_HEADERS;
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return unauthorizedResponse(auth);
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const endDate = request.nextUrl.searchParams.get("end");
   const source = request.nextUrl.searchParams.get("source") as PerformanceSourceKey | null;
   const now = new Date();
-  if (!/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/.test(slug) || !PERFORMANCE_PERIODS.includes(period)
+  if (!BLOG_SLUG_REGEX.test(slug) || !PERFORMANCE_PERIODS.includes(period)
     || (endDate !== null && !validPerformanceEnd(endDate, now))
     || (source !== null && (!PERFORMANCE_SOURCES.includes(source) || (source === "previousSearch" && !endDate)))) {
     return Response.json({ message: "글 또는 기간이 올바르지 않습니다." }, { status: 400, headers: HEADERS });

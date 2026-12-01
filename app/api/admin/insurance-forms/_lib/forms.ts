@@ -1,3 +1,4 @@
+import { ADMIN_HEADERS } from "@/app/api/admin/_lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const INSURANCE_FORMS_BUCKET = "dental-insurance-forms";
@@ -7,5 +8,5 @@ export function insuranceFormsBucket() {
 }
 
 export function formsResponse(body: object, status = 200) {
-  return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(body, { status, headers: ADMIN_HEADERS });
 }

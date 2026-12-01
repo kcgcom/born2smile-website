@@ -1,5 +1,6 @@
 import type { SearchAdKeywordData } from "@/lib/admin-naver-searchad";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isMissingTableError } from "@/lib/supabase-errors";
 
 export interface ActiveSearchAdSnapshot {
   id: string;
@@ -24,7 +25,7 @@ export async function getActiveSearchAdSnapshotRecord({ allowMissingPointerTable
     .maybeSingle();
 
   if (pointerError) {
-    if (allowMissingPointerTable && pointerError.code === "42P01") return null;
+    if (allowMissingPointerTable && isMissingTableError(pointerError)) return null;
     throw pointerError;
   }
   const id: string | undefined = pointer?.snapshot_id;

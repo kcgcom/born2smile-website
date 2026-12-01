@@ -1,14 +1,13 @@
 import { z } from "zod";
-import { forbidden, unauthorizedResponse, verifyAdminRequest } from "../../_lib/auth";
+import { unauthorizedResponse, verifyAdminRequest } from "../../_lib/auth";
 import { formsResponse, insuranceFormsBucket } from "../_lib/forms";
 
 type RouteContext = { params: Promise<{ id: string }> };
 const idSchema = z.uuid();
 
 export async function GET(request: Request, { params }: RouteContext) {
-  const auth = await verifyAdminRequest(request);
+  const auth = await verifyAdminRequest(request, { requireAccess: true });
   if (!auth.ok) return unauthorizedResponse(auth);
-  if (!auth.access) return unauthorizedResponse(forbidden());
 
   const { id } = await params;
   if (!idSchema.safeParse(id).success) return formsResponse({ message: "잘못된 양식 주소입니다." }, 400);

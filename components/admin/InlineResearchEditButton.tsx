@@ -6,8 +6,6 @@ import { CheckCircle2, EyeOff, Pencil, Save, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useResearchEdit } from "@/components/admin/ResearchEditContext";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
-import { AdminNotice } from "@/components/admin/AdminNotice";
-import { getAccessToken } from "@/lib/supabase";
 import type { ResearchPage } from "@/lib/research/types";
 import { InlineEditToolbarShell, InlineMetaSectionHeader } from "./InlineEditToolbarShell";
 
@@ -72,19 +70,13 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
       setVerifying(true);
       setSaveError(null);
       try {
-        const token = await getAccessToken();
-        const res = await fetch(`/api/admin/research/${page.slug}`, {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ verified: nextVerified }),
-        });
-        if (!res.ok) {
-          const json = (await res.json().catch(() => ({}))) as { message?: string };
-          throw new Error(json.message ?? "저장에 실패했어요");
-        }
+        const { adminMutateJson } = await import("@/lib/admin-fetch");
+        await adminMutateJson(
+          `/api/admin/research/${page.slug}`,
+          "PATCH",
+          { verified: nextVerified },
+          "저장에 실패했어요",
+        );
         setVerified(nextVerified);
         setNotice(nextVerified ? "검증 완료 — 이 페이지가 공개됩니다." : "비공개 처리됐습니다.");
         router.refresh();
@@ -101,14 +93,11 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
     setSaving(true);
     setSaveError(null);
     try {
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/research/${page.slug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const { adminMutateJson } = await import("@/lib/admin-fetch");
+      await adminMutateJson(
+        `/api/admin/research/${page.slug}`,
+        "PUT",
+        {
           ...page,
           title: meta.title,
           subtitle: meta.subtitle,
@@ -117,12 +106,9 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
           hubHighlightStat: meta.hubHighlightStat.trim() || undefined,
           hubHighlightLabel: meta.hubHighlightLabel.trim() || undefined,
           hubHighlightContext: meta.hubHighlightContext.trim() || undefined,
-        }),
-      });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "저장에 실패했어요");
-      }
+        },
+        "저장에 실패했어요",
+      );
       setNotice("저장 완료. 페이지를 새로고침합니다.");
       setIsEditMode(false);
       router.refresh();
@@ -142,7 +128,7 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
         pillLabel="관리자"
         topClass="top-[76px]"
         maxWidthClass="max-w-4xl"
-        resizeKey={isEditMode}
+        resizeKey={`${isEditMode}-${Boolean(notice)}-${Boolean(saveError)}`}
         actions={
           <>
             {verified ? (
@@ -205,14 +191,27 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
             )}
           </>
         }
+        belowBar={
+          (notice || saveError) ? (
+            <>
+              {notice && (
+                <p role="status" className="border-t border-sky-300/20 bg-sky-950/90 px-4 py-2.5 text-sm text-sky-100">
+                  {notice}
+                </p>
+              )}
+              {saveError && (
+                <p role="alert" className="border-t border-red-300/30 bg-red-950 px-4 py-2.5 text-sm text-red-100">
+                  {saveError}
+                </p>
+              )}
+            </>
+          ) : undefined
+        }
       />
 
       {isEditMode && (
         <div className="border-b border-slate-200 bg-slate-50/90 px-4 py-6">
           <div className="mx-auto max-w-4xl space-y-4">
-            {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
-            {saveError && <AdminNotice tone="error">{saveError}</AdminNotice>}
-
             <AdminSurface tone="white" className="rounded-2xl p-4 md:p-6">
               <div className="mb-4">
                 <InlineMetaSectionHeader

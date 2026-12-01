@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
-import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
+import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
 import { revalidateBlogCaches } from "../_lib/blog-cache";
 import { getPostBySlugFresh } from "@/lib/blog-supabase";
 
-const HEADERS = { "Cache-Control": "private, no-store" } as const;
+const HEADERS = ADMIN_HEADERS;
 
 /**
  * POST /api/admin/revalidate

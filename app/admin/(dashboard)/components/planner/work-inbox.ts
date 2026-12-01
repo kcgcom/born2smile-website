@@ -1,3 +1,4 @@
+import { BLOG_SLUG_REGEX } from "@/lib/blog/types";
 import type { ContentPlannerItem } from "@/lib/content-planner";
 import type { TaskWorkflow } from "@/lib/content-tasks";
 import { ADMIN_HOME } from "@/lib/admin-access";
@@ -53,7 +54,7 @@ export function workResult(item: ContentPlannerItem) {
   const result = item.brief.result;
   const explicit = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : {};
   const targetSlug = /^\/blog\/[a-z-]+\/([a-z0-9-]+)\/?$/.exec(item.targetPage)?.[1];
-  const postSlug = typeof explicit.postSlug === "string" && /^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/.test(explicit.postSlug) ? explicit.postSlug : targetSlug ?? null;
+  const postSlug = typeof explicit.postSlug === "string" && BLOG_SLUG_REGEX.test(explicit.postSlug) ? explicit.postSlug : targetSlug ?? null;
   const revisionId = typeof explicit.revisionId === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(explicit.revisionId) ? explicit.revisionId : null;
   return { postSlug, revisionId };
 }

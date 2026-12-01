@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import sharp from "sharp";
-import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
+import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
+import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 
@@ -17,8 +18,7 @@ const EXT_MAP: Record<string, string> = {
   "image/gif": "gif",
 };
 
-const HEADERS = { "Cache-Control": "private, no-store" } as const;
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/;
+const HEADERS = ADMIN_HEADERS;
 
 interface PreparedImage {
   buffer: Buffer;
@@ -38,7 +38,7 @@ function buildUploadPath(ext: string, formData: FormData): string {
   const category = normalizeBlogCategory(String(formData.get("category") ?? ""));
   const slug = String(formData.get("slug") ?? "").trim().toLowerCase();
 
-  if (category && SLUG_RE.test(slug)) {
+  if (category && BLOG_SLUG_REGEX.test(slug)) {
     return `blog/${category}/${slug}/${filename}`;
   }
 

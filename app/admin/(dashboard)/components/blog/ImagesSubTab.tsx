@@ -8,7 +8,7 @@ import { useAdminApi, useAdminMutation } from "@/app/admin/(dashboard)/component
 import { AdminLoadingSkeleton } from "@/app/admin/(dashboard)/components/AdminLoadingSkeleton";
 import { AdminErrorState } from "@/app/admin/(dashboard)/components/AdminErrorState";
 import { AdminSurface } from "@/components/admin/AdminChrome";
-import { getAccessToken } from "@/lib/supabase";
+import { uploadBlogImage } from "@/lib/blog/upload-image";
 import { useModalA11y } from "@/hooks/useModalA11y";
 
 interface ImageItem {
@@ -142,33 +142,15 @@ export function ImagesSubTab() {
   }, [mutate, refetch]);
 
   const handleUpload = useCallback(async (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      setUploadError("이미지 파일만 업로드 가능합니다");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError("파일 크기는 5MB 이하여야 합니다");
-      return;
-    }
     setUploading(true);
     setUploadError(null);
     try {
-      const token = await getAccessToken();
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-        body: fd,
-      });
-      if (!res.ok) {
-        const json = await res.json() as { message?: string };
-        setUploadError(json.message ?? "업로드 실패");
+      const result = await uploadBlogImage(file);
+      if (!result.ok) {
+        setUploadError(result.error);
         return;
       }
       refetch();
-    } catch {
-      setUploadError("업로드 중 오류가 발생했습니다");
     } finally {
       setUploading(false);
     }

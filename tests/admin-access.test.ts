@@ -113,6 +113,7 @@ test("기본 진료시간 행이 저장 도중 바뀌면 최신 값에 다시 �
   const mocks: Record<string, unknown> = {
     react: { cache: passthrough },
     "next/cache": { unstable_cache: passthrough, revalidateTag: () => { invalidations++; } },
+    "./cache-tags": { safeRevalidateTag: () => { invalidations++; } },
     "./site-config-local": { assertLiveSiteConfigWrite: () => {} },
     "./supabase-admin": { getSupabaseAdmin: () => ({ from }) },
     "./blog-validation": { siteHoursSchema },
@@ -174,7 +175,9 @@ test("계정 중지는 환경변수 허용보다 우선하며 원장은 DB 장�
     exports,
     require: (id: string) => id === "./admin-role-server" ? {
       getAdminAccess: (email: string) => email === "owner@example.invalid" ? OWNER_ACCESS : configured,
-    } : id === "./admin-access" ? { STAFF_ACCESS } : { getSupabaseAdmin: () => ({ from: () => query }) },
+    } : id === "./admin-access" ? { STAFF_ACCESS }
+      : id === "./supabase-errors" ? { isMissingTableError: (error?: { code?: string | null } | null) => error?.code === "42P01" || error?.code === "PGRST205" }
+      : { getSupabaseAdmin: () => ({ from: () => query }) },
   });
   const resolve = exports.resolveAdminAccess!;
   assert.equal(await resolve("staff@example.invalid"), null);

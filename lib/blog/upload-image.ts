@@ -1,5 +1,5 @@
 import type { BlogCategorySlug } from "./types";
-import { getAccessToken } from "../supabase";
+import { adminFetch } from "../admin-fetch";
 
 export const MAX_BLOG_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -28,15 +28,13 @@ export async function uploadBlogImage(
   }
 
   try {
-    const token = await getAccessToken();
     const fd = new FormData();
     fd.append("file", file);
     if (context?.category) fd.append("category", context.category);
     if (context?.slug) fd.append("slug", context.slug);
 
-    const res = await fetch("/api/admin/upload", {
+    const res = await adminFetch("/api/admin/upload", {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
       body: fd,
     });
     const json = (await res.json()) as { data?: UploadedBlogImage; message?: string };

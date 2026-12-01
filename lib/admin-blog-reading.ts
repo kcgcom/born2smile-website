@@ -1,5 +1,6 @@
 import { getPostHogEnvStatus, queryPostHog } from "./admin-posthog";
 import { KAKAO_EVENTS, PHONE_EVENTS } from "./analytics-events";
+import { BLOG_SLUG_REGEX } from "./blog-validation";
 import { READING_VERSION } from "./blog/reading";
 import { BLOG_CATEGORY_SLUGS } from "./blog/types";
 import { readingPeriodRange, type ReadingCounts, type ReadingPeriod, type ReadingReport, type ReadingReportUpdate } from "./blog/reading-report";
@@ -15,8 +16,8 @@ function counts(row: Record<string, unknown> = {}): ReadingCounts {
 }
 
 export function buildReadingQueries(period: ReadingPeriod, cursor: string | null, now = new Date(), slug?: string) {
-  if (cursor !== null && !/^[a-z0-9][a-z0-9-]{0,199}$/.test(cursor)) throw new Error("Invalid reading cursor");
-  if (slug !== undefined && !/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/.test(slug)) throw new Error("Invalid reading slug");
+  if (cursor !== null && !BLOG_SLUG_REGEX.test(cursor)) throw new Error("Invalid reading cursor");
+  if (slug !== undefined && !BLOG_SLUG_REGEX.test(slug)) throw new Error("Invalid reading slug");
   const postFilter = slug ? ` AND properties.blog_slug = '${slug}'` : "";
   const range = readingPeriodRange(period, now);
   const date = (value: string) => value.replace("T", " ").slice(0, 19);

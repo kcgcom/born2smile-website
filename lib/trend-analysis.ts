@@ -5,6 +5,7 @@
 
 import type { BlogBlock, BlogPost } from "./blog/types";
 import type { CategoryKeywords, KeywordCategorySlug, SearchIntent } from "./admin-naver-datalab-keywords";
+import { normalizeCompactText } from "./text";
 
 export type TrendDirection = "rising" | "falling" | "stable";
 
@@ -138,7 +139,7 @@ function blockText(block: BlogBlock): string {
 }
 
 function normalizeCoverageText(value: string): string {
-  return value.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(value);
 }
 
 function coverageTokens(value: string): string[] {

@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
+import { BLOG_CATEGORY_SLUGS, BLOG_SLUG_REGEX } from "@/lib/blog/types";
 import type { BlogBlock, BlogCategorySlug, BlogTag } from "@/lib/blog/types";
 import { normalizeBlogCategory } from "@/lib/blog";
 import { MAX_BLOG_BLOCKS, normalizeBlogBlocks } from "@/lib/blog/normalize-blocks";
-import { getAccessToken } from "@/lib/supabase";
+import { calculateBlogReadTime } from "@/lib/blog/read-time";
+import { adminFetchJson } from "@/lib/admin-fetch";
+import { getTodayKST } from "@/lib/date";
 import { useEditorRecovery } from "./useEditorRecovery";
 import { emptyBlock } from "@/components/blog/block-editors";
 import { blogPostUpdateSchema } from "@/lib/blog-validation";
@@ -51,7 +53,7 @@ interface UseBlogEditorFormOptions {
 // Validation
 // -------------------------------------------------------------
 
-const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/;
+const SLUG_RE = BLOG_SLUG_REGEX;
 
 function validate(form: BlogEditorData): Record<string, string> {
   const errors: Record<string, string> = {};
@@ -126,48 +128,11 @@ function validate(form: BlogEditorData): Record<string, string> {
 }
 
 // -------------------------------------------------------------
-// Helper: calculate read time from blocks
-// -------------------------------------------------------------
-
-function calcReadTime(blocks: BlogBlock[] = []): string {
-  const chars = blocks.reduce((sum, block) => {
-    switch (block.type) {
-      case "heading":
-      case "paragraph":
-        return sum + block.text.length;
-      case "image":
-        return block.hidden ? sum : sum + (block.caption?.length ?? 0);
-      case "list":
-        return sum + block.items.reduce((acc, item) => acc + item.length, 0);
-      case "faq":
-        return sum + block.question.length + block.answer.length;
-      case "relatedLinks":
-        return sum + block.items.reduce(
-          (acc, item) => acc + item.title.length + item.href.length + (item.description?.length ?? 0),
-          0,
-        );
-      case "table":
-        return sum + block.headers.reduce((acc, item) => acc + item.length, 0)
-          + block.rows.reduce(
-            (rowAcc, row) => rowAcc + row.reduce((cellAcc, cell) => cellAcc + cell.length, 0),
-            0,
-          );
-      case "researchCallout":
-        return sum + block.title.length + block.description.length + block.href.length + block.linkText.length;
-      default:
-        return sum;
-    }
-  }, 0);
-  const mins = Math.max(1, Math.ceil(chars / 500));
-  return `${mins}분`;
-}
-
-// -------------------------------------------------------------
 // Hook
 // -------------------------------------------------------------
 
 export function useBlogEditorForm({ mode, initialData, onSave, onPublish }: UseBlogEditorFormOptions) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayKST();
   const initialCategory = normalizeBlogCategory(initialData?.category ?? "") ?? BLOG_CATEGORY_SLUGS[0];
 
   const [form, setForm] = useState<BlogEditorData>({
@@ -204,13 +169,7 @@ export function useBlogEditorForm({ mode, initialData, onSave, onPublish }: UseB
     setFetchingContent(true);
     (async () => {
       try {
-        const token = await getAccessToken();
-        const res = await fetch(`/api/admin/blog-posts/${initialData.slug}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        const post = json.data ?? json;
+        const post = await adminFetchJson<{ blocks?: unknown }>(`/api/admin/blog-posts/${initialData.slug}`);
         setForm((prev) => ({
           ...prev,
           blocks: Array.isArray(post.blocks) && post.blocks.length > 0
@@ -226,7 +185,7 @@ export function useBlogEditorForm({ mode, initialData, onSave, onPublish }: UseB
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const readTime = useMemo(() => calcReadTime(form.blocks), [form.blocks]);
+  const readTime = useMemo(() => calculateBlogReadTime(form.blocks), [form.blocks]);
 
   // ------ field updaters ------
 

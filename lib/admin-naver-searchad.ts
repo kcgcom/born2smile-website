@@ -4,6 +4,7 @@
 // =============================================================
 
 import crypto from "crypto";
+import { normalizeCompactText } from "./text";
 
 // ── 환경변수 (lazy — 런타임 초기화 타이밍 보장) ─────
 
@@ -42,7 +43,7 @@ export function isSearchAdConfigured(): boolean {
 
 /** 키워드 정규화: 공백 제거 + 소문자 (API는 공백 없는 형태로 반환) */
 function normalizeKeyword(kw: string): string {
-  return kw.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(kw);
 }
 
 /** "< 10" 등 비정형 값을 안전하게 숫자로 파싱 */
@@ -89,7 +90,7 @@ function getAuthHeaders(): Record<string, string> {
  */
 async function fetchKeywordBatch(keywords: string[]): Promise<SearchAdKeywordData[]> {
   // API는 공백 없는 키워드만 허용 (예: "임플란트비용", NOT "임플란트 비용")
-  const hintKeywords = keywords.slice(0, 5).map((k) => k.replace(/\s+/g, "")).join(",");
+  const hintKeywords = keywords.slice(0, 5).map((k) => k.normalize("NFKC").replace(/\s+/g, "")).join(",");
   const url = `${BASE_URL}${URI}?hintKeywords=${encodeURIComponent(hintKeywords)}&showDetail=1`;
 
   const res = await fetch(url, { headers: getAuthHeaders(), cache: "no-store" });

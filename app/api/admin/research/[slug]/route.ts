@@ -2,10 +2,10 @@ import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
-import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
+import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
-const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
+const HEADERS = ADMIN_HEADERS;
 const RESEARCH_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,120}$/;
 
 const optionalText = (max: number) =>

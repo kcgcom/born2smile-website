@@ -11,7 +11,7 @@ import {
   type ImprovementStatus,
 } from "@/lib/admin-data";
 import { ENV_GROUP_LABELS, type EnvGroup } from "@/lib/dev-data";
-import { getAccessToken } from "@/lib/supabase";
+import { adminFetchJson } from "@/lib/admin-fetch";
 import { useAdminApi } from "@/app/admin/(dashboard)/components/useAdminApi";
 import { AdminErrorState } from "@/app/admin/(dashboard)/components/AdminErrorState";
 import { AdminLoadingSkeleton } from "@/app/admin/(dashboard)/components/AdminLoadingSkeleton";
@@ -105,13 +105,10 @@ function EnvHealthSection() {
   const copyEnvValue = async (key: string) => {
     setCopyState({ key, status: "pending" });
     try {
-      const token = await getAccessToken();
-      const res = await fetch(`/api/dev/env-value?key=${encodeURIComponent(key)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error();
-      const json = await res.json();
-      const value: unknown = json.data?.value;
+      const data = await adminFetchJson<{ value?: unknown }>(
+        `/api/dev/env-value?key=${encodeURIComponent(key)}`,
+      );
+      const value = data?.value;
       if (typeof value !== "string" || !value) throw new Error();
       await navigator.clipboard.writeText(value);
       setCopyState({ key, status: "success" });

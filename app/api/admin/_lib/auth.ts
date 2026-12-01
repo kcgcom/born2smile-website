@@ -20,11 +20,38 @@ interface AuthFailure {
 
 export type AuthResult = AuthSuccess | AuthFailure;
 
+export const ADMIN_HEADERS = {
+  "Cache-Control": "private, no-store",
+  Vary: "Authorization",
+} as const;
+
+export interface VerifyAdminOptions {
+  requireOwner?: boolean;
+  requireAccess?: boolean;
+}
+
+export function adminJson(body: unknown, init?: ResponseInit): Response {
+  const headers = new Headers(ADMIN_HEADERS);
+  if (init?.headers) {
+    new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+  }
+  return Response.json(body, { ...init, headers });
+}
+
 export function forbidden(message = "이 작업을 수행할 권한이 없습니다"): AuthFailure {
   return { ok: false, status: 403, error: "FORBIDDEN", message };
 }
 
-export async function verifyAdminRequest(request: Request): Promise<AuthResult> {
+function enforceAuthOptions(result: AuthSuccess, options?: VerifyAdminOptions): AuthResult {
+  if (options?.requireOwner && !result.access?.isOwner) return forbidden();
+  if (options?.requireAccess && !result.access) return forbidden();
+  return result;
+}
+
+export async function verifyAdminRequest(
+  request: Request,
+  options?: VerifyAdminOptions,
+): Promise<AuthResult> {
   const token = extractBearerToken(request.headers.get("Authorization"));
   const pathname = new URL(request.url).pathname;
   const adminCliSecret = process.env.ADMIN_CLI_SECRET ?? "";
@@ -33,10 +60,10 @@ export async function verifyAdminRequest(request: Request): Promise<AuthResult> 
     content: process.env.AGENT_CONTENT_SECRET, admin: adminCliSecret,
   });
   if (agent === "denied" || agent === "misconfigured") return { ok: false, status: 403, error: "FORBIDDEN", message: agent === "misconfigured" ? "에이전트 키와 관리자 키를 서로 다른 값으로 설정해야 합니다" : "에이전트에게 허용되지 않은 작업입니다" };
-  if (agent !== "none") return { ok: true, email: agent, access: null };
+  if (agent !== "none") return enforceAuthOptions({ ok: true, email: agent, access: null }, options);
 
   if (adminCliSecret && token && timingSafeStringEqual(token, adminCliSecret)) {
-    return { ok: true, email: "cli@admin", access: OWNER_ACCESS };
+    return enforceAuthOptions({ ok: true, email: "cli@admin", access: OWNER_ACCESS }, options);
   }
 
   if (!token) {
@@ -59,18 +86,15 @@ export async function verifyAdminRequest(request: Request): Promise<AuthResult> 
         return forbidden("직원 계정은 이메일과 비밀번호로 로그인해 주세요.");
       }
     }
-    return { ok: true, email, access };
+    return enforceAuthOptions({ ok: true, email, access }, options);
   } catch {
     return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
   }
 }
 
 export function unauthorizedResponse(result: AuthFailure): Response {
-  return Response.json(
+  return adminJson(
     { error: result.error, message: result.message },
-    {
-      status: result.status,
-      headers: { "Cache-Control": "private, no-store", Vary: "Authorization" },
-    },
+    { status: result.status },
   );
 }

@@ -6,7 +6,6 @@ import { ArrowUpRight, Calendar, Eye, Pencil, RotateCcw, Save, X } from "lucide-
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
-import { getAccessToken } from "@/lib/supabase";
 import { usePublishPopup } from "@/hooks/usePublishPopup";
 import { useBlogEditContext } from "@/components/blog/BlogEditProvider";
 import { ALL_CATEGORY_SLUGS, BLOG_CATEGORY_LABELS } from "@/lib/blog/category-slugs";
@@ -126,19 +125,8 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
     setRefreshing(true);
     setRefreshNotice(null);
     try {
-      const token = await getAccessToken();
-      const res = await fetch("/api/admin/revalidate", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ slug }),
-      });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "새로고침에 실패했어요");
-      }
+      const { adminMutateJson } = await import("@/lib/admin-fetch");
+      await adminMutateJson("/api/admin/revalidate", "POST", { slug }, "새로고침에 실패했어요");
       setRefreshNotice("공개 페이지 캐시를 새로고침했습니다.");
       router.refresh();
     } catch (err) {
@@ -166,19 +154,16 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
         blocks: getBlocksForSave(),
       });
       if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/blog-posts/${slug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(parsed.data),
+      const { adminMutateJson } = await import("@/lib/admin-fetch");
+      await adminMutateJson(`/api/admin/blog-posts/${slug}`, "PUT", parsed.data, "저장에 실패했어요");
+      setMeta({
+        title: parsed.data.title ?? meta.title.trim(),
+        subtitle: parsed.data.subtitle ?? meta.subtitle.trim(),
+        excerpt: parsed.data.excerpt ?? meta.excerpt.trim(),
+        category: parsed.data.category ?? meta.category,
+        tags: parsed.data.tags ?? meta.tags,
+        date: parsed.data.date ?? meta.date,
       });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "저장에 실패했어요");
-      }
       exit();
       router.refresh();
     } catch (err) {
@@ -201,7 +186,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
         topClass={post.published === false ? "top-0" : "top-[76px]"}
         maxWidthClass="max-w-7xl"
         status={toolbarStatus}
-        resizeKey={`${isEditMode}-${hasMetaChanges}-${Boolean(saveError)}`}
+        resizeKey={`${isEditMode}-${hasMetaChanges}-${Boolean(saveError)}-${Boolean(refreshNotice)}`}
         actions={
           isEditMode ? (
             <>
@@ -281,6 +266,11 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
                 )}
               </div>
             )}
+            {refreshNotice && (
+              <p role="status" className="border-t border-sky-300/20 bg-sky-950/90 px-4 py-2.5 text-sm text-sky-100">
+                {refreshNotice}
+              </p>
+            )}
             {saveError && (
               <p role="alert" className="border-t border-red-300/30 bg-red-950 px-4 py-3 text-sm text-red-100">
                 {saveError}
@@ -321,11 +311,6 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
               {hasMetaChanges && (
                 <div className="mt-3">
                   <AdminNotice tone="warning">아직 저장되지 않은 메타 변경사항이 있습니다.</AdminNotice>
-                </div>
-              )}
-              {refreshNotice && (
-                <div className="mt-3">
-                  <AdminNotice tone="info">{refreshNotice}</AdminNotice>
                 </div>
               )}
             </AdminSurface>

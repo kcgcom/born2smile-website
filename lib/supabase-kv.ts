@@ -33,10 +33,11 @@ export async function readCacheJsonBatch<T>(keys: string[]): Promise<T[]> {
 }
 
 export async function listCacheJsonByPrefix<T>(prefix: string): Promise<T[]> {
+  const escapedPrefix = prefix.replace(/[\\%_]/g, "\\$&");
   const { data, error } = await getSupabaseAdmin()
     .from("api_cache")
     .select("data")
-    .like("key", `${prefix}%`);
+    .like("key", `${escapedPrefix}%`);
   if (error) throw error;
   return (data ?? []).map((row) => row.data as T);
 }

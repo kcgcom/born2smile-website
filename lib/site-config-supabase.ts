@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { unstable_cache, revalidateTag, unstable_noStore as noStore } from "next/cache";
+import { safeRevalidateTag as revalidateTagSafe } from "./cache-tags";
 import { localSiteConfig, assertLiveSiteConfigWrite, readSiteConfigSnapshot } from "./site-config-local";
 import { getTodayKST } from "./date";
 import { siteHoursSchema } from "./blog-validation";
@@ -28,11 +29,7 @@ const CACHE_TTL = 3600; // 1 hour
 const SITE_LINK_KEYS = ["kakaoChannel", "instagram", "naverBlog", "naverMap", "kakaoMap"] as const;
 
 function safeRevalidateTag(tag: string, profile: Parameters<typeof revalidateTag>[1] = "max") {
-  try {
-    revalidateTag(tag, profile);
-  } catch (error) {
-    console.warn(`[site-config-supabase] failed to revalidate tag '${tag}'`, error);
-  }
+  revalidateTagSafe(tag, "site-config-supabase", profile);
 }
 
 function stripLegacyClinicContactFields(

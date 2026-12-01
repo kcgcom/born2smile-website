@@ -1,4 +1,5 @@
 import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
+import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { createRevisionSchema } from "@/lib/content-revisions";
 import { getRevisionSource, REVISION_HEADERS, revisionResult, revisionUnavailable } from "@/lib/content-revisions-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
     } catch { return revisionUnavailable(); }
   }
   const slug = params.get("slug");
-  if (!slug || !/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/.test(slug)) return Response.json({ error: "INVALID_SLUG" }, { status: 400, headers: REVISION_HEADERS });
+  if (!slug || !BLOG_SLUG_REGEX.test(slug)) return Response.json({ error: "INVALID_SLUG" }, { status: 400, headers: REVISION_HEADERS });
   try {
     const { data, error } = await getSupabaseAdmin().from("blog_content_revisions").select("id,slug,base_revision,reason,status,created_at,applied_at").eq("slug", slug).order("created_at", { ascending: false }).limit(50);
     if (error) throw error;

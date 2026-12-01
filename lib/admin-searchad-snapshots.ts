@@ -11,6 +11,7 @@ import {
   isSearchAdConfigured,
 } from "@/lib/admin-naver-searchad";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isMissingTableError } from "@/lib/supabase-errors";
 
 export { getActiveSearchAdSnapshotRecord, type ActiveSearchAdSnapshot } from "@/lib/admin-searchad-active-snapshot";
 
@@ -210,8 +211,8 @@ export async function getSearchAdSyncState(): Promise<SearchAdSyncState> {
       .maybeSingle(),
   ]);
 
-  if (jobError && jobError.code !== "42P01") throw jobError;
-  if (pointerError && pointerError.code !== "42P01") throw pointerError;
+  if (jobError && !isMissingTableError(jobError)) throw jobError;
+  if (pointerError && !isMissingTableError(pointerError)) throw pointerError;
 
   const joined = pointer?.searchad_snapshots as unknown as {
     created_at: string;

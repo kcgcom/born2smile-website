@@ -76,10 +76,9 @@ export function BlogEditProvider({
     setEditLoading(true);
     setEditError(null);
     try {
-      const { getAccessToken } = await import("@/lib/supabase");
-      const token = await getAccessToken();
-      const response = await fetch(`/api/admin/blog-posts/${slug}`, {
-        headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
+      const { adminFetch } = await import("@/lib/admin-fetch");
+      const response = await adminFetch(`/api/admin/blog-posts/${slug}`, {
+        cache: "no-store",
       });
       const json = await response.json();
       if (!response.ok || !Array.isArray(json.data?.blocks)) throw new Error(json.message ?? "편집할 원문을 불러오지 못했습니다.");

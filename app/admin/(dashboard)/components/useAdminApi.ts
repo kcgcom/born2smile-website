@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from "react";
 import useSWR, { mutate as globalMutate } from "swr";
-import { getAccessToken } from "@/lib/supabase";
+import { adminFetch, adminMutateJson } from "@/lib/admin-fetch";
 import { getTodayKST } from "@/lib/date";
 
 // -------------------------------------------------------------
@@ -10,10 +10,9 @@ import { getTodayKST } from "@/lib/date";
 // -------------------------------------------------------------
 
 export async function fetchAdminResponse(endpoint: string, accept?: string): Promise<Response> {
-  const token = await getAccessToken();
-  const res = await fetch(endpoint, {
+  const res = await adminFetch(endpoint, {
     cache: "no-store",
-    headers: { Authorization: `Bearer ${token}`, ...(accept && { Accept: accept }) },
+    headers: accept ? { Accept: accept } : undefined,
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: "데이터를 불러올 수 없습니다" }));
@@ -195,22 +194,7 @@ export function useAdminMutation<T = unknown>() {
     setLoading(true);
     setError(null);
     try {
-      const token = await getAccessToken();
-      const multipart = body instanceof FormData;
-      const res = await fetch(endpoint, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          ...(!multipart && { "Content-Type": "application/json" }),
-        },
-        body: multipart ? body : body ? JSON.stringify(body) : undefined,
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "요청을 처리할 수 없습니다" }));
-        throw new Error(err.message ?? "요청을 처리할 수 없습니다");
-      }
-      const json = await res.json();
-      const data = (json.data ?? json) as T;
+      const data = await adminMutateJson<T>(endpoint, method, body, "요청을 처리할 수 없습니다");
 
       // 뮤테이션 성공 시 해당 엔드포인트의 SWR 캐시 무효화
       await globalMutate(endpoint);

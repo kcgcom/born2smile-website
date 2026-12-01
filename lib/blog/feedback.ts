@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { BLOG_SLUG_REGEX } from "./types";
 
 export type FeedbackAnswer = "solved" | "unresolved";
 export const feedbackSchema = z.object({
-  slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/),
+  slug: z.string().regex(BLOG_SLUG_REGEX),
   visitorId: z.uuid(),
   answer: z.enum(["solved", "unresolved"]),
   // Retained for older clients; the current two-button UI omits this field.

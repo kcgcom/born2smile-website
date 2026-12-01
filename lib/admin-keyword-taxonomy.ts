@@ -6,6 +6,8 @@ import {
   type KeywordCategorySlug,
 } from "@/lib/admin-naver-datalab-keywords";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isMissingTableError, isNoRowsError } from "@/lib/supabase-errors";
+import { normalizeCompactText } from "@/lib/text";
 import {
   GENERATED_KEYWORD_TAXONOMY,
   GENERATED_KEYWORD_TAXONOMY_VERSION,
@@ -119,7 +121,7 @@ export async function getActiveKeywordTaxonomy(): Promise<ActiveKeywordTaxonomy>
       .eq("status", "active")
       .maybeSingle();
     if (error) {
-      if (error.code === "42P01") return codeFallback();
+      if (isMissingTableError(error)) return codeFallback();
       throw error;
     }
     if (!data) return codeFallback();
@@ -165,7 +167,12 @@ export async function getKeywordTaxonomyByVersion(version: number): Promise<Acti
     .select("id,version,taxonomy,created_at")
     .eq("version", version)
     .single();
-  if (error) throw error;
+  if (error) {
+    if (isNoRowsError(error)) {
+      throw new TaxonomyValidationError(`택소노미 버전 v${version}을 찾을 수 없습니다.`);
+    }
+    throw error;
+  }
   return {
     id: data.id,
     version: data.version,
@@ -455,7 +462,12 @@ export async function reviewKeywordTaxonomyCandidate(
     .select("id,keyword,suggested_category,suggested_subgroup")
     .eq("id", id)
     .single();
-  if (error) throw error;
+  if (error) {
+    if (isNoRowsError(error)) {
+      throw new TaxonomyValidationError("검토 대상 키워드 후보를 찾을 수 없습니다.");
+    }
+    throw error;
+  }
 
   if (action === "approve") {
     const state = await getKeywordTaxonomyState();
@@ -616,7 +628,7 @@ export async function batchReviewKeywordTaxonomyCandidates(
 }
 
 export function normalizeTaxonomyKeyword(keyword: string): string {
-  return keyword.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(keyword);
 }
 
 function codeFallback(): ActiveKeywordTaxonomy {

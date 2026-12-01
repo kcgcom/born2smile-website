@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { getAccessToken } from "@/lib/supabase";
 import { getNextPublishDate } from "@/lib/publish-schedule";
 import { getTodayKST } from "@/lib/date";
 import type { PublishMode } from "@/components/admin/PublishPopup";
@@ -24,18 +23,14 @@ export function usePublishPopup(options?: UsePublishPopupOptions) {
 
   const fetchRecommendedDate = useCallback(async (requestId: number) => {
     try {
-      const token = await getAccessToken();
-
-      // Fetch schedule
-      const schedRes = await fetch("/api/admin/site-config/schedule", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const { adminFetch } = await import("@/lib/admin-fetch");
+      const [schedRes, postsRes] = await Promise.all([
+        adminFetch("/api/admin/site-config/schedule"),
+        adminFetch("/api/admin/blog-posts"),
+      ]);
       if (!schedRes.ok) throw new Error("발행 요일을 불러오지 못했습니다. 창을 닫고 다시 시도해 주세요.");
       const schedJson = await schedRes.json();
       const days: number[] = schedJson.data.publishDays;
-      const postsRes = await fetch("/api/admin/blog-posts", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
       if (!postsRes.ok) throw new Error("예약된 글을 불러오지 못했습니다. 창을 닫고 다시 시도해 주세요.");
       const postsJson = await postsRes.json();
       const recommended = getNextPublishDate({ publishDays: days, posts: postsJson.data, today: getTodayKST() });
@@ -70,19 +65,13 @@ export function usePublishPopup(options?: UsePublishPopupOptions) {
     setPublishing(true);
     setError(null);
     try {
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/blog-posts/${publishingSlug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ published: true, date: publishDate }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({ message: "발행에 실패했습니다" }));
-        throw new Error(err.message ?? "발행에 실패했습니다");
-      }
+      const { adminMutateJson } = await import("@/lib/admin-fetch");
+      await adminMutateJson(
+        `/api/admin/blog-posts/${publishingSlug}`,
+        "PUT",
+        { published: true, date: publishDate },
+        "발행에 실패했습니다",
+      );
       options?.onPublished?.(publishingSlug, publishDate);
       setPublishingSlug(null);
     } catch (e) {

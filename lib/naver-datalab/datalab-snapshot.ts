@@ -1,6 +1,7 @@
 import type { NaverDatalabData } from "@/lib/admin-naver-datalab";
 import type { CategoryKeywords, KeywordCategorySlug } from "@/lib/keyword-taxonomy/types";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isMissingTableError } from "@/lib/supabase-errors";
 
 export type TrendDetailScope = "both" | "short" | "long";
 export type DatalabSettledResults = PromiseSettledResult<{ ck: CategoryKeywords; raw: NaverDatalabData }>[];
@@ -33,7 +34,7 @@ export async function getActiveDatalabSnapshot(
     .eq("singleton", true)
     .maybeSingle();
   if (pointerError) {
-    if (pointerError.code === "42P01" || pointerError.code === "PGRST205") return null;
+    if (isMissingTableError(pointerError)) return null;
     throw pointerError;
   }
   if (!pointer?.snapshot_id) return null;

@@ -13,7 +13,7 @@ import {
   X,
   ImageOff,
 } from "lucide-react";
-import { getAccessToken } from "@/lib/supabase";
+import { adminMutateJson } from "@/lib/admin-fetch";
 import type { BlogBlock, BlogCategorySlug, BlogCitation } from "@/lib/blog/types";
 import { getBlogCitations } from "@/lib/blog/citations";
 import { blogPostUpdateSchema } from "@/lib/blog-validation";
@@ -62,23 +62,14 @@ export default function InlineBlocksEditorSession({ post }: { post: InlineBlocks
       try {
         const validation = blogPostUpdateSchema.safeParse({ blocks: newBlocks });
         if (!validation.success) throw new Error(validation.error.issues[0].message);
-        const token = await getAccessToken();
-        const res = await fetch(`/api/admin/blog-posts/${slug}`, {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            // Inline editing changes the body only. Preserve draft/published state,
-            // dates and metadata; publication belongs to the explicit publish action.
-            blocks: newBlocks,
-          }),
-        });
-        if (!res.ok) {
-          const json = (await res.json().catch(() => ({}))) as { message?: string };
-          throw new Error(json.message ?? "저장에 실패했어요");
-        }
+        // Inline editing changes the body only. Preserve draft/published state,
+        // dates and metadata; publication belongs to the explicit publish action.
+        await adminMutateJson(
+          `/api/admin/blog-posts/${slug}`,
+          "PUT",
+          { blocks: newBlocks },
+          "저장에 실패했어요",
+        );
         setBlocks(newBlocks);
         setEditingIndex(null);
         router.refresh();
@@ -360,6 +351,20 @@ function AdminBlockWrapper({
 
 // ─── BlockEditSession ─────────────────────────────────────────────────────────
 
+function prepareDraftBlockForSave(block: BlogBlock): BlogBlock {
+  const trimmed = trimBlockForSave(block);
+  if (trimmed.type === "table") {
+    const expectedCols = trimmed.headers.length;
+    if (
+      trimmed.headers.some((header) => !header)
+      || trimmed.rows.some((row) => row.length !== expectedCols || row.some((cell) => !cell))
+    ) {
+      throw new Error("표의 모든 헤더와 셀을 입력해 주세요.");
+    }
+  }
+  return trimmed;
+}
+
 function BlockEditSession({
   index,
   block,
@@ -385,7 +390,7 @@ function BlockEditSession({
     () =>
       registerBlockDraft(index, () => {
         if (uploading) throw new Error("이미지 업로드가 끝난 뒤 저장해 주세요.");
-        return [...prefix, trimBlockForSave(draft)];
+        return [...prefix, prepareDraftBlockForSave(draft)];
       }),
     [registerBlockDraft, index, prefix, draft, uploading],
   );
@@ -421,7 +426,7 @@ function BlockEditSession({
           }
           setDraftError(null);
           try {
-            onSave([...prefix, trimBlockForSave(draft)]);
+            onSave([...prefix, prepareDraftBlockForSave(draft)]);
           } catch (error) {
             setDraftError(error instanceof Error ? error.message : "입력 내용을 확인해 주세요.");
           }

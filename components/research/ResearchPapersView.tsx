@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useResearchEdit } from "@/components/admin/ResearchEditContext";
-import { getAccessToken } from "@/lib/supabase";
 import type { ResearchPage, ResearchPaper, KeyFinding } from "@/lib/research/types";
 
 interface Props {
@@ -77,99 +76,57 @@ export function ResearchPapersView({ page }: Props) {
         : prev,
     );
 
+  const savePapers = useCallback(
+    async (updatedPapers: ResearchPaper[], fallbackError: string) => {
+      setSaving(true);
+      setSaveError(null);
+      try {
+        const { adminMutateJson } = await import("@/lib/admin-fetch");
+        await adminMutateJson(
+          `/api/admin/research/${page.slug}`,
+          "PUT",
+          { ...page, papers: updatedPapers },
+          fallbackError,
+        );
+        setEditingIndex(null);
+        setDraft(null);
+        router.refresh();
+      } catch (err) {
+        setSaveError(err instanceof Error ? err.message : fallbackError);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [page, router],
+  );
+
   const reorderPapers = useCallback(async (from: number, to: number) => {
     if (to < 0 || to >= page.papers.length || from === to) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const updatedPapers = [...page.papers];
-      const [moved] = updatedPapers.splice(from, 1);
-      updatedPapers.splice(to, 0, moved);
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/research/${page.slug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ...page, papers: updatedPapers }),
-      });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "순서 저장에 실패했어요");
-      }
-      setEditingIndex(null);
-      setDraft(null);
-      router.refresh();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "순서 저장에 실패했어요");
-    } finally {
-      setSaving(false);
-    }
-  }, [page, router]);
+    const updatedPapers = [...page.papers];
+    const [moved] = updatedPapers.splice(from, 1);
+    updatedPapers.splice(to, 0, moved);
+    await savePapers(updatedPapers, "순서 저장에 실패했어요");
+  }, [page.papers, savePapers]);
 
   const deletePaper = useCallback(async (index: number) => {
     if (!window.confirm("이 논문을 연구 요약에서 삭제할까요?")) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const updatedPapers = page.papers.filter((_, i) => i !== index);
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/research/${page.slug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ...page, papers: updatedPapers }),
-      });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "논문 삭제에 실패했어요");
-      }
-      setEditingIndex(null);
-      setDraft(null);
-      router.refresh();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "논문 삭제에 실패했어요");
-    } finally {
-      setSaving(false);
-    }
-  }, [page, router]);
+    const updatedPapers = page.papers.filter((_, i) => i !== index);
+    await savePapers(updatedPapers, "논문 삭제에 실패했어요");
+  }, [page.papers, savePapers]);
 
   const savePaper = useCallback(async () => {
     if (editingIndex === null || !draft) return;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const updatedPapers = page.papers.map((p, i) =>
-        i === editingIndex ? draft : p,
-      );
-      const token = await getAccessToken();
-      const res = await fetch(`/api/admin/research/${page.slug}`, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ ...page, papers: updatedPapers }),
-      });
-      if (!res.ok) {
-        const json = (await res.json().catch(() => ({}))) as { message?: string };
-        throw new Error(json.message ?? "저장에 실패했어요");
-      }
-      setEditingIndex(null);
-      setDraft(null);
-      router.refresh();
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "저장에 실패했어요");
-    } finally {
-      setSaving(false);
-    }
-  }, [editingIndex, draft, page, router]);
+    const updatedPapers = page.papers.map((p, i) => (i === editingIndex ? draft : p));
+    await savePapers(updatedPapers, "저장에 실패했어요");
+  }, [editingIndex, draft, page.papers, savePapers]);
 
   return (
     <div className="space-y-8">
+      {editingIndex === null && saveError && (
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {saveError}
+        </p>
+      )}
       {page.papers.map((paper, index) => {
         const isEditing = isEditMode && editingIndex === index;
         const currentPaper = isEditing && draft ? draft : paper;

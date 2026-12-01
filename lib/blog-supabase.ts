@@ -7,7 +7,9 @@
 
 import { unstable_cache, revalidateTag } from "next/cache";
 import { cache } from "react";
+import { safeRevalidateTag as revalidateTagSafe } from "./cache-tags";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "./supabase-admin";
+import { isNoRowsError } from "./supabase-errors";
 import type { BlogBlock, BlogPost, BlogPostMeta } from "./blog/types";
 import type { BlogCategorySlug, BlogCategoryValue } from "./blog/types";
 import { normalizeBlogCategory } from "./blog";
@@ -21,19 +23,15 @@ const POST_META_COLUMNS = "slug, title, subtitle, excerpt, category, tags, date,
 const CACHE_TAG = "blog-posts";
 const CACHE_TTL = 3600; // 1 hour
 const DEPLOY_CACHE_SEGMENT = process.env.VERCEL_GIT_COMMIT_SHA ?? "local";
-const PUBLIC_POSTS_CACHE_KEY = `blog-posts-published-full-${DEPLOY_CACHE_SEGMENT}`;
 const PUBLIC_BLOG_DATA_SOURCE = process.env.BLOG_PUBLIC_DATA_SOURCE;
 // 빌드 명령에만 이 값을 주입한다. 배포된 Serverless 런타임에는 값이 없으므로
 // ISR과 관리자 수정 후 재검증은 계속 Supabase 최신 데이터를 우선 조회한다.
 const FORCE_PUBLIC_SNAPSHOT = PUBLIC_BLOG_DATA_SOURCE === "snapshot";
 const PUBLIC_QUERY_CACHE_SEGMENT = `${DEPLOY_CACHE_SEGMENT}-${FORCE_PUBLIC_SNAPSHOT ? "snapshot" : "live"}`;
+const PUBLIC_POSTS_CACHE_KEY = `blog-posts-published-full-${PUBLIC_QUERY_CACHE_SEGMENT}`;
 
 function safeRevalidateTag(tag: string) {
-  try {
-    revalidateTag(tag, "max");
-  } catch (error) {
-    console.warn(`[blog-supabase] failed to revalidate tag '${tag}'`, error);
-  }
+  revalidateTagSafe(tag, "blog-supabase");
 }
 
 function getBlogPostCacheTag(slug: string): string {
@@ -139,8 +137,7 @@ function getSnapshotPosts(): (BlogPost & { published: boolean })[] {
   return BLOG_POSTS_SNAPSHOT.map(post => ({ ...snapshotToPost(post), published: post.published }));
 }
 
-function getSnapshotPublishedPosts(): BlogPost[] {
-  const today = getTodayKST();
+function getSnapshotPublishedPosts(today = getTodayKST()): BlogPost[] {
   return getSnapshotPosts()
     .filter((post) => post.published && post.date <= today)
     .map((post) => {
@@ -164,13 +161,13 @@ function getSnapshotPost(slug: string, publicThrough?: string): BlogPost | null 
 /** 관리자 분석·검증 작업용 전체 게시글 직접 조회. Next.js 캐시 컨텍스트 밖에서도 사용할 수 있다. */
 export async function getAllPublishedPostsUncached(
   scope?: { category: BlogCategorySlug; slug?: string },
+  today = getTodayKST(),
 ): Promise<BlogPost[]> {
-  const fallback = () => getSnapshotPublishedPosts().filter((post) =>
+  const fallback = () => getSnapshotPublishedPosts(today).filter((post) =>
     !scope || (post.category === scope.category && (scope.slug === undefined || post.slug === scope.slug)),
   );
   if (!isSupabaseAdminConfigured) return fallback();
   try {
-    const today = getTodayKST();
     let query = getSupabaseAdmin()
       .from(TABLE)
       .select(`${POST_META_COLUMNS}, content`)
@@ -193,15 +190,18 @@ export async function getAllPublishedPostsUncached(
  * Ordered by date DESC.
  * Falls back to snapshot data if Supabase query fails.
  */
-export const getAllPublishedPosts: () => Promise<BlogPost[]> =
-  unstable_cache(
-    async (): Promise<BlogPost[]> => {
-      if (FORCE_PUBLIC_SNAPSHOT) return getSnapshotPublishedPosts();
-      return getAllPublishedPostsUncached();
-    },
-    [PUBLIC_POSTS_CACHE_KEY],
-    { revalidate: CACHE_TTL, tags: [CACHE_TAG] },
-  );
+const getPublishedPostsForDate = unstable_cache(
+  async (today: string): Promise<BlogPost[]> => {
+    if (FORCE_PUBLIC_SNAPSHOT) return getSnapshotPublishedPosts(today);
+    return getAllPublishedPostsUncached(undefined, today);
+  },
+  [PUBLIC_POSTS_CACHE_KEY],
+  { revalidate: CACHE_TTL, tags: [CACHE_TAG] },
+);
+
+export const getAllPublishedPosts = cache(
+  async (): Promise<BlogPost[]> => getPublishedPostsForDate(getTodayKST()),
+);
 
 /**
  * All published posts visible to site visitors (date <= today KST).
@@ -303,7 +303,7 @@ export async function getPostBySlugFresh(slug: string): Promise<BlogPost | null>
       .single();
 
     if (error) {
-      if (error.code === "PGRST116") return getSnapshotPost(slug);
+      if (isNoRowsError(error)) return getSnapshotPost(slug);
       throw error;
     }
 
@@ -338,7 +338,7 @@ export async function getPostAdminBySlugFresh(slug: string): Promise<BlogPostAdm
       .single();
 
     if (error) {
-      if (error.code === "PGRST116") return snapshotFallback();
+      if (isNoRowsError(error)) return snapshotFallback();
       throw error;
     }
 

@@ -15,6 +15,8 @@ const TABLE = "gsc_index_status";
 const EVENTS_TABLE = "gsc_index_events";
 const RUNS_TABLE = "gsc_index_monitor_runs";
 const INDEXING_EVENT_PAGE_SIZE = 100;
+const INDEXING_EVENT_MAX_ITEMS = 200;
+const INDEXING_EVENT_MAX_PAGES = 10;
 
 export type IndexMonitorStatus =
   | "unchecked"
@@ -607,7 +609,7 @@ async function readIndexEvents(activeUrls: string[]): Promise<IndexEventRow[]> {
   const admin = getSupabaseAdmin();
   const events: IndexEventRow[] = [];
   let beforeId: number | undefined;
-  for (;;) {
+  for (let page = 0; page < INDEXING_EVENT_MAX_PAGES && events.length < INDEXING_EVENT_MAX_ITEMS; page += 1) {
     const query = admin.from(EVENTS_TABLE)
       .select("id,url,from_status,to_status,observed_at")
       .order("id", { ascending: false })
@@ -617,13 +619,16 @@ async function readIndexEvents(activeUrls: string[]): Promise<IndexEventRow[]> {
     if (error) throw error;
     if (!data.length) break;
     events.push(...data.filter(({ url }) => active.has(url)));
+    if (data.length < INDEXING_EVENT_PAGE_SIZE) break;
     beforeId = data[data.length - 1].id;
   }
 
-  return events.sort((a, b) => {
-    if (a.observed_at === b.observed_at) return b.id - a.id;
-    return a.observed_at < b.observed_at ? 1 : -1;
-  });
+  return events
+    .sort((a, b) => {
+      if (a.observed_at === b.observed_at) return b.id - a.id;
+      return a.observed_at < b.observed_at ? 1 : -1;
+    })
+    .slice(0, INDEXING_EVENT_MAX_ITEMS);
 }
 
 export type IndexingMonitorSummaryData = Pick<IndexingMonitorData, "summary" | "lastRun">;

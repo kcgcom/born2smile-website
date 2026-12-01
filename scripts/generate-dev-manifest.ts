@@ -241,7 +241,7 @@ function collectDatabaseInfo() {
       { name: "api_cache", rls: true, access: "service_role 전용" },
       { name: "research_pages", rls: true, access: "service_role 전용" },
       { name: "blog_question_feedback", rls: true, access: "service_role 전용" },
-      { name: "admin_accounts", rls: true, access: "service_role 전용" },
+      { name: "admin_staff_accounts", rls: true, access: "service_role 전용" },
     ],
   };
 }

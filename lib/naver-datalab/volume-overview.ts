@@ -3,9 +3,10 @@ import type { CategoryKeywords, KeywordCategorySlug } from "@/lib/keyword-taxono
 import type { VolumeDataEntry } from "@/lib/trend-analysis";
 import { getActiveSearchAdSnapshotRecord } from "@/lib/admin-searchad-snapshots";
 import type { SearchAdKeywordData } from "@/lib/admin-naver-searchad";
+import { normalizeCompactText } from "@/lib/text";
 
 function normalizeCompact(text: string): string {
-  return text.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(text);
 }
 
 export async function fetchVolumeOverviewData(

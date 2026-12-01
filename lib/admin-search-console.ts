@@ -7,11 +7,23 @@ import { searchReviewCandidates, type SearchAttention } from "./admin-overview";
 import { resolveGoogleCredentials } from "./google-workload-identity";
 
 const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
+const SITE_URL_CACHE_TTL_MS = 10 * 60 * 1000;
 const SEARCH_CONSOLE_READABLE_PERMISSION_LEVELS = new Set([
   "siteOwner",
   "siteFullUser",
   "siteRestrictedUser",
 ]);
+
+let cachedSiteResolution: {
+  cacheKey: string;
+  siteUrl: string;
+  expiresAt: number;
+} | null = null;
+
+let inFlightSiteResolution: {
+  cacheKey: string;
+  promise: Promise<string>;
+} | null = null;
 
 type SearchConsoleSiteEntry = Pick<searchconsole_v1.Schema$WmxSite, "permissionLevel" | "siteUrl">;
 
@@ -100,15 +112,45 @@ export async function createSearchConsoleContext() {
   }
 
   const searchconsole = google.searchconsole({ version: "v1", auth });
-  const sitesRes = await searchconsole.sites.list();
-  const siteEntries = sitesRes.data.siteEntry ?? [];
-  const siteUrl = resolveAccessibleSiteUrl(configuredSiteUrl, siteEntries);
-
-  if (!siteUrl) {
-    throw new Error(buildPermissionErrorMessage(configuredSiteUrl, actorLabel, siteEntries));
+  const cacheKey = `${resolved.kind}:${actorLabel}:${configuredSiteUrl}`;
+  if (
+    cachedSiteResolution
+    && cachedSiteResolution.cacheKey === cacheKey
+    && Date.now() < cachedSiteResolution.expiresAt
+  ) {
+    return { searchconsole, siteUrl: cachedSiteResolution.siteUrl, configuredSiteUrl };
   }
 
-  return { searchconsole, siteUrl, configuredSiteUrl };
+  if (inFlightSiteResolution?.cacheKey === cacheKey) {
+    const siteUrl = await inFlightSiteResolution.promise;
+    return { searchconsole, siteUrl, configuredSiteUrl };
+  }
+
+  const lookupPromise = (async () => {
+    const sitesRes = await searchconsole.sites.list();
+    const siteEntries = sitesRes.data.siteEntry ?? [];
+    const resolvedSiteUrl = resolveAccessibleSiteUrl(configuredSiteUrl, siteEntries);
+
+    if (!resolvedSiteUrl) {
+      throw new Error(buildPermissionErrorMessage(configuredSiteUrl, actorLabel, siteEntries));
+    }
+
+    cachedSiteResolution = {
+      cacheKey,
+      siteUrl: resolvedSiteUrl,
+      expiresAt: Date.now() + SITE_URL_CACHE_TTL_MS,
+    };
+    return resolvedSiteUrl;
+  })();
+
+  const entry = { cacheKey, promise: lookupPromise };
+  inFlightSiteResolution = entry;
+  try {
+    const siteUrl = await lookupPromise;
+    return { searchconsole, siteUrl, configuredSiteUrl };
+  } finally {
+    if (inFlightSiteResolution === entry) inFlightSiteResolution = null;
+  }
 }
 
 export async function fetchLatestFinalSearchDate(today: string): Promise<string> {

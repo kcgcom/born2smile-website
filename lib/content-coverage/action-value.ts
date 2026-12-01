@@ -2,6 +2,7 @@ import { getActiveKeywordTaxonomy } from "../admin-keyword-taxonomy";
 import type { KeywordCategorySlug } from "../admin-naver-datalab-keywords";
 import { getActiveSearchAdSnapshotRecord } from "../admin-searchad-snapshots";
 import { evaluateOpportunityValueSignals, OPPORTUNITY_MODEL_VERSION, type OpportunityValueSignal } from "../opportunity-scoring";
+import { normalizeCompactText } from "../text";
 import type { ConceptSatisfactionResult } from "./concept-satisfaction";
 import type { ActionRecommendation, ActionValueDataStatus, ContentActionType, CoverageTopicSpec } from "./types";
 
@@ -37,7 +38,7 @@ export interface ActionValueSignalSnapshot {
 }
 
 function normalize(value: string) {
-  return value.replace(/\s+/g, "").toLowerCase();
+  return normalizeCompactText(value);
 }
 
 export async function getCurrentActionValueSignalSnapshot(): Promise<ActionValueSignalSnapshot> {

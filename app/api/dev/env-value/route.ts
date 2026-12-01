@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import {
+  adminJson,
   verifyAdminRequest,
   unauthorizedResponse,
 } from "@/app/api/admin/_lib/auth";
@@ -15,30 +16,16 @@ export async function GET(request: NextRequest) {
 
   const key = request.nextUrl.searchParams.get("key");
   if (!key) {
-    return NextResponse.json(
-      { error: "key 파라미터가 필요합니다." },
-      { status: 400 },
-    );
+    return adminJson({ error: "key 파라미터가 필요합니다." }, { status: 400 });
   }
 
   // 허용 목록에 있는 변수만 반환
   const allowed = ENV_VALUE_VARIABLES.some((v) => v.key === key);
   if (!allowed) {
-    return NextResponse.json(
-      { error: "허용되지 않은 환경변수입니다." },
-      { status: 403 },
-    );
+    return adminJson({ error: "허용되지 않은 환경변수입니다." }, { status: 403 });
   }
 
   const value = process.env[key] ?? "";
 
-  return NextResponse.json(
-    { data: { key, value } },
-    {
-      headers: {
-        "Cache-Control": "private, no-store",
-        Vary: "Authorization",
-      },
-    },
-  );
+  return adminJson({ data: { key, value } });
 }

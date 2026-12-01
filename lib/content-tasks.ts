@@ -1,7 +1,8 @@
 import { z } from "zod/v4";
+import { BLOG_SLUG_REGEX } from "./blog/types";
 import { plannerItemTypes } from "./content-planner";
 
-const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,200}[a-z0-9]$/);
+const slug = z.string().regex(BLOG_SLUG_REGEX);
 const target = z.string().regex(/^\/(?:treatments\/[a-z-]+|blog\/[a-z-]+\/[a-z0-9-]+|faq)\/?$/);
 const file = z.string().max(240).regex(/^(?:app|components|lib)\/[a-zA-Z0-9_\-/[\].()]+$/).refine(value => !value.split("/").includes("..") && !value.includes(".env"), "허용되지 않은 파일 경로입니다");
 export const taskResultSchema = z.discriminatedUnion("kind", [

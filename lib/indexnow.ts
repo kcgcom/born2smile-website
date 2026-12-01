@@ -2,6 +2,7 @@ import { BASE_URL } from "./constants";
 import { getCategorySlug } from "./blog";
 import type { BlogCategoryValue } from "./blog";
 import { getSupabaseAdmin } from "./supabase-admin";
+import { isMissingTableError } from "./supabase-errors";
 import { getTodayKST } from "./date";
 
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -75,7 +76,7 @@ export async function getIndexNowHistory(slug?: string): Promise<IndexNowHistory
     .select("latest, latest_accepted")
     .eq("scope", slug ? `post:${slug}` : "site")
     .maybeSingle<StoredIndexNowState>();
-  if (error?.code === "42P01" || error?.code === "PGRST205") {
+  if (isMissingTableError(error)) {
     return { storageReady: false, latest: null, latestAccepted: null };
   }
   if (error) throw error;

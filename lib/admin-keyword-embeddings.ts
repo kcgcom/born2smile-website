@@ -7,6 +7,8 @@
 
 import { createHash } from "node:crypto";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "./supabase-admin";
+import { isMissingRpcError } from "./supabase-errors";
+import { normalizeCompactText } from "./text";
 import {
   cosineSimilarity as sharedCosineSimilarity,
   embedGeminiTexts,
@@ -95,7 +97,7 @@ async function loadEmbeddingCache(queries: string[]): Promise<EmbeddingCache> {
     p_query_keys: Object.fromEntries(queries.map((query) => [query, embeddingCacheKey(query)])),
     p_dimensions: EMBEDDING_DIMS,
   });
-  if (error?.code === "PGRST202") return loadEmbeddingCacheWithoutRpc(queries);
+  if (isMissingRpcError(error)) return loadEmbeddingCacheWithoutRpc(queries);
   if (error) throw error;
   if (!Array.isArray(data)) throw new Error("Invalid keyword embedding cache response");
   for (const row of data as Array<{ query: string; embedding: unknown }>) {
@@ -191,15 +193,10 @@ function extractTokens(text: string): Set<string> {
   return new Set(tokens);
 }
 
-/** 공백 차이만 있는 검색어를 판별하기 위한 보수적 정규화 */
-function compactWhitespaceVariant(text: string): string {
-  return text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
-}
-
 /** 토큰 Jaccard 유사도 */
 export function tokenJaccard(a: string, b: string): number {
-  const compactA = compactWhitespaceVariant(a);
-  const compactB = compactWhitespaceVariant(b);
+  const compactA = normalizeCompactText(a);
+  const compactB = normalizeCompactText(b);
   if (compactA.length > 0 && compactA === compactB) return 1;
 
   const setA = extractTokens(a);

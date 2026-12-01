@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
-import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
+import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getAllPostDetailsFresh } from "@/lib/blog-supabase";
 import type { BlogBlock, BlogCategoryValue } from "@/lib/blog/types";
 import { getTodayKST } from "@/lib/date";
 
 const BUCKET = "blog-images";
-const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
+const HEADERS = ADMIN_HEADERS;
 const PUBLIC_PATH_MARKER = `/storage/v1/object/public/${BUCKET}/`;
 const VALID_STORAGE_PATH_REGEX = /^blog\/(?:[a-zA-Z0-9._-]+\/)*[a-zA-Z0-9._-]+$/;
 
