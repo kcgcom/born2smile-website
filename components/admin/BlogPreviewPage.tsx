@@ -1,26 +1,21 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
-import { CLINIC, DOCTORS, BASE_URL } from "@/lib/constants";
+import { ArrowRight } from "lucide-react";
+import { BASE_URL, TREATMENTS } from "@/lib/constants";
 import {
-  categoryColors,
   getCategoryLabel,
   getCategoryFromSlug,
   getBlogPostUrl,
   getRelatedTreatmentId,
 } from "@/lib/blog";
-import { TREATMENTS } from "@/lib/constants";
 import { FadeIn } from "@/components/ui/Motion";
 import { CTABanner } from "@/components/ui/CTABanner";
-import { formatDate } from "@/lib/format";
 import { getPostBySlugFresh } from "@/lib/blog-supabase";
 import { getResearchPageAdmin } from "@/lib/research/papers";
 import TableOfContents from "@/components/blog/TableOfContents";
-import {
-  getHeadingList,
-} from "@/components/blog/BlogPostRenderer";
+import { getHeadingList } from "@/components/blog/BlogPostRenderer";
 import InlineBlocksEditor from "@/components/blog/InlineBlocksEditor";
 import { BlogEditProvider } from "@/components/blog/BlogEditProvider";
+import { BlogArticleHeader } from "@/components/blog/BlogArticleHeader";
 import { InlineBlogEditButton } from "@/components/admin/InlineBlogEditButton";
 import { getResearchCalloutNotices } from "@/lib/blog/research-callout-notices";
 import { getAdminAccessServer } from "@/lib/server-admin-check";
@@ -63,59 +58,32 @@ export async function BlogPreviewPage({
     <BlogEditProvider slug={slug} initialBlocks={post.blocks} initialResearchNotices={researchNotices}>
       <article>
         {/* 헤더 */}
-        <header className="bg-gradient-to-b from-blue-50 to-white pt-12 pb-16">
-          {!staff && <InlineBlogEditButton
-            post={{
-              slug,
-              title: post.title,
-              subtitle: post.subtitle,
-              excerpt: post.excerpt,
-              category: post.category,
-              tags: post.tags,
-              date: post.date,
-              published: false,
-              publicUrl,
-            }}
-          />}
-          <div className="mx-auto max-w-3xl px-4">
-            <FadeIn>
-              <Link
-                href={`/blog/${post.category}`}
-                className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-[var(--color-primary)]"
-              >
-                <ArrowLeft size={14} />
-                {categoryLabel} 목록
-              </Link>
-
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <span
-                  className={`rounded-full px-3 py-1 text-sm font-medium ${categoryColors[post.category as keyof typeof categoryColors] ?? "bg-gray-100 text-gray-600"}`}
-                >
-                  {categoryLabel}
-                </span>
-                <span className="text-sm text-gray-500">{formatDate(post.date)}</span>
-                <span className="flex items-center gap-1 text-sm text-gray-500">
-                  <Clock size={13} />
-                  {post.readTime ?? "1분"} 읽기
-                </span>
-              </div>
-
-              <h1 className="font-headline text-3xl font-bold leading-tight text-gray-900 sm:text-4xl md:text-5xl">
-                {post.title}
-              </h1>
-              <p className="blog-post-excerpt mt-3 text-lg text-gray-600 md:text-xl">
-                {post.subtitle}
-              </p>
-              <p className="mt-4 text-sm text-gray-500">
-                <span className="font-medium text-gray-700">
-                  {CLINIC.name} 원장 {DOCTORS[0].name}
-                </span>
-                <span className="mx-1.5">·</span>
-                {DOCTORS[0].position}
-              </p>
-            </FadeIn>
-          </div>
-        </header>
+        <BlogArticleHeader
+          title={post.title}
+          subtitle={post.subtitle}
+          category={post.category}
+          categoryLabel={categoryLabel}
+          date={post.date}
+          readTime={post.readTime}
+          variant="preview"
+          topSlot={
+            !staff ? (
+              <InlineBlogEditButton
+                post={{
+                  slug,
+                  title: post.title,
+                  subtitle: post.subtitle,
+                  excerpt: post.excerpt,
+                  category: post.category,
+                  tags: post.tags,
+                  date: post.date,
+                  published: false,
+                  publicUrl,
+                }}
+              />
+            ) : undefined
+          }
+        />
 
         {/* 본문 */}
         <section className="bg-white px-4 pt-10 pb-16 md:px-6 md:pt-12 md:pb-20 lg:px-8 lg:pb-24">

@@ -3,11 +3,10 @@ import { blogCardAttributes } from "@/lib/blog/card-tracking";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CLINIC, DOCTORS, BASE_URL } from "@/lib/constants";
 import {
   getRelatedTreatmentId,
-  categoryColors,
   getCategoryLabel,
   getCategoryFromSlug,
   getBlogPostUrl,
@@ -23,7 +22,8 @@ import BlogReadTracker from "@/components/blog/BlogReadTracker";
 import { getReadingMetadata } from "@/lib/blog/reading";
 import BlogListReturnLink from "@/components/blog/BlogListReturnLink";
 import QuestionFeedback from "@/components/blog/QuestionFeedback";
-import { formatDate } from "@/lib/format";
+import { BlogArticleHeader } from "@/components/blog/BlogArticleHeader";
+import { BlogPostCard } from "@/components/blog/BlogPostCard";
 import {
   getPostBySlug,
   getAllPublishedPostMetas,
@@ -278,67 +278,33 @@ export default async function BlogPostPage({
       <BlogEditProvider slug={slug} initialBlocks={visibleBlocks}>
       <article>
         {/* 헤더 */}
-        <header className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-6 md:pt-32 md:pb-8">
-          <InlineBlogEditButton
-            post={{
-              slug,
-              title: post.title,
-              subtitle: post.subtitle,
-              excerpt: post.excerpt,
-              category: post.category,
-              tags: post.tags,
-              date: post.date,
-            }}
-          />
-          <div className="mx-auto max-w-3xl px-4">
-            <FadeIn>
-              <BlogListReturnLink
-                href={`/blog/${post.category}`}
-                className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm text-[var(--muted)] hover:text-[var(--color-primary)]"
-              >
-                <ArrowLeft size={14} />
-                칼럼 목록
-              </BlogListReturnLink>
-
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <Link
-                  href={`/blog/${post.category}`}
-                  className={`inline-flex min-h-11 items-center rounded-full px-3 py-1 text-sm font-medium ${categoryColors[post.category as keyof typeof categoryColors] ?? "bg-[var(--background)] text-[var(--muted)]"}`}
-                >
-                  {categoryLabel}
-                </Link>
-                <span className="text-sm text-[var(--muted)]">
-                  {formatDate(post.date)}
-                </span>
-                <span className="flex items-center gap-1 text-sm text-[var(--muted)]">
-                  <Clock size={13} />
-                  {post.readTime ?? "1분"} 읽기
-                </span>
-              </div>
-
-              <h1 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] sm:text-4xl md:text-5xl">
-                {post.title}
-              </h1>
-              <p className="blog-post-excerpt mt-3 text-lg text-[var(--muted)] md:text-xl">
-                {post.subtitle}
-              </p>
-              <p className="mt-4 text-sm text-[var(--muted)]">
-                <Link
-                  href="/about"
-                  className="inline-flex min-h-11 items-center font-medium text-[var(--foreground)] hover:text-[var(--color-primary)]"
-                >
-                  {CLINIC.name} 원장 {DOCTORS[0].name}
-                </Link>
-                <span className="mx-1.5">·</span>
-                {DOCTORS[0].position}
-              </p>
-
-              <div className="mt-3 hidden md:block">
-                <BlogShareButton slug={post.slug} title={post.title} category={post.category} source="header_cta" />
-              </div>
-            </FadeIn>
-          </div>
-        </header>
+        <BlogArticleHeader
+          title={post.title}
+          subtitle={post.subtitle}
+          category={post.category}
+          categoryLabel={categoryLabel}
+          date={post.date}
+          readTime={post.readTime}
+          variant="public"
+          topSlot={
+            <InlineBlogEditButton
+              post={{
+                slug,
+                title: post.title,
+                subtitle: post.subtitle,
+                excerpt: post.excerpt,
+                category: post.category,
+                tags: post.tags,
+                date: post.date,
+              }}
+            />
+          }
+          afterAuthor={
+            <div className="mt-3 hidden md:block">
+              <BlogShareButton slug={post.slug} title={post.title} category={post.category} source="header_cta" />
+            </div>
+          }
+        />
 
         {/* 본문 */}
         <section className="bg-[var(--surface)] px-4 pt-6 pb-16 md:px-6 md:pt-8 md:pb-20 lg:px-8 lg:pb-24">
@@ -473,31 +439,12 @@ export default async function BlogPostPage({
             <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {relatedPosts.map((rp, position) => (
                 <StaggerItem key={rp.slug}>
-                  <Link {...blogCardAttributes(getBlogPostUrl(rp.slug, rp.category), "related_auto", position + 1)} href={getBlogPostUrl(rp.slug, rp.category)} className="block h-full">
-                    <article className="flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 transition-all hover:border-[var(--color-primary)]/20 hover:shadow-lg">
-                      <span
-                        className={`mb-3 w-fit rounded-full px-3 py-1 text-sm font-medium ${categoryColors[rp.category as keyof typeof categoryColors] ?? "bg-[var(--background)] text-[var(--muted)]"}`}
-                      >
-                        {getCategoryLabel(rp.category)}
-                      </span>
-                      <h3 className="mb-1 text-base font-bold leading-snug text-[var(--foreground)]">
-                        {rp.title}
-                      </h3>
-                      <p className="mb-2 text-sm text-[var(--muted)]">
-                        {rp.subtitle}
-                      </p>
-                      <p className="mb-4 flex-1 text-sm leading-relaxed text-[var(--foreground)] line-clamp-2">
-                        {rp.excerpt}
-                      </p>
-                      <div className="flex items-center gap-3 border-t border-[var(--border)] pt-3 text-sm text-[var(--muted)]">
-                        <span>{formatDate(rp.date)}</span>
-                        <span className="flex items-center gap-1">
-                          <Clock size={14} />
-                          {rp.readTime} 읽기
-                        </span>
-                      </div>
-                    </article>
-                  </Link>
+                  <BlogPostCard
+                    post={rp}
+                    surface="surface"
+                    showExcerpt
+                    linkAttributes={blogCardAttributes(getBlogPostUrl(rp.slug, rp.category), "related_auto", position + 1)}
+                  />
                 </StaggerItem>
               ))}
             </StaggerContainer>

@@ -48,8 +48,7 @@ const CategoryPieChart = dynamic(
                 ))}
               </mod.Pie>
               <mod.Tooltip
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                formatter={((value: number, name: string) => [`${value}편`, name]) as any}
+                formatter={(value, name) => [`${Number(value ?? 0)}편`, String(name ?? "")]}
                 contentStyle={{ fontSize: 12 }}
               />
               <mod.Legend wrapperStyle={{ fontSize: 11 }} iconSize={10} />

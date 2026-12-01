@@ -60,10 +60,10 @@ export const DailyTrendChart = dynamic(
                   }
                 />
                 <Tooltip
-                  formatter={
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    ((value: number | undefined, name: string) => [(value ?? 0).toLocaleString("ko-KR"), name === "sessions" ? "세션" : "페이지뷰"]) as any
-                  }
+                  formatter={(value, name) => [
+                    Number(value ?? 0).toLocaleString("ko-KR"),
+                    name === "sessions" ? "세션" : "페이지뷰",
+                  ]}
                   labelStyle={{ fontSize: 12, color: "#111827", fontWeight: 600 }}
                   contentStyle={{
                     borderRadius: 8,

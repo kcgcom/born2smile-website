@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CLINIC, TREATMENTS, BASE_URL } from "@/lib/constants";
 import { TREATMENT_DETAILS, RELATED_TREATMENTS } from "@/lib/treatments";
 import {
@@ -10,12 +10,12 @@ import {
   getBreadcrumbJsonLd,
   serializeJsonLd,
 } from "@/lib/jsonld";
-import { TREATMENT_CATEGORY_MAP, categoryColors, getBlogPostUrl, getCategoryLabel } from "@/lib/blog";
+import { TREATMENT_CATEGORY_MAP } from "@/lib/blog";
 import { getRelatedPosts } from "@/lib/blog-supabase";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { CTABanner } from "@/components/ui/CTABanner";
-import { TrackedFaq } from "@/components/analytics/TrackedFaq";
-import { formatDate } from "@/lib/format";
+import { FaqAccordionItem } from "@/components/ui/FaqAccordionItem";
+import { BlogPostCard } from "@/components/blog/BlogPostCard";
 import { fitMetaDescription } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -287,39 +287,7 @@ export default async function TreatmentDetailPage({
             </FadeIn>
             <div className="space-y-4">
               {detail.faq.map((item) => (
-                <TrackedFaq key={item.id} id={item.id} surface="treatment">
-                  <summary className="flex cursor-pointer items-center justify-between p-5 font-medium text-[var(--foreground)]">
-                    {item.q}
-                    <ArrowRight
-                      size={16}
-                      aria-hidden="true"
-                      className="shrink-0 text-[var(--muted-light)] transition-transform group-open:rotate-90"
-                    />
-                  </summary>
-                  <div className="border-t border-[var(--border)] px-5 py-4 text-base leading-relaxed text-[var(--foreground)]">
-                    <p>{item.a}</p>
-                    {item.link ? (
-                      <Link
-                        href={item.link.href}
-                        className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:underline"
-                      >
-                        {item.link.label}
-                        <ArrowRight size={14} />
-                      </Link>
-                    ) : null}
-                    {item.source ? (
-                      <Link
-                        href={item.source.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky-700 hover:underline"
-                      >
-                        {item.source.label}
-                        <ArrowRight size={14} />
-                      </Link>
-                    ) : null}
-                  </div>
-                </TrackedFaq>
+                <FaqAccordionItem key={item.id} item={item} surface="treatment" />
               ))}
             </div>
           </div>
@@ -384,28 +352,7 @@ export default async function TreatmentDetailPage({
             <StaggerContainer className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
               {relatedBlogPosts.map((rp) => (
                 <StaggerItem key={rp.slug}>
-                  <Link href={getBlogPostUrl(rp.slug, rp.category)} className="block h-full">
-                    <article className="flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6 transition-all hover:border-[var(--border)] hover:shadow-lg">
-                      <span
-                        className={`mb-3 w-fit rounded-full px-3 py-1 text-sm font-medium ${categoryColors[rp.category as keyof typeof categoryColors] ?? "bg-gray-100 text-gray-600"}`}
-                      >
-                        {getCategoryLabel(rp.category)}
-                      </span>
-                      <h3 className="mb-1 text-base font-bold leading-snug text-[var(--foreground)]">
-                        {rp.title}
-                      </h3>
-                      <p className="mb-3 text-sm text-[var(--muted)]">
-                        {rp.subtitle}
-                      </p>
-                      <div className="mt-auto flex items-center gap-3 border-t border-[var(--border)] pt-3 text-sm text-[var(--muted)]">
-                        <span>{formatDate(rp.date)}</span>
-                        <span className="flex items-center gap-1">
-                          <Clock size={14} />
-                          {rp.readTime} 읽기
-                        </span>
-                      </div>
-                    </article>
-                  </Link>
+                  <BlogPostCard post={rp} surface="background" showExcerpt={false} />
                 </StaggerItem>
               ))}
             </StaggerContainer>

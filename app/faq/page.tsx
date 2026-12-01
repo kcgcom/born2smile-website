@@ -6,7 +6,7 @@ import { TREATMENT_DETAILS } from "@/lib/treatments";
 import { getFaqJsonLd, getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { CTABanner } from "@/components/ui/CTABanner";
-import { TrackedFaq } from "@/components/analytics/TrackedFaq";
+import { FaqAccordionItem } from "@/components/ui/FaqAccordionItem";
 
 export const metadata: Metadata = {
   title: "자주 묻는 질문 (FAQ)",
@@ -105,39 +105,7 @@ export default function FaqPage() {
               <StaggerContainer className="space-y-4">
                 {detail.faq.map((item) => (
                   <StaggerItem key={item.id}>
-                    <TrackedFaq id={item.id} surface="faq">
-                      <summary className="flex cursor-pointer items-center justify-between p-5 font-medium text-[var(--foreground)]">
-                        {item.q}
-                        <ArrowRight
-                          size={16}
-                          aria-hidden="true"
-                          className="shrink-0 text-[var(--muted-light)] transition-transform group-open:rotate-90"
-                        />
-                      </summary>
-                      <div className="border-t border-[var(--border)] px-5 py-4 text-base leading-relaxed text-[var(--foreground)]">
-                        <p>{item.a}</p>
-                        {item.link ? (
-                          <Link
-                            href={item.link.href}
-                            className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:underline"
-                          >
-                            {item.link.label}
-                            <ArrowRight size={14} />
-                          </Link>
-                        ) : null}
-                        {item.source ? (
-                          <Link
-                            href={item.source.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky-700 hover:underline"
-                          >
-                            {item.source.label}
-                            <ArrowRight size={14} />
-                          </Link>
-                        ) : null}
-                      </div>
-                    </TrackedFaq>
+                    <FaqAccordionItem item={item} surface="faq" />
                   </StaggerItem>
                 ))}
               </StaggerContainer>

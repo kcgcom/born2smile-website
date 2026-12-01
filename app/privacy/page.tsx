@@ -62,8 +62,8 @@ export default async function PrivacyPage() {
                   </thead>
                   <tbody className="divide-y divide-gray-100">
                     <tr>
-                      <td className="px-4 py-3 text-gray-700">블로그 좋아요</td>
-                      <td className="px-4 py-3 text-gray-700">익명 방문자 식별자(UUID, 브라우저 로컬스토리지 및 서버 저장)</td>
+                      <td className="px-4 py-3 text-gray-700">블로그 질문 해결 피드백</td>
+                      <td className="px-4 py-3 text-gray-700">익명 방문자 식별자(브라우저 로컬스토리지 UUID, 서버에는 단방향 해시값으로 변환해 저장)</td>
                       <td className="px-4 py-3 text-gray-700">자동 생성</td>
                     </tr>
                     <tr>
@@ -88,7 +88,7 @@ export default async function PrivacyPage() {
                 </li>
                 <li className="flex gap-2">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" />
-                  블로그 콘텐츠 반응 집계 (좋아요 기능)
+                  블로그 콘텐츠 도움 여부 집계 (질문 해결 피드백 기능)
                 </li>
               </ul>
             </div>
@@ -117,7 +117,7 @@ export default async function PrivacyPage() {
                       <td className="px-4 py-3 text-gray-700">개인정보보호법 제21조</td>
                     </tr>
                     <tr>
-                      <td className="px-4 py-3 text-gray-700">블로그 좋아요 식별자</td>
+                      <td className="px-4 py-3 text-gray-700">블로그 피드백 식별자</td>
                       <td className="px-4 py-3 text-gray-700">서비스 이용 목적 달성 시까지</td>
                       <td className="px-4 py-3 text-gray-700">개인정보보호법 제21조</td>
                     </tr>
@@ -159,7 +159,7 @@ export default async function PrivacyPage() {
                     </tr>
                     <tr>
                       <td className="px-4 py-3 text-gray-700">Supabase Inc.</td>
-                      <td className="px-4 py-3 text-gray-700">블로그 데이터 및 좋아요 집계 저장</td>
+                      <td className="px-4 py-3 text-gray-700">블로그 데이터 및 질문 해결 피드백 집계 저장</td>
                       <td className="px-4 py-3 text-gray-700">미국</td>
                     </tr>
                     <tr>

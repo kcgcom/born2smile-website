@@ -54,10 +54,10 @@ export const TrafficSourceChart = dynamic(
                   ))}
                 </Pie>
                 <Tooltip
-                  formatter={
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    ((value: number | undefined, name: string, props: { payload?: { percentage?: number } }) => [`${(value ?? 0).toLocaleString("ko-KR")}건 (${props?.payload?.percentage ?? 0}%)`, name]) as any
-                  }
+                  formatter={(value, name, item) => {
+                    const pct = typeof item?.payload?.percentage === "number" ? item.payload.percentage : 0;
+                    return [`${Number(value ?? 0).toLocaleString("ko-KR")}건 (${pct}%)`, String(name ?? "")];
+                  }}
                   contentStyle={{
                     borderRadius: 8,
                     border: "1px solid #E5E7EB",

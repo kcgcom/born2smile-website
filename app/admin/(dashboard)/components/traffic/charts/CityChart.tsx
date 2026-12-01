@@ -51,10 +51,10 @@ export const CityChart = dynamic(
                   axisLine={false}
                 />
                 <Tooltip
-                  formatter={
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    ((value: number | undefined, _name: string, props: { payload?: { percentage?: number } }) => [`${(value ?? 0).toLocaleString("ko-KR")}건 (${props?.payload?.percentage ?? 0}%)`, "세션"]) as any
-                  }
+                  formatter={(value, _name, item) => {
+                    const pct = typeof item?.payload?.percentage === "number" ? item.payload.percentage : 0;
+                    return [`${Number(value ?? 0).toLocaleString("ko-KR")}건 (${pct}%)`, "세션"];
+                  }}
                   labelStyle={{ fontSize: 12, color: "#111827" }}
                   contentStyle={{ borderRadius: 8, border: "1px solid #E5E7EB", fontSize: 12 }}
                 />

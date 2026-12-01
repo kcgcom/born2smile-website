@@ -40,10 +40,7 @@ export const DowPatternChart = dynamic(
                   tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)}
                 />
                 <Tooltip
-                  formatter={
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    ((value: number | undefined) => [`${(value ?? 0).toLocaleString("ko-KR")}건`, "세션"]) as any
-                  }
+                  formatter={(value) => [`${Number(value ?? 0).toLocaleString("ko-KR")}건`, "세션"]}
                   labelStyle={{ fontSize: 12, color: "#111827" }}
                   contentStyle={{ borderRadius: 8, border: "1px solid #E5E7EB", fontSize: 12 }}
                 />

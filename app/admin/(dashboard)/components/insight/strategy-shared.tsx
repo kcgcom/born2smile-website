@@ -85,9 +85,18 @@ export const OpportunityScatter = dynamic(
                     data={data.filter((d) => d.category === cat)}
                     fill={CATEGORY_SCATTER_COLORS[cat] ?? "#6B7280"}
                     fillOpacity={0.7}
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    onClick={onPointClick ? (point: any) => {
-                      if (point?.slug) onPointClick(point.slug);
+                    onClick={onPointClick ? (point: unknown) => {
+                      if (point && typeof point === "object") {
+                        const record = point as { slug?: unknown; payload?: { slug?: unknown } };
+                        const candidate = typeof record.slug === "string"
+                          ? record.slug
+                          : typeof record.payload?.slug === "string"
+                            ? record.payload.slug
+                            : null;
+                        if (candidate && candidate in CATEGORY_SCATTER_COLORS) {
+                          onPointClick(candidate as KeywordCategorySlug);
+                        }
+                      }
                     } : undefined}
                     cursor={onPointClick ? "pointer" : "default"}
                   />

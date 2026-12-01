@@ -81,10 +81,10 @@ export const TopPagesChart = dynamic(
                 />
                 <Tooltip
                   labelFormatter={label => getLabel(String(label ?? ""))}
-                  formatter={
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    ((value: number | undefined, name: string) => [(value ?? 0).toLocaleString("ko-KR"), name === "views" ? "조회수" : "세션수"]) as any
-                  }
+                  formatter={(value, name) => [
+                    Number(value ?? 0).toLocaleString("ko-KR"),
+                    name === "views" ? "조회수" : "세션수",
+                  ]}
                   labelStyle={{ fontSize: 12, color: "#111827" }}
                   contentStyle={{
                     borderRadius: 8,
