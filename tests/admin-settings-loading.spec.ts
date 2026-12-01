@@ -95,7 +95,7 @@ test("진료시간 사본 갱신을 재시도해도 진료시간을 다시 저�
 for (const isOwner of [true, false]) {
   test(`${isOwner ? "관리자" : "직원"} 설정에서 긴급 공지를 미리보고 게시한 뒤 내린다`, async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
-    await openSettings(page, "hours", "success", undefined, isOwner);
+    await openSettings(page, "hours", "success", undefined, isOwner, true);
     await openClosureSettings(page);
     const card = page.getByRole("region", { name: "긴급 공지" });
     await card.getByLabel("공지 문구").fill("방문 전 전화로 문의해 주세요.");
@@ -130,7 +130,7 @@ for (const isOwner of [true, false]) {
 test("긴급 공지에서 다른 날짜를 바로 선택하거나 날짜를 지우고 달력을 닫을 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
-  await openSettings(page, "hours", "success");
+  await openSettings(page, "hours", "success", undefined, true, true);
   await openClosureSettings(page);
   const card = page.getByRole("region", { name: "긴급 공지" });
   const date = card.getByRole("button", { name: /^종료 날짜/ });
