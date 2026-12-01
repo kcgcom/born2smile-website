@@ -15,12 +15,12 @@ test("레퍼런스의 경로 검색과 유형 필터를 함께 사용할 수 있
   const type = page.getByRole("combobox", { name: "경로 유형" });
   await search.fill("PageSpeed");
   await type.selectOption("api");
-  await expect(page.getByRole("cell", { name: "/api/dev/pagespeed/route.ts", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "/api/dev/pagespeed", exact: true })).toBeVisible();
   await type.selectOption("page");
   await expect(page.getByText("조건에 맞는 경로가 없습니다.")).toBeVisible();
   await search.clear();
-  await expect(page.getByRole("cell", { name: "/about/page.tsx", exact: true })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "/api/dev/pagespeed/route.ts", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "/about", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "/api/dev/pagespeed", exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
