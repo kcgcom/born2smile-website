@@ -1,11 +1,11 @@
-import { revalidatePath } from "next/cache";
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 import { revalidateBlogCaches } from "@/app/api/admin/_lib/blog-cache";
+import { revalidateSiteConfigCaches } from "@/app/api/admin/_lib/public-cache";
 import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { BLOG_CATEGORY_LABELS_LIST, BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
 import { timingSafeStringEqual } from "@/lib/secret-compare";
-import { expireSiteConfigCache } from "@/lib/site-config-supabase";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 
 const blogRecord = z.object({
@@ -42,31 +42,32 @@ export async function POST(request: Request) {
   const { type, table, record, old_record: oldRecord } = event.data;
   const records = type === "INSERT" ? [record] : type === "DELETE" ? [oldRecord] : [oldRecord, record];
 
-  if (table === "blog_posts") {
-    const rows = blogRecord.array().safeParse(records);
-    if (!rows.success) {
-      return Response.json({ error: "Invalid blog record" }, { status: 400 });
+  try {
+    if (table === "blog_posts") {
+      const rows = blogRecord.array().safeParse(records);
+      if (!rows.success) {
+        return Response.json({ error: "Invalid blog record" }, { status: 400 });
+      }
+
+      if (rows.data.some((row) => row.published)) {
+        revalidateBlogCaches(rows.data, { expire: 0 });
+      }
+    } else {
+      const rows = configRecord.array().safeParse(records);
+      if (!rows.success) {
+        return Response.json({ error: "Invalid site config record" }, { status: 400 });
+      }
+
+      const configTypes = [...new Set(rows.data.map((row) => row.type))];
+      revalidateSiteConfigCaches(configTypes);
     }
 
-    if (rows.data.some((row) => row.published)) {
-      revalidateBlogCaches(rows.data, { expire: 0 });
-      revalidatePath("/feed.xml");
-    }
-  } else {
-    const rows = configRecord.array().safeParse(records);
-    if (!rows.success) {
-      return Response.json({ error: "Invalid site config record" }, { status: 400 });
-    }
-
-    const configTypes = new Set(rows.data.map((row) => row.type));
-    for (const configType of configTypes) {
-      expireSiteConfigCache(configType);
-    }
-    if (rows.data.some((row) => row.type !== "schedule")) {
-      revalidatePath("/", "layout");
-      revalidatePath("/llms.txt");
-    }
+    return new Response(null, { status: 204 });
+  } catch (error) {
+    Sentry.captureException(error, {
+      tags: { area: "cache-webhook", table, eventType: type },
+    });
+    console.error("[webhooks/database] cache revalidation failed", { table, type }, error);
+    return Response.json({ error: "Cache revalidation failed" }, { status: 500 });
   }
-
-  return new Response(null, { status: 204 });
 }

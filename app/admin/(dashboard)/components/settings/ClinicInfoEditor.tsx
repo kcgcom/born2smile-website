@@ -3,13 +3,29 @@
 import { MapPin, Phone } from "lucide-react";
 import { FormField, SectionShell, LoadingPlaceholder } from "../shared";
 import { AdminErrorState } from "../AdminErrorState";
+import { CacheRefreshNotice } from "./CacheRefreshNotice";
 import { useSettingsEditor } from "./useSettingsEditor";
 import { formatClinicPhoneInput } from "@/lib/constants";
 import type { SiteClinic } from "@/lib/site-config-supabase";
 
 export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
-  const { form, data, loading, loadError, refetch, saving, saved, dirty, recovery, saveError, handleSave, updateForm } =
-    useSettingsEditor<SiteClinic>("/api/admin/site-config/clinic", { readOnly });
+  const {
+    form,
+    data,
+    loading,
+    loadError,
+    refetch,
+    saving,
+    saved,
+    dirty,
+    recovery,
+    saveError,
+    cacheRefreshPending,
+    cacheRetry,
+    retryCacheRefresh,
+    handleSave,
+    updateForm,
+  } = useSettingsEditor<SiteClinic>("/api/admin/site-config/clinic", { readOnly });
 
   const set = (key: keyof SiteClinic) => (value: string) =>
     updateForm((prev) => ({
@@ -25,6 +41,13 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
   return (
     <div role="region" aria-label="병원 정보" className="@container/clinic min-w-0 space-y-4">
       {loadError && <AdminErrorState message={`병원 정보 조회 실패: ${loadError}`} onRetry={refetch} />}
+      <CacheRefreshNotice
+        pending={cacheRefreshPending}
+        retryResult={cacheRetry}
+        onRetry={retryCacheRefresh}
+        disabled={saving}
+        label="병원 정보는 저장됐지만 공개 캐시 갱신이 지연되고 있습니다."
+      />
       <SectionShell
         title={data?.name || "병원명 미설정"}
         canEdit={!readOnly}

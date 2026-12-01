@@ -1,6 +1,10 @@
 import { cache } from "react";
 import { unstable_cache, revalidateTag, unstable_noStore as noStore } from "next/cache";
-import { safeRevalidateTag as revalidateTagSafe } from "./cache-tags";
+import {
+  IMMEDIATE_REVALIDATE_PROFILE,
+  safeRevalidateTag as revalidateTagSafe,
+  type CacheTagProfile,
+} from "./cache-tags";
 import { localSiteConfig, assertLiveSiteConfigWrite, readSiteConfigSnapshot } from "./site-config-local";
 import { getTodayKST } from "./date";
 import { siteHoursSchema } from "./blog-validation";
@@ -22,14 +26,16 @@ const SITE_CONFIG_CACHE_TAGS = {
   schedule: CACHE_TAG_SCHEDULE,
 };
 
-export function expireSiteConfigCache(type: keyof typeof SITE_CONFIG_CACHE_TAGS) {
-  revalidateTag(SITE_CONFIG_CACHE_TAGS[type], { expire: 0 });
+export type SiteConfigCacheType = keyof typeof SITE_CONFIG_CACHE_TAGS;
+
+export function expireSiteConfigCache(type: SiteConfigCacheType) {
+  revalidateTag(SITE_CONFIG_CACHE_TAGS[type], IMMEDIATE_REVALIDATE_PROFILE);
 }
 const CACHE_TTL = 3600; // 1 hour
 const SITE_LINK_KEYS = ["kakaoChannel", "instagram", "naverBlog", "naverMap", "kakaoMap"] as const;
 
-function safeRevalidateTag(tag: string, profile: Parameters<typeof revalidateTag>[1] = "max") {
-  revalidateTagSafe(tag, "site-config-supabase", profile);
+function safeRevalidateTag(tag: string, profile: CacheTagProfile = IMMEDIATE_REVALIDATE_PROFILE) {
+  return revalidateTagSafe(tag, "site-config-supabase", profile);
 }
 
 function stripLegacyClinicContactFields(

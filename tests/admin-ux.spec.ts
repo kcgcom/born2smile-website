@@ -1017,6 +1017,27 @@ test("시스템 첫 화면은 운영 상태 네 가지와 상세 링크를 보�
     const mobile = params.get("strategy") === "mobile";
     return route.fulfill({ json: { data: { fetchedAt: mobile ? "2026-11-29T01:00:00Z" : null, performanceScore: mobile ? 91 : null } } });
   });
+  await page.route("**/api/admin/revalidate", route => route.fulfill({
+    json: {
+      data: {
+        webhookHealth: {
+          available: true,
+          lookbackHours: 24,
+          pgNetAvailable: true,
+          blogTriggerActive: true,
+          siteConfigTriggerActive: true,
+          triggersActive: true,
+          totalCount: 2,
+          failedCount: 0,
+          lastSuccessAt: "2026-11-29T01:00:00Z",
+          lastFailureAt: null,
+          lastFailureStatus: null,
+          lastFailureTimedOut: null,
+          checkedAt: "2026-11-29T02:00:00Z",
+        },
+      },
+    },
+  }));
   await page.goto("/admin/system/overview");
   await expect(page.getByRole("heading", { name: "모니터링 요약", exact: true })).toBeVisible();
   await expect(page.getByText("미해결 오류 0건", { exact: true })).toBeVisible();
@@ -1035,6 +1056,54 @@ test("시스템 첫 화면은 운영 상태 네 가지와 상세 링크를 보�
   for (const { link, href } of links) {
     await expect(link).toHaveAttribute("href", href);
   }
+  await expect(page.getByRole("heading", { name: "공개 캐시 관리", exact: true })).toBeVisible();
+  await expect(page.getByText(/DB 캐시 웹훅 정상 · 최근 24시간 오류 없음/)).toBeVisible();
+});
+
+test("시스템 요약에서 웹훅 실패 경고 확인과 대상별 수동 캐시 갱신을 실행한다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await setup(page);
+  const postedTargets: unknown[] = [];
+  await page.route("**/api/admin/revalidate", async route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        json: {
+          data: {
+            webhookHealth: {
+              available: true,
+              lookbackHours: 24,
+              pgNetAvailable: true,
+              blogTriggerActive: true,
+              siteConfigTriggerActive: true,
+              triggersActive: true,
+              totalCount: 4,
+              failedCount: 2,
+              lastSuccessAt: "2026-11-29T00:00:00Z",
+              lastFailureAt: "2026-11-29T01:00:00Z",
+              lastFailureStatus: 500,
+              lastFailureTimedOut: false,
+              checkedAt: "2026-11-29T02:00:00Z",
+            },
+          },
+        },
+      });
+    }
+    postedTargets.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        data: {
+          revalidated: true,
+          target: "site-config",
+          timestamp: "2026-11-29T02:05:00Z",
+        },
+      },
+    });
+  });
+  await page.goto("/admin/system/overview");
+  await expect(page.getByRole("alert").filter({ hasText: "최근 24시간 DB 캐시 웹훅 실패 2건 (HTTP 500)" })).toBeVisible();
+  await page.getByRole("button", { name: "병원 설정·진료시간 갱신", exact: true }).click();
+  await expect(page.getByText(/병원 설정·진료시간 갱신 요청을 완료했습니다/)).toBeVisible();
+  expect(postedTargets).toEqual([{ target: "site-config" }]);
 });
 
 test("직원은 원장 화면에 접근하면 직원 홈으로 돌아간다", async ({ page }) => {

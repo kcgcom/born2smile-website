@@ -1,7 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { forbidden, verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
-import { revalidateBlogCaches } from "../../_lib/blog-cache";
+import { tryRevalidateBlogCaches } from "../../_lib/blog-cache";
 import {
   getPostAdminBySlugFresh,
   getPostBySlugFresh,
@@ -145,15 +145,23 @@ export async function PUT(
     const revalidatePublic = await updateBlogPost(slug, updateData, auth.email, privateState, draftOnly);
 
     const category = updateData.category ?? existing.category;
+    let cacheRefreshPending = false;
     if (revalidatePublic) {
-      revalidateBlogCaches({ slug, category, previousCategory: existing.category });
+      const { ok } = tryRevalidateBlogCaches(
+        { slug, category, previousCategory: existing.category },
+        "blog-post-update",
+      );
+      cacheRefreshPending = !ok;
     }
     if (publishedAndDatedTodayOrPast) {
       const source = wasPublic ? "post_update" : "post_publish";
       after(() => submitBlogPostToIndexNow(slug, category, source));
     }
 
-    return Response.json({ data: { slug } }, { headers: HEADERS });
+    return Response.json(
+      { data: { slug, ...(cacheRefreshPending && { cacheRefreshPending: true }) } },
+      { headers: HEADERS },
+    );
   } catch (error) {
     if (error instanceof DraftPublicationConflictError) return Response.json({ error: "CONFLICT", message: "글의 발행 상태가 바뀌었습니다. 새로고침 후 다시 확인해 주세요." }, { status: 409, headers: HEADERS });
     if (error instanceof CitationResearchUnavailableError) return Response.json({ error: "RESEARCH_UNAVAILABLE", message: error.message }, { status: 503, headers: HEADERS });
@@ -175,7 +183,7 @@ export async function DELETE(
   const { slug } = await params;
 
   try {
-    const existing = await getPostBySlugFresh(slug);
+    const existing = await getPostAdminBySlugFresh(slug);
     if (!existing) {
       return Response.json(
         { error: "NOT_FOUND", message: `포스트를 찾을 수 없습니다: ${slug}` },
@@ -183,11 +191,19 @@ export async function DELETE(
       );
     }
 
-    await deleteBlogPost(slug);
+    const wasPublic = existing.published && existing.date <= getTodayKST();
+    await deleteBlogPost(slug, { wasPublic });
 
-    revalidateBlogCaches({ slug, category: existing.category });
+    let cacheRefreshPending = false;
+    if (wasPublic) {
+      const { ok } = tryRevalidateBlogCaches({ slug, category: existing.category }, "blog-post-delete");
+      cacheRefreshPending = !ok;
+    }
 
-    return Response.json({ data: { slug } }, { headers: HEADERS });
+    return Response.json(
+      { data: { slug, ...(cacheRefreshPending && { cacheRefreshPending: true }) } },
+      { headers: HEADERS },
+    );
   } catch (error) {
     Sentry.captureException(error);
     return Response.json(

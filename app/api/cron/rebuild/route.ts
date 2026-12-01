@@ -1,8 +1,12 @@
 import { isValidCronAuthorization } from "@/lib/cron-auth";
-import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { revalidateBlogCaches } from "../../admin/_lib/blog-cache";
+import {
+  getCacheWebhookHealth,
+  shouldAlertCacheWebhookHealth,
+  type CacheWebhookHealth,
+} from "@/lib/admin-cache-health";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { isMissingTableError } from "@/lib/supabase-errors";
 import {
@@ -74,7 +78,6 @@ export async function GET(request: Request) {
 
     if (posts.length > 0) {
       revalidateBlogCaches(posts, { expire: 0 });
-      revalidatePath("/feed.xml");
     }
 
     urls = posts.flatMap((post) => [
@@ -99,11 +102,38 @@ export async function GET(request: Request) {
   }
 
   const indexNow = await runIndexNowSubmission("scheduled", urls, postSlugs);
+  let webhookHealth: CacheWebhookHealth | null = null;
+  try {
+    webhookHealth = await getCacheWebhookHealth(24);
+    if (shouldAlertCacheWebhookHealth(webhookHealth)) {
+      Sentry.captureMessage("DB 캐시 웹훅 전송 실패 또는 트리거 비활성 상태가 감지되었습니다.", {
+        level: "warning",
+        fingerprint: ["cache-webhook-health-alert"],
+        tags: { area: "cache-webhook", source: "cron-rebuild" },
+        extra: {
+          blogTriggerActive: webhookHealth.blogTriggerActive,
+          siteConfigTriggerActive: webhookHealth.siteConfigTriggerActive,
+          totalCount: webhookHealth.totalCount,
+          failedCount: webhookHealth.failedCount,
+          lastFailureAt: webhookHealth.lastFailureAt,
+          lastFailureStatus: webhookHealth.lastFailureStatus,
+          lastFailureTimedOut: webhookHealth.lastFailureTimedOut,
+        },
+      });
+    }
+  } catch (error) {
+    Sentry.captureException(error, {
+      tags: { area: "cache-webhook", source: "cron-rebuild" },
+    });
+    console.warn("[cron] cache webhook health check failed:", error);
+  }
+
   return NextResponse.json({
     revalidated: postSlugs.length > 0,
     catchupCount,
     indexNowOk: indexNow.status === "accepted" || indexNow.status === "pending_validation",
     indexNow,
+    webhookHealth,
     ...(indexNow.status === "failed" && { warning: "캐시는 갱신했지만 IndexNow 제출에 실패했습니다" }),
     timestamp: new Date().toISOString(),
   });

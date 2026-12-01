@@ -1,7 +1,7 @@
 import { after, type NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { forbidden, verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
-import { revalidateBlogCaches } from "../_lib/blog-cache";
+import { tryRevalidateBlogCaches } from "../_lib/blog-cache";
 import {
   getAllPostMetasFresh,
   getPostBySlug,
@@ -84,13 +84,15 @@ export async function POST(request: NextRequest) {
     if (issues.length) return Response.json({ error: "VALIDATION_ERROR", message: issues[0].message, issues }, { status: 400, headers: HEADERS });
     await createBlogPost(data, auth.email);
 
-    revalidateBlogCaches({ slug: data.slug, category: data.category });
+    let cacheRefreshPending = false;
     if (data.published && data.date <= getTodayKST()) {
+      const { ok } = tryRevalidateBlogCaches({ slug: data.slug, category: data.category }, "blog-post-create");
+      cacheRefreshPending = !ok;
       after(() => submitBlogPostToIndexNow(data.slug, data.category, "post_publish"));
     }
 
     return Response.json(
-      { data: { slug: data.slug } },
+      { data: { slug: data.slug, ...(cacheRefreshPending && { cacheRefreshPending: true }) } },
       { status: 201, headers: HEADERS },
     );
   } catch (error) {

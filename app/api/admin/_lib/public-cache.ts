@@ -1,0 +1,66 @@
+import { revalidatePath } from "next/cache";
+import * as Sentry from "@sentry/nextjs";
+import { expireSiteConfigCache, type SiteConfigCacheType } from "@/lib/site-config-supabase";
+import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
+import type { CacheRevalidationResult } from "./blog-cache";
+
+export const PUBLIC_SITE_CONFIG_CACHE_TYPES: readonly SiteConfigCacheType[] = [
+  "links",
+  "clinic",
+  "hours",
+  HOURS_EXCEPTIONS_TYPE,
+];
+
+export function revalidateSiteConfigCaches(
+  types: readonly SiteConfigCacheType[] = PUBLIC_SITE_CONFIG_CACHE_TYPES,
+) {
+  const uniqueTypes = new Set(types);
+  for (const configType of uniqueTypes) {
+    expireSiteConfigCache(configType);
+  }
+  if ([...uniqueTypes].some((configType) => configType !== "schedule")) {
+    revalidatePath("/", "layout");
+    revalidatePath("/llms.txt");
+  }
+}
+
+export function tryRevalidateSiteConfigCaches(
+  types: readonly SiteConfigCacheType[] = PUBLIC_SITE_CONFIG_CACHE_TYPES,
+  context = "site-config-cache",
+): CacheRevalidationResult {
+  try {
+    revalidateSiteConfigCaches(types);
+    return { ok: true };
+  } catch (error) {
+    console.error(`[${context}] failed to revalidate site-config caches`, error);
+    Sentry.captureException(error, {
+      tags: { area: "cache-revalidation", context, targetType: "site-config" },
+      extra: { types: [...new Set(types)] },
+    });
+    return { ok: false };
+  }
+}
+
+export function revalidateResearchCaches(slug?: string) {
+  revalidatePath("/research");
+  if (slug) {
+    revalidatePath(`/research/${slug}`);
+  }
+}
+
+export function tryRevalidateResearchCaches(
+  slug?: string,
+  context = "research-cache",
+): CacheRevalidationResult {
+  try {
+    revalidateResearchCaches(slug);
+    return { ok: true };
+  } catch (error) {
+    console.error(`[${context}] failed to revalidate research caches`, error);
+    Sentry.captureException(error, {
+      tags: { area: "cache-revalidation", context, targetType: "research" },
+      extra: { hasSlug: Boolean(slug) },
+    });
+    return { ok: false };
+  }
+}

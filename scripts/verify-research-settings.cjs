@@ -173,7 +173,7 @@ for (const [type, update, input, tag] of [
     await update(input, "test");
     assert.equal(state.writes.length, 1);
     assert.equal(state.writes[0].type, type);
-    assert.deepEqual(state.tags, [[tag, type === "hours" ? { expire: 0 } : "max"]]);
+    assert.deepEqual(state.tags, [[tag, { expire: 0 }]]);
   });
 }
 

@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
+import { tryRevalidateSiteConfigCaches } from "../../_lib/public-cache";
+import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import {
   getSiteLinksDraft,
   getSiteClinicDraft,
@@ -116,13 +117,16 @@ async function writeSetting(
       await updateSiteSchedule(validated, auth.email);
     }
 
+    let cacheRefreshPending = false;
     if (type !== "schedule") {
-      // 공통 레이아웃의 병원 JSON-LD와 Header/Footer를 모든 페이지에서 갱신합니다.
-      revalidatePath("/", "layout");
+      // 공통 레이아웃의 병원 JSON-LD·Header/Footer와 /llms.txt를 함께 갱신합니다.
+      const cacheTypes = type === "hours" ? (["hours", HOURS_EXCEPTIONS_TYPE] as const) : ([type] as const);
+      const { ok } = tryRevalidateSiteConfigCaches(cacheTypes, `site-config-${type}`);
+      cacheRefreshPending = !ok;
     }
 
     return Response.json(
-      { data: { type, updated: true, fallbackSync } },
+      { data: { type, updated: true, fallbackSync, ...(cacheRefreshPending && { cacheRefreshPending: true }) } },
       { status: 200, headers: CACHE_HEADERS },
     );
   } catch (e) {

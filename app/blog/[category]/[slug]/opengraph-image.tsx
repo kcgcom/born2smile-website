@@ -1,7 +1,9 @@
 import { BLOG_CATEGORY_LABELS } from "@/lib/blog/category-slugs";
+import { getPostBySlug } from "@/lib/blog-supabase";
 import type { BlogCategorySlug } from "@/lib/blog/types";
 import { createOgImageResponse, OG_CATEGORY_COLORS } from "@/lib/og-image";
 
+export const revalidate = 3600;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -51,10 +53,7 @@ function splitTitleLines(title: string): string[] {
 
 async function getPostTitle(slug: string): Promise<string | null> {
   try {
-    const { BLOG_POSTS_SNAPSHOT } = await import("@/lib/blog/generated/posts-snapshot");
-    const post = (BLOG_POSTS_SNAPSHOT as { slug: string; title: string }[]).find(
-      (p) => p.slug === slug,
-    );
+    const post = await getPostBySlug(slug);
     return post?.title ?? null;
   } catch {
     return null;

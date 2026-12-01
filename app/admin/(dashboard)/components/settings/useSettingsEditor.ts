@@ -12,12 +12,14 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
 }) {
   const { readOnly = false, patch, draftStorageKey } = options ?? {};
   const { data, loading, error, refetch } = useAdminApi<T>(endpoint);
-  const { mutate, loading: saving } = useAdminMutation<{ fallbackSync?: string }>();
+  const { mutate, loading: saving } = useAdminMutation<{ fallbackSync?: string; cacheRefreshPending?: boolean }>();
   const [formEdits, setFormEdits] = useState<T | null>(null);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [fallbackSyncFailed, setFallbackSyncFailed] = useState(false);
   const [fallbackRetry, setFallbackRetry] = useState<{ error: string | null } | null>(null);
+  const [cacheRefreshPending, setCacheRefreshPending] = useState(false);
+  const [cacheRetry, setCacheRetry] = useState<{ error: string | null } | null>(null);
   const savingRef = useRef(false);
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const form = useMemo(() => {
@@ -47,6 +49,7 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
     setSaved(false);
     setSaveError(null);
     setFallbackRetry(null);
+    setCacheRetry(null);
     const { data: result, error } = await mutate(endpoint, patch ? "PATCH" : "PUT", patch ? patch(submitted) : submitted);
     savingRef.current = false;
     if (error) {
@@ -57,6 +60,7 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
       setFormEdits((current) => current && serialize(current) !== serialize(submitted) ? current : null);
       markSaved(submitted);
       setFallbackSyncFailed(result?.fallbackSync === "failed");
+      setCacheRefreshPending(result?.cacheRefreshPending === true);
       setSaved(true);
       if (savedTimer.current) clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => setSaved(false), 2000);
@@ -72,6 +76,15 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
     if (!error) setFallbackSyncFailed(false);
   };
 
+  const retryCacheRefresh = async () => {
+    if (readOnly || !cacheRefreshPending || savingRef.current) return;
+    savingRef.current = true;
+    const { error } = await mutate("/api/admin/revalidate", "POST", { target: "site-config" });
+    savingRef.current = false;
+    setCacheRetry({ error });
+    if (!error) setCacheRefreshPending(false);
+  };
+
   const updateForm = (updater: (prev: T) => T) => {
     setSaved(false);
     setFormEdits((prev) => {
@@ -83,5 +96,5 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
   const setField = (key: keyof T) => (value: string) =>
     updateForm((prev) => ({ ...prev, [key]: value }));
 
-  return { form, data, loading, loadError, refetch, saving, saved: saved && !dirty, dirty, recovery, saveError, fallbackSyncFailed, fallbackRetry, retryFallback, handleSave, updateForm, setField };
+  return { form, data, loading, loadError, refetch, saving, saved: saved && !dirty, dirty, recovery, saveError, fallbackSyncFailed, fallbackRetry, retryFallback, cacheRefreshPending, cacheRetry, retryCacheRefresh, handleSave, updateForm, setField };
 }

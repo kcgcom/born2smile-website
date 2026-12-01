@@ -2,6 +2,7 @@
 
 import { FormField, SectionShell, LoadingPlaceholder, PreviewList } from "../shared";
 import { AdminErrorState } from "../AdminErrorState";
+import { CacheRefreshNotice } from "./CacheRefreshNotice";
 import { useSettingsEditor } from "./useSettingsEditor";
 import type { SiteLinks } from "@/lib/site-config-supabase";
 
@@ -14,8 +15,22 @@ const SITE_LINK_FIELDS = [
 ] as const satisfies ReadonlyArray<keyof SiteLinks>;
 
 export function SnsLinksEditor() {
-  const { form, loading, loadError, refetch, saving, saved, dirty, recovery, saveError, handleSave, setField } =
-    useSettingsEditor<SiteLinks>("/api/admin/site-config/links");
+  const {
+    form,
+    loading,
+    loadError,
+    refetch,
+    saving,
+    saved,
+    dirty,
+    recovery,
+    saveError,
+    cacheRefreshPending,
+    cacheRetry,
+    retryCacheRefresh,
+    handleSave,
+    setField,
+  } = useSettingsEditor<SiteLinks>("/api/admin/site-config/links");
 
   if (!form) {
     if (loading && !loadError) return <LoadingPlaceholder />;
@@ -25,6 +40,13 @@ export function SnsLinksEditor() {
   return (
     <div className="space-y-4">
       {loadError && <AdminErrorState message={`SNS 링크 조회 실패: ${loadError}`} onRetry={refetch} />}
+      <CacheRefreshNotice
+        pending={cacheRefreshPending}
+        retryResult={cacheRetry}
+        onRetry={retryCacheRefresh}
+        disabled={saving}
+        label="SNS 링크는 저장됐지만 공개 캐시 갱신이 지연되고 있습니다."
+      />
       <SectionShell
         title="SNS 링크"
         description="외부 채널, 지도, 블로그 링크를 최신 상태로 유지합니다."

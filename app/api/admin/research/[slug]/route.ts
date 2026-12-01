@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
+import { tryRevalidateResearchCaches } from "../../_lib/public-cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const HEADERS = ADMIN_HEADERS;
@@ -121,9 +121,12 @@ export async function PUT(
     );
   }
 
-  revalidatePath(`/research/${slug}`);
+  const { ok: cacheOk } = tryRevalidateResearchCaches(slug, "research-put");
 
-  return Response.json({ ok: true }, { headers: HEADERS });
+  return Response.json(
+    { ok: true, ...(cacheOk ? {} : { cacheRefreshPending: true }) },
+    { headers: HEADERS },
+  );
 }
 
 export async function PATCH(
@@ -168,8 +171,10 @@ export async function PATCH(
     );
   }
 
-  revalidatePath(`/research/${slug}`);
-  revalidatePath("/research");
+  const { ok: cacheOk } = tryRevalidateResearchCaches(slug, "research-patch");
 
-  return Response.json({ ok: true, verified: parsed.data.verified }, { headers: HEADERS });
+  return Response.json(
+    { ok: true, verified: parsed.data.verified, ...(cacheOk ? {} : { cacheRefreshPending: true }) },
+    { headers: HEADERS },
+  );
 }

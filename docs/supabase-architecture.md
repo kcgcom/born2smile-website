@@ -73,6 +73,7 @@ Row Level Security로 보안:
 - `refresh_keyword_taxonomy_candidates(...)`: SearchAd 후보를 최신 스냅샷 기준으로 갱신
 - `publish_keyword_analysis(...)`: 택소노미와 SearchAd/DataLab 활성 포인터를 원자적으로 게시
 - `cleanup_operational_retention()`: `gsc_index_monitor_runs`·`gsc_index_events`·`admin_browser_presence` 보존 기간 초과 이력 정리, `pg_cron` 또는 service_role 전용
+- `get_cache_webhook_health(p_lookback_hours)`: `blog_posts`·`site_config`의 `born2smile_cache_webhook` 트리거 활성 상태와 최근 `net._http_response` 실패 요약 조회, service_role 전용
 
 질문 해결 피드백은 공개 브라우저 DB 쓰기를 허용하지 않는다. `/api/blog/feedback`이 관리자 쿠키·토큰을 검증하고 확인 실패도 저장하지 않는다. 택소노미 함수는 public 실행 권한을 회수하고 service_role에만 허용한다.
 
@@ -105,7 +106,7 @@ snapshot(`BLOG_POSTS_SNAPSHOT`)은 `pnpm generate-blog-snapshot`으로 생성되
 | 질문 해결 응답 집계 | 코드의 `CACHE_TTL.POSTHOG` 기준 | `unstable_cache` |
 | 사이트 설정 | 1시간 | `unstable_cache` |
 
-CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`를 쓰는 경로도 있으므로 모든 응답이 즉시 최신값으로 교체된다고 가정하지 않는다. 검색광고 데이터는 `lib/admin-searchad-snapshots.ts`의 수집 작업이 API에서 가져오고, SearchAd/DataLab 스냅샷과 활성 포인터를 게시한다. 소비 경로는 활성 스냅샷을 읽으며, 삭제된 일별 api_cache 래퍼를 사용하지 않는다. 수집 일정과 수동 갱신은 조회 응답 캐시와 구분한다.
+CRUD 후 즉시 만료(`{ expire: 0 }`) 기준으로 태그·경로 재검증을 요청한다. 공개 블로그 변경은 목록·카테고리(이동 시 이전 카테고리 포함)·상세·OG 이미지·연관 진료 페이지·사이트맵·RSS(`/feed.xml`)를 함께 갱신하며, 비공개 초안 생성·수정·삭제는 공개 캐시를 불필요하게 무효화하지 않는다. DB 저장 성공 뒤 캐시 무효화만 실패한 경우 예외를 Sentry에 기록하고 `cacheRefreshPending` 상태로 분리해 관리자 화면에서 수동 재갱신할 수 있게 한다. 검색광고 데이터는 `lib/admin-searchad-snapshots.ts`의 수집 작업이 API에서 가져오고, SearchAd/DataLab 스냅샷과 활성 포인터를 게시한다. 소비 경로는 활성 스냅샷을 읽으며, 삭제된 일별 api_cache 래퍼를 사용하지 않는다. 수집 일정과 수동 갱신은 조회 응답 캐시와 구분한다.
 
 ## 마이그레이션
 
@@ -132,6 +133,7 @@ CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`�
 | 치과 보험 서식 Storage 버킷·출처 메타데이터 | `20261126234604_dental_insurance_forms.sql`, `20261127015400_dental_insurance_form_sources.sql` |
 | 진료시간 기본값과 날짜별 예외 일정 분리 | `20261129001146_separate_site_hours_exceptions.sql` |
 | 운영 누적 이력 보존 정리 함수·주간 `pg_cron` 등록 | `20261201072601_schedule_retention_cleanup.sql` |
+| DB 캐시 웹훅 트리거·`pg_net` 실패 요약 조회 RPC | `20261202060000_cache_webhook_health_rpc.sql` |
 
 `003_ai_write_logs.sql`~`006_ai_ops_low_traffic.sql`은 과거 기능의 이력이다. 해당 테이블은 `010_drop_ai_ops.sql`과 `011_drop_ai_write_logs.sql`에서 삭제되므로 현재 스키마에 포함하지 않는다.
 
@@ -147,7 +149,7 @@ CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`�
 2. `net._http_response`에서 전송 시각의 HTTP 상태와 타임아웃 여부를 확인한다. 이 테이블은 다른 `pg_net` 요청의 응답도 보관하므로, 해당 웹훅의 결과인지 확인하려면 전송 시각과 Vercel의 수신 경로 로그를 대조한다. `204`는 수신 라우트가 이벤트를 받아 처리했다는 뜻이고, `401`이면 Vault와 운영 배포의 비밀값 설정을 확인한다.
 3. 페이지 반영은 별도로 확인한다. 테스트 환경에서 병원 설정 변경과 공개 글의 수정·카테고리 이동·삭제를 재현하고, 해당 공개 페이지를 다시 요청해 변경 사항이 반영되는지 확인한다.
 
-변경 전후 행 중 하나라도 발행 상태인 글은 글·카테고리·목록·사이트맵·RSS 캐시를 갱신한다. 병원 설정 변경은 해당 유형의 태그를 만료하고, 발행 요일 외 설정은 루트 레이아웃과 `/llms.txt`도 재검증한다. 웹훅 전송 실패에 대비해 기존 시간 기반 재검증을 유지한다.
+변경 전후 행 중 하나라도 발행 상태인 글은 글·OG 이미지·카테고리·연관 진료 페이지·목록·사이트맵·RSS 캐시를 갱신한다. 병원 설정 변경은 해당 유형의 태그를 만료하고, 발행 요일 외 설정은 루트 레이아웃과 `/llms.txt`도 재검증한다. 웹훅 수신 라우트에서 캐시 무효화가 실패하면 Sentry에 기록하고 HTTP 500을 반환한다. 매일 KST 00:05 `/api/cron/rebuild`와 `/admin/system/overview`는 `get_cache_webhook_health(24)`로 트리거 비활성·최근 24시간 실패 건수를 확인하며, 이상 감지 시 Sentry 경고를 남긴다. 수동 복구는 `/api/admin/revalidate`(블로그·병원 설정·연구 자료 화이트리스트)로 수행하고, 웹훅 전송 실패에 대비해 기존 시간 기반 재검증을 유지한다.
 ## 색인 검사 사이트맵 목록
 
 색인 검사 작업과 관리자 화면은 `gsc_index_sitemap`의 활성 URL 목록을 함께 읽는다. 목록이 바뀌거나 마지막 검증일에서 KST 기준 7일이 지나면 공개 사이트맵을 현재 배포의 고정 URL 및 Supabase의 공개 글 목록과 대조한다. 보류 중인 목록은 다음 작업에서 다시 대조한다. 검증 실패 시 이전 목록으로 검사하고, 관리자 화면에서 목록 동기화 상태를 별도로 표시한다. 제거된 URL은 활성 목록에서만 빠지며 검사 상태와 이력은 보존한다.

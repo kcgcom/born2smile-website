@@ -5,7 +5,9 @@ import { revisionContentSchema, revisionReadTime } from "@/lib/content-revisions
 import { getContentRevision, getRevisionSource, REVISION_HEADERS, revisionResult, revisionUnavailable } from "@/lib/content-revisions-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { validateBlogCitationTargets } from "@/lib/blog/citation-targets-server";
-import { revalidateBlogCaches } from "../../../_lib/blog-cache";
+import { tryRevalidateBlogCaches } from "../../../_lib/blog-cache";
+import { getBlogPostCacheTag } from "@/lib/blog-supabase";
+import { safeRevalidateTag } from "@/lib/cache-tags";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { submitBlogPostToIndexNow } from "@/lib/indexnow";
 import { getTodayKST } from "@/lib/date";
@@ -32,11 +34,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (error) throw error;
     if (data.status !== "applied") return revisionResult(data);
     // A post-commit cache or indexing failure must not report the DB write as failed.
+    const isPublic = data.published && data.date <= getTodayKST();
     let cacheRefreshPending = false;
-    try { revalidateBlogCaches({ slug: data.slug, category: normalizeBlogCategory(data.category) ?? undefined, previousCategory: normalizeBlogCategory(data.previousCategory) ?? undefined }); }
-    catch { cacheRefreshPending = true; }
-    if (data.published && data.date <= getTodayKST()) {
+    if (isPublic) {
+      const { ok } = tryRevalidateBlogCaches({
+        slug: data.slug,
+        category: normalizeBlogCategory(data.category) ?? undefined,
+        previousCategory: normalizeBlogCategory(data.previousCategory) ?? undefined,
+      }, "revision-apply");
+      cacheRefreshPending = !ok;
       after(() => submitBlogPostToIndexNow(data.slug, data.category, "revision_apply"));
+    } else {
+      safeRevalidateTag(getBlogPostCacheTag(data.slug), "revision-apply");
     }
     return revisionResult({ ...data, cacheRefreshPending });
   } catch { return revisionUnavailable(); }

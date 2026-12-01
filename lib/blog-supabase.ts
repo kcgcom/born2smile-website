@@ -32,10 +32,10 @@ const PUBLIC_QUERY_CACHE_SEGMENT = `${DEPLOY_CACHE_SEGMENT}-${FORCE_PUBLIC_SNAPS
 const PUBLIC_POSTS_CACHE_KEY = `blog-posts-published-full-${PUBLIC_QUERY_CACHE_SEGMENT}`;
 
 function safeRevalidateTag(tag: string) {
-  revalidateTagSafe(tag, "blog-supabase");
+  return revalidateTagSafe(tag, "blog-supabase", { expire: 0 });
 }
 
-function getBlogPostCacheTag(slug: string): string {
+export function getBlogPostCacheTag(slug: string): string {
   return `blog-post-${slug}`;
 }
 
@@ -457,7 +457,10 @@ export async function createBlogPost(
   const { error } = await getSupabaseAdmin().from(TABLE).insert(row);
   if (error) throw error;
 
-  safeRevalidateTag(CACHE_TAG);
+  if (row.published && row.date <= getTodayKST()) {
+    safeRevalidateTag(getBlogPostCacheTag(data.slug));
+    safeRevalidateTag(CACHE_TAG);
+  }
 }
 
 export type UpdateBlogPostData = Partial<
@@ -545,7 +548,7 @@ export async function updateBlogPost(
       .maybeSingle();
     if (error) throw error;
     if (!saved) throw new DraftPublicationConflictError();
-    expireBlogPostCache(slug);
+    safeRevalidateTag(getBlogPostCacheTag(slug));
     return false;
   }
   if (privateState) {
@@ -559,7 +562,7 @@ export async function updateBlogPost(
       .maybeSingle();
     if (error) throw error;
     if (saved) {
-      expireBlogPostCache(slug);
+      safeRevalidateTag(getBlogPostCacheTag(slug));
       const today = getTodayKST();
       if (!(privateState.published && privateState.date <= today) && !(saved.published && saved.date <= today)) {
         return false;
@@ -576,7 +579,7 @@ export async function updateBlogPost(
 
   if (error) throw error;
 
-  expireBlogPostCache(slug);
+  safeRevalidateTag(getBlogPostCacheTag(slug));
   safeRevalidateTag(CACHE_TAG);
   return true;
 }
@@ -584,7 +587,10 @@ export async function updateBlogPost(
 /**
  * Delete a blog post row by slug.
  */
-export async function deleteBlogPost(slug: string): Promise<void> {
+export async function deleteBlogPost(
+  slug: string,
+  options?: { wasPublic?: boolean },
+): Promise<void> {
   const { error } = await getSupabaseAdmin()
     .from(TABLE)
     .delete()
@@ -592,6 +598,8 @@ export async function deleteBlogPost(slug: string): Promise<void> {
 
   if (error) throw error;
 
-  expireBlogPostCache(slug);
-  safeRevalidateTag(CACHE_TAG);
+  safeRevalidateTag(getBlogPostCacheTag(slug));
+  if (options?.wasPublic !== false) {
+    safeRevalidateTag(CACHE_TAG);
+  }
 }

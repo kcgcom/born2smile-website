@@ -6,7 +6,7 @@ import { useMemo, useRef, useState } from "react";
 import { mutate as refreshCache } from "swr";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
-import { AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { PublishPopup, type PublishMode } from "@/components/admin/PublishPopup";
 import BlogEditor, { type BlogEditorData } from "@/app/admin/(dashboard)/components/BlogEditor";
@@ -64,7 +64,10 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
   const editorSuffix = editorQuery.size ? `?${editorQuery}` : "";
   const closeHref = fromSchedule ? workspaceHref("/admin/content/schedule") : listHref;
   const today = getTodayKST();
-  const { mutate } = useAdminMutation<{ slug: string }>();
+  const { mutate } = useAdminMutation<{ slug: string; cacheRefreshPending?: boolean }>();
+  const [cachePendingSlug, setCachePendingSlug] = useState<string | null>(null);
+  const [retryingCache, setRetryingCache] = useState(false);
+  const [cacheRetryError, setCacheRetryError] = useState<string | null>(null);
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [publishError, setPublishError] = useState<string | null>(null);
   const [publishDraft, setPublishDraft] = useState<{
@@ -170,7 +173,10 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
         }
         return { error: revisionError };
       }
-      const { error: saveError } = await mutate(`/api/admin/blog-posts/${slug}`, "PUT", data);
+      const { data: saveResult, error: saveError } = await mutate(`/api/admin/blog-posts/${slug}`, "PUT", data);
+      if (!saveError && saveResult?.cacheRefreshPending) setCachePendingSlug(data.slug);
+      else if (!saveError) setCachePendingSlug(null);
+      setCacheRetryError(null);
       if (!saveError) {
         void refreshCache("/api/admin/blog-posts").catch(() => {});
         setSaveNotice(data.published ? "발행된 글을 수정했습니다." : "초안을 저장했습니다.");
@@ -183,7 +189,10 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
       return { error: saveError };
     }
 
-    const { error: saveError } = await mutate("/api/admin/blog-posts", "POST", data);
+    const { data: saveResult, error: saveError } = await mutate("/api/admin/blog-posts", "POST", data);
+    if (!saveError && saveResult?.cacheRefreshPending) setCachePendingSlug(data.slug);
+    else if (!saveError) setCachePendingSlug(null);
+    setCacheRetryError(null);
     if (!saveError) {
       void refreshCache("/api/admin/blog-posts").catch(() => {});
       window.sessionStorage.removeItem(BLOG_EDITOR_DRAFT_KEY);
@@ -233,7 +242,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
     const endpoint = mode === "edit" && targetSlug
       ? `/api/admin/blog-posts/${targetSlug}`
       : "/api/admin/blog-posts";
-    const { error: saveError } = await mutate(endpoint, method, payload);
+    const { data: saveResult, error: saveError } = await mutate(endpoint, method, payload);
 
     setPublishing(false);
 
@@ -251,6 +260,8 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
     setPublishDraft(null);
     if (mode === "edit") refetch();
     setSaveNotice(publishDate <= today ? "포스트를 발행했습니다." : `포스트 발행을 예약했습니다. (${publishDate})`);
+    setCachePendingSlug(saveResult?.cacheRefreshPending ? payload.slug : null);
+    setCacheRetryError(null);
     router.replace(workspaceHref(`/admin/content/posts/${payload.slug}${editorSuffix}`));
   };
 
@@ -325,10 +336,38 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
           {savedPost && <p className="mt-2 text-xs text-slate-500">미리보기는 마지막으로 저장한 내용을 보여줍니다. 편집한 내용은 먼저 저장해 주세요.</p>}
         </section>
 
-        {saveNotice && (
-          <AdminNotice tone="success" className="mt-4">
-            {saveNotice}
-          </AdminNotice>
+
+        {saveNotice && <AdminNotice tone="success" className="mt-4">{saveNotice}</AdminNotice>}
+        {cachePendingSlug && (
+          <div className="mt-3 space-y-2">
+            <AdminNotice tone="warning">
+              {cacheRetryError
+                ? `글은 저장됐지만 공개 캐시 재갱신에 실패했습니다: ${cacheRetryError}`
+                : "글은 저장됐지만 공개 캐시 갱신이 지연되고 있습니다. 다시 저장할 필요는 없으며 잠시 후 확인하거나 캐시를 다시 갱신해 주세요."}
+            </AdminNotice>
+            {canPublish && (
+              <AdminActionButton
+                tone="ghost"
+                disabled={retryingCache}
+                className="min-h-11 px-3"
+                onClick={async () => {
+                  if (!cachePendingSlug || retryingCache) return;
+                  setRetryingCache(true);
+                  setCacheRetryError(null);
+                  try {
+                    const result = await mutate("/api/admin/revalidate", "POST", { target: "blog", slug: cachePendingSlug });
+                    if (result.error) { setCacheRetryError(result.error); return; }
+                    setCachePendingSlug(null);
+                    setSaveNotice("공개 캐시를 갱신했습니다.");
+                  } finally {
+                    setRetryingCache(false);
+                  }
+                }}
+              >
+                {retryingCache ? "공개 캐시 갱신 중…" : "공개 캐시 다시 갱신"}
+              </AdminActionButton>
+            )}
+          </div>
         )}
       </AdminSurface>
 
