@@ -21,6 +21,33 @@ export type IndexNowHistory = {
 const TABLE = "indexnow_submission_state";
 type StoredIndexNowState = { latest: IndexNowRun; latest_accepted: IndexNowRun | null };
 
+export const INDEXNOW_CATCHUP_DAYS = 2;
+
+export interface ScheduledIndexNowPost {
+  slug: string;
+  category: BlogCategoryValue;
+  date: string;
+}
+
+export function selectScheduledIndexNowPosts<T extends ScheduledIndexNowPost>(
+  posts: T[],
+  today: string,
+  acceptedScopes: ReadonlySet<string>,
+): { todayPosts: T[]; catchupPosts: T[] } {
+  const todayPosts: T[] = [];
+  const catchupPosts: T[] = [];
+
+  for (const post of posts) {
+    if (post.date === today) {
+      todayPosts.push(post);
+    } else if (post.date < today && !acceptedScopes.has(`post:${post.slug}`)) {
+      catchupPosts.push(post);
+    }
+  }
+
+  return { todayPosts, catchupPosts };
+}
+
 async function submitIndexNowUrls(urls: string[]): Promise<IndexNowResult> {
   const key = process.env.INDEXNOW_KEY?.trim();
   const url_count = urls.length;

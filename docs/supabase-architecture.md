@@ -72,6 +72,7 @@ Row Level Security로 보안:
 - `discard_pending_keyword_taxonomy()`: pending 버전을 폐기하고 연결된 후보 상태 복원
 - `refresh_keyword_taxonomy_candidates(...)`: SearchAd 후보를 최신 스냅샷 기준으로 갱신
 - `publish_keyword_analysis(...)`: 택소노미와 SearchAd/DataLab 활성 포인터를 원자적으로 게시
+- `cleanup_operational_retention()`: `gsc_index_monitor_runs`·`gsc_index_events`·`admin_browser_presence` 보존 기간 초과 이력 정리, `pg_cron` 또는 service_role 전용
 
 질문 해결 피드백은 공개 브라우저 DB 쓰기를 허용하지 않는다. `/api/blog/feedback`이 관리자 쿠키·토큰을 검증하고 확인 실패도 저장하지 않는다. 택소노미 함수는 public 실행 권한을 회수하고 service_role에만 허용한다.
 
@@ -130,6 +131,7 @@ CRUD 후 태그·경로 재검증을 요청한다. `revalidateTag(tag, "max")`�
 | 관리자 브라우저 접속 기록 스로틀링 | `20261125014607_throttle_admin_browser_presence.sql` |
 | 치과 보험 서식 Storage 버킷·출처 메타데이터 | `20261126234604_dental_insurance_forms.sql`, `20261127015400_dental_insurance_form_sources.sql` |
 | 진료시간 기본값과 날짜별 예외 일정 분리 | `20261129001146_separate_site_hours_exceptions.sql` |
+| 운영 누적 이력 보존 정리 함수·주간 `pg_cron` 등록 | `20261201072601_schedule_retention_cleanup.sql` |
 
 `003_ai_write_logs.sql`~`006_ai_ops_low_traffic.sql`은 과거 기능의 이력이다. 해당 테이블은 `010_drop_ai_ops.sql`과 `011_drop_ai_write_logs.sql`에서 삭제되므로 현재 스키마에 포함하지 않는다.
 

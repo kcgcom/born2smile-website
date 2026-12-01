@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import type { CategoryKeywords } from "@/lib/admin-naver-datalab-keywords";
 import {
   getActiveKeywordTaxonomy,
@@ -160,6 +161,10 @@ export async function runSearchAdSyncJob(jobId: string): Promise<void> {
       await refreshKeywordTaxonomyCandidates();
       await admin.from("searchad_sync_jobs").update({ candidate_analysis_status: "completed", candidate_analyzed_at: new Date().toISOString() }).eq("id", jobId);
     } catch (error) {
+      Sentry.captureException(error, {
+        tags: { job: "searchad-sync", stage: "candidate-analysis" },
+        extra: { jobId, taxonomyVersion: claimedJob.taxonomy_version },
+      });
       await admin.from("searchad_sync_jobs").update({
         candidate_analysis_status: "failed",
         candidate_analysis_error: error instanceof Error ? error.message : "후보 분석에 실패했습니다.",
@@ -179,17 +184,70 @@ export async function runSearchAdSyncJob(jobId: string): Promise<void> {
   }
 }
 
+function extractJoinedJobId(
+  pointer: Record<string, unknown> | null | undefined,
+  relation: string,
+): string | null {
+  const joined = pointer?.[relation];
+  if (Array.isArray(joined)) {
+    const first = joined[0] as { job_id?: unknown } | undefined;
+    return typeof first?.job_id === "string" ? first.job_id : null;
+  }
+  const single = joined as { job_id?: unknown } | null | undefined;
+  return typeof single?.job_id === "string" ? single.job_id : null;
+}
+
+export function selectDeletableSyncJobIds(
+  candidateJobIds: string[],
+  protectedJobIds: Iterable<string | null | undefined>,
+): string[] {
+  const protectedSet = new Set(
+    [...protectedJobIds].filter((id): id is string => typeof id === "string" && id.length > 0),
+  );
+  return candidateJobIds.filter((id) => !protectedSet.has(id));
+}
+
 async function cleanupOldAnalysisData(): Promise<void> {
   try {
     const admin = getSupabaseAdmin();
-    const { data: oldJobs, error } = await admin
-      .from("searchad_sync_jobs")
-      .select("id")
-      .in("status", ["completed", "failed"])
-      .order("created_at", { ascending: false })
-      .range(30, 999);
-    if (error || !oldJobs?.length) return;
-    await admin.from("searchad_sync_jobs").delete().in("id", oldJobs.map((job) => job.id));
+    const [oldJobsResult, searchAdPointerResult, dataLabPointerResult] = await Promise.all([
+      admin
+        .from("searchad_sync_jobs")
+        .select("id")
+        .in("status", ["completed", "failed"])
+        .order("created_at", { ascending: false })
+        .range(30, 999),
+      admin
+        .from("searchad_snapshot_pointer")
+        .select("searchad_snapshots(job_id)")
+        .eq("singleton", true)
+        .maybeSingle(),
+      admin
+        .from("datalab_snapshot_pointer")
+        .select("datalab_snapshots(job_id)")
+        .eq("singleton", true)
+        .maybeSingle(),
+    ]);
+    if (
+      oldJobsResult.error ||
+      searchAdPointerResult.error ||
+      dataLabPointerResult.error ||
+      !oldJobsResult.data?.length
+    ) {
+      return;
+    }
+
+    const protectedJobIds = [
+      extractJoinedJobId(searchAdPointerResult.data as Record<string, unknown> | null, "searchad_snapshots"),
+      extractJoinedJobId(dataLabPointerResult.data as Record<string, unknown> | null, "datalab_snapshots"),
+    ];
+    const deletableIds = selectDeletableSyncJobIds(
+      oldJobsResult.data.map((job) => job.id),
+      protectedJobIds,
+    );
+    if (!deletableIds.length) return;
+
+    await admin.from("searchad_sync_jobs").delete().in("id", deletableIds);
   } catch {
     // 보존 정리는 게시 성공 여부에 영향을 주지 않는다.
   }
