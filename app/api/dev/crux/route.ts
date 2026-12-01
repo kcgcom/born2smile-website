@@ -1,20 +1,36 @@
 import { unstable_cache } from "next/cache";
 import { unauthorizedResponse, verifyAdminRequest } from "@/app/api/admin/_lib/auth";
 import { BASE_URL } from "@/lib/constants";
+import { PAGESPEED_TARGETS, type PageSpeedTarget } from "@/lib/pagespeed-targets";
 
 const METRICS = {
   lcp: "largest_contentful_paint",
   inp: "interaction_to_next_paint",
   cls: "cumulative_layout_shift",
+  ttfb: "experimental_time_to_first_byte",
 } as const;
+
+const FORM_FACTORS = {
+  mobile: "PHONE",
+  desktop: "DESKTOP",
+} as const;
+
+export type CruxScope = "page" | "origin";
+export type CruxStrategy = "all" | "mobile" | "desktop";
 
 type Metric = keyof typeof METRICS;
 type Values = Record<Metric, number | null>;
 type Point = Values & { start: string; end: string };
+type CruxFormFactor = (typeof FORM_FACTORS)[keyof typeof FORM_FACTORS];
+type QueryResult = { scope: CruxScope | null; points: Point[] };
 
 export type CruxData = {
   latest: Point | null;
   history: Point[];
+  latestScope: CruxScope | null;
+  historyScope: CruxScope | null;
+  strategy: CruxStrategy;
+  target: PageSpeedTarget["id"] | null;
   latestError: string | null;
   historyError: string | null;
 };
@@ -54,12 +70,36 @@ function parseValue(value: unknown, metric: Metric) {
   return numeric;
 }
 
-function parseRecord(raw: unknown, history: boolean): Point[] {
-  const record = readObject(readObject(raw).record);
-  const key = readObject(record.key);
-  if (key.origin !== ORIGIN || key.url !== undefined || key.formFactor !== undefined) {
+function normalizePageUrl(value: string): string {
+  try {
+    return new URL(value).href;
+  } catch {
     throw new CruxError(INVALID_RESPONSE);
   }
+}
+
+function parseRecord(
+  raw: unknown,
+  history: boolean,
+  expected: { scope: CruxScope; formFactor?: CruxFormFactor; pageUrl?: string },
+): Point[] {
+  const record = readObject(readObject(raw).record);
+  const key = readObject(record.key);
+  if (expected.scope === "page") {
+    if (
+      typeof key.url !== "string"
+      || key.origin !== undefined
+      || normalizePageUrl(key.url) !== normalizePageUrl(expected.pageUrl!)
+    ) {
+      throw new CruxError(INVALID_RESPONSE);
+    }
+  } else if (key.origin !== ORIGIN || key.url !== undefined) {
+    throw new CruxError(INVALID_RESPONSE);
+  }
+  if (key.formFactor !== expected.formFactor) {
+    throw new CruxError(INVALID_RESPONSE);
+  }
+
   const periods = history ? record.collectionPeriods : [record.collectionPeriod];
   if (!Array.isArray(periods) || periods.length === 0 || periods.length > HISTORY_PERIOD_COUNT) {
     throw new CruxError(INVALID_RESPONSE);
@@ -77,6 +117,7 @@ function parseRecord(raw: unknown, history: boolean): Point[] {
   const lcp = readSeries("lcp");
   const inp = readSeries("inp");
   const cls = readSeries("cls");
+  const ttfb = readSeries("ttfb");
   let previousEnd = "";
   return periods.map((value, index) => {
     const period = readObject(value);
@@ -84,7 +125,14 @@ function parseRecord(raw: unknown, history: boolean): Point[] {
     const end = formatDate(period.lastDate);
     if (start > end || end <= previousEnd) throw new CruxError(INVALID_RESPONSE);
     previousEnd = end;
-    return { start, end, lcp: lcp[index] ?? null, inp: inp[index] ?? null, cls: cls[index] ?? null };
+    return {
+      start,
+      end,
+      lcp: lcp[index] ?? null,
+      inp: inp[index] ?? null,
+      cls: cls[index] ?? null,
+      ttfb: ttfb[index] ?? null,
+    };
   });
 }
 
@@ -92,7 +140,12 @@ function errorMessage(reason: unknown) {
   return reason instanceof CruxError ? reason.message : "CrUX 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
 }
 
-async function queryCrux(history: boolean) {
+async function queryCruxScope(
+  history: boolean,
+  scope: CruxScope,
+  formFactor: CruxFormFactor | undefined,
+  pageUrl?: string,
+): Promise<Point[] | null> {
   const method = history ? "queryHistoryRecord" : "queryRecord";
   const response = await fetch(`https://chromeuxreport.googleapis.com/v1/records:${method}`, {
     method: "POST",
@@ -101,7 +154,8 @@ async function queryCrux(history: boolean) {
       "X-Goog-Api-Key": process.env.CRUX_API_KEY!.trim(),
     },
     body: JSON.stringify({
-      origin: ORIGIN,
+      ...(scope === "page" ? { url: pageUrl } : { origin: ORIGIN }),
+      ...(formFactor && { formFactor }),
       metrics: Object.values(METRICS),
       ...(history && { collectionPeriodCount: HISTORY_PERIOD_COUNT }),
     }),
@@ -109,7 +163,7 @@ async function queryCrux(history: boolean) {
     cache: "no-store",
     redirect: "error",
   });
-  if (response.status === 404) return [];
+  if (response.status === 404) return null;
   if ([400, 401, 403].includes(response.status)) {
     throw new CruxError("CrUX API 인증 또는 설정을 확인해 주세요.");
   }
@@ -118,21 +172,81 @@ async function queryCrux(history: boolean) {
   }
   if (!response.ok) throw new Error("CrUX request failed");
   const raw: unknown = await response.json().catch(() => { throw new CruxError(INVALID_RESPONSE); });
-  return parseRecord(raw, history);
+  return parseRecord(raw, history, { scope, formFactor, pageUrl });
 }
 
-const getLatest = unstable_cache(() => queryCrux(false), ["crux-latest-v2", ORIGIN], { revalidate: 6 * 60 * 60 });
-const getHistory = unstable_cache(() => queryCrux(true), ["crux-history-v2", ORIGIN], { revalidate: 24 * 60 * 60 });
+async function queryCruxWithFallback(
+  history: boolean,
+  strategy: CruxStrategy,
+  targetId: PageSpeedTarget["id"] | null,
+): Promise<QueryResult> {
+  const formFactor = strategy === "all" ? undefined : FORM_FACTORS[strategy];
+
+  if (targetId) {
+    const target = PAGESPEED_TARGETS.find(entry => entry.id === targetId);
+    if (!target) throw new CruxError("지원하지 않는 측정 페이지입니다.");
+    const pageUrl = new URL(target.path || "/", ORIGIN).href;
+    const pagePoints = await queryCruxScope(history, "page", formFactor, pageUrl);
+    if (pagePoints && pagePoints.length > 0) {
+      return { scope: "page", points: pagePoints };
+    }
+  }
+
+  const originPoints = await queryCruxScope(history, "origin", formFactor);
+  if (originPoints && originPoints.length > 0) {
+    return { scope: "origin", points: originPoints };
+  }
+  return { scope: null, points: [] };
+}
+
+function parseStrategy(raw: string | null): CruxStrategy | null {
+  if (raw === null || raw === "" || raw === "all") return "all";
+  if (raw === "mobile" || raw === "desktop") return raw;
+  return null;
+}
+
+function parseTarget(raw: string | null): PageSpeedTarget["id"] | null | "invalid" {
+  if (raw === null || raw === "") return null;
+  const matched = PAGESPEED_TARGETS.find(entry => entry.id === raw);
+  return matched ? matched.id : "invalid";
+}
+
+const getLatest = unstable_cache(
+  (strategy: CruxStrategy, targetId: PageSpeedTarget["id"] | null) =>
+    queryCruxWithFallback(false, strategy, targetId),
+  ["crux-latest-v3", ORIGIN],
+  { revalidate: 6 * 60 * 60 },
+);
+const getHistory = unstable_cache(
+  (strategy: CruxStrategy, targetId: PageSpeedTarget["id"] | null) =>
+    queryCruxWithFallback(true, strategy, targetId),
+  ["crux-history-v3", ORIGIN],
+  { revalidate: 24 * 60 * 60 },
+);
 const headers = { "Cache-Control": "private, no-store" };
 
 export async function GET(request: Request) {
   const auth = await verifyAdminRequest(request);
   if (!auth.ok) return unauthorizedResponse(auth);
+
+  const searchParams = new URL(request.url).searchParams;
+  const strategy = parseStrategy(searchParams.get("strategy"));
+  if (!strategy) {
+    return Response.json({ message: "올바르지 않은 측정 환경입니다." }, { status: 400, headers });
+  }
+  const target = parseTarget(searchParams.get("target"));
+  if (target === "invalid") {
+    return Response.json({ message: "지원하지 않는 측정 페이지입니다." }, { status: 400, headers });
+  }
+
   if (!process.env.CRUX_API_KEY?.trim()) {
     return Response.json({ message: "CrUX API 키가 설정되지 않았습니다." }, { status: 503, headers });
   }
 
-  const [latest, history] = await Promise.allSettled([getLatest(), getHistory()]);
+  const [latest, history] = await Promise.allSettled([
+    getLatest(strategy, target),
+    getHistory(strategy, target),
+  ]);
   const latestError = latest.status === "rejected" ? errorMessage(latest.reason) : null;
   const historyError = history.status === "rejected" ? errorMessage(history.reason) : null;
   if (latest.status === "rejected" && history.status === "rejected") {
@@ -141,8 +255,12 @@ export async function GET(request: Request) {
   }
 
   return Response.json({
-    latest: latest.status === "fulfilled" ? latest.value[0] ?? null : null,
-    history: history.status === "fulfilled" ? history.value : [],
+    latest: latest.status === "fulfilled" ? latest.value.points[0] ?? null : null,
+    history: history.status === "fulfilled" ? history.value.points : [],
+    latestScope: latest.status === "fulfilled" ? latest.value.scope : null,
+    historyScope: history.status === "fulfilled" ? history.value.scope : null,
+    strategy,
+    target,
     latestError,
     historyError,
   } satisfies CruxData, { headers });

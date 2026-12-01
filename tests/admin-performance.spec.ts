@@ -4,18 +4,38 @@ import { mockAdminSession } from "./helpers/admin-auth";
 async function setup(page: Page) {
   await mockAdminSession(page);
   await page.route("**/api/admin/**", route => route.fulfill({ json: { ok: true, access: { isOwner: true, permissions: ["operations", "content", "staff"] } } }));
-  await page.route("**/api/dev/crux", route => route.fulfill({ json: { latest: null, history: [], latestError: null, historyError: null } }));
-}
-
-test("CrUX 통합 집계는 Lighthouse 오류와 별개로 누락 지표와 주간 수치를 표시한다", async ({ page }) => {
-  await setup(page);
-  const latest = { start: "2026-10-26", end: "2026-11-22", lcp: 1183, inp: null, cls: 0 };
-  await page.route("**/api/dev/crux", route => route.fulfill({ json: {
-    latest,
-    history: [{ start: "2026-10-19", end: "2026-11-15", lcp: null, cls: null, inp: null }, latest],
+  await page.route("**/api/dev/crux**", route => route.fulfill({ json: {
+    latest: null,
+    history: [],
+    latestScope: null,
+    historyScope: null,
+    strategy: "mobile",
+    target: "home",
     latestError: null,
     historyError: null,
   } }));
+}
+
+test("CrUX는 선택한 페이지·기기별 TTFB 포함 지표와 폴백 범위, 전체 기기 전환을 표시한다", async ({ page }) => {
+  await setup(page);
+  const requests: string[] = [];
+  const latest = { start: "2026-10-26", end: "2026-11-22", lcp: 1183, inp: null, cls: 0, ttfb: 410 };
+  await page.route("**/api/dev/crux**", route => {
+    const params = new URL(route.request().url()).searchParams;
+    const strategy = params.get("strategy") ?? "all";
+    const target = params.get("target") ?? "home";
+    requests.push(`${target}:${strategy}`);
+    return route.fulfill({ json: {
+      latest,
+      history: [{ start: "2026-10-19", end: "2026-11-15", lcp: null, cls: null, inp: null, ttfb: null }, latest],
+      latestScope: strategy === "all" ? "origin" : "page",
+      historyScope: "origin",
+      strategy,
+      target,
+      latestError: null,
+      historyError: null,
+    } });
+  });
   await page.route("**/api/dev/pagespeed?**", route => route.fulfill({ status: 502, json: { message: "Lighthouse 조회 실패" } }));
   await page.goto("/admin/system/monitoring");
   const source = page.getByRole("link", { name: "PageSpeed Insights" });
@@ -25,17 +45,26 @@ test("CrUX 통합 집계는 Lighthouse 오류와 별개로 누락 지표와 주�
     return selector !== null && Boolean(link.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING);
   })).toBe(true);
   await expect(page.getByRole("heading", { name: "실사용 성능 추세" })).toBeVisible();
-  await expect(page.getByText("전체 사이트 · 모든 기기 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
+  await expect(page.getByText("홈페이지 · 모바일 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
+  await expect(page.getByText("선택한 페이지(홈페이지) · 2026-10-26 ~ 2026-11-22")).toBeVisible();
   await expect(page.getByText("1,183 ms", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("0.00", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("410 ms", { exact: true }).first()).toBeVisible();
   const lcpChart = page.getByRole("heading", { name: "LCP 추세 (ms)" }).locator("..");
   const clsChart = page.getByRole("heading", { name: "CLS 추세" }).locator("..");
+  const ttfbChart = page.getByRole("heading", { name: "TTFB 추세 (ms)" }).locator("..");
   await expect(lcpChart.getByText(/2\.5초 이하면 양호/)).toBeVisible();
   await expect(clsChart.getByText(/0\.10 이하면 양호/)).toBeVisible();
+  await expect(ttfbChart.getByText(/800ms 이하면 양호/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "INP 추세" })).toHaveCount(0);
   await page.getByText("기간별 수치 보기").click();
   const missingWeek = page.getByRole("row").filter({ hasText: "2026-10-19" });
-  await expect(missingWeek.getByText("데이터 없음")).toHaveCount(3);
+  await expect(missingWeek.getByText("데이터 없음")).toHaveCount(4);
+  await page.getByRole("button", { name: "전체 기기 통합", exact: true }).click();
+  await expect(page.getByText("홈페이지 · 모든 기기 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
+  await expect(page.getByText("전체 사이트 (페이지 데이터 없음) · 2026-10-26 ~ 2026-11-22")).toBeVisible();
+  expect(requests).toContain("home:mobile");
+  expect(requests).toContain("home:all");
   await expect(page.getByText("Lighthouse 조회 실패")).toBeVisible();
 });
 

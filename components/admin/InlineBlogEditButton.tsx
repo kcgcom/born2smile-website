@@ -4,6 +4,7 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Calendar, Eye, Pencil, RotateCcw, Save, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { usePublishPopup } from "@/hooks/usePublishPopup";
@@ -83,6 +84,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
     || meta.category !== post.category
     || meta.date !== post.date
     || normalizeTags(meta.tags) !== normalizeTags(post.tags);
+  const confirmLeave = useUnsavedChanges((isEditMode && hasMetaChanges) || saving);
 
   const toolbarStatus = isEditMode
     ? hasMetaChanges
@@ -116,6 +118,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
   };
 
   const handleExit = () => {
+    if (hasMetaChanges && !confirmLeave()) return;
     handleResetMeta();
     exit();
   };

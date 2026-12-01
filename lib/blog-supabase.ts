@@ -7,6 +7,7 @@
 
 import { unstable_cache, revalidateTag } from "next/cache";
 import { cache } from "react";
+import { assertDataCacheSize, recoverOversizedDataCache } from "./blog-cache-guard";
 import { safeRevalidateTag as revalidateTagSafe } from "./cache-tags";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "./supabase-admin";
 import { isNoRowsError } from "./supabase-errors";
@@ -158,6 +159,22 @@ function getSnapshotPost(slug: string, publicThrough?: string): BlogPost | null 
 // Read functions (cached)
 // ---------------------------------------------------------------------------
 
+const POSTGREST_PAGE_SIZE = 1000;
+
+async function fetchPaginatedRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let offset = 0; ; offset += POSTGREST_PAGE_SIZE) {
+    const { data, error } = await fetchPage(offset, offset + POSTGREST_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < POSTGREST_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 /** 관리자 분석·검증 작업용 전체 게시글 직접 조회. Next.js 캐시 컨텍스트 밖에서도 사용할 수 있다. */
 export async function getAllPublishedPostsUncached(
   scope?: { category: BlogCategorySlug; slug?: string },
@@ -168,17 +185,20 @@ export async function getAllPublishedPostsUncached(
   );
   if (!isSupabaseAdminConfigured) return fallback();
   try {
-    let query = getSupabaseAdmin()
-      .from(TABLE)
-      .select(`${POST_META_COLUMNS}, content`)
-      .eq("published", true)
-      .lte("date", today)
-      .order("date", { ascending: false });
-    if (scope) query = query.in("category", [scope.category, getCategoryLabel(scope.category)]);
-    if (scope?.slug !== undefined) query = query.eq("slug", scope.slug);
-    const { data, error } = await query;
-    if (error) throw error;
-    return data.map(rowToPost);
+    const rows = await fetchPaginatedRows<PostMetaRow & Pick<DbRow, "content">>((from, to) => {
+      let query = getSupabaseAdmin()
+        .from(TABLE)
+        .select(`${POST_META_COLUMNS}, content`)
+        .eq("published", true)
+        .lte("date", today)
+        .order("date", { ascending: false })
+        .order("slug", { ascending: true })
+        .range(from, to);
+      if (scope) query = query.in("category", [scope.category, getCategoryLabel(scope.category)]);
+      if (scope?.slug !== undefined) query = query.eq("slug", scope.slug);
+      return query;
+    });
+    return rows.map(rowToPost);
   } catch (error) {
     console.warn("[blog-supabase] Direct query failed, using snapshot fallback", error);
     return fallback();
@@ -190,14 +210,26 @@ export async function getAllPublishedPostsUncached(
  * Ordered by date DESC.
  * Falls back to snapshot data if Supabase query fails.
  */
-const getPublishedPostsForDate = unstable_cache(
+const getPublishedPostsForDateCached = unstable_cache(
   async (today: string): Promise<BlogPost[]> => {
-    if (FORCE_PUBLIC_SNAPSHOT) return getSnapshotPublishedPosts(today);
-    return getAllPublishedPostsUncached(undefined, today);
+    const posts = FORCE_PUBLIC_SNAPSHOT
+      ? getSnapshotPublishedPosts(today)
+      : await getAllPublishedPostsUncached(undefined, today);
+    return assertDataCacheSize("blog-posts-published-full", posts);
   },
   [PUBLIC_POSTS_CACHE_KEY],
   { revalidate: CACHE_TTL, tags: [CACHE_TAG] },
 );
+
+async function getPublishedPostsForDate(today: string): Promise<BlogPost[]> {
+  try {
+    return await getPublishedPostsForDateCached(today);
+  } catch (error) {
+    const recovered = recoverOversizedDataCache<BlogPost[]>(error);
+    if (recovered.hit) return recovered.value;
+    throw error;
+  }
+}
 
 export const getAllPublishedPosts = cache(
   async (): Promise<BlogPost[]> => getPublishedPostsForDate(getTodayKST()),
@@ -208,31 +240,48 @@ export const getAllPublishedPosts = cache(
  * Ordered by date DESC.
  * Falls back to snapshot data if Supabase query fails.
  */
-const getPublishedPostMetasForDate = unstable_cache(
+const getPublishedPostMetasForDateCached = unstable_cache(
   async (today: string): Promise<BlogPostMeta[]> => {
+    let metas: BlogPostMeta[];
     if (!FORCE_PUBLIC_SNAPSHOT && isSupabaseAdminConfigured) {
       try {
-        const { data, error } = await getSupabaseAdmin()
-          .from(TABLE)
-          .select(POST_META_COLUMNS)
-          .eq("published", true)
-          .lte("date", today)
-          .order("date", { ascending: false });
-
-        if (error) throw error;
-        return data.map(rowToMeta);
+        const rows = await fetchPaginatedRows<PostMetaRow>((from, to) =>
+          getSupabaseAdmin()
+            .from(TABLE)
+            .select(POST_META_COLUMNS)
+            .eq("published", true)
+            .lte("date", today)
+            .order("date", { ascending: false })
+            .order("slug", { ascending: true })
+            .range(from, to),
+        );
+        metas = rows.map(rowToMeta);
+        return assertDataCacheSize("blog-posts-published-meta", metas);
       } catch (error) {
+        const recovered = recoverOversizedDataCache<BlogPostMeta[]>(error);
+        if (recovered.hit) throw error;
         console.warn("[blog-supabase] Metadata query failed, using snapshot fallback", error);
       }
     }
-    return BLOG_POSTS_SNAPSHOT
+    metas = BLOG_POSTS_SNAPSHOT
       .filter(post => post.published && post.date <= today)
       .map(snapshotToMeta)
       .sort((a, b) => b.date.localeCompare(a.date));
+    return assertDataCacheSize("blog-posts-published-meta", metas);
   },
   [`blog-posts-published-${PUBLIC_QUERY_CACHE_SEGMENT}`],
   { revalidate: CACHE_TTL, tags: [CACHE_TAG] },
 );
+
+async function getPublishedPostMetasForDate(today: string): Promise<BlogPostMeta[]> {
+  try {
+    return await getPublishedPostMetasForDateCached(today);
+  } catch (error) {
+    const recovered = recoverOversizedDataCache<BlogPostMeta[]>(error);
+    if (recovered.hit) return recovered.value;
+    throw error;
+  }
+}
 
 export function getAllPublishedPostMetas(): Promise<BlogPostMeta[]> {
   return getPublishedPostMetasForDate(getTodayKST());

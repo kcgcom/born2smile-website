@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, EyeOff, Pencil, Save, X } from "lucide-react";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useResearchEdit } from "@/components/admin/ResearchEditContext";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import type { ResearchPage } from "@/lib/research/types";
@@ -51,6 +52,8 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
   const [verified, setVerified] = useState(initialVerified);
   const [verifying, setVerifying] = useState(false);
   const [meta, setMeta] = useState<EditableResearchMeta>(() => toEditableMeta(page));
+  const hasMetaChanges = JSON.stringify(meta) !== JSON.stringify(toEditableMeta(page));
+  const confirmLeave = useUnsavedChanges((isEditMode && hasMetaChanges) || saving);
 
   const patchMeta = (patch: Partial<EditableResearchMeta>) =>
     setMeta((prev) => ({ ...prev, ...patch }));
@@ -61,6 +64,7 @@ export function InlineResearchEditButton({ page, verified: initialVerified }: Pr
   };
 
   const handleExit = () => {
+    if (hasMetaChanges && !confirmLeave()) return;
     handleReset();
     setIsEditMode(false);
   };

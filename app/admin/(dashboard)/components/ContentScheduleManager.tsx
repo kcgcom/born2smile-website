@@ -1,5 +1,6 @@
 "use client";
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 import { useState } from "react";
 import { Check, Loader2, Save, Sparkles } from "lucide-react";
@@ -58,6 +59,9 @@ export function ContentScheduleManager({
 
   const currentPublishDays = embedded ? (savedPublishDays ?? initialPublishDays) : data?.publishDays;
   const days = formEdits ?? currentPublishDays ?? [];
+  const hasUnsavedDays =
+    formEdits !== null && JSON.stringify(formEdits) !== JSON.stringify(currentPublishDays ?? []);
+  useUnsavedChanges(hasUnsavedDays || saving);
   const posts = embedded ? (initialPosts ?? []) : (postsData ?? []);
   const futureScheduledPosts = posts
     .filter((post) => post.published && post.date > today)

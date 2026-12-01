@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { EmergencyNotice } from "@/lib/emergency-notice";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { EmergencyNoticeDatePicker } from "./EmergencyNoticeDatePicker";
 import { formatDateTimeKST, KST_OFFSET_MS } from "@/lib/date";
@@ -22,6 +23,8 @@ export function EmergencyNoticeEditor() {
   const candidate = message.trim();
   const active = (result && result.at >= (updatedAt ?? 0) ? result : data)?.notice;
   const expiresAt = expirationDate && expirationTime ? `${expirationDate}T${expirationTime}` : "";
+  const hasDraft = Boolean(candidate || expirationDate || expirationTime);
+  useUnsavedChanges(hasDraft || saving);
 
   async function save(method: "PUT" | "DELETE") {
     if (pending.current) return;

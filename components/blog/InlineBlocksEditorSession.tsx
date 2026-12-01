@@ -14,6 +14,7 @@ import {
   ImageOff,
 } from "lucide-react";
 import { adminMutateJson } from "@/lib/admin-fetch";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import type { BlogBlock, BlogCategorySlug, BlogCitation } from "@/lib/blog/types";
 import { getBlogCitations } from "@/lib/blog/citations";
 import { blogPostUpdateSchema } from "@/lib/blog-validation";
@@ -49,6 +50,7 @@ export default function InlineBlocksEditorSession({ post }: { post: InlineBlocks
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  useUnsavedChanges(editingIndex !== null || saving);
 
   const { slug } = post;
   const inflightRef = useRef(false);
