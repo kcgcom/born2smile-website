@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import * as Sentry from "@sentry/nextjs";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { classifyFeedbackAuth, handleFeedback } from "@/lib/blog-feedback-server";
@@ -39,6 +40,9 @@ export async function POST(request: Request) {
         .select("id,updated_at").single();
       if (error || !data) throw error ?? new Error("Missing feedback result");
       return data;
+    },
+    onError: (error) => {
+      Sentry.captureException(error);
     },
   });
 }

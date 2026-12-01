@@ -226,3 +226,66 @@ for (const [file, method] of [
     assert.equal(response.status, 403);
   });
 }
+
+test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하지 않고 401을 반환하며 CLI·에이전트 키와 JWT는 유지한다", async () => {
+  const { classifyAgentContentAccess } = await import("../lib/agent-content-access");
+  const { extractBearerToken, timingSafeStringEqual } = await import("../lib/secret-compare");
+  const compiled = ts.transpileModule(readFileSync("app/api/admin/_lib/auth.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  let getUserCalls = 0;
+  const exports: {
+    verifyAdminRequest?: (request: Request) => Promise<{ ok: boolean; status?: number; email?: string }>;
+  } = {};
+  const mocks: Record<string, unknown> = {
+    "@/lib/supabase-admin": {
+      getSupabaseAdmin: () => ({
+        auth: {
+          getUser: async (token: string) => {
+            getUserCalls++;
+            return { data: { user: token === "hdr.pay.sig" ? { email: "owner@example.invalid" } : null }, error: null };
+          },
+          getClaims: async () => ({ data: { claims: { amr: [{ method: "password" }] } }, error: null }),
+        },
+      }),
+    },
+    "@/lib/agent-content-access": { classifyAgentContentAccess },
+    "@/lib/secret-compare": { extractBearerToken, timingSafeStringEqual },
+    "@/lib/admin-access": { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS },
+    "@/lib/admin-account-store": {
+      resolveAdminAccess: async (email?: string) => (email === "owner@example.invalid" ? OWNER_ACCESS : null),
+    },
+  };
+  runInNewContext(compiled, {
+    exports,
+    Headers,
+    Response,
+    URL,
+    process: { env: { ADMIN_CLI_SECRET: "cli-secret", AGENT_CONTENT_SECRET: "agent-secret" } },
+    require: (id: string) => mocks[id] ?? {},
+  });
+  const verify = exports.verifyAdminRequest!;
+  const makeRequest = (token: string, path = "/api/admin/blog-posts") =>
+    new Request(`https://example.invalid${path}`, { headers: { Authorization: `Bearer ${token}` } });
+
+  for (const invalidToken of ["test-only-access-token", "wrong-secret", "two.parts", "a.b.c.d", "a..c", "bad!.pay.sig"]) {
+    const result = await verify(makeRequest(invalidToken, "/api/admin-presence"));
+    assert.equal(result.ok, false, invalidToken);
+    assert.equal(result.status, 401, invalidToken);
+  }
+  assert.equal(getUserCalls, 0);
+
+  const cliResult = await verify(makeRequest("cli-secret"));
+  assert.equal(cliResult.ok, true);
+  assert.equal(cliResult.email, "cli@admin");
+
+  const agentResult = await verify(makeRequest("agent-secret"));
+  assert.equal(agentResult.ok, true);
+  assert.equal(agentResult.email, "agent:content");
+  assert.equal(getUserCalls, 0);
+
+  const jwtResult = await verify(makeRequest("hdr.pay.sig"));
+  assert.equal(jwtResult.ok, true);
+  assert.equal(jwtResult.email, "owner@example.invalid");
+  assert.equal(getUserCalls, 1);
+});

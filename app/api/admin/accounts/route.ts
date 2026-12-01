@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { listConfiguredAdminAccounts, getAdminAccess } from "@/lib/admin-role-server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -19,7 +20,10 @@ export async function GET(request: Request) {
       .gte("last_seen_at", new Date(now - 86_400_000).toISOString())
       .order("last_seen_at", { ascending: false }).limit(200),
   ]);
-  if (staff.error || presence.error) return adminJson({ message: "계정·접속 목록을 불러올 수 없습니다." }, { status: 503 });
+  if (staff.error || presence.error) {
+    Sentry.captureException(staff.error ?? presence.error);
+    return adminJson({ message: "계정·접속 목록을 불러올 수 없습니다." }, { status: 503 });
+  }
   const accounts = new Map(listConfiguredAdminAccounts().map((account) => [account.email, account]));
   for (const row of staff.data) {
     if (accounts.get(row.email)?.isOwner) continue;
@@ -43,6 +47,9 @@ export async function PUT(request: Request) {
     // Keep new rows compatible with the existing database constraint and older deployments.
     email, permissions: ["content", "staff"], enabled, updated_at: new Date().toISOString(),
   });
-  if (error) return adminJson({ message: "직원 계정을 저장할 수 없습니다." }, { status: 503 });
+  if (error) {
+    Sentry.captureException(error);
+    return adminJson({ message: "직원 계정을 저장할 수 없습니다." }, { status: 503 });
+  }
   return adminJson({ data: { email } });
 }

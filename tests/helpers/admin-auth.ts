@@ -5,6 +5,7 @@ export interface MockAdminSessionOptions {
   email?: string;
   addProxyCookie?: boolean;
   abortSupabase?: boolean;
+  mockPresence?: boolean;
 }
 
 function getSupabaseCookieName(): string {
@@ -25,6 +26,7 @@ export async function mockAdminSession(page: Page, options: MockAdminSessionOpti
     email = "ux-test@example.invalid",
     addProxyCookie = true,
     abortSupabase = true,
+    mockPresence = true,
   } = options;
 
   const cookieName = getSupabaseCookieName();
@@ -59,5 +61,8 @@ export async function mockAdminSession(page: Page, options: MockAdminSessionOpti
   }
   if (abortSupabase) {
     await page.route("**/*.supabase.co/**", (route) => route.abort());
+  }
+  if (mockPresence) {
+    await page.route("**/api/admin-presence", (route) => route.fulfill({ status: 204 }));
   }
 }

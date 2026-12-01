@@ -60,6 +60,7 @@ async function verify() {
   const human = await import("../app/api/admin/content-planner/[id]/route");
   const draft = await import("../app/api/admin/content-tasks/[id]/draft/route");
   const secret = process.env.AGENT_CONTENT_SECRET!;
+  const browserToken = "test-header.test-payload.test-signature";
   const request = (path: string, method = "GET", body?: unknown, token = secret) => new NextRequest(`http://localhost:3000${path}`, { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   assert(taskProposalSchema.safeParse(proposal).success);
   assert(!taskProposalSchema.safeParse({ ...proposal, status: "approved" }).success);
@@ -81,7 +82,7 @@ async function verify() {
   const before = databaseCalls;
   assert.equal((await human.PUT(request(`/api/admin/content-planner/${id}`, "PUT", { status: "approved" }), context)).status, 403);
   assert.equal(databaseCalls, before);
-  const approve = await human.PUT(request(`/api/admin/content-planner/${id}`, "PUT", { status: "approved", baseUpdatedAt: created.updatedAt }, "browser-test-token"), context);
+  const approve = await human.PUT(request(`/api/admin/content-planner/${id}`, "PUT", { status: "approved", baseUpdatedAt: created.updatedAt }, browserToken), context);
   assert.equal(approve.status, 200);
   const approved = (await approve.json()).data;
   const claims = await Promise.all([command({ action: "claim", workerId: "worker-one", baseUpdatedAt: approved.updatedAt }), command({ action: "claim", workerId: "worker-two", baseUpdatedAt: approved.updatedAt })]);
@@ -126,7 +127,7 @@ async function verify() {
   const candidate = { title: "임플란트 관리 안내 원고", subtitle: "환자에게 필요한 관리 안내입니다", excerpt: "환자에게 필요한 관리 방법과 상담이 필요한 상황을 정리했습니다.", category: "implant", tags: [], blocks: [{ type: "paragraph", text: "시술 후 관리 방법과 주의할 점은 개인의 상태에 따라 달라지므로 담당 의료진에게 확인해야 합니다." }] };
   const draftPath = `${newPath}/draft`;
   assert.equal((await draft.POST(request(draftPath, "POST", { candidate, baseUpdatedAt: fresh.updatedAt, claimToken: "0".repeat(64) }), newContext)).status, 409);
-  const newApproval = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "approved", baseUpdatedAt: fresh.updatedAt }, "browser-test-token"), newContext);
+  const newApproval = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "approved", baseUpdatedAt: fresh.updatedAt }, browserToken), newContext);
   const newVersion = (await newApproval.json()).data.updatedAt;
   const newClaim = await task.PATCH(request(newPath, "PATCH", { action: "claim", workerId: "new-author", baseUpdatedAt: newVersion }), newContext);
   const ownership = await newClaim.json();
@@ -148,11 +149,11 @@ async function verify() {
   assert.equal(reviewed.status, "review");
   assert.equal(reviewed.brief.result.postSlug, slug);
   assert.equal(posts.get(slug)!.published, false, "Submitting for review must never publish");
-  response = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "in_progress", baseUpdatedAt: reviewed.updatedAt }, "browser-test-token"), newContext);
+  response = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "in_progress", baseUpdatedAt: reviewed.updatedAt }, browserToken), newContext);
   const reopened = (await response.json()).data;
   assert.equal(reopened.sourceSnapshot.taskWorkflow.leaseExpiresAt, null);
   assert.equal((await task.PATCH(request(newPath, "PATCH", { action: "progress", baseUpdatedAt: reopened.updatedAt, claimToken: session.claimToken, message: "이전 토큰으로 보고" }), newContext)).status, 409);
-  response = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "published", baseUpdatedAt: reopened.updatedAt }, "browser-test-token"), newContext);
+  response = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "published", baseUpdatedAt: reopened.updatedAt }, browserToken), newContext);
   reviewed = (await response.json()).data;
   assert.equal(reviewed.status, "published");
   assert.equal(posts.get(slug)!.published, false, "Task completion does not replace human publication");

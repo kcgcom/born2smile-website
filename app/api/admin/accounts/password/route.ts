@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { getAdminAccess } from "@/lib/admin-role-server";
 import { resolveAdminAccess } from "@/lib/admin-account-store";
@@ -14,17 +15,20 @@ export async function PUT(request: Request) {
   const { email, password } = parsed.data;
   if (getAdminAccess(email)?.isOwner) return unauthorizedResponse(forbidden());
 
-  const failure = () => adminJson({ message: "비밀번호를 저장하지 못했습니다. 인증 설정을 확인한 후 다시 시도해 주세요." }, { status: 503 });
+  const failure = (error: unknown) => {
+    Sentry.captureException(error);
+    return adminJson({ message: "비밀번호를 저장하지 못했습니다. 인증 설정을 확인한 후 다시 시도해 주세요." }, { status: 503 });
+  };
   try {
     if (!await resolveAdminAccess(email)) return unauthorizedResponse(forbidden("사용이 허용된 직원 계정의 비밀번호만 설정할 수 있습니다."));
     const server = getSupabaseAdmin();
     const { data: id, error: lookupError } = await server.rpc("find_admin_staff_auth_user", { account_email: email });
-    if (lookupError) return failure();
+    if (lookupError) return failure(lookupError);
     const { error } = id
       ? await server.auth.admin.updateUserById(id, { password })
       : await server.auth.admin.createUser({ email, password, email_confirm: true });
-    return error ? failure() : adminJson({ data: { email } });
-  } catch {
-    return failure();
+    return error ? failure(error) : adminJson({ data: { email } });
+  } catch (error) {
+    return failure(error);
   }
 }

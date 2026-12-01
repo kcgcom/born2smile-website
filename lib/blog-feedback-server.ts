@@ -27,6 +27,7 @@ export interface FeedbackDependencies {
   authenticate: (request: Request) => Promise<FeedbackAuth>;
   publicPost: (slug: string) => Promise<boolean>;
   save: (input: Omit<FeedbackInput, "visitorId"> & { visitorHash: string }) => Promise<{ id: string; updated_at: string }>;
+  onError?: (error: unknown) => void;
 }
 
 const HEADERS = { "Cache-Control": "private, no-store", Vary: "Cookie, Authorization" };
@@ -61,7 +62,8 @@ export async function handleFeedback(request: Request, dependencies: FeedbackDep
     if (!await dependencies.publicPost(input.slug)) return reply({ error: "NOT_FOUND" }, 404);
     const saved = await dependencies.save({ ...input, visitorHash: createHash("sha256").update(visitorId).digest("hex") });
     return reply({ data: { id: saved.id, updatedAt: saved.updated_at, answer: input.answer, reason: input.reason } });
-  } catch {
+  } catch (error) {
+    dependencies.onError?.(error);
     return reply({ error: "SAVE_FAILED", message: "응답을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요." }, 503);
   }
 }

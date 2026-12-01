@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { emergencyNoticeSchema, publishEmergencyNotice, readEmergencyNotice } from "@/lib/emergency-notice";
 import { adminJson, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 
@@ -26,6 +27,7 @@ async function handleNotice(request: Request) {
     await publishEmergencyNotice(notice);
     return adminJson({ data: { notice } });
   } catch (error) {
+    Sentry.captureException(error);
     console.error("[emergency-notice] Global Config request failed", error instanceof Error ? error.name : "");
     const message = request.method === "GET" ? "긴급 공지를 불러오지 못했습니다." : "긴급 공지 저장을 확인하지 못했습니다. 현재 공지를 다시 확인해 주세요.";
     return adminJson({ message }, { status: 503 });

@@ -25,6 +25,8 @@ export const ADMIN_HEADERS = {
   Vary: "Authorization",
 } as const;
 
+const COMPACT_JWT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+
 export interface VerifyAdminOptions {
   requireOwner?: boolean;
   requireAccess?: boolean;
@@ -68,6 +70,10 @@ export async function verifyAdminRequest(
 
   if (!token) {
     return { ok: false, status: 401, error: "UNAUTHORIZED", message: "인증 토큰이 없습니다" };
+  }
+
+  if (!COMPACT_JWT_PATTERN.test(token)) {
+    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
   }
 
   try {
