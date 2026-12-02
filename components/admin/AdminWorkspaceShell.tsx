@@ -95,7 +95,7 @@ function MenuLinks({
               onPointerEnter={() => preloadTabData(item.href)}
               onFocus={() => preloadTabData(item.href)}
               aria-current={getAdminNavItemAriaCurrent(pathname, item)}
-              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 lg:pl-3.5 lg:text-[15px] ${
+              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 ${
                 active
                   ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:before:absolute lg:before:inset-y-1.5 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
                   : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
@@ -106,7 +106,7 @@ function MenuLinks({
                 <>
                   {" "}
                   <span
-                    className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${
                       active
                         ? "bg-white/85 text-[var(--color-primary-dark)]"
                         : "bg-slate-100 text-slate-600"
@@ -149,7 +149,7 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
       ref={menu}
       role="group"
       aria-label="관리자 메뉴 구분"
-      className="relative grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-1 bg-slate-50/90 px-2 py-1 lg:hidden"
+      className="relative grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-1 bg-white px-2 py-1 lg:hidden"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpenGroupId(null);
       }}
@@ -171,10 +171,10 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
         }}
         onNavigate={() => setOpenGroupId(null)}
         aria-current={isHomeActive ? "page" : undefined}
-        className={`relative flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+        className={`relative flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
           isHomeActive
-            ? "bg-blue-50 text-[var(--color-primary-dark)]"
-            : "text-slate-700 hover:bg-slate-200/60"
+            ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)]"
+            : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
         }`}
       >
         {ADMIN_HOME_ITEM.label}
@@ -194,10 +194,10 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
             aria-expanded={isOpen}
             aria-current={current ? "location" : undefined}
             onClick={() => setOpenGroupId((value) => (value === group.id ? null : group.id))}
-            className={`flex min-h-11 min-w-0 w-full items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+            className={`flex min-h-11 min-w-0 w-full items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
               current
-                ? "bg-blue-50 text-[var(--color-primary-dark)]"
-                : "text-slate-700 hover:bg-slate-200/60"
+                ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)]"
+                : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
             }`}
           >
             <span>{group.label}</span>
@@ -235,14 +235,14 @@ function AdminNav({ pathname }: { pathname: string }) {
       aria-label="관리자 메뉴"
       className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-16 lg:h-[calc(100dvh-4rem)] lg:w-52 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r"
     >
-      <div className="hidden px-3 py-4 lg:block">
+      <div className="hidden px-3 py-6 lg:block">
         <Link
           href={ADMIN_HOME_ITEM.href}
           aria-current={isHomeActive ? "page" : undefined}
-          className={`relative flex min-h-9 items-center rounded-lg px-3 pl-3.5 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+          className={`relative flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
             isHomeActive
-              ? "bg-blue-50 text-[var(--color-primary-dark)] before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
-              : "text-slate-700 hover:bg-slate-100/80 hover:text-slate-900"
+              ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+              : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
           }`}
         >
           {ADMIN_HOME_ITEM.label}
@@ -250,7 +250,7 @@ function AdminNav({ pathname }: { pathname: string }) {
         </Link>
         {ADMIN_NAV_GROUPS.map((group) => (
           <div key={group.id} className="mt-3 border-t border-slate-200/80 pt-3">
-            <p className="mb-1.5 pl-2 text-[11px] font-medium tracking-wide text-slate-500">
+            <p className="mb-1.5 pl-3 text-xs font-semibold tracking-wide text-slate-500">
               {group.label}
             </p>
             <MenuLinks group={group} pathname={pathname} />
@@ -276,7 +276,7 @@ function PageTabs({
   return (
     <nav
       aria-label={`${item.label} 세부 화면`}
-      className="mb-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:inline-grid sm:w-auto sm:min-w-72"
+      className="mb-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:mb-5 sm:inline-grid sm:w-auto sm:min-w-72"
     >
       {item.tabs.map((tab) => {
         const active = isAdminTabActive(pathname, tab);
@@ -288,7 +288,7 @@ function PageTabs({
             onPointerEnter={() => preloadTabData(tab.href)}
             onFocus={() => preloadTabData(tab.href)}
             aria-current={active ? "page" : undefined}
-            className={`relative flex min-h-11 min-w-0 items-center justify-center rounded-lg px-3 py-2 text-center text-sm break-keep transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] sm:px-5 ${
+            className={`relative flex min-h-11 min-w-0 items-center justify-center rounded-lg px-3 py-2 text-center text-sm break-keep transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] sm:px-5 lg:min-h-9 lg:py-1.5 ${
               active
                 ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-sm ring-1 ring-blue-600/15"
                 : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
