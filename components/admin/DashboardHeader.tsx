@@ -60,11 +60,19 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
   }, [staff, workspace]);
 
   return (
-    <AdminSurface
-      tone="dark"
-      className="relative z-50 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))]"
-    >
-      <header data-workspace-header className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:py-2">
+    <>
+      <AdminSurface
+        tone="dark"
+        className={`z-50 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] ${
+          staff ? "relative" : "relative lg:sticky lg:top-0 lg:h-16"
+        }`}
+      >
+        <header
+          data-workspace-header
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:py-2 ${
+            staff ? "" : "lg:mx-0 lg:h-full lg:max-w-none lg:px-6"
+          }`}
+        >
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-center gap-2 sm:gap-6">
             <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
@@ -128,23 +136,31 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
           </details>
         </div>
       </header>
-      <MobileMenuPanel menu={mobileMenu} pathname={pathname} className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] shadow-sm">
-        <AdminActionButton
-          onClick={handleLogout}
-          disabled={logoutState === "pending"}
-          data-confirm-navigation
-          tone="dark"
-          className="mt-4 min-h-11 w-full justify-center rounded-full px-5 py-3 text-base"
-        >
-          <LogOut size={18} aria-hidden="true" />
-          {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
-        </AdminActionButton>
-      </MobileMenuPanel>
+        <MobileMenuPanel menu={mobileMenu} pathname={pathname} className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] shadow-sm">
+          <AdminActionButton
+            onClick={handleLogout}
+            disabled={logoutState === "pending"}
+            data-confirm-navigation
+            tone="dark"
+            className="mt-4 min-h-11 w-full justify-center rounded-full px-5 py-3 text-base"
+          >
+            <LogOut size={18} aria-hidden="true" />
+            {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
+          </AdminActionButton>
+        </MobileMenuPanel>
+      </AdminSurface>
       {logoutState === "failed" && (
-        <p role="alert" className="relative z-10 mx-auto max-w-7xl bg-red-50 px-4 py-2 text-sm text-red-800">
-          로그아웃하지 못했습니다. 다시 시도해 주세요.
-        </p>
+        <div className="relative z-40 border-b border-red-200 bg-red-50">
+          <p
+            role="alert"
+            className={`px-4 py-2 text-sm text-red-800 ${
+              staff ? "mx-auto max-w-7xl" : "mx-auto max-w-7xl lg:mx-0 lg:max-w-none lg:px-6"
+            }`}
+          >
+            로그아웃하지 못했습니다. 다시 시도해 주세요.
+          </p>
+        </div>
       )}
-    </AdminSurface>
+    </>
   );
 }

@@ -126,14 +126,16 @@ test("페이지 편집기에서 Escape는 입력을 유지한다", async ({ page
   await expect(page.getByRole("textbox", { name: /^제목/ })).toHaveValue("저장하지 않은 새 제목");
 });
 
-for (const target of ["닫기", "취소", "포스트 목록", "운영", "미리보기"] as const) {
+for (const target of ["닫기", "취소", "포스트 목록", "홈", "미리보기"] as const) {
   test(`미저장 상태에서 ${target} 이탈을 취소하면 입력을 유지한다`, async ({ page }) => {
     await openEditor(page);
     await page.getByRole("textbox", { name: /^제목/ }).fill("저장하지 않은 새 제목");
     const dialogPromise = page.waitForEvent("dialog");
     const action = target === "닫기" || target === "취소"
       ? page.getByRole("button", { name: target, exact: true })
-      : page.getByRole("link", { name: target, exact: true });
+      : target === "홈"
+        ? page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "홈", exact: true })
+        : page.getByRole("link", { name: target, exact: true });
     const click = action.click();
     const dialog = await dialogPromise;
     expect(dialog.message()).toContain("저장하지 않은 변경사항");

@@ -77,9 +77,9 @@ async function verifyInsuranceFormRegistration(page: Page, isOwner: boolean) {
   });
   if (isOwner) {
     await page.goto("/admin/operations/overview");
-    const operations = page.getByRole("navigation", { name: "운영 세부 화면" });
-    await expect(operations).toBeVisible();
-    await expect(operations.getByRole("link", { name: "보험 양식", exact: true })).toHaveCount(0);
+    const menu = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("link", { name: "보험 양식", exact: true })).toHaveCount(0);
   }
   await page.goto("/staff/insurance-forms");
   await expect(page.getByText("등록된 보험 양식이 없습니다.")).toBeVisible();

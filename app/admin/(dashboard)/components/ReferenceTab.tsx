@@ -524,7 +524,7 @@ export function ReferenceTab() {
   return (
     <div className="space-y-3">
       {/* 개발자 빠른 링크 */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
         {[
           { label: "Vercel", href: "https://vercel.com/born2smile/born2smile-website" },
           { label: "GitHub", href: "https://github.com/kcgcom/born2smile-website" },

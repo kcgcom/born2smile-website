@@ -107,7 +107,7 @@ export function ContentScheduleManager({
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <h3 className="text-lg font-bold text-[var(--foreground)]">일정 현황</h3>
         <p className="mt-1 text-sm text-[var(--muted)]">
@@ -160,7 +160,7 @@ export function ContentScheduleManager({
       </AdminSurface>
 
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-start">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between xl:flex-col xl:items-start">
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
@@ -188,7 +188,7 @@ export function ContentScheduleManager({
         {policyError && <AdminNotice tone="error">발행 요일 정책을 불러오지 못했습니다. <button type="button" onClick={refetch} className="underline">다시 시도</button></AdminNotice>}
         {saveError && <AdminNotice tone="error">저장 실패: {saveError}</AdminNotice>}
 
-        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2 lg:grid lg:grid-cols-7 lg:gap-1">
+        <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:gap-2 xl:grid xl:grid-cols-7 xl:gap-1">
           {DAY_LABELS.map((label, index) => {
             const selected = days.includes(index);
             return (
@@ -198,7 +198,7 @@ export function ContentScheduleManager({
                 onClick={() => toggleDay(index)}
                 aria-pressed={selected}
                 disabled={!canEditPolicy || saving || Boolean(policyError) || !currentPublishDays}
-                className={`flex h-11 items-center justify-center rounded-lg border text-sm font-semibold transition-colors sm:w-10 lg:w-auto ${
+                className={`flex h-11 items-center justify-center rounded-lg border text-sm font-semibold transition-colors sm:w-10 xl:w-auto ${
                   selected
                     ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                     : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"

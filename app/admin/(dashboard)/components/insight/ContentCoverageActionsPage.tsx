@@ -192,7 +192,7 @@ function TopicExpansionPanel({ report }: { report: TopicExpansionReport }) {
       </div>
 
       {report.dataStatus !== "ready" && <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">검색량 입력이 준비되지 않아 확장 후보 순위를 확정할 수 없습니다.</div>}
-      <div className="mt-5 grid gap-3 lg:grid-cols-5">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {report.recommended.map((candidate, index) => <div key={candidate.topicKey} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-sky-700">{index + 1}순위</span><span className="text-xs text-slate-400">{candidate.categoryLabel}</span></div><h3 className="mt-2 font-bold text-slate-950">{candidate.subGroup}</h3><p className="mt-1 text-xs text-slate-400">{candidate.topicKey}</p><div className="mt-3 flex flex-wrap gap-1"><AdminPill tone="white">온보딩 {candidate.onboardingScore ?? "보류"}점</AdminPill><AdminPill tone="white">수요 {candidate.demandScore ?? "-"}</AdminPill></div><p className="mt-3 text-xs leading-5 text-slate-600">월 {candidate.monthlyVolume?.toLocaleString("ko-KR") ?? "-"}회 · 환자 가치 {candidate.patientBusinessValue} · 전략 {candidate.strategicFit}</p></div>)}
       </div>
 
@@ -220,7 +220,7 @@ function ValueAuditPanel({ audit }: { audit: ActionValueAudit }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <AuditMetric label="평가 완료" value={`${audit.stats.scored}/${audit.stats.total}`} />
         <AuditMetric label="평균" value={scoreText(audit.stats.average)} />
         <AuditMetric label="중앙값" value={scoreText(audit.stats.median)} />

@@ -101,7 +101,7 @@
 
 ### 관리자 업무 권한
 
-원장은 `운영 → 설정 → 계정·접속 관리`(`/admin/operations/accounts`)에서 직원 이메일을 등록하고 계정 사용 여부를 설정한다. 활성 직원은 콘텐츠와 행정 업무를 모두 사용할 수 있다. 저장된 직원 설정은 기존 이메일 허용 목록에 우선한다. 직원은 원장이 지정한 비밀번호와 이메일로 로그인한다. Supabase Auth에서 Email 제공자가 활성화되어 있어야 한다. 직원의 Google 세션에는 관리자 권한을 부여하지 않는다. 기존 직원이 Google로만 로그인했다면 원장이 비밀번호를 설정한 후 새 방식으로 로그인한다. 운영 분석, 계정 설정, 최종 발행은 `ADMIN_EMAILS`에 등록한 원장 계정에서 사용한다.
+원장은 `설정 → 계정 관리`(`/admin/operations/accounts`)에서 직원 이메일을 등록하고 계정 사용 여부를 설정한다. 활성 직원은 콘텐츠와 행정 업무를 모두 사용할 수 있다. 저장된 직원 설정은 기존 이메일 허용 목록에 우선한다. 직원은 원장이 지정한 비밀번호와 이메일로 로그인한다. Supabase Auth에서 Email 제공자가 활성화되어 있어야 한다. 직원의 Google 세션에는 관리자 권한을 부여하지 않는다. 기존 직원이 Google로만 로그인했다면 원장이 비밀번호를 설정한 후 새 방식으로 로그인한다. 운영 분석, 계정 설정, 최종 발행은 `ADMIN_EMAILS`에 등록한 원장 계정에서 사용한다.
 
 ### GA4 및 Search Console의 Vercel 인증
 
@@ -111,7 +111,7 @@
 
 ### Google Business Profile 성과
 
-- 운영 → 통계 → 지도·병원 프로필은 선택 기능이다. Google Cloud 프로젝트에서 [Business Profile API 접근 권한](https://developers.google.com/my-business/content/prereqs)을 확인하고 Business Profile Performance API를 활성화한다.
+- 분석 → 검색·지도 → 지도·병원 프로필은 선택 기능이다. Google Cloud 프로젝트에서 [Business Profile API 접근 권한](https://developers.google.com/my-business/content/prereqs)을 확인하고 Business Profile Performance API를 활성화한다.
 - 병원 프로필을 관리할 권한이 있는 Google 계정으로 [OAuth 동의](https://developers.google.com/my-business/content/implement-oauth)를 받고, `https://www.googleapis.com/auth/business.manage` 범위의 오프라인 갱신 토큰을 발급한다.
 - 서버 환경에 `GOOGLE_BUSINESS_PROFILE_CLIENT_ID`, `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET`, `GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN`을 설정한다. `GOOGLE_BUSINESS_PROFILE_LOCATION_ID`에는 API의 `locations/{locationId}`에서 숫자 부분을 입력한다.
 - 연결 후 운영 개요에서 구글 프로필 성과를 확인한다. 집계 지연을 고려해 한국시간 기준 3일 전까지 최근 28일과 직전 28일을 비교한다. 노출은 기기별 수치의 합계다.

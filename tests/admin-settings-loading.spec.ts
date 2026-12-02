@@ -432,7 +432,8 @@ test("여러 설정의 메뉴 이탈 확인은 한 번만 표시하며 재진입
   }
   let count = 0;
   page.on("dialog", async dialog => { count++; await dialog.dismiss(); });
-  await page.getByRole("link", { name: "운영", exact: true }).click();
+  const homeLink = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "홈", exact: true });
+  await homeLink.click();
   expect(count).toBe(1);
   await page.locator("header summary").click();
   await page.getByRole("button", { name: "로그아웃", exact: true }).click();
@@ -440,7 +441,7 @@ test("여러 설정의 메뉴 이탈 확인은 한 번만 표시하며 재진입
   await expect(page).toHaveURL("/admin/operations/settings");
   page.removeAllListeners("dialog");
   page.on("dialog", async dialog => { count++; await dialog.accept(); });
-  await page.getByRole("link", { name: "운영", exact: true }).click();
+  await homeLink.click();
   await expect(page).toHaveURL("/admin/operations/overview");
   expect(count).toBe(3);
   await page.goBack();
@@ -531,7 +532,7 @@ test("이전 화면의 늦은 저장 완료가 재진입 후 복구본을 삭제
   await expect.poll(() => mock.writes.length).toBe(1);
   await input.fill("보관할 추가 입력");
   page.once("dialog", dialog => dialog.accept());
-  await page.getByRole("link", { name: "운영", exact: true }).click();
+  await page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "홈", exact: true }).click();
   await expect(page).toHaveURL("/admin/operations/overview");
   await page.goBack();
   await card.getByRole("button", { name: "편집", exact: true }).click();
@@ -693,8 +694,9 @@ test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다",
   await expect(notice).toHaveCount(0);
   await expect(calendar).toHaveCount(0);
   await expect(exceptions).toHaveCount(0);
-  const settings = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  const settings = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "설정", exact: true });
   await expect(settings).toBeVisible();
+  await expect(settings.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(settings.getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
 
   await hours.getByRole("button", { name: "편집", exact: true }).click();
