@@ -67,29 +67,26 @@ function TasksQuerySync({
 function MenuLinks({
   group,
   pathname,
-  tasksListQuery,
   onNavigate,
 }: {
   group: AdminNavGroup;
   pathname: string;
-  tasksListQuery: string;
   onNavigate?: () => void;
 }) {
   return (
     <ul aria-label={group.label} className="space-y-1 lg:space-y-0.5">
       {group.items.map((item) => {
         const active = isAdminNavItemActive(pathname, item);
-        const href = getAdminNavHref(item.href, tasksListQuery);
         return (
           <li
             key={item.href}
             className={item.dividerBefore ? "mt-2 border-t border-slate-200/80 pt-2" : undefined}
           >
             <Link
-              href={href}
+              href={item.href}
               onClick={() => {
                 if (!onNavigate) return;
-                const target = new URL(href, window.location.href);
+                const target = new URL(item.href, window.location.href);
                 if (target.pathname === window.location.pathname && target.search === window.location.search) {
                   onNavigate();
                 }
@@ -128,13 +125,7 @@ function MenuLinks({
   );
 }
 
-function MobileAdminMenu({
-  pathname,
-  tasksListQuery,
-}: {
-  pathname: string;
-  tasksListQuery: string;
-}) {
+function MobileAdminMenu({ pathname }: { pathname: string }) {
   const menuId = useId();
   const menu = useRef<HTMLDivElement>(null);
   const triggers = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -228,7 +219,6 @@ function MobileAdminMenu({
           <MenuLinks
             group={openGroup}
             pathname={pathname}
-            tasksListQuery={tasksListQuery}
             onNavigate={() => setOpenGroupId(null)}
           />
         )}
@@ -237,13 +227,7 @@ function MobileAdminMenu({
   );
 }
 
-function AdminNav({
-  pathname,
-  tasksListQuery,
-}: {
-  pathname: string;
-  tasksListQuery: string;
-}) {
+function AdminNav({ pathname }: { pathname: string }) {
   const isHomeActive = isAdminNavItemActive(pathname, ADMIN_HOME_ITEM);
 
   return (
@@ -269,11 +253,11 @@ function AdminNav({
             <p className="mb-1.5 pl-2 text-[11px] font-medium tracking-wide text-slate-500">
               {group.label}
             </p>
-            <MenuLinks group={group} pathname={pathname} tasksListQuery={tasksListQuery} />
+            <MenuLinks group={group} pathname={pathname} />
           </div>
         ))}
       </div>
-      <MobileAdminMenu key={pathname} pathname={pathname} tasksListQuery={tasksListQuery} />
+      <MobileAdminMenu key={pathname} pathname={pathname} />
     </nav>
   );
 }
@@ -335,7 +319,7 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
       </Suspense>
 
       <div className="lg:flex">
-        {access?.isOwner && <AdminNav pathname={pathname} tasksListQuery={tasksListQuery} />}
+        {access?.isOwner && <AdminNav pathname={pathname} />}
         <div className="min-w-0 flex-1">
           <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6">
             {access?.isOwner && activeItem && (

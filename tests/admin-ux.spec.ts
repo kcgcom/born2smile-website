@@ -877,6 +877,11 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await expect(analyticsBtn).not.toHaveAttribute("aria-current", /.+/);
   await expect(workNav.locator('[aria-current="page"]')).toHaveCount(1);
 
+  await list.click();
+  await expect(page.getByRole("button", { name: /^검토 필요/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("임플란트");
+  await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
+
   await analyticsBtn.click();
   await menu.getByRole("list", { name: "분석", exact: true }).getByRole("link", { name: "리서치", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/strategy");
@@ -891,9 +896,9 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
 
   await contentBtn.click();
   await menu.getByRole("list", { name: "콘텐츠", exact: true }).getByRole("link", { name: "작업함", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^검토 필요/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("임플란트");
-  await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
+  await expect(page).toHaveURL("/admin/content/tasks");
+  await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("");
+  await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("all");
 
   await page.goto("/admin/content/strategy/reevaluation-review");
   await expect(action).toHaveAttribute("aria-current", "page");
