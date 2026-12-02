@@ -176,7 +176,7 @@ export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
   { key: "GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET", label: "병원 프로필 OAuth 클라이언트 비밀키", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN", label: "병원 프로필 갱신 토큰", required: false, scope: "private", group: "google" },
   { key: "CRUX_API_KEY", label: "Chrome UX Report API 키", required: false, scope: "private", group: "google" },
-  { key: "SENTRY_ISSUES_AUTH_TOKEN", label: "Sentry 운영 오류 조회 토큰", required: false, scope: "private", group: "sentry" },
+  { key: "SENTRY_READ_TOKEN", label: "Sentry 운영 오류 조회 토큰", required: false, scope: "private", group: "sentry" },
   { key: "DATABASE_WEBHOOK_SECRET", label: "DB 캐시 갱신 웹훅 인증 키", required: false, scope: "private", group: "infra" },
   { key: "SITE_HOURS_GLOBAL_CONFIG", label: "진료시간·긴급 공지 사본 연결", required: false, scope: "private", group: "infra" },
   { key: "GLOBAL_CONFIG", label: "Global Config 대체 연결", required: false, scope: "private", group: "infra" },

@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   }
   const org = process.env.SENTRY_ORG?.trim();
   const project = process.env.SENTRY_PROJECT?.trim();
-  const token = process.env.SENTRY_ISSUES_AUTH_TOKEN?.trim() || process.env.SENTRY_AUTH_TOKEN?.trim();
+  const token = process.env.SENTRY_READ_TOKEN?.trim() || process.env.SENTRY_AUTH_TOKEN?.trim();
   if (!org || !project || !token) {
     return Response.json({ data: { configured: false } satisfies SentryIssuesData }, { headers: HEADERS });
   }
