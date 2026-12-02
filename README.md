@@ -76,8 +76,8 @@ LAN 기기는 OPNsense를 DNS로 사용해야 합니다. AdGuard Home의 업스�
 
 ```text
 app/                  # Next.js App Router 페이지/라우트
-  admin/              # 운영·분석·콘텐츠·시스템 경로 기반 원장 관리자 화면
-  staff/              # 직원 전용 작업 공간 (포스트·일정·휴진일·보험 서식 등)
+  admin/              # 원장 관리자 화면 (홈 + 분석·콘텐츠·점검·설정, URL은 operations/content/system 유지)
+  staff/              # 직원 전용 작업 공간 (홈·휴진일 설정·환자안내·블로그 공유·보험 양식)
   api/                # API Routes (GA4, Search Console, PostHog, 블로그 CRUD 등)
   blog/               # 블로그 (카테고리/슬러그 계층 구조)
   review/             # 환자 후기 안내 페이지 (noindex)

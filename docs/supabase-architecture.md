@@ -2,7 +2,7 @@
 
 블로그 포스트의 Single Source of Truth는 **Supabase**(`blog_posts` 테이블)다. 다만 공개 블로그는 안정적인 정적 생성을 위해 `pnpm dev`, `pnpm build` 시점에는 빌드 직전 생성한 snapshot(`lib/blog/generated/posts-snapshot.ts`)을 기준으로 렌더링하며, 런타임 공개 조회는 Supabase 우선 + snapshot 폴백 전략을 사용한다.
 
-> 2026-11-30 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
+> 2026-12-03 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
 
 ## 테이블 구조
 

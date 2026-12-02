@@ -47,7 +47,13 @@ export const DATABASE_TABLES: DatabaseTable[] = [
     name: "blog_posts",
     primaryKey: "slug",
     access: "service_role 전용 (RLS)",
-    purpose: "블로그 포스트",
+    purpose: "블로그 포스트와 초안 발행 검토 요청",
+  },
+  {
+    name: "blog_content_revisions",
+    primaryKey: "id",
+    access: "service_role 전용 (RLS)",
+    purpose: "검토용 수정안과 적용 상태",
   },
   {
     name: "blog_question_feedback",
@@ -59,13 +65,49 @@ export const DATABASE_TABLES: DatabaseTable[] = [
     name: "site_config",
     primaryKey: "type",
     access: "service_role 전용 (RLS)",
-    purpose: "사이트 설정 + 발행 스케줄",
+    purpose: "병원 정보·진료시간·예외 일정·링크·발행 요일",
   },
   {
     name: "api_cache",
     primaryKey: "key",
     access: "service_role 전용 (RLS)",
-    purpose: "API 응답 캐시 (PSI, 검색광고)",
+    purpose: "외부 API 캐시와 관리자 검토 결과",
+  },
+  {
+    name: "research_pages",
+    primaryKey: "slug",
+    access: "공개 읽기 + service_role 쓰기 (RLS)",
+    purpose: "검증 상태를 포함한 연구 자료 페이지",
+  },
+  {
+    name: "content_planner_items",
+    primaryKey: "id",
+    access: "service_role 전용 (RLS)",
+    purpose: "콘텐츠 작업함 제안·승인·진행 상태",
+  },
+  {
+    name: "gsc_index_* / indexnow_submission_state",
+    primaryKey: "url / id / scope",
+    access: "service_role 전용 (RLS)",
+    purpose: "색인 상태·이력·활성 사이트맵 및 IndexNow 접수 기록",
+  },
+  {
+    name: "pagespeed_measurement_runs",
+    primaryKey: "strategy",
+    access: "service_role 전용 (RLS)",
+    purpose: "PageSpeed(Lighthouse) 실행 조정 및 최신 결과",
+  },
+  {
+    name: "searchad_* / datalab_* / keyword_taxonomy_*",
+    primaryKey: "id / singleton",
+    access: "service_role 전용 (RLS)",
+    purpose: "SearchAd·DataLab 스냅샷과 키워드 택소노미·후보",
+  },
+  {
+    name: "admin_staff_accounts / admin_browser_presence",
+    primaryKey: "email / (email + browser_id)",
+    access: "service_role 전용 (RLS)",
+    purpose: "직원 계정 권한·사용 여부와 최근 접속 기록",
   },
 ];
 
@@ -80,13 +122,12 @@ export interface CacheTtlEntry {
 }
 
 export const CACHE_TTLS: CacheTtlEntry[] = [
-  { key: "GA4", seconds: 3600, label: "1시간" },
-  { key: "SEARCH_CONSOLE", seconds: 21600, label: "6시간" },
-  { key: "NAVER_DATALAB", seconds: 86400, label: "24시간" },
-  { key: "NAVER_SEARCHAD", seconds: 86400, label: "24시간" },
-  { key: "PAGESPEED", seconds: 86400, label: "24시간" },
-  { key: "BLOG_LIKES", seconds: 300, label: "5분" },
-  { key: "BLOG_POSTS", seconds: 3600, label: "1시간" },
+  { key: "POSTHOG", seconds: 300, label: "5분 (CTA·전환·피드백 집계)" },
+  { key: "BLOG_POSTS / SITE_CONFIG", seconds: 3600, label: "1시간 (ISR · unstable_cache)" },
+  { key: "SEARCH_CONSOLE / BUSINESS_PROFILE", seconds: 21600, label: "6시간" },
+  { key: "POSTHOG_READING_FIRST_OBSERVED", seconds: 21600, label: "6시간" },
+  { key: "NAVER_DATALAB / SEARCHAD_VOLUME", seconds: 86400, label: "24시간" },
+  { key: "GA4", seconds: 600, label: "KST 다음 자정까지 (최소 10분)" },
 ];
 
 // -------------------------------------------------------------
