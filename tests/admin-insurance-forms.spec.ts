@@ -41,8 +41,9 @@ test("보험 양식의 서버 렌더링은 공통 레이아웃에 인라인 스�
     await expect(page).toHaveURL("/staff/insurance-forms");
     await expect(page.locator("#main-content > [data-workspace-layout]")).toBeVisible();
     await expect(page.locator("#main-content > style")).toHaveCount(0);
-    await expect(page.locator("body > header")).toBeHidden();
-    await expect(page.locator("body > footer")).toBeHidden();
+    await expect(page.locator("body > header")).toHaveCount(0);
+    await expect(page.locator("body > footer")).toHaveCount(0);
+    await expect(page.locator('script[src*="googletagmanager.com"], script[src*="wcs.pstatic.net"]')).toHaveCount(0);
 
     await page.goto("/review");
     await expect(page.locator("body > header")).toBeVisible();

@@ -5,7 +5,8 @@ import { getSupabaseAdmin } from "./supabase-admin";
 import { getBlogPostUrl, normalizeBlogCategory } from "./blog/category-slugs";
 import { getTodayKST } from "./date";
 import { compareSitemapUrls, decideSitemapSync, parseSitemapUrls, type SitemapHoldReason } from "./gsc-index-sitemap";
-import { getStaticSitemapUrls } from "./sitemap-urls";
+import { getAllResearchSlugsFresh } from "./research/papers";
+import { getResearchSitemapUrls, getStaticSitemapUrls } from "./sitemap-urls";
 
 export const INDEXING_BATCH_SIZE = 50;
 export const INDEXING_MAX_BATCH_SIZE = 200;
@@ -287,9 +288,12 @@ async function fetchSitemapUrls(): Promise<string[]> {
 }
 
 async function fetchExpectedSitemapUrls(today: string): Promise<string[]> {
-  const { data, error } = await getSupabaseAdmin()
-    .rpc("read_gsc_sitemap_blog_posts", { p_today: today })
-    .abortSignal(AbortSignal.timeout(15_000));
+  const [{ data, error }, researchSlugs] = await Promise.all([
+    getSupabaseAdmin()
+      .rpc("read_gsc_sitemap_blog_posts", { p_today: today })
+      .abortSignal(AbortSignal.timeout(15_000)),
+    getAllResearchSlugsFresh(),
+  ]);
   if (error) throw error;
   const posts = data as Array<{ slug: string; category: string }>;
   return [
@@ -299,6 +303,7 @@ async function fetchExpectedSitemapUrls(today: string): Promise<string[]> {
       if (!categorySlug) throw new Error("공개 글의 카테고리가 올바르지 않습니다.");
       return `${BASE_URL}${getBlogPostUrl(slug, categorySlug)}`;
     }),
+    ...getResearchSitemapUrls(researchSlugs),
   ];
 }
 

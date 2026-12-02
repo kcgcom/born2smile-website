@@ -8,19 +8,21 @@ import { Phone, Settings } from "lucide-react";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { MobileMenuButton, MobileMenuPanel, useMobileNavigation } from "@/components/layout/MobileNavigation";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
+import { STAFF_HOME, STAFF_POSTS } from "@/lib/admin-access";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 
 export function Header() {
   const pathname = usePathname();
   const isReviewPage = pathname === "/review";
-  const isAdmin = useAdminAuth();
+  const { isAdmin, access } = useAdminAuthState();
   const [isScrolled, setIsScrolled] = useState(false);
   const mobileMenu = useMobileNavigation("mobile-menu");
   const headerClinicName = CLINIC.name === "서울본치과" ? "서울본치과의원" : CLINIC.name;
-  const adminHref = pathname.startsWith("/blog")
-    ? "/admin/content/posts"
-    : "/admin/operations/overview";
+  const isStaffOnly = Boolean(access && !access.isOwner);
+  const adminHref = isStaffOnly
+    ? (pathname.startsWith("/blog") ? STAFF_POSTS : STAFF_HOME)
+    : (pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview");
 
   useEffect(() => {
     if (isReviewPage) closeMobileMenu();

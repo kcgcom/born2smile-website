@@ -10,5 +10,9 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <div data-workspace-layout>{children}</div>;
+  return (
+    <main id="main-content">
+      <div data-workspace-layout>{children}</div>
+    </main>
+  );
 }

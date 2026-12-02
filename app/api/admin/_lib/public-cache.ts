@@ -43,6 +43,7 @@ export function tryRevalidateSiteConfigCaches(
 
 export function revalidateResearchCaches(slug?: string) {
   revalidatePath("/research");
+  revalidatePath("/sitemap.xml");
   if (slug) {
     revalidatePath(`/research/${slug}`);
   }

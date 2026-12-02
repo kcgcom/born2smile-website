@@ -21,10 +21,15 @@ test("직원은 콘텐츠·행정 업무를 사용하고 원장 전용 화면과
   assert.equal(canOpenStaffPage("/admin/system/monitoring"), false);
   for (const path of [
     "/staff", "/staff/closures", "/staff/first-visit/review", "/staff/insurance-forms",
-    "/staff/posts", "/staff/tasks", "/staff/review", "/staff/revisions/example",
-    "/staff/schedule", "/staff/images", "/staff/preview/restorative/draft",
+    "/staff/posts", "/staff/preview/restorative/draft",
   ]) {
     assert.equal(canOpenStaffPage(path), true, path);
+  }
+  for (const retiredPath of [
+    "/staff/tasks", "/staff/review", "/staff/revisions/example",
+    "/staff/schedule", "/staff/images", "/staff/posts/new",
+  ]) {
+    assert.equal(canOpenStaffPage(retiredPath), false, retiredPath);
   }
   assert.equal(canOpenStaffPage("/staff/operations/accounts"), false);
   assert.equal(canOpenStaffPage("/staff/posts/draft/unknown"), false);

@@ -1,15 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
-import { Analytics } from "@vercel/analytics/next";
 import { pretendard, notoSerifKR, gowunBatang } from "@/lib/fonts";
 import { SEO, CLINIC, BASE_URL } from "@/lib/constants";
-import { getClinicJsonLd, serializeJsonLd } from "@/lib/jsonld";
-import { PERFORMANCE_AUDIT_PARAM } from "@/lib/performance-audit";
-import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-supabase";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { FloatingCTA } from "@/components/layout/FloatingCTA";
-import { AdminFloatingButton } from "@/components/admin/AdminFloatingButton";
 import { AdminAuthProvider } from "@/components/admin/AdminAuthProvider";
 import "./globals.css";
 
@@ -62,14 +53,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [clinic, hours, links] = await Promise.all([
-    getSiteClinic(), getSiteHours(), getSiteLinks(),
-  ]);
   return (
     <html
       lang="ko"
@@ -87,14 +75,12 @@ export default async function RootLayout({
         />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
         {/* 관리자 트래픽 GA 제외 — GA 스크립트 로드 전에 실행 */}
-        {/* /admin 경로 또는 관리자 로그인 브라우저에서 GA 비활성화 */}
+        {/* /admin·/staff 경로 또는 관리자 로그인 브라우저에서 GA 비활성화 */}
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var p=location.pathname;if(p.startsWith("/admin")||p==="/staff"||p.startsWith("/staff/")||localStorage.getItem("born2smile-admin")==="1")window["ga-disable-G-3ZDMMFGP6Z"]=true}catch(e){}`,
           }}
         />
-        {/* Firebase preconnect 제거 — AdminFloatingButton 동적 임포트로
-            Firebase SDK가 일반 방문자에게 로드되지 않으므로 불필요한 DNS/TCP 연결 제거 */}
         {/* 카카오톡 등 인앱 브라우저의 Android WebView textZoom 보정 */}
         {/* textZoom은 CSS 적용 후 네이티브 레벨에서 폰트 크기를 곱하므로 JS로만 대응 가능 */}
         {/* 100px 기준 측정 → 줌 비율 감지 → html root font-size 역보정 (rem 기반 전체 적용) */}
@@ -106,38 +92,8 @@ export default async function RootLayout({
         />
       </head>
       <body>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: serializeJsonLd(getClinicJsonLd({ clinic, hours, links })),
-          }}
-        />
-        <AdminAuthProvider>
-          <Header />
-          <main id="main-content">{children}</main>
-          <Footer clinic={clinic} hours={hours} links={links} />
-          <FloatingCTA hours={hours} />
-          <AdminFloatingButton />
-        </AdminAuthProvider>
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-3ZDMMFGP6Z"
-          strategy="lazyOnload"
-        />
-        <Script id="ga-init" strategy="lazyOnload">
-          {`if (new URLSearchParams(window.location.search).get(${JSON.stringify(PERFORMANCE_AUDIT_PARAM)}) !== '1') {
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function () { window.dataLayer.push(arguments); };
-  window.gtag('js', new Date());
-  window.gtag('config', 'G-3ZDMMFGP6Z');
-}`}
-        </Script>
-        <Script src="https://wcs.pstatic.net/wcslog.js" strategy="lazyOnload" />
-        <Script id="naver-analytics" strategy="lazyOnload">
-          {`if(!wcs_add) var wcs_add={};wcs_add["wa"]="c7ed6945ea77a8";if(window.wcs){wcs_do();}`}
-        </Script>
-        <Analytics />
+        <AdminAuthProvider>{children}</AdminAuthProvider>
       </body>
     </html>
   );
 }
-

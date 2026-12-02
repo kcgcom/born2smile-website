@@ -16,17 +16,17 @@ import type { AdminBlogPost, BlogFeedbackData } from "./blog/blog-helpers";
 import { needsWorkAttention, WORK_ATTENTION } from "./planner/work-inbox";
 
 const ANALYSIS_LINKS = [
-  { title: "검색 성과", href: "/admin/analysis/search" },
-  { title: "방문·읽기", href: "/admin/analysis/traffic" },
+  { title: "검색 성과", href: "/admin/operations/search" },
+  { title: "방문·읽기", href: "/admin/operations/traffic" },
   { title: "문의·공유", href: "/admin/operations/conversion" },
-  { title: "색인 상태", href: "/admin/analysis/indexing" },
+  { title: "색인 상태", href: "/admin/system/indexing" },
 ];
 
 const REPORT_SHORTCUTS = [
   { title: "검색 유입이 줄어든 글", href: "#search-review" },
   { title: "모바일 문의 버튼", href: "/admin/operations/conversion?location=mobile" },
-  { title: "진료 페이지 방문", href: "/admin/analysis/traffic?section=treatments" },
-  { title: "블로그 카드 성과", href: "/admin/analysis/traffic?view=blog" },
+  { title: "진료 페이지 방문", href: "/admin/operations/traffic?section=treatments" },
+  { title: "블로그 카드 성과", href: "/admin/operations/traffic?view=blog" },
 ];
 
 function ReviewListLoading({ label }: { label: string }) {
@@ -106,9 +106,9 @@ export function GrowthOverviewPanel() {
       {!indexingError && ((failedChecks ?? 0) > 0 || failedRun) && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
         <p className="text-sm font-semibold text-amber-900">{failedRun ? "최근 색인 점검 작업이 실패했습니다." : `색인 검사 ${failedChecks}건이 실패했습니다.`}</p>
         <p className="mt-1 text-sm text-amber-900">검색에 노출되지 않는다는 판정이 아니라, 검사 자체를 완료하지 못한 상태입니다.</p>
-        <AdminActionLink tone="dark" href="/admin/analysis/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
+        <AdminActionLink tone="dark" href="/admin/system/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
       </div>}
-      {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 ·  <a href="/admin/analysis/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
+      {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 ·  <a href="/admin/system/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
       {isOwner && <SentryIssuesSummary query={sentry} />}
     </AdminSurface>
 

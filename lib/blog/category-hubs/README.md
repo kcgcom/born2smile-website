@@ -1,6 +1,6 @@
 # 카테고리 허브 운영 가이드
 
-이 디렉터리는 공개 `/blog/[category]` 페이지의 큐레이션 설정 코드다. 타입은 [shared.ts](shared.ts), 집계·검증은 [index.ts](index.ts), 실제 표시는 [허브 페이지](../../../app/blog/[category]/page.tsx)가 담당한다.
+이 디렉터리는 공개 `/blog/[category]` 페이지의 큐레이션 설정 코드다. 타입은 [shared.ts](shared.ts), 집계·검증은 [index.ts](index.ts), 실제 표시는 [허브 페이지](../../../app/(public)/blog/[category]/page.tsx)가 담당한다.
 
 ## 현재 설정 구조
 

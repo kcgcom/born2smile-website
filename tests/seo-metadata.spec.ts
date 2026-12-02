@@ -4,6 +4,7 @@ import { getClinicJsonLd, getBlogPostJsonLd } from "../lib/jsonld";
 import { getBlogArticleImage } from "../lib/blog/seo-image";
 import type { BlogPost } from "../lib/blog/types";
 import { BLOG_POSTS_SNAPSHOT } from "../lib/blog/generated/posts-snapshot";
+import { RESEARCH_PAGES_SNAPSHOT } from "../lib/research/generated/pages-snapshot";
 import { getTodayKST } from "../lib/date";
 
 test("운영 병원 정보와 진료시간·링크를 구조화 데이터에 반영한다", () => {
@@ -70,7 +71,7 @@ test("대표 도메인 이동은 경로와 쿼리를 유지하는 308이다", as
   expect(canonical.status()).toBe(200);
 });
 
-test("정적 페이지의 미추적 수정일은 생략하고 연구자료 노출 범위는 유지한다", async ({ request }) => {
+test("정적 페이지의 미추적 수정일은 생략하고 검증된 연구자료만 사이트맵에 포함한다", async ({ request }) => {
   const response = await request.get("/sitemap.xml");
   expect(response.ok()).toBeTruthy();
   const xml = await response.text();
@@ -78,7 +79,14 @@ test("정적 페이지의 미추적 수정일은 생략하고 연구자료 노�
   const contact = entries.find((entry) => entry.includes(`<loc>${BASE_URL}/contact</loc>`));
   expect(contact).toBeDefined();
   expect(contact).not.toContain("<lastmod>");
-  expect(xml).not.toContain(`${BASE_URL}/research`);
+  if (RESEARCH_PAGES_SNAPSHOT.length > 0) {
+    expect(xml).toContain(`<loc>${BASE_URL}/research</loc>`);
+    for (const research of RESEARCH_PAGES_SNAPSHOT) {
+      expect(xml).toContain(`<loc>${BASE_URL}/research/${research.slug}</loc>`);
+    }
+  } else {
+    expect(xml).not.toContain(`${BASE_URL}/research`);
+  }
   expect(entries.some((entry) => /\/blog\/[^/]+\/[^<]+<\/loc>/.test(entry) && entry.includes("<lastmod>"))).toBeTruthy();
 });
 

@@ -223,6 +223,26 @@ describe("public-cache helpers", () => {
     assert.deepEqual(expiredTypes, ["clinic"]);
     assert.deepEqual(revalidatedPaths, [["/", "layout"], ["/llms.txt", undefined]]);
   });
+
+  test("연구 자료 캐시 무효화는 /research, /sitemap.xml과 대상 슬러그를 함께 갱신한다", () => {
+    const revalidatedPaths: string[] = [];
+    const exports: { revalidateResearchCaches?: (slug?: string) => void } = {};
+    const mocks: Record<string, unknown> = {
+      "next/cache": { revalidatePath: (path: string) => { revalidatedPaths.push(path); } },
+      "@sentry/nextjs": { captureException: () => {} },
+      "@/lib/site-config-supabase": { expireSiteConfigCache: () => {} },
+      "@/lib/site-hours-storage": { HOURS_EXCEPTIONS_TYPE: "hours-exceptions" },
+    };
+
+    runInNewContext(compileModule("app/api/admin/_lib/public-cache.ts"), {
+      exports,
+      console,
+      require: (id: string) => mocks[id] ?? {},
+    });
+
+    exports.revalidateResearchCaches!("swallowed-dental-prosthesis");
+    assert.deepEqual(revalidatedPaths, ["/research", "/sitemap.xml", "/research/swallowed-dental-prosthesis"]);
+  });
 });
 
 describe("blog mutation routes save vs cache separation", () => {

@@ -58,7 +58,7 @@ async function openSettings(page: Page, section: Section, initial: "error" | "em
     if (key === section && state === "empty") return route.fulfill({ json: { data: null } });
     return route.fulfill({ json: { data: fixtures[key] ?? {} } });
   });
-  await page.goto(staffWorkspace ? "/staff" : "/admin/system/settings");
+  await page.goto(staffWorkspace ? "/staff" : "/admin/operations/settings");
   return {
     requests,
     writes,
@@ -437,7 +437,7 @@ test("여러 설정의 메뉴 이탈 확인은 한 번만 표시하며 재진입
   await page.locator("header summary").click();
   await page.getByRole("button", { name: "로그아웃", exact: true }).click();
   expect(count).toBe(2);
-  await expect(page).toHaveURL("/admin/system/settings");
+  await expect(page).toHaveURL("/admin/operations/settings");
   page.removeAllListeners("dialog");
   page.on("dialog", async dialog => { count++; await dialog.accept(); });
   await page.getByRole("link", { name: "운영", exact: true }).click();

@@ -116,6 +116,36 @@ const nextConfig: NextConfig = {
         destination: "/staff/closures",
         permanent: false,
       },
+      {
+        source: "/admin/analysis/search",
+        destination: "/admin/operations/search",
+        permanent: false,
+      },
+      {
+        source: "/admin/analysis/traffic",
+        destination: "/admin/operations/traffic",
+        permanent: false,
+      },
+      {
+        source: "/admin/analysis/business-profile",
+        destination: "/admin/operations/business-profile",
+        permanent: false,
+      },
+      {
+        source: "/admin/system/settings",
+        destination: "/admin/operations/settings",
+        permanent: false,
+      },
+      {
+        source: "/admin/analysis/indexing",
+        destination: "/admin/system/indexing",
+        permanent: false,
+      },
+      {
+        source: "/admin/operations/indexnow",
+        destination: "/admin/system/indexnow",
+        permanent: false,
+      },
     ];
   },
   experimental: {

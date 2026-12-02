@@ -39,7 +39,7 @@ export function parseTarget(path: string) {
   const treatment = /^\/treatments\/([a-z-]+)$/.exec(path);
   if (treatment && Object.hasOwn(TREATMENT_DETAILS, treatment[1])) {
     return { kind: "treatment" as const, path, category: TREATMENT_CATEGORY_MAP[treatment[1]], slug: null,
-      localContent: TREATMENT_DETAILS[treatment[1]], sourceFiles: ["lib/treatments.ts", "app/treatments/[slug]/page.tsx"] };
+      localContent: TREATMENT_DETAILS[treatment[1]], sourceFiles: ["lib/treatments.ts", "app/(public)/treatments/[slug]/page.tsx"] };
   }
   const blog = /^\/blog\/([a-z-]+)\/([a-z0-9][a-z0-9-]{0,200}[a-z0-9])$/.exec(path);
   if (blog && isBlogCategorySlug(blog[1])) {

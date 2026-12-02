@@ -104,18 +104,18 @@ function buildSupportingCopy(item: PageUpdateOpportunity): string {
 
 function getSourceFiles(targetPage: string): string[] {
   if (targetPage.startsWith("/treatments/")) {
-    return ["app/treatments/[slug]/page.tsx", "lib/treatments.ts"];
+    return ["app/(public)/treatments/[slug]/page.tsx", "lib/treatments.ts"];
   }
   if (targetPage === "/faq") {
-    return ["app/faq/page.tsx", "lib/treatments.ts"];
+    return ["app/(public)/faq/page.tsx", "lib/treatments.ts"];
   }
   if (targetPage === "/about") {
-    return ["app/about/page.tsx", "lib/constants.ts"];
+    return ["app/(public)/about/page.tsx", "lib/constants.ts"];
   }
   if (targetPage === "/contact") {
-    return ["app/contact/page.tsx", "lib/constants.ts"];
+    return ["app/(public)/contact/page.tsx", "lib/constants.ts"];
   }
-  return ["app/page.tsx", "lib/constants.ts"];
+  return ["app/(public)/page.tsx", "lib/constants.ts"];
 }
 
 function buildChecklist(item: PageUpdateOpportunity, faqQuestions: string[]): string[] {

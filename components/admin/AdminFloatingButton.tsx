@@ -4,17 +4,17 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
 import { AdminActionLink } from "@/components/admin/AdminChrome";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
+import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
+import { STAFF_HOME, STAFF_POSTS } from "@/lib/admin-access";
 
 /**
  * 관리자 로그인 시 모든 페이지에 표시되는 플로팅 버튼.
- * - 공개 페이지: Settings 아이콘 → /admin 운영 콘솔로 이동
- * - 관리자 페이지: Home 아이콘 → / 홈으로 이동
+ * - 공개 페이지: Settings 아이콘 → /admin (직원은 /staff) 워크스페이스로 이동
  *
- * 성능 최적화: useAdminAuth가 localStorage 게이트 + 동적 import로 비관리자에게 Supabase SDK 미전송.
+ * 성능 최적화: AdminAuthProvider가 localStorage 게이트 + 동적 import로 비관리자에게 Supabase SDK 미전송.
  */
 export function AdminFloatingButton() {
-  const isAdmin = useAdminAuth();
+  const { isAdmin, access } = useAdminAuthState();
   const pathname = usePathname();
   const [isBlogEditMode, setIsBlogEditMode] = useState(false);
 
@@ -35,7 +35,10 @@ export function AdminFloatingButton() {
 
   if (!isAdmin || isBlogEditMode || pathname.startsWith("/admin") || pathname === "/staff" || pathname.startsWith("/staff/")) return null;
 
-  const href = pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview";
+  const isStaffOnly = Boolean(access && !access.isOwner);
+  const href = isStaffOnly
+    ? (pathname.startsWith("/blog") ? STAFF_POSTS : STAFF_HOME)
+    : (pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview");
 
   return (
     <AdminActionLink

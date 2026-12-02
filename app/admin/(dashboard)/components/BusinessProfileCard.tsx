@@ -41,7 +41,7 @@ export function BusinessProfileCard() {
             출처 Google Business Profile · 전화 버튼을 누른 횟수이며 실제 통화·예약 완료는 별도 집계가 필요합니다.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <AdminActionLink tone="dark" href="/admin/analysis/traffic">홈페이지 방문 보기</AdminActionLink>
+            <AdminActionLink tone="dark" href="/admin/operations/traffic">홈페이지 방문 보기</AdminActionLink>
             <AdminActionLink tone="dark" href="/admin/operations/conversion">홈페이지 문의 시도 보기</AdminActionLink>
           </div>
         </>

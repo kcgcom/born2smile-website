@@ -93,7 +93,7 @@ test.describe('Smoke Tests', () => {
     await expect(page.getByRole('button', { name: 'Google 로그인', exact: true })).toBeVisible();
     await expect(page.getByLabel('이메일', { exact: true })).toHaveCount(0);
 
-    await page.goto('/staff/tasks');
+    await page.goto('/staff/posts');
     await expect(page).toHaveURL(/\/staff\/login$/);
     await expect(page.getByText('직원 전용', { exact: true })).toBeVisible();
     await expect(page.getByText('등록된 직원 계정만 접근 가능합니다', { exact: true })).toBeVisible();
@@ -136,6 +136,11 @@ test.describe('Smoke Tests', () => {
       '/staff/content/images',
       '/staff/first-visit',
       '/staff/posts/new',
+      '/staff/tasks',
+      '/staff/review',
+      '/staff/schedule',
+      '/staff/images',
+      '/staff/revisions/example',
     ];
     for (const path of retiredPaths) {
       const response = await request.get(path, {
@@ -147,10 +152,27 @@ test.describe('Smoke Tests', () => {
   });
 
   test('현재 직원 주소는 로그인으로 보호된다', async ({ request }) => {
-    for (const path of ['/staff', '/staff/first-visit/review', '/staff/insurance-forms', '/staff/posts', '/staff/tasks', '/staff/review', '/staff/schedule', '/staff/images', '/staff/revisions/example']) {
+    for (const path of ['/staff', '/staff/closures', '/staff/first-visit/review', '/staff/insurance-forms', '/staff/posts']) {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(307);
       expect(new URL(response.headers().location, response.url()).pathname).toBe('/staff/login');
+    }
+  });
+
+  test('구형 관리자 주소는 새 워크스페이스 주소로 리다이렉트된다', async ({ request }) => {
+    const legacyRedirects = [
+      ['/admin/analysis/search', '/admin/operations/search'],
+      ['/admin/analysis/traffic?view=blog', '/admin/operations/traffic?view=blog'],
+      ['/admin/analysis/business-profile', '/admin/operations/business-profile'],
+      ['/admin/system/settings', '/admin/operations/settings'],
+      ['/admin/analysis/indexing', '/admin/system/indexing'],
+      ['/admin/operations/indexnow', '/admin/system/indexnow'],
+    ] as const;
+    for (const [from, to] of legacyRedirects) {
+      const response = await request.get(from, { maxRedirects: 0 });
+      expect(response.status(), from).toBe(307);
+      const location = new URL(response.headers().location, response.url());
+      expect(`${location.pathname}${location.search}`, from).toBe(to);
     }
   });
 

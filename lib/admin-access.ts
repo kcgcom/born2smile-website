@@ -26,7 +26,7 @@ export const STAFF_POSTS = "/staff/posts";
 export function canOpenStaffPage(pathname: string) {
   return pathname === STAFF_HOME || pathname === STAFF_POSTS || pathname === STAFF_CLOSURES
     || pathname === STAFF_REVIEW_GUIDE || pathname === STAFF_INSURANCE_FORMS
-    || /^\/staff\/(?:tasks|review|schedule|images|posts\/[^/]+|revisions\/[^/]+|preview\/[^/]+\/[^/]+)$/.test(pathname);
+    || /^\/staff\/(?:posts\/(?!new$)[^/]+|preview\/[^/]+\/[^/]+)$/.test(pathname);
 }
 
 export function canUseAdminApi(access: AdminAccess, method: string, pathname: string) {

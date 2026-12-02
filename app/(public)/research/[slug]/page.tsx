@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { BASE_URL } from "@/lib/constants";
-import { getResearchPageFresh, getResearchPageAdmin, getAllResearchSlugsFresh } from "@/lib/research/papers";
+import { getResearchPageFresh, getResearchPageAdmin } from "@/lib/research/papers";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn } from "@/components/ui/Motion";
 import { InlineResearchEditButton } from "@/components/admin/InlineResearchEditButton";
@@ -12,15 +12,11 @@ import { ResearchPapersView } from "@/components/research/ResearchPapersView";
 import { ResearchDisclaimer } from "@/components/research/ResearchDisclaimer";
 import { getIsAdminServer } from "@/lib/server-admin-check";
 
+// 공개 검증 상태(verified) 즉시 반영과 관리자 미검증 미리보기를 위해 동적 렌더링한다.
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
-}
-
-export async function generateStaticParams() {
-  const slugs = await getAllResearchSlugsFresh();
-  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

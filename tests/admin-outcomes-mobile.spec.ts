@@ -11,7 +11,7 @@ for (const width of [360, 390]) {
       topQueries: [{ query, impressions: 12345, clicks: 345, ctr: 2.8, position: 4.5 }],
       queryTopPages: { [query]: [{ page: "https://www.born2smile.co.kr/", impressions: 12345, clicks: 345, ctr: 2.8, position: 4.5 }] },
     } } }));
-    await page.goto("/admin/analysis/search");
+    await page.goto("/admin/operations/search");
     await page.getByText("데이터 정보", { exact: true }).click();
     const info = await page.getByText("속성: sc-domain:born2smile.co.kr", { exact: true }).locator("..").boundingBox();
     expect(info!.x).toBeGreaterThanOrEqual(0);
@@ -73,7 +73,7 @@ test("모바일 읽기 카드는 표본·반응·문의와 페이지 이동을 �
       warnings: [], summary: counts, rows: cursor ? [] : [{ ...counts, slug: post.slug, path }], quality: { invalidEvents: 0, orphanViews: 1, duplicateStarts: 1 },
     } } });
   });
-  await page.goto("/admin/analysis/traffic");
+  await page.goto("/admin/operations/traffic");
   await page.getByRole("tab", { name: "블로그", exact: true }).click();
   const cards = page.getByRole("list", { name: "성과 요약" });
   await expect(cards.getByRole("link", { name: new RegExp(post.title) })).toBeVisible();
@@ -98,7 +98,7 @@ test("묶인 키워드는 모바일 카드에서 개별 검색어의 상세로 �
     ...search, topQueries: keywords,
     semanticClusters: [{ representative: keywords[0].query, keywords, impressions: 150, clicks: 7, ctr: 4.67, position: 5 }],
   } } }));
-  await page.goto("/admin/analysis/search");
+  await page.goto("/admin/operations/search");
   const region = page.getByRole("region", { name: "상위 검색 키워드", exact: true });
   await region.getByRole("button", { name: "상세 보기", exact: true }).click();
   await region.locator("summary").filter({ hasText: "묶인 키워드 2개" }).click();

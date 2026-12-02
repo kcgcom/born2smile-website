@@ -104,13 +104,13 @@ export function MonitoringOverview() {
       detail: !sentry.error && issues?.[0] ? `최근 발생 ${formatDateTimeKST(issues[0].lastSeen)}` : undefined,
     },
     {
-      title: "색인 상태", href: "/admin/analysis/indexing", link: "색인 상태 보기",
+      title: "색인 상태", href: "/admin/system/indexing", link: "색인 상태 보기",
       status: statusText(indexing, typeof indexCounts?.needsAttention === "number" && typeof indexCounts.failed === "number"
         ? `확인 필요 ${indexCounts.needsAttention}개 · 검사 실패 ${indexCounts.failed}개` : "색인 검사 요약 없음"),
       detail: !indexing.error && lastCheck ? [lastCheck.status === "failed" ? "최근 점검 실패" : "최근 점검", lastCheck.completedAt && formatDateTimeKST(lastCheck.completedAt)].filter(Boolean).join(" · ") : undefined,
     },
     {
-      title: "IndexNow", href: "/admin/operations/indexnow", link: "제출 기록 보기",
+      title: "IndexNow", href: "/admin/system/indexnow", link: "제출 기록 보기",
       status: statusText(indexNow, indexNow.data?.storageReady === false ? "제출 기록 저장소 미설정"
         : lastSubmission ? INDEXNOW_STATUS[lastSubmission.status] : "제출 기록 없음"),
       detail: !indexNow.error && lastSubmission ? `최근 실행 ${formatDateTimeKST(lastSubmission.ran_at)}` : undefined,

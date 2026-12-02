@@ -30,8 +30,8 @@
 | `GCP_WORKLOAD_IDENTITY_POOL_ID` | Workload Identity Pool ID | WIF 사용 시 |
 | `GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID` | Vercel OIDC 공급자 ID | WIF 사용 시 |
 | `GCP_SERVICE_ACCOUNT_EMAIL` | GA4 및 Search Console 조회 권한을 가진 서비스 계정 이메일 | WIF 사용 시 |
-| `GA4_PROPERTY_ID` | GA4 속성 ID | `/admin/analysis/traffic` 사용 시 |
-| `SEARCH_CONSOLE_SITE_URL` | Search Console 속성 URL | `/admin/analysis/search` 사용 시 |
+| `GA4_PROPERTY_ID` | GA4 속성 ID | `/admin/operations/traffic` 사용 시 |
+| `SEARCH_CONSOLE_SITE_URL` | Search Console 속성 URL | `/admin/operations/search` 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_LOCATION_ID` | 조회할 병원 프로필의 위치 ID | 통계의 병원 프로필 성과 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_CLIENT_ID` | Business Profile용 Google OAuth 클라이언트 ID | 병원 프로필 성과 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET` | Business Profile용 Google OAuth 클라이언트 비밀키 | 병원 프로필 성과 사용 시 |

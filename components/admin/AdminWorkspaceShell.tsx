@@ -43,16 +43,16 @@ interface WorkspaceConfig {
 
 const PERFORMANCE_PATH = "/admin/system/monitoring";
 const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
-const INDEXING_PATH = "/admin/analysis/indexing";
+const INDEXING_PATH = "/admin/system/indexing";
 const INDEXING_ENDPOINT = "/api/admin/indexing-status";
 const STATISTICS_TABS = [
-  { href: "/admin/analysis/search", label: "검색 성과" },
-  { href: "/admin/analysis/traffic", label: "방문·읽기" },
+  { href: "/admin/operations/search", label: "검색 성과" },
+  { href: "/admin/operations/traffic", label: "방문·읽기" },
   { href: "/admin/operations/conversion", label: "문의·공유" },
-  { href: "/admin/analysis/business-profile", label: "지도·병원 프로필" },
+  { href: "/admin/operations/business-profile", label: "지도·병원 프로필" },
 ] as const;
 const SETTINGS_TABS = [
-  { href: "/admin/system/settings", label: "병원 정보·진료시간" },
+  { href: "/admin/operations/settings", label: "병원 정보·진료시간" },
   { href: "/admin/operations/accounts", label: "계정·접속 관리" },
 ] as const;
 const MONITORING_TABS = [
@@ -60,7 +60,7 @@ const MONITORING_TABS = [
   { href: PERFORMANCE_PATH, label: "성능" },
   { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록" },
   { href: INDEXING_PATH, label: "색인 상태" },
-  { href: "/admin/operations/indexnow", label: "IndexNow" },
+  { href: "/admin/system/indexnow", label: "IndexNow" },
 ] as const;
 const DEVELOPMENT_TABS = [
   { href: "/admin/system/devtools/project", label: "프로젝트 현황" },

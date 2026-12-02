@@ -55,7 +55,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
   const canPublish = useOwnerWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const fromSchedule = searchParams.get("from") === "schedule";
+  const fromSchedule = canPublish && searchParams.get("from") === "schedule";
   const listQuery = new URLSearchParams(searchParams.get("list") ?? "");
   const listHref = workspaceHref(`/admin/content/posts${listQuery.size ? `?${listQuery}` : ""}`);
   const editorQuery = new URLSearchParams();
@@ -208,7 +208,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
     const { error: reviewError } = await mutate("/api/admin/publication-review", "POST", { slug: data.slug });
     if (reviewError) return { error: reviewError };
     void refreshCache("/api/admin/publication-review").catch(() => {});
-    router.push(workspaceHref("/admin/content/review"));
+    router.push(canPublish ? "/admin/content/review" : listHref);
     return { error: null };
   };
 
@@ -371,7 +371,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
         )}
       </AdminSurface>
 
-      {mode === "edit" && slug && <RevisionList slug={slug} />}
+      {canPublish && mode === "edit" && slug && <RevisionList slug={slug} />}
       <BlogEditor
         key={`${slug ?? "new"}-${proposingRevision}`}
         mode={mode}
