@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
-import { CircleUserRound, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { MobileMenuButton, MobileMenuPanel, useMobileNavigation } from "@/components/layout/MobileNavigation";
 import { signOutAdmin } from "@/lib/admin-auth";
@@ -107,33 +107,18 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
           <div className="lg:hidden">
             <MobileMenuButton menu={mobileMenu} />
           </div>
-          <details
-            className="relative hidden lg:block"
-            onKeyDown={(event) => {
-              if (event.key !== "Escape" || !event.currentTarget.open) return;
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-            }}
-          >
-            <summary aria-label="계정 메뉴" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-white/10 bg-white/6 text-white hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
-              <CircleUserRound size={20} aria-hidden="true" />
-            </summary>
-            <div className="absolute right-0 top-full z-50 mt-2 w-36 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-              <AdminActionButton
-                onClick={handleLogout}
-                disabled={logoutState === "pending"}
-                data-confirm-navigation
-                tone="dark"
-                className="min-h-11 w-full justify-start rounded-lg px-3"
-              >
-                <LogOut size={16} aria-hidden="true" />
-                {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
-              </AdminActionButton>
-            </div>
-          </details>
+          <div className="hidden lg:block">
+            <AdminActionButton
+              onClick={handleLogout}
+              disabled={logoutState === "pending"}
+              data-confirm-navigation
+              tone="ghost"
+              className="min-h-11 whitespace-nowrap rounded-lg px-3.5 text-sm font-medium text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <LogOut size={15} aria-hidden="true" />
+              {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
+            </AdminActionButton>
+          </div>
         </div>
         </header>
         </div>

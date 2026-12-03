@@ -1826,7 +1826,6 @@ for (const workspace of ["admin", "staff"] as const) {
     });
     await page.route(`**/${workspace}/login`, route => route.fulfill({ body: "Login" }));
     await page.goto(workspace === "admin" ? "/admin/operations/overview" : "/staff");
-    await page.locator("header summary").click();
     const logout = page.getByRole("button", { name: "로그아웃", exact: true });
     await logout.click();
     const alert = page.getByRole("alert").filter({ hasText: "로그아웃하지 못했습니다. 다시 시도해 주세요." });

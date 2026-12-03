@@ -435,7 +435,6 @@ test("여러 설정의 메뉴 이탈 확인은 한 번만 표시하며 재진입
   const homeLink = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "홈", exact: true });
   await homeLink.click();
   expect(count).toBe(1);
-  await page.locator("header summary").click();
   await page.getByRole("button", { name: "로그아웃", exact: true }).click();
   expect(count).toBe(2);
   await expect(page).toHaveURL("/admin/operations/settings");
