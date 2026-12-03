@@ -19,7 +19,7 @@ export interface AdminNavItem {
 }
 
 export interface AdminNavGroup {
-  id: "analytics" | "content" | "health" | "settings";
+  id: "analytics" | "content" | "health";
   label: string;
   items: readonly AdminNavItem[];
 }
@@ -32,6 +32,15 @@ export const INDEXING_ENDPOINT = "/api/admin/indexing-status";
 export const ADMIN_HOME_ITEM: AdminNavItem = {
   href: ADMIN_HOME.operations,
   label: "홈",
+};
+
+export const ADMIN_SETTINGS_ITEM: AdminNavItem = {
+  href: "/admin/operations/settings",
+  label: "설정",
+  tabs: [
+    { href: "/admin/operations/settings", label: "병원 정보" },
+    { href: "/admin/operations/accounts", label: "계정 관리" },
+  ],
 };
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
@@ -144,20 +153,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       },
     ],
   },
-  {
-    id: "settings",
-    label: "설정",
-    items: [
-      {
-        href: "/admin/operations/settings",
-        label: "병원 정보",
-      },
-      {
-        href: "/admin/operations/accounts",
-        label: "계정 관리",
-      },
-    ],
-  },
 ];
 
 export function getAdminBasePath(href: string): string {
@@ -205,6 +200,9 @@ export function getActiveAdminNavItem(pathname: string): AdminNavItem | null {
   for (const group of ADMIN_NAV_GROUPS) {
     const match = group.items.find((item) => isAdminNavItemActive(pathname, item));
     if (match) return match;
+  }
+  if (isAdminNavItemActive(pathname, ADMIN_SETTINGS_ITEM)) {
+    return ADMIN_SETTINGS_ITEM;
   }
   return null;
 }

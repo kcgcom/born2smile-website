@@ -694,10 +694,13 @@ test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다",
   await expect(notice).toHaveCount(0);
   await expect(calendar).toHaveCount(0);
   await expect(exceptions).toHaveCount(0);
-  const settings = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "설정", exact: true });
-  await expect(settings).toBeVisible();
-  await expect(settings.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(settings.getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
+  const settingsLink = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "설정", exact: true });
+  await expect(settingsLink).toBeVisible();
+  await expect(settingsLink).toHaveAttribute("aria-current", "page");
+  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "계정 관리"]);
+  await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(settingsTabs.getByRole("link", { name: "휴진일 설정" })).toHaveCount(0);
 
   await hours.getByRole("button", { name: "편집", exact: true }).click();
   await hours.getByLabel("월요일 진료 시간").fill("10:00 - 18:30");

@@ -22,7 +22,7 @@ export const IMPROVEMENT_LAST_SYNC = "2026-12-03";
 
 export const IMPROVEMENT_ITEMS: ImprovementItem[] = [
   // 최근 개선 항목은 우선순위별 목록에서 먼저 표시한다.
-  { id: "h40", title: "관리자 메뉴 좌측 사이드바·모바일 1줄 드롭다운 개편", priority: "HIGH", status: "done", description: "기존 상단 3단 가로 탭을 단독 홈 + 4대분류(분석·콘텐츠·점검·설정) 좌측 사이드바와 모바일 1줄 드롭다운 바로 전환. 동질 2화면만 페이지 내 1단 탭을 유지하고 단일 브랜드 블루 강조색, 내부 전용 배지, 1024px 반응형 그리드를 정리" },
+  { id: "h40", title: "관리자 메뉴 좌측 사이드바·모바일 1줄 드롭다운 개편", priority: "HIGH", status: "done", description: "기존 상단 3단 가로 탭을 단독 홈 + 3대분류(분석·콘텐츠·점검) + 단독 설정 좌측 사이드바와 모바일 1줄 바(홈·3대분류 드롭다운·설정 아이콘)로 전환. 동질 2화면(설정 포함)만 페이지 내 1단 탭을 유지하고 단일 브랜드 블루 강조색, 내부 전용 배지, 1024px 반응형 그리드를 정리" },
   { id: "h39", title: "공개 캐시 무효화 안정화와 웹훅 감시·수동 복구", priority: "HIGH", status: "done", description: "DB 저장과 공개 캐시 무효화 상태를 분리하고 born2smile_cache_webhook 트리거·실패 감시 RPC와 관리자 수동 재갱신 흐름을 확장" },
   { id: "h38", title: "안정성 가드·CrUX 기기별/TTFB 분석·보존 정리 자동화", priority: "HIGH", status: "done", description: "Supabase 타임아웃·캐시 용량 가드, 비-JWT 인증 사전 차단, 미저장 이탈 방지 확대, CrUX 기기별·TTFB 성능 분석, Vercel Cron 안정화 및 Supabase pg_cron 보존 정리를 추가" },
   { id: "m60", title: "코드베이스 구조 리팩터링과 스냅샷 병렬화", priority: "MEDIUM", status: "done", description: "대형 관리자 컴포넌트·API 도메인 서비스 분리, 블로그 편집기 지연 로딩, 스냅샷 병렬 오케스트레이터 도입, 잔여 any 제거 및 공개·관리자·직원 라우트 정리" },

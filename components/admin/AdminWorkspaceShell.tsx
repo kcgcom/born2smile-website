@@ -3,6 +3,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Settings } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { AdminBrowserPresence } from "@/components/admin/AdminBrowserPresence";
@@ -10,6 +11,7 @@ import { ADMIN_HOME } from "@/lib/admin-access";
 import {
   ADMIN_HOME_ITEM,
   ADMIN_NAV_GROUPS,
+  ADMIN_SETTINGS_ITEM,
   getActiveAdminNavItem,
   getAdminNavHref,
   getAdminNavItemAriaCurrent,
@@ -132,6 +134,7 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const openGroup = ADMIN_NAV_GROUPS.find((group) => group.id === openGroupId) ?? null;
   const isHomeActive = isAdminNavItemActive(pathname, ADMIN_HOME_ITEM);
+  const isSettingsActive = isAdminNavItemActive(pathname, ADMIN_SETTINGS_ITEM);
 
   useEffect(() => {
     if (!openGroupId) return;
@@ -149,7 +152,7 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
       ref={menu}
       role="group"
       aria-label="관리자 메뉴 구분"
-      className="relative grid grid-cols-[auto_1fr_1fr_1fr_1fr] gap-1 bg-white px-2 py-1 lg:hidden"
+      className="relative grid grid-cols-[auto_1fr_1fr_1fr_auto] gap-1 bg-white px-2 py-1 lg:hidden"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpenGroupId(null);
       }}
@@ -210,6 +213,27 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
           </button>
         );
       })}
+      <Link
+        href={ADMIN_SETTINGS_ITEM.href}
+        onClick={() => {
+          const target = new URL(ADMIN_SETTINGS_ITEM.href, window.location.href);
+          if (target.pathname === window.location.pathname && target.search === window.location.search) {
+            setOpenGroupId(null);
+          }
+        }}
+        onNavigate={() => setOpenGroupId(null)}
+        aria-label={ADMIN_SETTINGS_ITEM.label}
+        title={ADMIN_SETTINGS_ITEM.label}
+        aria-current={getAdminNavItemAriaCurrent(pathname, ADMIN_SETTINGS_ITEM)}
+        className={`relative flex min-h-11 min-w-11 items-center justify-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+          isSettingsActive
+            ? "bg-blue-50 text-[var(--color-primary-dark)]"
+            : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+        }`}
+      >
+        <Settings size={18} aria-hidden="true" />
+        <NavigationStatus />
+      </Link>
       <div
         id={menuId}
         hidden={!openGroup}
@@ -229,6 +253,7 @@ function MobileAdminMenu({ pathname }: { pathname: string }) {
 
 function AdminNav({ pathname }: { pathname: string }) {
   const isHomeActive = isAdminNavItemActive(pathname, ADMIN_HOME_ITEM);
+  const isSettingsActive = isAdminNavItemActive(pathname, ADMIN_SETTINGS_ITEM);
 
   return (
     <nav
@@ -256,6 +281,21 @@ function AdminNav({ pathname }: { pathname: string }) {
             <MenuLinks group={group} pathname={pathname} />
           </div>
         ))}
+        <div className="mt-3 border-t border-slate-200/80 pt-3">
+          <Link
+            href={ADMIN_SETTINGS_ITEM.href}
+            aria-current={getAdminNavItemAriaCurrent(pathname, ADMIN_SETTINGS_ITEM)}
+            className={`relative flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+              isSettingsActive
+                ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+                : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+            }`}
+          >
+            <Settings size={15} className="shrink-0" aria-hidden="true" />
+            <span>{ADMIN_SETTINGS_ITEM.label}</span>
+            <NavigationStatus />
+          </Link>
+        </div>
       </div>
       <MobileAdminMenu key={pathname} pathname={pathname} />
     </nav>

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   ADMIN_HOME_ITEM,
   ADMIN_NAV_GROUPS,
+  ADMIN_SETTINGS_ITEM,
   INDEXING_ENDPOINT,
   MOBILE_PSI_ENDPOINT,
   getActiveAdminNavItem,
@@ -14,12 +15,18 @@ import {
   isAdminTabActive,
 } from "../lib/admin-navigation";
 
-test("관리자 메뉴는 단독 홈과 4대분류(분석·콘텐츠·점검·설정) 및 고정 순서를 유지한다", () => {
+test("관리자 메뉴는 단독 홈·3대분류(분석·콘텐츠·점검)·단독 설정 및 고정 순서를 유지한다", () => {
   assert.equal(ADMIN_HOME_ITEM.label, "홈");
   assert.equal(ADMIN_HOME_ITEM.href, "/admin/operations/overview");
+  assert.equal(ADMIN_SETTINGS_ITEM.label, "설정");
+  assert.equal(ADMIN_SETTINGS_ITEM.href, "/admin/operations/settings");
+  assert.deepEqual(
+    ADMIN_SETTINGS_ITEM.tabs?.map((tab) => tab.label),
+    ["병원 정보", "계정 관리"],
+  );
   assert.deepEqual(
     ADMIN_NAV_GROUPS.map((group) => group.label),
-    ["분석", "콘텐츠", "점검", "설정"],
+    ["분석", "콘텐츠", "점검"],
   );
   assert.deepEqual(
     ADMIN_NAV_GROUPS.map((group) => group.items.map((item) => item.label)),
@@ -27,7 +34,6 @@ test("관리자 메뉴는 단독 홈과 4대분류(분석·콘텐츠·점검·�
       ["방문 통계", "검색·지도", "리서치"],
       ["작업함", "포스트", "발행 일정", "이미지"],
       ["색인 상태", "사이트 성능", "시스템 상태", "개발 참고"],
-      ["병원 정보", "계정 관리"],
     ],
   );
 
@@ -71,11 +77,11 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/system/errors", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: "오류 기록", ariaCurrent: "location" },
     { pathname: "/admin/system/devtools/project", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: "프로젝트 현황", ariaCurrent: "page" },
     { pathname: "/admin/system/devtools/ref", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: "레퍼런스", ariaCurrent: "location" },
-    { pathname: "/admin/operations/settings", groupLabel: "설정", itemLabel: "병원 정보", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/operations/accounts", groupLabel: "설정", itemLabel: "계정 관리", tabLabel: null, ariaCurrent: "page" },
+    { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", ariaCurrent: "page" },
+    { pathname: "/admin/operations/accounts", groupLabel: null, itemLabel: "설정", tabLabel: "계정 관리", ariaCurrent: "location" },
   ];
 
-  const allItems = [ADMIN_HOME_ITEM, ...ADMIN_NAV_GROUPS.flatMap((group) => group.items)];
+  const allItems = [ADMIN_HOME_ITEM, ...ADMIN_NAV_GROUPS.flatMap((group) => group.items), ADMIN_SETTINGS_ITEM];
 
   for (const entry of cases) {
     const matchedItems = allItems.filter((item) => isAdminNavItemActive(entry.pathname, item));

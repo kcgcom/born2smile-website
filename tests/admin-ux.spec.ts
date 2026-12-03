@@ -333,16 +333,17 @@ for (const width of [360, 390]) {
       ["/admin/content/posts", "콘텐츠", null, 0],
       ["/admin/operations/search", "분석", "검색·지도 세부 화면", 2],
       ["/admin/system/indexing", "점검", "색인 상태 세부 화면", 2],
+      ["/admin/operations/settings", null, "설정 세부 화면", 2],
     ] as const) {
       await page.goto(path);
       const nav = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
       const groupBar = nav.getByRole("group", { name: "관리자 메뉴 구분", exact: true });
       const homeLink = groupBar.getByRole("link", { name: "홈", exact: true });
+      const settingsLink = groupBar.getByRole("link", { name: "설정", exact: true });
       const groupButtons = groupBar.getByRole("button");
-      await expect(groupButtons).toHaveText(["분석", "콘텐츠", "점검", "설정"]);
-      await expect(groupBar.getByRole("button", { name: activeGroup, exact: true })).toHaveAttribute("aria-current", "location");
+      await expect(groupButtons).toHaveText(["분석", "콘텐츠", "점검"]);
 
-      const topControls = [homeLink, ...(await groupButtons.all())];
+      const topControls = [homeLink, ...(await groupButtons.all()), settingsLink];
       const topBoxes = await Promise.all(topControls.map(control => control.boundingBox()));
       expect(new Set(topBoxes.map(box => box!.y)).size).toBe(1);
       for (const box of topBoxes) {
@@ -350,26 +351,32 @@ for (const width of [360, 390]) {
         expect(box!.x + box!.width).toBeLessThanOrEqual(width);
         expect(box!.height).toBeGreaterThanOrEqual(44);
       }
+      expect((await settingsLink.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 
-      const activeTrigger = groupBar.getByRole("button", { name: activeGroup, exact: true });
-      await activeTrigger.click();
-      await expect(activeTrigger).toHaveAttribute("aria-expanded", "true");
-      const dropdownLinks = await nav.getByRole("list", { name: activeGroup, exact: true }).getByRole("link").all();
-      expect(dropdownLinks.length).toBeGreaterThanOrEqual(2);
-      for (const link of dropdownLinks) {
-        const box = await link.boundingBox();
-        expect(box!.x).toBeGreaterThanOrEqual(0);
-        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-        expect(box!.height).toBeGreaterThanOrEqual(44);
+      if (activeGroup) {
+        await expect(groupBar.getByRole("button", { name: activeGroup, exact: true })).toHaveAttribute("aria-current", "location");
+        const activeTrigger = groupBar.getByRole("button", { name: activeGroup, exact: true });
+        await activeTrigger.click();
+        await expect(activeTrigger).toHaveAttribute("aria-expanded", "true");
+        const dropdownLinks = await nav.getByRole("list", { name: activeGroup, exact: true }).getByRole("link").all();
+        expect(dropdownLinks.length).toBeGreaterThanOrEqual(2);
+        for (const link of dropdownLinks) {
+          const box = await link.boundingBox();
+          expect(box!.x).toBeGreaterThanOrEqual(0);
+          expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+          expect(box!.height).toBeGreaterThanOrEqual(44);
+        }
+        await page.keyboard.press("Escape");
+        await expect(activeTrigger).toHaveAttribute("aria-expanded", "false");
+        await expect(activeTrigger).toBeFocused();
+
+        await activeTrigger.click();
+        await expect(activeTrigger).toHaveAttribute("aria-expanded", "true");
+        await nav.getByRole("list", { name: activeGroup, exact: true }).locator('[aria-current="page"]').click();
+        await expect(activeTrigger).toHaveAttribute("aria-expanded", "false");
+      } else {
+        await expect(settingsLink).toHaveAttribute("aria-current", "page");
       }
-      await page.keyboard.press("Escape");
-      await expect(activeTrigger).toHaveAttribute("aria-expanded", "false");
-      await expect(activeTrigger).toBeFocused();
-
-      await activeTrigger.click();
-      await expect(activeTrigger).toHaveAttribute("aria-expanded", "true");
-      await nav.getByRole("list", { name: activeGroup, exact: true }).locator('[aria-current="page"]').click();
-      await expect(activeTrigger).toHaveAttribute("aria-expanded", "false");
 
       if (tabNavName) {
         const tabLinks = page.getByRole("navigation", { name: tabNavName, exact: true }).getByRole("link");
@@ -976,12 +983,14 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(searchTabs.getByRole("link")).toHaveText(["검색 성과", "지도·병원 프로필"]);
   await expect(searchTabs.getByRole("link", { name: "검색 성과", exact: true })).toHaveAttribute("aria-current", "page");
 
-  const settings = menu.getByRole("list", { name: "설정", exact: true });
-  await expect(settings.getByRole("link")).toHaveText(["병원 정보", "계정 관리"]);
-  await settings.getByRole("link", { name: "병원 정보", exact: true }).click();
+  const settingsLink = menu.getByRole("link", { name: "설정", exact: true });
+  await settingsLink.click();
   await expect(page).toHaveURL("/admin/operations/settings");
   await expect(searchTabs).toHaveCount(0);
-  await expect(settings.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(settingsLink).toHaveAttribute("aria-current", "page");
+  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "계정 관리"]);
+  await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const health = menu.getByRole("list", { name: "점검", exact: true });
   await expect(health.getByRole("link")).toHaveText(["색인 상태", "사이트 성능", "시스템 상태", "개발 참고 내부"]);
@@ -1362,12 +1371,13 @@ test("원장은 계정 목록과 접속 기록을 보고 설정에서 직원 접
     } } });
   });
   await page.goto("/admin/operations/settings");
-  const settings = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "설정", exact: true });
-  const accounts = settings.getByRole("link", { name: "계정 관리", exact: true });
+  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  const accounts = settingsTabs.getByRole("link", { name: "계정 관리", exact: true });
   await accounts.click();
   await expect(page).toHaveURL("/admin/operations/accounts");
   await expect(accounts).toHaveAttribute("aria-current", "page");
-  await expect(settings.getByRole("link", { name: "병원 정보", exact: true })).not.toHaveAttribute("aria-current", /.+/);
+  await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).not.toHaveAttribute("aria-current", /.+/);
+  await expect(page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "설정", exact: true })).toHaveAttribute("aria-current", "location");
   await expect(page.getByText("192.0.2.1")).toBeVisible();
   await expect(page.getByRole("button", { name: "사용 상태 변경" })).toHaveCount(0);
   await page.getByRole("button", { name: "계정 설정" }).click();
