@@ -63,15 +63,17 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
     <>
       <AdminSurface
         tone="dark"
+        data-workspace-header-bar
         className="relative z-50 shrink-0 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] lg:h-18"
       >
+        <div className="px-3 sm:px-6 lg:h-full">
         <header
           data-workspace-header
-          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3 md:gap-4 lg:h-full lg:py-2"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-2 py-2 sm:gap-3 sm:py-3 md:gap-4 lg:h-full lg:py-2"
         >
         <div className="min-w-0 flex-1">
           <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>
-            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-54 lg:shrink-0 lg:pr-6"}`}>
+            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-58 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8"}`}>
               <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
                 <Image
                   src="/images/Logo_SNU.png"
@@ -133,7 +135,8 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
             </div>
           </details>
         </div>
-      </header>
+        </header>
+        </div>
         <MobileMenuPanel menu={mobileMenu} pathname={pathname} className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] shadow-sm">
           <AdminActionButton
             onClick={handleLogout}
@@ -148,10 +151,10 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         </MobileMenuPanel>
       </AdminSurface>
       {logoutState === "failed" && (
-        <div className="relative z-40 shrink-0 border-b border-red-200 bg-red-50">
+        <div className="relative z-40 shrink-0 border-b border-red-200 bg-red-50 px-4 sm:px-6">
           <p
             role="alert"
-            className="mx-auto max-w-7xl px-4 py-2 text-sm text-red-800 sm:px-6"
+            className="mx-auto max-w-7xl py-2 text-sm text-red-800"
           >
             로그아웃하지 못했습니다. 다시 시도해 주세요.
           </p>

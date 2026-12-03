@@ -1304,7 +1304,7 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
     await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
     await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", width === 1280 ? "stable" : "auto");
     if (width === 1280) {
-      const headerBar = (await page.locator("header[data-workspace-header]").locator("..").boundingBox())!;
+      const headerBar = (await page.locator("[data-workspace-header-bar]").boundingBox())!;
       expect(headerBar.width).toBe(1280);
     }
     const adminBox = (await admin.boundingBox())!;
@@ -1343,7 +1343,7 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
   await page.setViewportSize({ width: 1280, height: 844 });
   await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
   await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", "stable");
-  const staffHeaderWidth = (await page.locator("header[data-workspace-header]").locator("..").boundingBox())!.width;
+  const staffHeaderWidth = (await page.locator("[data-workspace-header-bar]").boundingBox())!.width;
   expect(staffHeaderWidth).toBe(1280);
   const staffViewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
   const staffScrollWidth = await page.locator("[data-workspace-scroll]").evaluate((el) => el.clientWidth);
@@ -1737,7 +1737,7 @@ for (const width of [1280, 1440, 2560]) {
     await page.setViewportSize({ width, height: 900 });
     await setup(page);
     await page.goto("/admin/content/posts");
-    const headerBar = await page.locator("header[data-workspace-header]").locator("..").boundingBox();
+    const headerBar = await page.locator("[data-workspace-header-bar]").boundingBox();
     const headerLogo = await page.locator("header[data-workspace-header]").getByRole("link", { name: /서울본치과/ }).boundingBox();
     const sidebarNav = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
     const sidebar = await sidebarNav.boundingBox();
@@ -1747,7 +1747,7 @@ for (const width of [1280, 1440, 2560]) {
     expect(headerBar!.height).toBe(72);
     await expect(page.locator("[data-workspace-scroll]")).toHaveCSS(
       "scrollbar-gutter",
-      width >= 1312 ? "stable both-edges" : "stable",
+      width >= 1360 ? "stable both-edges" : "stable",
     );
     expect(headerBar!.y + headerBar!.height).toBeLessThanOrEqual(sidebar!.y);
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(heading!.x);

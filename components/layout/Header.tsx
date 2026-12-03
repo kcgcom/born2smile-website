@@ -92,7 +92,8 @@ export function Header() {
             : "bg-transparent"
         }`}
       >
-        <div className="mx-auto flex h-18 w-full max-w-7xl shrink-0 items-center justify-between px-4 md:px-6">
+        <div className="w-full shrink-0 px-4 md:px-6">
+          <div data-header-container className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between">
           {/* 로고 */}
           <Link
             href="/"
@@ -188,6 +189,7 @@ export function Header() {
               </Link>
             )}
             {!isReviewPage && <MobileMenuButton menu={mobileMenu} />}
+          </div>
           </div>
         </div>
 

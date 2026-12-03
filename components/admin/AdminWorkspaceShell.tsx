@@ -259,7 +259,7 @@ function AdminNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="관리자 메뉴"
-      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4.5rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
+      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4.5rem)] lg:w-53 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
     >
       <div className="hidden py-9 pl-1 pr-3 lg:block">
         <Link
@@ -360,18 +360,20 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
       </Suspense>
 
       <WorkspaceScrollArea>
-        <div className="lg:mx-auto lg:flex lg:max-w-7xl lg:px-6">
-          {access?.isOwner && <AdminNav pathname={pathname} />}
-          <div className="min-w-0 flex-1">
-            <div
-              className={`mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-9 ${
-                access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6" : "lg:px-0"
-              }`}
-            >
-              {access?.isOwner && activeItem && (
-                <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
-              )}
-              {children}
+        <div className="lg:px-6">
+          <div className="lg:mx-auto lg:flex lg:max-w-7xl">
+            {access?.isOwner && <AdminNav pathname={pathname} />}
+            <div className="min-w-0 flex-1">
+              <div
+                className={`mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-9 ${
+                  access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6 xl:pl-8" : "lg:px-0"
+                }`}
+              >
+                {access?.isOwner && activeItem && (
+                  <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
+                )}
+                {children}
+              </div>
             </div>
           </div>
         </div>

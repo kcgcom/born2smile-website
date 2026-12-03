@@ -38,7 +38,7 @@ test.describe('데스크톱 플로팅 전화', () => {
     await page.setViewportSize({ width: 2560, height: 900 });
     await page.goto('/treatments');
 
-    const headerInner = (await page.locator('header > div').boundingBox())!;
+    const headerInner = (await page.locator('header [data-header-container]').boundingBox())!;
     const floating = (await page.getByTestId('desktop-floating-cta').boundingBox())!;
     const headerRight = headerInner.x + headerInner.width;
 
