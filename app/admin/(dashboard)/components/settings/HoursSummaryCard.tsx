@@ -16,11 +16,11 @@ export function HoursScheduleSummary({ hours }: { hours: SiteHours }) {
               {row.day}
               {row.note && <span className="ml-1 text-xs text-[var(--muted)]">({row.note})</span>}
             </div>
-            <div className={row.open ? "text-[var(--foreground)]" : "text-[var(--muted)]"}>{row.open ? row.time : "휴진"}</div>
+            <div className={`tabular-nums ${row.open ? "text-[var(--foreground)]" : "text-[var(--muted)]"}`}>{row.open ? row.time : "휴진"}</div>
           </div>
         ))}
       </div>
-      <div className="border-t border-[var(--border)] pt-2 text-sm text-[var(--muted)]">
+      <div className="border-t border-[var(--border)] pt-2 text-sm tabular-nums text-[var(--muted)]">
         점심시간 {hours.lunchTime || "미설정"} · {hours.closedDays || "휴진일 미설정"}
         {hours.notice && <span className="block pt-1">{hours.notice}</span>}
       </div>

@@ -105,7 +105,7 @@ export function EvidenceDataSection({
               <p className="mt-1 text-xs text-[var(--muted)]">
                 공백 점수는 대표 콘텐츠의 주제 직접성·본문 깊이·개념 다양성·최신성을 평가합니다. 검색량과 검색 추이는 반영하지 않습니다.
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-medium">
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
                 <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">HIGH ≥55 · 큰 공백</span>
                 <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-yellow-700">MED ≥25 · 부분 공백</span>
                 <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">LOW &lt;25 · 대체로 충족</span>
@@ -195,13 +195,13 @@ export function EvidenceDataSection({
                           {hasKeywords && (
                             <div className="mt-1 flex flex-wrap gap-1">
                               {direct.map((dk) => (
-                                <span key={dk.keyword} className="inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700" title={`월 ${dk.volume.toLocaleString("ko-KR")}회`}>
+                                <span key={dk.keyword} className="inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[11px] text-blue-700" title={`월 ${dk.volume.toLocaleString("ko-KR")}회`}>
                                   {dk.keyword}
                                   <span className="ml-0.5 text-blue-400 tabular-nums">{dk.volume >= 1000 ? `${(dk.volume / 1000).toFixed(1)}k` : dk.volume}</span>
                                 </span>
                               ))}
                               {visibleRelated.map((rk) => (
-                                <span key={rk.keyword} className="inline-flex items-center rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-700" title={`연관 키워드 · 월 ${rk.volume.toLocaleString("ko-KR")}회`}>
+                                <span key={rk.keyword} className="inline-flex items-center rounded bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700" title={`연관 키워드 · 월 ${rk.volume.toLocaleString("ko-KR")}회`}>
                                   {rk.keyword}
                                   <span className="ml-0.5 text-violet-400 tabular-nums">{rk.volume >= 1000 ? `${(rk.volume / 1000).toFixed(1)}k` : rk.volume}</span>
                                 </span>
@@ -209,7 +209,7 @@ export function EvidenceDataSection({
                               {related.length > 10 && (
                                 <button
                                   type="button"
-                                  className="rounded bg-[var(--background)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-primary)] hover:underline"
+                                  className="rounded bg-[var(--background)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-primary)] hover:underline"
                                   onClick={() => setExpandedRelated((current) => {
                                     const next = new Set(current);
                                     if (next.has(rowKey)) next.delete(rowKey);
@@ -251,12 +251,12 @@ export function EvidenceDataSection({
                               <>
                                 {row.isEstimated ? "≈ " : ""}
                                 {mv.toLocaleString("ko-KR")}
-                                <span className="ml-0.5 text-[10px] font-normal text-[var(--muted)]">/월</span>
+                                <span className="ml-0.5 text-[11px] font-normal text-[var(--muted)]">/월</span>
                               </>
                             ) : (
                               <span className="font-normal text-[var(--muted)]">
                                 {Number(row.currentAvg).toFixed(1)}
-                                <span className="ml-0.5 text-[10px]">(상대)</span>
+                                <span className="ml-0.5 text-[11px]">(상대)</span>
                               </span>
                             )}
                           </span>
@@ -359,7 +359,7 @@ export function EvidenceDataSection({
                             {item.monthlyVolume != null ? (
                               <>{item.isEstimated ? "≈" : ""}{item.monthlyVolume.toLocaleString("ko-KR")}<span className="text-[var(--muted)]">/월</span></>
                             ) : (
-                              <span className="text-[var(--muted)]">{item.currentAvg.toFixed(1)}<span className="text-[9px]">(상대)</span></span>
+                              <span className="text-[var(--muted)]">{item.currentAvg.toFixed(1)}<span className="text-[11px]">(상대)</span></span>
                             )}
                           </span>
                           <span className="text-xs font-semibold tabular-nums text-[var(--foreground)]">{item.contentGapScore.toFixed(0)}</span>
@@ -367,24 +367,24 @@ export function EvidenceDataSection({
                         </span>
                       </div>
                       {related.length > 0 && (
-                        <p className="mt-1 text-[10px] text-[var(--muted)]">
+                        <p className="mt-1 text-xs text-[var(--muted)]">
                           연관 키워드 {related.length}개 · 상위 {topRelatedCount}개 {topRelatedVolume.toLocaleString("ko-KR")}/월
                         </p>
                       )}
-                      <p className={`mt-1 text-[10px] tabular-nums ${item.directEvidenceCount > 0 ? "text-[var(--muted)]" : "font-medium text-amber-700"}`}>
+                      <p className={`mt-1 text-xs tabular-nums ${item.directEvidenceCount > 0 ? "text-[var(--muted)]" : "font-medium text-amber-700"}`}>
                         콘텐츠 근거 · {item.directEvidenceCount > 0 ? `직접 ${item.directEvidenceCount}` : "직접 없음"}
                         {item.indirectEvidenceCount > 0 ? ` · 간접 ${item.indirectEvidenceCount}` : ""}
                       </p>
                       {hasKeywords && (
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {direct.map((dk) => (
-                            <span key={dk.keyword} className="inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-700">
+                            <span key={dk.keyword} className="inline-flex items-center rounded bg-blue-50 px-1.5 py-0.5 text-[11px] text-blue-700">
                               {dk.keyword}
                               <span className="ml-0.5 text-blue-400 tabular-nums">{dk.volume >= 1000 ? `${(dk.volume / 1000).toFixed(1)}k` : dk.volume}</span>
                             </span>
                           ))}
                           {visibleRelated.map((rk) => (
-                            <span key={rk.keyword} className="inline-flex items-center rounded bg-violet-50 px-1.5 py-0.5 text-[10px] text-violet-700">
+                            <span key={rk.keyword} className="inline-flex items-center rounded bg-violet-50 px-1.5 py-0.5 text-[11px] text-violet-700">
                               {rk.keyword}
                               <span className="ml-0.5 text-violet-400 tabular-nums">{rk.volume >= 1000 ? `${(rk.volume / 1000).toFixed(1)}k` : rk.volume}</span>
                             </span>
@@ -392,7 +392,7 @@ export function EvidenceDataSection({
                           {related.length > 10 && (
                             <button
                               type="button"
-                              className="rounded bg-[var(--background)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--color-primary)] hover:underline"
+                              className="rounded bg-[var(--background)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-primary)] hover:underline"
                               onClick={() => setExpandedRelated((current) => {
                                 const next = new Set(current);
                                 if (next.has(rowKey)) next.delete(rowKey);

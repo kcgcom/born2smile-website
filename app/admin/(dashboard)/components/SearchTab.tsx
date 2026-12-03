@@ -155,7 +155,7 @@ export function SearchTab() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-[var(--foreground)]">Sitemap</span>
-                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${SITEMAP_STATUS_COPY[data.sitemap.status].className}`}>
+                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SITEMAP_STATUS_COPY[data.sitemap.status].className}`}>
                     {SITEMAP_STATUS_COPY[data.sitemap.status].label}
                   </span>
                 </div>

@@ -198,7 +198,7 @@ function EnvHealthSection() {
                 <p className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold ${
                   allConfigured ? "text-green-700" : "text-[var(--foreground)]"
                 }`}>
-                  <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[10px] ${
+                  <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] ${
                     allConfigured ? "bg-green-100 text-green-600" : "bg-amber-100 text-amber-600"
                   }`}>
                     {allConfigured ? "✓" : groupVars.length - groupConfigured}
@@ -254,7 +254,7 @@ function EnvHealthSection() {
                           </span>
                         </div>
                       )}
-                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
                         v.configured
                           ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-[var(--background)] text-[var(--muted)]"
                           : v.required ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"

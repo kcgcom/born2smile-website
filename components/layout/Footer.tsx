@@ -21,7 +21,7 @@ export function Footer({ clinic, hours, links }: {
             href={clinic.phoneHref}
             event="footer_phone_click"
             properties={{ cta_location: "footer_phone", page_type: "global" }}
-            className="inline-flex min-h-11 items-center gap-2 text-lg font-medium text-[var(--color-gold-light)] transition-colors hover:text-[var(--color-gold)]"
+            className="inline-flex min-h-11 items-center gap-2 text-lg font-medium tabular-nums text-[var(--color-gold-light)] transition-colors hover:text-[var(--color-gold)]"
             aria-label={`전화 상담 ${clinic.phone}`}
           >
             <Phone size={18} aria-hidden="true" />
@@ -110,12 +110,12 @@ export function Footer({ clinic, hours, links }: {
                       </span>
                     )}
                   </span>
-                  <span className={item.open ? "text-white" : "text-gray-400"}>
+                  <span className={`tabular-nums ${item.open ? "text-white" : "text-gray-400"}`}>
                     {item.time}
                   </span>
                 </li>
               ))}
-              <li className="mt-2 border-t border-gray-700 pt-2 text-gray-400">
+              <li className="mt-2 border-t border-gray-700 pt-2 tabular-nums text-gray-400">
                 점심시간 {hours.lunchTime} · 공휴일 휴진
               </li>
               {hours.needsVisitConfirmation && (
@@ -129,8 +129,8 @@ export function Footer({ clinic, hours, links }: {
                   <ul className="space-y-1 text-sm">
                     {hours.exceptions.map((exception, index) => (
                       <li key={`${exception.date}-${index}`}>
-                        <span className="text-white">{exception.date}</span>
-                        <span className="ml-2">
+                        <span className="tabular-nums text-white">{exception.date}</span>
+                        <span className="ml-2 tabular-nums">
                           {exception.time || (exception.open ? "운영시간 미설정" : "휴진")}
                         </span>
                         {exception.note ? <span className="ml-1 text-[var(--color-gold-light)]">({exception.note})</span> : null}

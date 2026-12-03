@@ -148,7 +148,7 @@ export function DataTable<T extends object>({
                       key={col.key}
                       className={`px-3 py-2 text-[var(--foreground)] ${
                         col.align === "right"
-                          ? "text-right"
+                          ? "text-right tabular-nums"
                           : col.align === "center"
                             ? "text-center"
                             : "text-left"

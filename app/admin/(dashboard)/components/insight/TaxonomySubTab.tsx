@@ -252,7 +252,7 @@ export function TaxonomySubTab() {
         >
           후보 검토{taxonomyGovernance.data ? ` (${taxonomyGovernance.data.pendingCandidateCount})` : ""}
           {taxonomyGovernance.data?.pending && (
-            <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">
+            <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-700">
               v{taxonomyGovernance.data.pending.version} 대기
             </span>
           )}

@@ -117,7 +117,7 @@ function IntentBar({ cat }: { cat: CategoryKeywords }) {
         {segments.map(([intent, count]) => (
           <span
             key={intent}
-            className={`rounded px-1 py-0.5 text-[10px] font-medium ${INTENT_COLORS[intent]}`}
+            className={`rounded px-1 py-0.5 text-[11px] font-medium ${INTENT_COLORS[intent]}`}
           >
             {INTENT_LABELS[intent]} {count}
           </span>
@@ -156,14 +156,14 @@ export function CategoryCard({
         {getKeywordCategoryLabel(cat.slug)}
       </h3>
       {isAnalysisOnly && (
-        <p className="mt-0.5 text-[10px] font-medium text-amber-700">
+        <p className="mt-0.5 text-xs font-medium text-amber-700">
           발행 · {contentCategories.map(getKeywordCategoryLabel).join(" · ")}
         </p>
       )}
 
       {trendInfo?.monthlyTotalVolume != null ? (
         <div className="mt-1" title="카테고리 내 모든 핵심 키워드의 주제 검색량 합계">
-          <span className="text-[10px] font-medium text-[var(--muted)]">주제 검색량</span>
+          <span className="text-xs font-medium text-[var(--muted)]">주제 검색량</span>
           <p className="text-lg font-bold leading-tight text-[var(--foreground)] tabular-nums">
             {trendInfo.monthlyTotalVolume.toLocaleString("ko-KR")}
             <span className="ml-0.5 text-xs font-normal text-[var(--muted)]">/월</span>
@@ -370,7 +370,7 @@ function TrendView({
       <div className="space-y-2 rounded-xl border border-gray-200 bg-white px-5 py-4">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h4 className="text-xs font-semibold text-[var(--muted)]">서브그룹별 트렌드</h4>
-          <span className="text-[10px] text-[var(--muted)]">검색량 숫자 = 핵심 키워드 전체의 주제 검색량</span>
+          <span className="text-xs text-[var(--muted)]">검색량 숫자 = 핵심 키워드 전체의 주제 검색량</span>
         </div>
         {slicedSubGroups.map((sg, idx) => {
           const vol = volumeMap.get(sg.name);

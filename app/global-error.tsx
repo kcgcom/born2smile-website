@@ -17,9 +17,20 @@ export default function GlobalError({
 
   return (
     <html lang="ko">
-      <body>
+      <body
+        style={{
+          fontFamily:
+            "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif",
+          backgroundColor: "#FAFBFC",
+          color: "#111827",
+          margin: 0,
+        }}
+      >
         <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-          <h1 className="font-headline text-4xl font-bold text-gray-900">
+          <h1
+            className="text-4xl font-bold text-gray-900"
+            style={{ fontFamily: "'AppleMyungjo', 'Batang', Georgia, serif" }}
+          >
             문제가 발생했습니다
           </h1>
           <p className="mt-4 text-gray-600">
@@ -28,7 +39,7 @@ export default function GlobalError({
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={reset}
-              className="rounded-full bg-[var(--color-primary)] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)]"
+              className="rounded-full bg-[#2563EB] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#1D4ED8]"
             >
               다시 시도
             </button>

@@ -26,7 +26,7 @@ export function QuickLinksSection() {
     <AdminSurface tone="white" className="rounded-2xl p-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h3 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h3>
-        <AdminPill tone="white" className="text-[10px]">외부 도구</AdminPill>
+        <AdminPill tone="white">외부 도구</AdminPill>
       </div>
       <p className="mb-4 text-sm text-[var(--muted)]">
         자주 여는 외부 운영 도구로 바로 이동할 수 있습니다.

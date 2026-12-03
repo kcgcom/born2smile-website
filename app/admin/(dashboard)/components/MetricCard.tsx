@@ -32,13 +32,13 @@ export function MetricCard({
       {loading ? (
         <div className="mx-auto h-8 w-16 animate-pulse rounded bg-[var(--border)]" />
       ) : (
-        <p className={`text-2xl font-bold ${color ?? "text-[var(--foreground)]"}`}>
+        <p className={`text-2xl font-bold tabular-nums ${color ?? "text-[var(--foreground)]"}`}>
           {value}
         </p>
       )}
       <p className="mt-0.5 text-xs text-[var(--muted)]">{label}</p>
       {change !== undefined && (
-        <p className="mt-1 text-xs">
+        <p className="mt-1 text-xs tabular-nums">
           {change === null ? (
             <span className="text-[var(--muted)]">—</span>
           ) : (

@@ -29,13 +29,13 @@ export const HourlyPatternChart = dynamic(
                 <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
                 <XAxis
                   dataKey="hour"
-                  tick={{ fontSize: 9, fill: "#6B7280" }}
+                  tick={{ fontSize: 11, fill: "#6B7280" }}
                   tickLine={false}
                   axisLine={false}
                   interval={2}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: "#6B7280" }}
+                  tick={{ fontSize: 11, fill: "#6B7280" }}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)}

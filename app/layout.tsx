@@ -81,13 +81,13 @@ export default function RootLayout({
             __html: `try{var p=location.pathname;if(p.startsWith("/admin")||p==="/staff"||p.startsWith("/staff/")||localStorage.getItem("born2smile-admin")==="1")window["ga-disable-G-3ZDMMFGP6Z"]=true}catch(e){}`,
           }}
         />
-        {/* 카카오톡 등 인앱 브라우저의 Android WebView textZoom 보정 */}
-        {/* textZoom은 CSS 적용 후 네이티브 레벨에서 폰트 크기를 곱하므로 JS로만 대응 가능 */}
+        {/* 카카오톡·네이버 등 Android 인앱 WebView의 textZoom만 선별 보정 */}
+        {/* 일반 브라우저의 사용자 접근성 텍스트 확대(WCAG 1.4.4)는 존중하고, Android WebView 강제 줌만 역보정 */}
         {/* 100px 기준 측정 → 줌 비율 감지 → html root font-size 역보정 (rem 기반 전체 적용) */}
         {/* 6중 타이밍: 즉시 + DOMContentLoaded + double-rAF + 100ms + 500ms + 2000ms */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var B=100;function m(){var d=document.documentElement,p=document.body||d,t=document.createElement("span");t.style.cssText="position:absolute!important;visibility:hidden!important;font-size:"+B+"px!important;line-height:normal!important;padding:0!important;margin:0!important;border:0!important;left:-9999px!important;top:0!important";p.appendChild(t);var s=parseFloat(getComputedStyle(t).fontSize);t.remove();return s}function f(){var r=m()/B;if(Math.abs(r-1)>0.01){document.documentElement.style.setProperty("font-size",(100/r)+"%","important")}}f();document.readyState==="loading"?document.addEventListener("DOMContentLoaded",f):f();typeof requestAnimationFrame!=="undefined"&&requestAnimationFrame(function(){requestAnimationFrame(f)});setTimeout(f,100);setTimeout(f,500);setTimeout(f,2000)})();`,
+            __html: `(function(){var ua=navigator.userAgent||"";if(!(/Android/i.test(ua)&&/;\\s*wv\\)|KAKAOTALK|NAVER|DaumApps|Instagram|FBAN|FBAV|Line\\//i.test(ua)))return;var B=100;function m(){var d=document.documentElement,p=document.body||d,t=document.createElement("span");t.style.cssText="position:absolute!important;visibility:hidden!important;font-size:"+B+"px!important;line-height:normal!important;padding:0!important;margin:0!important;border:0!important;left:-9999px!important;top:0!important";p.appendChild(t);var s=parseFloat(getComputedStyle(t).fontSize);t.remove();return s}function f(){var r=m()/B;if(Math.abs(r-1)>0.01){document.documentElement.style.setProperty("font-size",(100/r)+"%","important")}}f();document.readyState==="loading"?document.addEventListener("DOMContentLoaded",f):f();typeof requestAnimationFrame!=="undefined"&&requestAnimationFrame(function(){requestAnimationFrame(f)});setTimeout(f,100);setTimeout(f,500);setTimeout(f,2000)})();`,
           }}
         />
       </head>

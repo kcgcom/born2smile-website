@@ -61,7 +61,7 @@ export default function ReviewPage() {
         </div>
         <div className="min-w-0 px-4 pt-4 pb-6 max-[359px]:[@media(max-height:600px)]:pt-3 min-[375px]:pt-5 min-[412px]:px-6 sm:px-9 sm:pt-8 sm:pb-9 lg:p-12">
           <div className="border-l-2 border-[var(--color-gold-light)] pl-3 sm:pl-4">
-            <h1 className="font-headline break-keep text-[1.1875rem] leading-[1.6875rem] font-semibold tracking-tight">
+            <h1 className="font-headline break-keep text-[1.1875rem] leading-[1.6875rem] font-bold tracking-tight sm:text-2xl sm:leading-snug">
               방문해 주셔서 감사합니다.
             </h1>
             <div className="mt-2 space-y-2.5 break-keep text-[1.0625rem] leading-[1.6875rem] text-[var(--foreground)] max-[359px]:[@media(max-height:600px)]:space-y-2 max-[359px]:[@media(max-height:600px)]:text-base max-[359px]:[@media(max-height:600px)]:leading-6 min-[360px]:mt-2.5 sm:mt-3 sm:space-y-3">

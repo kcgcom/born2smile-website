@@ -163,7 +163,7 @@ export default function BlogEditor({
               <h2 className="text-lg font-bold">
                 {mode === "create" ? "새 포스트 작성" : "포스트 수정"}
               </h2>
-              <AdminPill tone="amber" className="text-[10px]">
+              <AdminPill tone="amber">
                 {mode === "create" ? "작성" : "편집"}
               </AdminPill>
             </div>

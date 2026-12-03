@@ -66,8 +66,8 @@ export function HoursExceptionCalendar({ schedule, exceptions, disabled, notice,
               onClick={() => onSelectDate(date, regularlyClosed, weekday)}
               className={`flex min-h-16 min-w-0 flex-col items-center justify-center rounded-lg text-base hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700 disabled:opacity-50 aria-[current=date]:font-bold aria-pressed:bg-blue-100 ${closed ? "text-red-700" : ""}`}
             >
-              <span>{day}</span>
-              <span aria-hidden="true" className={`h-4 whitespace-nowrap text-[10px] leading-4 ${entry?.open ? "text-blue-800" : "text-red-700"}`}>
+              <span className="tabular-nums">{day}</span>
+              <span aria-hidden="true" className={`h-4 whitespace-nowrap text-[11px] leading-4 tracking-tight sm:text-xs sm:tracking-normal ${entry?.open ? "text-blue-800" : "text-red-700"}`}>
                 {status}
               </span>
             </button>

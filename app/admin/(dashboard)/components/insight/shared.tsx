@@ -229,7 +229,7 @@ const SEARCH_INTENT_STYLES: Record<SearchIntent, { label: string; className: str
 export function SearchIntentBadge({ intent }: { intent: SearchIntent }) {
   const { label, className } = SEARCH_INTENT_STYLES[intent];
   return (
-    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${className}`}>
+    <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium ${className}`}>
       {label}
     </span>
   );

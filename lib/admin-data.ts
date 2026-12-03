@@ -112,7 +112,7 @@ export const IMPROVEMENT_ITEMS: ImprovementItem[] = [
   { id: "l8", title: "Gowun Batang preload 최적화", priority: "LOW", status: "done", description: "홈페이지 전용 폰트 preload: false 설정" },
   { id: "l9", title: "관련 포스트 날짜순 정렬", priority: "LOW", status: "done", description: "getRelatedBlogPosts() 최신 포스트 우선 정렬" },
   { id: "l10", title: "스크롤 smooth reduced-motion", priority: "LOW", status: "done", description: "window.scrollTo smooth 스크롤 reduced-motion 적용" },
-  { id: "l11", title: "PretendardVariable 폰트 서브셋", priority: "LOW", status: "done", description: "검토 완료 — 한국어 Variable 2MB는 표준 크기, 서브셋/정적 전환 시 이점 미미" },
+  { id: "l11", title: "PretendardVariable 폰트 서브셋", priority: "LOW", status: "done", description: "KS X 1001 2,350자 서브셋 적용 완료 (PretendardVariable.woff2 455KB, weight 45–920)" },
   { id: "l12", title: "블로그 dateModified 필드", priority: "LOW", status: "done", description: "인프라 준비 완료 (sitemap, JSON-LD 지원). 포스트 수정 시 dateModified 필드 추가하면 자동 반영" },
   { id: "l13", title: "areaServed 확장", priority: "LOW", status: "done", description: "JSON-LD에 장기동, 우편번호 10089 추가" },
   { id: "l14", title: "target='_blank' 새 탭 표시", priority: "LOW", status: "done", description: "Footer, 리뷰 외부 링크에 '(새 창)' 또는 aria-label 보충" },

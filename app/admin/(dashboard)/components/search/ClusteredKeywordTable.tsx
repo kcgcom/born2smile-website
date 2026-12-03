@@ -20,7 +20,7 @@ const SimilarityBadge = memo(function SimilarityBadge({ score }: { score: number
         : "bg-red-100 text-red-700";
   return (
     <span
-      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium tabular-nums ${tone}`}
+      className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}
       title={`대표 키워드 대비 유사도 ${pct}% — 낮을수록 잘못 묶였을 가능성`}
     >
       {pct}%
@@ -74,7 +74,7 @@ const ClusterRow = memo(function ClusterRow({
               {cluster.representative}
             </button>
             {isMulti && (
-              <span className="shrink-0 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+              <span className="shrink-0 rounded-full bg-blue-100 px-1.5 py-0.5 text-[11px] font-medium text-blue-700">
                 +{cluster.keywords.length - 1}
               </span>
             )}
@@ -198,7 +198,7 @@ function SortableHeader({
       >
         {label}
         {isActive && (
-          <span className="text-[10px]">{direction === "desc" ? "▾" : "▴"}</span>
+          <span className="text-[11px]">{direction === "desc" ? "▾" : "▴"}</span>
         )}
       </button>
     </th>
@@ -260,7 +260,7 @@ export function ClusteredKeywordTable({
       {multiCount > 0 && (
         <p className="text-xs text-[var(--muted)]">
           {usingSemantic && (
-            <span className="mr-1.5 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+            <span className="mr-1.5 inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">
               AI
             </span>
           )}

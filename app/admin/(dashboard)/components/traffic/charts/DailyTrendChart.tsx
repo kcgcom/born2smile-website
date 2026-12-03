@@ -46,13 +46,13 @@ export const DailyTrendChart = dynamic(
                 <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
                 <XAxis
                   dataKey="dateLabel"
-                  tick={{ fontSize: 10, fill: "#6B7280" }}
+                  tick={{ fontSize: 11, fill: "#6B7280" }}
                   tickLine={false}
                   axisLine={false}
                   interval="preserveStartEnd"
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: "#6B7280" }}
+                  tick={{ fontSize: 11, fill: "#6B7280" }}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) =>

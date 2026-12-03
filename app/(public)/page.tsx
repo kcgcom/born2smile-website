@@ -160,7 +160,7 @@ export default async function Home() {
 
               <div className="px-6 py-10 sm:px-10 md:px-14 md:py-14">
                 {/* 본문 */}
-                <div className="font-greeting font-bold space-y-5 text-lg leading-[1.9] text-[var(--foreground)] md:text-xl md:leading-[2]">
+                <div className="font-greeting font-normal space-y-5 text-lg leading-[1.9] text-[var(--foreground)] md:text-xl md:leading-[2]">
                   <p>안녕하세요, {CLINIC.name}입니다.</p>
                   <p>
                     치과가 편한 곳이 되면 좋겠습니다. 오래 미뤄두었던 치료도
@@ -191,7 +191,7 @@ export default async function Home() {
                 {/* 서명 */}
                 <div className="mt-10 text-right">
                   <div className="inline-block text-right">
-                    <p className="font-greeting font-bold text-base text-[var(--muted)] md:text-lg">
+                    <p className="font-greeting font-normal text-base text-[var(--muted)] md:text-lg">
                       {CLINIC.name}
                     </p>
                     <p className="font-greeting mt-1 text-lg font-bold text-[var(--foreground)] md:text-xl">

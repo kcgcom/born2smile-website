@@ -36,7 +36,8 @@ function InsuranceFormClinicText({ page, positions, values }: ClinicTextProps) {
   return (
     <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full"
       viewBox={`0 0 ${page.width} ${page.height}`} preserveAspectRatio="none"
-      fontFamily="Arial, 'Malgun Gothic', sans-serif" fontSize={fontSize} fill="#111">
+      style={{ fontFamily: "var(--font-pretendard), 'Malgun Gothic', sans-serif" }}
+      fontSize={fontSize} fill="#111">
       {positions.map(([field, x, baseline, width, phonePart, anchor]) => {
         const value = phonePart ? phoneParts?.[phonePart] : values[field].trim();
         if (!value) return null;
