@@ -79,7 +79,6 @@ export function GrowthOverviewPanel() {
   const taskStatus = tasks.loading ? "작업 상태를 확인하는 중…" : !taskAttention ? "작업 현황을 확인하지 못했습니다."
     : emptyAttention.length > 0 ? `${emptyAttention.join("·")} 없음` : "";
   const healthStatus = pending ? "운영 상태를 확인하는 중…" : noUrgentErrors ? "조회된 자료에서 즉시 처리할 오류는 없습니다." : "";
-  const taskLinkClass = "min-h-14 break-keep px-1.5 text-center sm:min-h-11 sm:px-3.5";
 
   return <div className="space-y-6">
     <header>
@@ -91,14 +90,14 @@ export function GrowthOverviewPanel() {
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <AdminSurface tone="white" role="region" aria-labelledby="overview-tasks-heading" className="min-w-0 rounded-2xl p-4 sm:p-6">
         <h2 id="overview-tasks-heading" className="text-base font-bold text-slate-900">작업함 확인</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-          <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks?stage=review#pending-revisions">검토 대기 수정안</AdminActionLink>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <AdminActionLink tone="dark" href="/admin/content/tasks?stage=review#pending-revisions">검토 대기 수정안</AdminActionLink>
           {taskAttention?.filter(item => item.count > 0).map(({ id, label, count }) => (
-            <AdminActionLink key={id} tone="dark" className={taskLinkClass} href={`/admin/content/tasks?attention=${id}`}>
+            <AdminActionLink key={id} tone="dark" href={`/admin/content/tasks?attention=${id}`}>
               {label} {count}건
             </AdminActionLink>
           ))}
-          {!tasks.loading && !taskAttention && <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks">작업함 열기</AdminActionLink>}
+          {!tasks.loading && !taskAttention && <AdminActionLink tone="dark" href="/admin/content/tasks">작업함 열기</AdminActionLink>}
         </div>
         <p role="status" className="mt-2 min-h-5 text-sm text-slate-600">{taskStatus}</p>
       </AdminSurface>
