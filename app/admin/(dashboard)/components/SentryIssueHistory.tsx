@@ -18,7 +18,7 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
   return (
     <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
       <header>
-        <h1 className="text-xl font-bold text-slate-900">오류 기록</h1>
+        <h2 className="text-base font-bold text-slate-900">오류 기록</h2>
         <p className="mt-1 text-sm text-slate-600">미해결 운영 오류 · 최근 발생순 · 한국시간</p>
       </header>
 

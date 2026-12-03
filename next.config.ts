@@ -146,6 +146,11 @@ const nextConfig: NextConfig = {
         destination: "/admin/system/indexnow",
         permanent: false,
       },
+      {
+        source: "/admin/system/errors",
+        destination: "/admin/system/overview",
+        permanent: false,
+      },
     ];
   },
   experimental: {

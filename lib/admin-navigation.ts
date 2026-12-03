@@ -1,5 +1,4 @@
 import { ADMIN_HOME } from "@/lib/admin-access";
-import { SENTRY_ISSUE_HISTORY_PATH } from "@/lib/admin-sentry-issues";
 
 export interface AdminPageTab {
   href: string;
@@ -136,10 +135,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       {
         href: ADMIN_HOME.system,
         label: "시스템 상태",
-        tabs: [
-          { href: ADMIN_HOME.system, label: "요약" },
-          { href: SENTRY_ISSUE_HISTORY_PATH, label: "오류 기록" },
-        ],
       },
       {
         href: "/admin/system/devtools/project",

@@ -1,4 +1,4 @@
-export const SENTRY_ISSUE_HISTORY_PATH = "/admin/system/errors";
+export const SENTRY_ISSUE_HISTORY_PATH = "/admin/system/overview";
 export const SENTRY_ISSUE_PAGE_SIZE = 25;
 
 export interface SentryIssue {

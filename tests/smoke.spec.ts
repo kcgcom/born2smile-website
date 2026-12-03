@@ -167,6 +167,7 @@ test.describe('Smoke Tests', () => {
       ['/admin/system/settings', '/admin/operations/settings'],
       ['/admin/analysis/indexing', '/admin/system/indexing'],
       ['/admin/operations/indexnow', '/admin/system/indexnow'],
+      ['/admin/system/errors', '/admin/system/overview'],
     ] as const;
     for (const [from, to] of legacyRedirects) {
       const response = await request.get(from, { maxRedirects: 0 });
