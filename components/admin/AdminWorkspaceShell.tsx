@@ -99,8 +99,8 @@ function MenuLinks({
               aria-current={getAdminNavItemAriaCurrent(pathname, item)}
               className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 ${
                 active
-                  ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:before:absolute lg:before:inset-y-1.5 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
-                  : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                  ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-1.5 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
+                  : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
               }`}
             >
               <span>{item.label}</span>
@@ -110,8 +110,8 @@ function MenuLinks({
                   <span
                     className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${
                       active
-                        ? "bg-white/85 text-[var(--color-primary-dark)]"
-                        : "bg-slate-100 text-slate-600"
+                        ? "bg-white/85 text-[var(--color-primary-dark)] lg:bg-blue-50"
+                        : "bg-slate-100 text-slate-600 lg:bg-slate-200/70"
                     }`}
                   >
                     {item.badge}
@@ -258,16 +258,16 @@ function AdminNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="관리자 메뉴"
-      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-16 lg:h-[calc(100dvh-4rem)] lg:w-52 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r"
+      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-16 lg:-ml-1 lg:h-[calc(100dvh-4rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent xl:w-53"
     >
-      <div className="hidden px-3 py-6 lg:block">
+      <div className="hidden py-6 pl-1 pr-3 lg:block xl:pr-4">
         <Link
           href={ADMIN_HOME_ITEM.href}
           aria-current={isHomeActive ? "page" : undefined}
           className={`relative flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
             isHomeActive
-              ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
-              : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+              ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+              : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
           }`}
         >
           {ADMIN_HOME_ITEM.label}
@@ -287,8 +287,8 @@ function AdminNav({ pathname }: { pathname: string }) {
             aria-current={getAdminNavItemAriaCurrent(pathname, ADMIN_SETTINGS_ITEM)}
             className={`relative flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
               isSettingsActive
-                ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
-                : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
+                ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+                : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
             }`}
           >
             <Settings size={15} className="shrink-0" aria-hidden="true" />
@@ -358,10 +358,14 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
         <TasksQuerySync pathname={pathname} onSync={setTasksListQuery} />
       </Suspense>
 
-      <div className="lg:flex">
+      <div className="lg:mx-auto lg:flex lg:max-w-[1536px] lg:px-6">
         {access?.isOwner && <AdminNav pathname={pathname} />}
         <div className="min-w-0 flex-1">
-          <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6">
+          <div
+            className={`mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 ${
+              access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6 xl:pl-8" : "lg:px-0"
+            }`}
+          >
             {access?.isOwner && activeItem && (
               <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
             )}

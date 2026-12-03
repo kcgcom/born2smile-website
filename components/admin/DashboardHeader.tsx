@@ -70,7 +70,7 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         <header
           data-workspace-header
           className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:py-2 ${
-            staff ? "" : "lg:mx-0 lg:h-full lg:max-w-none lg:px-6"
+            staff ? "" : "lg:h-full lg:max-w-[1536px] lg:px-6"
           }`}
         >
         <div className="min-w-0 flex-1">
@@ -153,8 +153,8 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         <div className="relative z-40 border-b border-red-200 bg-red-50">
           <p
             role="alert"
-            className={`px-4 py-2 text-sm text-red-800 ${
-              staff ? "mx-auto max-w-7xl" : "mx-auto max-w-7xl lg:mx-0 lg:max-w-none lg:px-6"
+            className={`mx-auto px-4 py-2 text-sm text-red-800 ${
+              staff ? "max-w-7xl" : "max-w-7xl lg:max-w-[1536px] lg:px-6"
             }`}
           >
             로그아웃하지 못했습니다. 다시 시도해 주세요.

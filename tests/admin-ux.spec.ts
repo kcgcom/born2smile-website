@@ -1722,16 +1722,24 @@ test("계측 이상은 접지 않고 표시한다", async ({ page }) => {
   await expect(page.getByText("24시간 이벤트", { exact: true })).toBeVisible();
 });
 
-for (const width of [1280, 1440]) {
+for (const width of [1280, 1440, 2560]) {
   test(`${width}px 데스크톱은 메뉴와 포스트 작업 영역을 압축하고 조회 도구를 모은다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await setup(page);
     await page.goto("/admin/content/posts");
     const headerBar = await page.locator("header[data-workspace-header]").locator("..").boundingBox();
-    const sidebar = await page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).boundingBox();
+    const headerLogo = await page.locator("header[data-workspace-header]").getByRole("link", { name: /서울본치과/ }).boundingBox();
+    const sidebarNav = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
+    const sidebar = await sidebarNav.boundingBox();
+    const sidebarHome = await sidebarNav.getByRole("link", { name: "홈", exact: true }).boundingBox();
     const heading = await page.getByRole("heading", { name: "포스트 목록", exact: true }).boundingBox();
     expect(headerBar!.y + headerBar!.height).toBeLessThanOrEqual(sidebar!.y);
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(heading!.x);
+    expect(heading!.x - (sidebar!.x + sidebar!.width)).toBeLessThanOrEqual(64);
+    expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(2);
+    if (width >= 2560) {
+      expect(sidebar!.x).toBeGreaterThan(400);
+    }
     expect(heading!.y).toBeLessThan(600);
     await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toBeVisible();
     await page.goto("/admin/content/tasks");
