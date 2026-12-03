@@ -62,7 +62,7 @@ html, body, *, *::before, *::after {
   }
 }
 
-@media (min-width: 98rem) {
+@media (min-width: 82rem) {
   [data-workspace-scroll] {
     scrollbar-gutter: stable both-edges;
   }

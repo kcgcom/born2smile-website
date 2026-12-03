@@ -1746,14 +1746,14 @@ for (const width of [1280, 1440, 2560]) {
     expect(headerBar!.width).toBe(width);
     await expect(page.locator("[data-workspace-scroll]")).toHaveCSS(
       "scrollbar-gutter",
-      width >= 1568 ? "stable both-edges" : "stable",
+      width >= 1312 ? "stable both-edges" : "stable",
     );
     expect(headerBar!.y + headerBar!.height).toBeLessThanOrEqual(sidebar!.y);
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(heading!.x);
     expect(heading!.x - (sidebar!.x + sidebar!.width)).toBeLessThanOrEqual(64);
     expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(2);
     if (width >= 2560) {
-      expect(sidebar!.x).toBeGreaterThan(400);
+      expect(sidebar!.x).toBeGreaterThan(600);
     }
     expect(heading!.y).toBeLessThan(600);
     await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toBeVisible();

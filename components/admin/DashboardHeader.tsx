@@ -67,13 +67,11 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
       >
         <header
           data-workspace-header
-          className={`mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:h-full lg:py-2 ${
-            staff ? "" : "lg:max-w-[1536px] lg:px-6"
-          }`}
+          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:h-full lg:py-2"
         >
         <div className="min-w-0 flex-1">
           <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>
-            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-54 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8"}`}>
+            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-54 lg:shrink-0 lg:pr-6"}`}>
               <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
                 <Image
                   src="/images/Logo_SNU.png"
@@ -153,9 +151,7 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         <div className="relative z-40 shrink-0 border-b border-red-200 bg-red-50">
           <p
             role="alert"
-            className={`mx-auto px-4 py-2 text-sm text-red-800 ${
-              staff ? "max-w-7xl" : "max-w-7xl lg:max-w-[1536px] lg:px-6"
-            }`}
+            className="mx-auto max-w-7xl px-4 py-2 text-sm text-red-800 sm:px-6"
           >
             로그아웃하지 못했습니다. 다시 시도해 주세요.
           </p>
