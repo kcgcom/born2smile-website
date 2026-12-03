@@ -1301,7 +1301,12 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
   await expect(indicator).not.toHaveAttribute("data-test-slide", /.+/);
   for (const width of [320, 1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", width === 1280 ? "stable" : "auto");
+    await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
+    await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", width === 1280 ? "stable" : "auto");
+    if (width === 1280) {
+      const headerBar = (await page.locator("header[data-workspace-header]").locator("..").boundingBox())!;
+      expect(headerBar.width).toBe(1280);
+    }
     const adminBox = (await admin.boundingBox())!;
     const staffBox = (await staff.boundingBox())!;
     expect(adminBox.y).toBe(staffBox.y);
@@ -1336,8 +1341,12 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
   await expect(account).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
   await page.setViewportSize({ width: 1280, height: 844 });
-  await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "stable");
+  await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
+  await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", "stable");
+  const staffHeaderWidth = (await page.locator("header[data-workspace-header]").locator("..").boundingBox())!.width;
+  expect(staffHeaderWidth).toBe(1280);
   const staffViewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
+  const staffScrollWidth = await page.locator("[data-workspace-scroll]").evaluate((el) => el.clientWidth);
   const menu = page.getByRole("navigation", { name: "직원 업무 메뉴" });
   await expect(menu.getByRole("link")).toHaveText(["홈", "휴진일 설정", "환자안내", "블로그 공유", "보험 양식"]);
   await expect(page.getByRole("navigation", { name: "관리자 메뉴" })).toHaveCount(0);
@@ -1346,6 +1355,7 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
   await expect(admin).toHaveAttribute("aria-current", "location");
   await expect(indicator).toHaveAttribute("data-test-slide", /translateX\(calc\(100%/);
   await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(staffViewportWidth);
+  await expect.poll(() => page.locator("[data-workspace-scroll]").evaluate((el) => el.clientWidth)).toBe(staffScrollWidth);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await staff.click();
   await expect(staff).toHaveAttribute("aria-current", "location");
@@ -1733,10 +1743,11 @@ for (const width of [1280, 1440, 2560]) {
     const sidebar = await sidebarNav.boundingBox();
     const sidebarHome = await sidebarNav.getByRole("link", { name: "홈", exact: true }).boundingBox();
     const heading = await page.getByRole("heading", { name: "포스트 목록", exact: true }).boundingBox();
+    expect(headerBar!.width).toBe(width);
     expect(headerBar!.y + headerBar!.height).toBeLessThanOrEqual(sidebar!.y);
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(heading!.x);
     expect(heading!.x - (sidebar!.x + sidebar!.width)).toBeLessThanOrEqual(64);
-    expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(width > 1536 ? 10 : 2);
     if (width >= 2560) {
       expect(sidebar!.x).toBeGreaterThan(400);
     }
@@ -1759,6 +1770,7 @@ for (const width of [1280, 1440, 2560]) {
     await toolbar.getByText("집계·해석 기준", { exact: true }).click();
     await expect(page.getByText(/CTR의 %p/)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(await page.locator("[data-workspace-scroll]").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 }
 
@@ -1788,6 +1800,7 @@ test("1024px 사이드바 환경에서 주요 관리자 화면이 가로 넘침 
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "관리자 메뉴", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), path).toBe(true);
+    expect(await page.locator("[data-workspace-scroll]").evaluate((el) => el.scrollWidth <= el.clientWidth), path).toBe(true);
   }
 });
 

@@ -267,7 +267,7 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
       )}
 
       {status === "pending" && totalDecisions > 0 && (
-        <AdminSurface tone="white" className="sticky top-16 z-10 rounded-2xl border-2 border-[var(--color-primary)] p-5 shadow-lg">
+        <AdminSurface tone="white" className="sticky top-16 z-10 rounded-2xl border-2 border-[var(--color-primary)] p-5 shadow-lg lg:top-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-[var(--foreground)]">검토 결정 {totalDecisions}건</h3>

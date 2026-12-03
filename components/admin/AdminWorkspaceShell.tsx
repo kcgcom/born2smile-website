@@ -258,7 +258,7 @@ function AdminNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="관리자 메뉴"
-      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-16 lg:-ml-1 lg:h-[calc(100dvh-4rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent xl:w-53"
+      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent xl:w-53"
     >
       <div className="hidden py-6 pl-1 pr-3 lg:block xl:pr-4">
         <Link
@@ -347,29 +347,42 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
   const pathname = usePathname();
   const { access } = useAdminAuthState();
   const [tasksListQuery, setTasksListQuery] = useState("");
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const activeItem = useMemo(() => getActiveAdminNavItem(pathname), [pathname]);
 
+  useEffect(() => {
+    if (!window.location.hash) {
+      scrollContainerRef.current?.scrollTo({ top: 0 });
+    }
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f5f8ff_0%,#f8fafc_16%,#f8fafc_100%)] max-sm:[&_button]:min-h-11 max-sm:[&_summary]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11">
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f5f8ff_0%,#f8fafc_16%,#f8fafc_100%)] lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible max-sm:[&_button]:min-h-11 max-sm:[&_summary]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11">
       <DashboardHeader />
       <AdminBrowserPresence />
       <Suspense fallback={null}>
         <TasksQuerySync pathname={pathname} onSync={setTasksListQuery} />
       </Suspense>
 
-      <div className="lg:mx-auto lg:flex lg:max-w-[1536px] lg:px-6">
-        {access?.isOwner && <AdminNav pathname={pathname} />}
-        <div className="min-w-0 flex-1">
-          <div
-            className={`mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 ${
-              access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6 xl:pl-8" : "lg:px-0"
-            }`}
-          >
-            {access?.isOwner && activeItem && (
-              <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
-            )}
-            {children}
+      <div
+        ref={scrollContainerRef}
+        data-workspace-scroll
+        className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] print:overflow-visible"
+      >
+        <div className="lg:mx-auto lg:flex lg:max-w-[1536px] lg:px-6">
+          {access?.isOwner && <AdminNav pathname={pathname} />}
+          <div className="min-w-0 flex-1">
+            <div
+              className={`mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 ${
+                access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6 xl:pl-8" : "lg:px-0"
+              }`}
+            >
+              {access?.isOwner && activeItem && (
+                <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
+              )}
+              {children}
+            </div>
           </div>
         </div>
       </div>
