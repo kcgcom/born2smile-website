@@ -25,7 +25,7 @@ export function StaffWorkspaceShell({ children }: { children: React.ReactNode })
     <AdminBrowserPresence />
     <DashboardHeader staff canReturnToAdmin={access?.isOwner} />
     <WorkspaceScrollArea>
-      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-9">
         <AdminSurface tone="white" className="mb-5 p-2">
           <nav aria-label="직원 업무 메뉴" className="grid grid-cols-5 gap-1 rounded-xl bg-slate-100 p-1 sm:flex sm:w-fit">
             {STAFF_NAV.map(({ href, label }) => {

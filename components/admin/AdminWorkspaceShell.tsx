@@ -98,9 +98,9 @@ function MenuLinks({
               onPointerEnter={() => preloadTabData(item.href)}
               onFocus={() => preloadTabData(item.href)}
               aria-current={getAdminNavItemAriaCurrent(pathname, item)}
-              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 ${
+              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 lg:pl-4 ${
                 active
-                  ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-1.5 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
+                  ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
                   : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
               }`}
             >
@@ -109,7 +109,7 @@ function MenuLinks({
                 <>
                   {" "}
                   <span
-                    className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                    className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-medium ${
                       active
                         ? "bg-white/85 text-[var(--color-primary-dark)] lg:bg-blue-50"
                         : "bg-slate-100 text-slate-600 lg:bg-slate-200/70"
@@ -261,13 +261,13 @@ function AdminNav({ pathname }: { pathname: string }) {
       aria-label="관리자 메뉴"
       className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4.5rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
     >
-      <div className="hidden py-6 pl-1 pr-3 lg:block">
+      <div className="hidden py-9 pl-1 pr-3 lg:block">
         <Link
           href={ADMIN_HOME_ITEM.href}
           aria-current={isHomeActive ? "page" : undefined}
-          className={`relative flex min-h-9 items-center rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+          className={`relative flex min-h-9 items-center rounded-lg pr-3 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
             isHomeActive
-              ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+              ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
               : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
           }`}
         >
@@ -275,20 +275,20 @@ function AdminNav({ pathname }: { pathname: string }) {
           <NavigationStatus />
         </Link>
         {ADMIN_NAV_GROUPS.map((group) => (
-          <div key={group.id} className="mt-3 border-t border-slate-200/80 pt-3">
-            <p className="mb-1.5 pl-3 text-xs font-semibold tracking-wide text-slate-500">
+          <div key={group.id} className="mt-4 border-t border-slate-200/80 pt-4">
+            <p className="mb-1.5 pl-2 text-[11px] font-medium tracking-wide text-slate-500">
               {group.label}
             </p>
             <MenuLinks group={group} pathname={pathname} />
           </div>
         ))}
-        <div className="mt-3 border-t border-slate-200/80 pt-3">
+        <div className="mt-4 border-t border-slate-200/80 pt-4">
           <Link
             href={ADMIN_SETTINGS_ITEM.href}
             aria-current={getAdminNavItemAriaCurrent(pathname, ADMIN_SETTINGS_ITEM)}
-            className={`relative flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+            className={`relative flex min-h-9 items-center gap-2 rounded-lg pr-3 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
               isSettingsActive
-                ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
+                ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
                 : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
             }`}
           >
@@ -364,7 +364,7 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
           {access?.isOwner && <AdminNav pathname={pathname} />}
           <div className="min-w-0 flex-1">
             <div
-              className={`mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-6 ${
+              className={`mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:py-9 ${
                 access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6" : "lg:px-0"
               }`}
             >
