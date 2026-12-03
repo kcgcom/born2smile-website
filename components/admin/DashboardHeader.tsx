@@ -63,11 +63,11 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
     <>
       <AdminSurface
         tone="dark"
-        className="relative z-50 shrink-0 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] lg:h-16"
+        className="relative z-50 shrink-0 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] lg:h-18"
       >
         <header
           data-workspace-header
-          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-4 md:gap-4 lg:h-full lg:py-2"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:gap-3 sm:px-6 sm:py-3 md:gap-4 lg:h-full lg:py-2"
         >
         <div className="min-w-0 flex-1">
           <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>

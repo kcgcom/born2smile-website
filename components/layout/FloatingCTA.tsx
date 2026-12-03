@@ -98,7 +98,7 @@ export function FloatingCTA({ hours }: { hours: PublicSiteHours }) {
       {/* 데스크톱 플로팅 전화 버튼 + 진료 상태 */}
       {showDesktopPhone && (
         <div
-          className="fixed bottom-6 right-2 z-40 hidden xl:block"
+          className="fixed bottom-6 right-[max(0.5rem,calc(50%-44rem))] z-40 hidden xl:block"
           data-testid="desktop-floating-cta"
         >
           <DesktopPhoneButton hours={hours} />

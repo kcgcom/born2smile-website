@@ -259,7 +259,7 @@ function AdminNav({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="관리자 메뉴"
-      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
+      className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4.5rem)] lg:w-49 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
     >
       <div className="hidden py-6 pl-1 pr-3 lg:block">
         <Link

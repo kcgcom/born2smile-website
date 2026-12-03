@@ -1744,6 +1744,7 @@ for (const width of [1280, 1440, 2560]) {
     const sidebarHome = await sidebarNav.getByRole("link", { name: "홈", exact: true }).boundingBox();
     const heading = await page.getByRole("heading", { name: "포스트 목록", exact: true }).boundingBox();
     expect(headerBar!.width).toBe(width);
+    expect(headerBar!.height).toBe(72);
     await expect(page.locator("[data-workspace-scroll]")).toHaveCSS(
       "scrollbar-gutter",
       width >= 1312 ? "stable both-edges" : "stable",

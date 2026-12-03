@@ -17,12 +17,32 @@ export function Header() {
   const isReviewPage = pathname === "/review";
   const { isAdmin, access } = useAdminAuthState();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isBlogEditMode, setIsBlogEditMode] = useState(false);
   const mobileMenu = useMobileNavigation("mobile-menu");
   const headerClinicName = CLINIC.name === "서울본치과" ? "서울본치과의원" : CLINIC.name;
   const isStaffOnly = Boolean(access && !access.isOwner);
   const adminHref = isStaffOnly
     ? (pathname.startsWith("/blog") ? STAFF_POSTS : STAFF_HOME)
     : (pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview");
+  const showAdminEntry =
+    isAdmin
+    && !isBlogEditMode
+    && !pathname.startsWith("/admin")
+    && pathname !== "/staff"
+    && !pathname.startsWith("/staff/");
+
+  useEffect(() => {
+    const sync = () => {
+      setIsBlogEditMode(document.documentElement.dataset.blogEditMode === "1");
+    };
+    const handleModeChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ active?: boolean }>;
+      setIsBlogEditMode(Boolean(customEvent.detail?.active));
+    };
+    sync();
+    window.addEventListener("born2smile:blog-edit-mode", handleModeChange);
+    return () => window.removeEventListener("born2smile:blog-edit-mode", handleModeChange);
+  }, []);
 
   useEffect(() => {
     if (isReviewPage) closeMobileMenu();
@@ -72,7 +92,7 @@ export function Header() {
             : "bg-transparent"
         }`}
       >
-        <div className="mx-auto flex w-full max-w-7xl shrink-0 items-center justify-between px-4 py-4 md:px-6">
+        <div className="mx-auto flex h-18 w-full max-w-7xl shrink-0 items-center justify-between px-4 md:px-6">
           {/* 로고 */}
           <Link
             href="/"
@@ -117,16 +137,28 @@ export function Header() {
                 </Link>
               );
             })}
-            <TrackedAnchor
-              href={CLINIC.phoneHref}
-              event="header_phone_click"
-              properties={{ cta_location: "header_desktop", page_type: "global" }}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
-              aria-label={`전화 상담 ${CLINIC.phone}`}
-            >
-              <Phone size={16} aria-hidden="true" />
-              {CLINIC.phone}
-            </TrackedAnchor>
+            <div className="flex items-center gap-2">
+              <TrackedAnchor
+                href={CLINIC.phoneHref}
+                event="header_phone_click"
+                properties={{ cta_location: "header_desktop", page_type: "global" }}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
+                aria-label={`전화 상담 ${CLINIC.phone}`}
+              >
+                <Phone size={16} aria-hidden="true" />
+                {CLINIC.phone}
+              </TrackedAnchor>
+              {showAdminEntry && (
+                <Link
+                  href={adminHref}
+                  aria-label="관리자 콘솔"
+                  title="관리자 콘솔"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-slate-700 shadow-xs backdrop-blur-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
+                >
+                  <Settings size={18} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </nav>
 
           {/* 모바일: 전화번호 + 햄버거 버튼 */}
@@ -145,6 +177,16 @@ export function Header() {
               <Phone size={16} aria-hidden="true" />
               <span className="whitespace-nowrap">{CLINIC.phone}</span>
             </TrackedAnchor>
+            {showAdminEntry && (
+              <Link
+                href={adminHref}
+                aria-label="관리자 콘솔"
+                title="관리자 콘솔"
+                className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-slate-700 shadow-xs backdrop-blur-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 md:inline-flex"
+              >
+                <Settings size={18} aria-hidden="true" />
+              </Link>
+            )}
             {!isReviewPage && <MobileMenuButton menu={mobileMenu} />}
           </div>
         </div>
@@ -161,7 +203,7 @@ export function Header() {
               <Phone size={18} aria-hidden="true" />
               전화 상담 {CLINIC.phone}
             </TrackedAnchor>
-            {isAdmin && (
+            {showAdminEntry && (
               <Link
                 href={adminHref}
                 className="mt-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-slate-900 px-5 py-3 text-base font-medium text-white"

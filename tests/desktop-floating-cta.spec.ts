@@ -34,6 +34,19 @@ test.describe('데스크톱 플로팅 전화', () => {
     await expect(page.getByTestId('desktop-floating-status')).toHaveCSS('opacity', '1');
   });
 
+  test('2560px 고해상도에서는 1280px 프레임 우측 바깥 레일에 붙어 유지된다', async ({ page }) => {
+    await page.setViewportSize({ width: 2560, height: 900 });
+    await page.goto('/treatments');
+
+    const headerInner = (await page.locator('header > div').boundingBox())!;
+    const floating = (await page.getByTestId('desktop-floating-cta').boundingBox())!;
+    const headerRight = headerInner.x + headerInner.width;
+
+    expect(headerInner.height).toBe(72);
+    expect(floating.x).toBeGreaterThanOrEqual(headerRight);
+    expect(floating.x - headerRight).toBeLessThanOrEqual(24);
+  });
+
   test('1280px 미만에서는 헤더 전화를 사용한다', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.goto('/');

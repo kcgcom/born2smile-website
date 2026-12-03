@@ -6,7 +6,6 @@ import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-sup
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingCTA } from "@/components/layout/FloatingCTA";
-import { AdminFloatingButton } from "@/components/admin/AdminFloatingButton";
 
 export default async function PublicLayout({
   children,
@@ -29,7 +28,6 @@ export default async function PublicLayout({
       <main id="main-content">{children}</main>
       <Footer clinic={clinic} hours={hours} links={links} />
       <FloatingCTA hours={hours} />
-      <AdminFloatingButton />
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-3ZDMMFGP6Z"
         strategy="lazyOnload"
