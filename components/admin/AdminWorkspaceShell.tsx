@@ -7,6 +7,7 @@ import { Settings } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { AdminBrowserPresence } from "@/components/admin/AdminBrowserPresence";
+import { WorkspaceScrollArea } from "@/components/admin/WorkspaceScrollArea";
 import { ADMIN_HOME } from "@/lib/admin-access";
 import {
   ADMIN_HOME_ITEM,
@@ -347,29 +348,18 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
   const pathname = usePathname();
   const { access } = useAdminAuthState();
   const [tasksListQuery, setTasksListQuery] = useState("");
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const activeItem = useMemo(() => getActiveAdminNavItem(pathname), [pathname]);
 
-  useEffect(() => {
-    if (!window.location.hash) {
-      scrollContainerRef.current?.scrollTo({ top: 0 });
-    }
-  }, [pathname]);
-
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f5f8ff_0%,#f8fafc_16%,#f8fafc_100%)] lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible max-sm:[&_button]:min-h-11 max-sm:[&_summary]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11">
+    <div className="min-h-screen bg-[linear-gradient(180deg,#f5f8ff_0%,#f8fafc_16%,#f8fafc_100%)] lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible max-sm:[&_button]:min-h-11 max-sm:[&_summary]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11">
       <DashboardHeader />
       <AdminBrowserPresence />
       <Suspense fallback={null}>
         <TasksQuerySync pathname={pathname} onSync={setTasksListQuery} />
       </Suspense>
 
-      <div
-        ref={scrollContainerRef}
-        data-workspace-scroll
-        className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] print:overflow-visible"
-      >
+      <WorkspaceScrollArea>
         <div className="lg:mx-auto lg:flex lg:max-w-[1536px] lg:px-6">
           {access?.isOwner && <AdminNav pathname={pathname} />}
           <div className="min-w-0 flex-1">
@@ -385,7 +375,7 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
             </div>
           </div>
         </div>
-      </div>
+      </WorkspaceScrollArea>
     </div>
   );
 }

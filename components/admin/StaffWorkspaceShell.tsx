@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { AdminBrowserPresence } from "./AdminBrowserPresence";
 import { useAdminAuthState } from "./AdminAuthProvider";
 import { DashboardHeader } from "./DashboardHeader";
 import { AdminSurface } from "./AdminChrome";
+import { WorkspaceScrollArea } from "./WorkspaceScrollArea";
 import { STAFF_CLOSURES, STAFF_HOME, STAFF_INSURANCE_FORMS, STAFF_POSTS, STAFF_REVIEW_GUIDE } from "@/lib/admin-access";
 
 const STAFF_NAV = [
@@ -20,22 +20,11 @@ const STAFF_NAV = [
 export function StaffWorkspaceShell({ children }: { children: React.ReactNode }) {
   const { access } = useAdminAuthState();
   const pathname = usePathname();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!window.location.hash) {
-      scrollContainerRef.current?.scrollTo({ top: 0 });
-    }
-  }, [pathname]);
-
-  return <div className="min-h-screen bg-slate-50 lg:flex lg:h-dvh lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
+  return <div className="min-h-screen bg-slate-50 lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible">
     <AdminBrowserPresence />
     <DashboardHeader staff canReturnToAdmin={access?.isOwner} />
-    <div
-      ref={scrollContainerRef}
-      data-workspace-scroll
-      className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:[scrollbar-gutter:stable] print:overflow-visible"
-    >
+    <WorkspaceScrollArea>
       <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6">
         <AdminSurface tone="white" className="mb-5 p-2">
           <nav aria-label="직원 업무 메뉴" className="grid grid-cols-5 gap-1 rounded-xl bg-slate-100 p-1 sm:flex sm:w-fit">
@@ -52,6 +41,6 @@ export function StaffWorkspaceShell({ children }: { children: React.ReactNode })
         </AdminSurface>
         {children}
       </div>
-    </div>
+    </WorkspaceScrollArea>
   </div>;
 }

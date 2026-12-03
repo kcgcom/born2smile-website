@@ -1744,10 +1744,14 @@ for (const width of [1280, 1440, 2560]) {
     const sidebarHome = await sidebarNav.getByRole("link", { name: "홈", exact: true }).boundingBox();
     const heading = await page.getByRole("heading", { name: "포스트 목록", exact: true }).boundingBox();
     expect(headerBar!.width).toBe(width);
+    await expect(page.locator("[data-workspace-scroll]")).toHaveCSS(
+      "scrollbar-gutter",
+      width >= 1568 ? "stable both-edges" : "stable",
+    );
     expect(headerBar!.y + headerBar!.height).toBeLessThanOrEqual(sidebar!.y);
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(heading!.x);
     expect(heading!.x - (sidebar!.x + sidebar!.width)).toBeLessThanOrEqual(64);
-    expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(width > 1536 ? 10 : 2);
+    expect(Math.abs(headerLogo!.x - sidebarHome!.x)).toBeLessThanOrEqual(2);
     if (width >= 2560) {
       expect(sidebar!.x).toBeGreaterThan(400);
     }

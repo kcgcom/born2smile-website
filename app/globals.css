@@ -56,6 +56,18 @@ html, body, *, *::before, *::after {
   text-size-adjust: 100%;
 }
 
+@media (min-width: 64rem) {
+  [data-workspace-scroll] {
+    scrollbar-gutter: stable;
+  }
+}
+
+@media (min-width: 98rem) {
+  [data-workspace-scroll] {
+    scrollbar-gutter: stable both-edges;
+  }
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
