@@ -78,6 +78,7 @@ export function GrowthOverviewPanel() {
     && !failedChecks && !failedRun && !sentry.error && sentry.data?.configured && sentry.data.items.length === 0;
   const taskStatus = tasks.loading ? "작업 상태를 확인하는 중…" : !taskAttention ? "작업 현황을 확인하지 못했습니다."
     : emptyAttention.length > 0 ? `${emptyAttention.join("·")} 없음` : "";
+  const healthStatus = pending ? "운영 상태를 확인하는 중…" : noUrgentErrors ? "조회된 자료에서 즉시 처리할 오류는 없습니다." : "";
   const taskLinkClass = "min-h-14 break-keep px-1.5 text-center sm:min-h-11 sm:px-3.5";
 
   return <div className="space-y-6">
@@ -87,30 +88,34 @@ export function GrowthOverviewPanel() {
 
     </header>
 
-    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-      <h2 className="text-base font-bold text-slate-900">지금 처리할 일</h2>
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-        <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks?stage=review#pending-revisions">검토 대기 수정안</AdminActionLink>
-        {taskAttention?.filter(item => item.count > 0).map(({ id, label, count }) => (
-          <AdminActionLink key={id} tone="dark" className={taskLinkClass} href={`/admin/content/tasks?attention=${id}`}>
-            {label} {count}건
-          </AdminActionLink>
-        ))}
-        {!tasks.loading && !taskAttention && <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks">작업함 열기</AdminActionLink>}
-      </div>
-      <div className="mt-2 grid min-h-10 gap-x-3 text-sm text-slate-600 sm:flex sm:min-h-5 sm:flex-wrap">
-        <p role="status" className="min-h-5">{taskStatus}</p>
-        <p role="status" className="min-h-5">{pending ? "운영 상태를 확인하는 중…" : noUrgentErrors ? "조회된 자료에서 즉시 처리할 오류는 없습니다." : ""}</p>
-      </div>
-      {issues.map(source => <div key={source.name} className="mt-3"><p className="mb-1 text-sm font-semibold">{source.name} 조회 실패</p><AdminErrorState message={source.error!} onRetry={source.refetch} /></div>)}
-      {!indexingError && ((failedChecks ?? 0) > 0 || failedRun) && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-sm font-semibold text-amber-900">{failedRun ? "최근 색인 점검 작업이 실패했습니다." : `색인 검사 ${failedChecks}건이 실패했습니다.`}</p>
-        <p className="mt-1 text-sm text-amber-900">검색에 노출되지 않는다는 판정이 아니라, 검사 자체를 완료하지 못한 상태입니다.</p>
-        <AdminActionLink tone="dark" href="/admin/system/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
-      </div>}
-      {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 ·  <a href="/admin/system/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
-      {isOwner && <SentryIssuesSummary query={sentry} />}
-    </AdminSurface>
+    <div className="grid items-start gap-6 xl:grid-cols-2">
+      <AdminSurface tone="white" role="region" aria-labelledby="overview-tasks-heading" className="min-w-0 rounded-2xl p-4 sm:p-6">
+        <h2 id="overview-tasks-heading" className="text-base font-bold text-slate-900">작업함 확인</h2>
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+          <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks?stage=review#pending-revisions">검토 대기 수정안</AdminActionLink>
+          {taskAttention?.filter(item => item.count > 0).map(({ id, label, count }) => (
+            <AdminActionLink key={id} tone="dark" className={taskLinkClass} href={`/admin/content/tasks?attention=${id}`}>
+              {label} {count}건
+            </AdminActionLink>
+          ))}
+          {!tasks.loading && !taskAttention && <AdminActionLink tone="dark" className={taskLinkClass} href="/admin/content/tasks">작업함 열기</AdminActionLink>}
+        </div>
+        <p role="status" className="mt-2 min-h-5 text-sm text-slate-600">{taskStatus}</p>
+      </AdminSurface>
+
+      <AdminSurface tone="white" role="region" aria-labelledby="overview-health-heading" className="min-w-0 rounded-2xl p-4 sm:p-6">
+        <h2 id="overview-health-heading" className="text-base font-bold text-slate-900">운영·색인 점검</h2>
+        <p role="status" className="mt-2 min-h-10 text-sm text-slate-600 sm:min-h-5">{healthStatus}</p>
+        {issues.map(source => <div key={source.name} className="mt-3"><p className="mb-1 text-sm font-semibold">{source.name} 조회 실패</p><AdminErrorState message={source.error!} onRetry={source.refetch} /></div>)}
+        {!indexingError && ((failedChecks ?? 0) > 0 || failedRun) && <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-900">{failedRun ? "최근 색인 점검 작업이 실패했습니다." : `색인 검사 ${failedChecks}건이 실패했습니다.`}</p>
+          <p className="mt-1 text-sm text-amber-900">검색에 노출되지 않는다는 판정이 아니라, 검사 자체를 완료하지 못한 상태입니다.</p>
+          <AdminActionLink tone="dark" href="/admin/system/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
+        </div>}
+        {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 · <a href="/admin/system/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
+        {isOwner && <SentryIssuesSummary query={sentry} />}
+      </AdminSurface>
+    </div>
 
     <AdminSurface tone="white" className="min-w-0 rounded-2xl p-4 sm:p-6">
       <h2 className="text-base font-bold text-slate-900">검토할 콘텐츠</h2>

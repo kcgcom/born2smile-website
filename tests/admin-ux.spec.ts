@@ -503,9 +503,14 @@ test("검색 성과는 한글 제목과 원본 URL을 표시하고 정렬 방향
 test("개요는 검토 후보를 오류와 구분하고 초안 목록으로 연결한다", async ({ page }) => {
   await setup(page);
   await page.goto("/admin/operations/overview");
-  await expect(page.getByText(/색인 확인 필요 1개/)).toBeVisible();
-  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toBeVisible();
-  await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
+  const tasksCard = page.getByRole("region", { name: "작업함 확인", exact: true });
+  const healthCard = page.getByRole("region", { name: "운영·색인 점검", exact: true });
+  await expect(tasksCard.getByRole("link", { name: "검토 대기 수정안", exact: true })).toBeVisible();
+  await expect(tasksCard.getByText(/색인 확인 필요/)).toHaveCount(0);
+  await expect(healthCard.getByText(/색인 확인 필요 1개/)).toBeVisible();
+  await expect(healthCard.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toBeVisible();
+  await expect(healthCard.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
+  await expect(healthCard.getByRole("link", { name: "검토 대기 수정안", exact: true })).toHaveCount(0);
   await expect(page.getByText(/미발행 초안 1건/)).toBeVisible();
   await page.getByRole("link", { name: "초안 검토하기", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "상태 필터" })).toHaveValue("draft");
