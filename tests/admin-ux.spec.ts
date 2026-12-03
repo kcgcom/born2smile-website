@@ -1758,9 +1758,12 @@ for (const width of [1280, 1440, 2560]) {
     expect(heading!.y).toBeLessThan(600);
     await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toBeVisible();
     await page.goto("/admin/content/tasks");
+    const switcher = await page.getByRole("navigation", { name: "업무 화면 전환", exact: true }).boundingBox();
     const tools = page.getByRole("navigation", { name: "작업함 세부 화면", exact: true });
     await expect(tools).toBeVisible();
-    expect((await tools.boundingBox())!.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
+    const toolsBox = (await tools.boundingBox())!;
+    expect(toolsBox.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
+    expect(Math.abs(switcher!.x - toolsBox.x)).toBeLessThanOrEqual(2);
     await expect(tools).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
     await tools.getByRole("link", { name: "작업 목록", exact: true }).focus();
     await page.keyboard.press("Tab");

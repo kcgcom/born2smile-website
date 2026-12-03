@@ -72,17 +72,19 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
           }`}
         >
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-2 sm:gap-6">
-            <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
-              <Image
-                src="/images/Logo_SNU.png"
-                alt="서울대학교 엠블럼"
-                width={40}
-                height={40}
-                className="size-7 shrink-0 brightness-0 invert sm:size-8 md:size-10"
-              />
-              <span className="truncate text-lg font-bold tracking-tight text-white max-[359px]:text-base sm:text-2xl">{CLINIC.name}</span>
-            </Link>
+          <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>
+            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-54 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8"}`}>
+              <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
+                <Image
+                  src="/images/Logo_SNU.png"
+                  alt="서울대학교 엠블럼"
+                  width={40}
+                  height={40}
+                  className="size-7 shrink-0 brightness-0 invert sm:size-8 md:size-10"
+                />
+                <span className="truncate text-lg font-bold tracking-tight text-white max-[359px]:text-base sm:text-2xl">{CLINIC.name}</span>
+              </Link>
+            </div>
             <nav aria-label="업무 화면 전환" className={`${styles.track} relative isolate flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl p-0.5`}>
               <span
                 ref={indicator}
