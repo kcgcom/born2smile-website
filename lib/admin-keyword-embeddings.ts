@@ -401,25 +401,6 @@ function clusterByEmbeddings(
   return clusters;
 }
 
-/** 품질 평가 도구에서 운영 클러스터링 전체 경로를 재사용합니다. */
-export function clusterKeywordQueriesForEvaluation(
-  queries: string[],
-  embeddings: EmbeddingCache,
-  threshold = CLUSTER_THRESHOLD,
-  impressions: Record<string, number> = {},
-): string[][] {
-  const rows: QueryRow[] = queries.map((query) => ({
-    query,
-    impressions: impressions[query] ?? 1,
-    clicks: 0,
-    ctr: 0,
-    position: 0,
-  }));
-  return clusterByEmbeddings(rows, embeddings, threshold).map((cluster) =>
-    cluster.keywords.map((keyword) => keyword.query),
-  );
-}
-
 // ---------------------------------------------------------------
 // Main entry point
 // ---------------------------------------------------------------
