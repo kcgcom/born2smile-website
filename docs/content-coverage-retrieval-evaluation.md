@@ -1,6 +1,7 @@
 # 콘텐츠 커버리지 검색 평가
 
-> 2026-11-15 정리: 고정 후보 라벨링용 검색 근거 검토 화면과 전용 API·저장 모듈은 제거했다. 아래 검색 근거 검토 경로는 당시 구현 이력이다. 검색 평가 기준선·생성 및 검증 스크립트와 개념별 근거 검토·재평가 기능은 유지한다.
+> 2026-11-15 정리: 고정 후보 라벨링용 검색 근거 검토 화면과 전용 API·저장 모듈은 제거했다. 아래 검색 근거 검토 경로는 당시 구현 이력이다. 검색 평가 기준선·검증 스크립트와 개념별 근거 검토·재평가 기능은 유지한다.
+> 2026-12-04 정리: 평가 단계에서만 쓰던 실행 스크립트(`evaluate-content-coverage-retrieval`, `evaluate-content-coverage-concepts`, `report-content-coverage-concept-shadow`, `audit-content-coverage-fallback`, `report-content-coverage-satisfaction`, `report-content-coverage-actions`, `generate-content-coverage-concept-review`, `evaluate-keyword-embeddings`)는 제거했다. 본문의 해당 명령은 당시 이력이며, 같은 로직의 회귀 검증은 `pnpm verify-content-coverage-contract`가 담당한다.
 > 코드 대조: 2026-11-12. 기준선 측정·설계 이력과 구현된 운영 흐름을 함께 보존한 문서다. 본문의 고정 후보 수·정밀도·공백 분포는 당시 평가 결과이며 현재 Supabase 운영 상태의 실시간 집계가 아니다. 이번 갱신은 코드·저장된 기준선 대조이며 외부 임베딩 평가를 재실행하지 않았다.
 
 ## 현재 구현 위치
@@ -297,7 +298,7 @@ interface ConceptEvidenceCandidate {
 
 ### 사전 라벨 평가 결과
 
-`pnpm evaluate-content-coverage-concepts`는 주제 정밀도와 개념별 검색 순위·근거 수준을 함께 평가한다. 통합 후보 순위를 개념 순위로 잘못 사용하는 것을 막기 위해 검토 seed에 `conceptRetrieval`을 추가했고, 개념별 최대 5개 후보의 순위와 `direct/supporting` 판정을 별도로 보존한다.
+당시 `pnpm evaluate-content-coverage-concepts`(2026-12-04 제거)는 주제 정밀도와 개념별 검색 순위·근거 수준을 함께 평가한다. 통합 후보 순위를 개념 순위로 잘못 사용하는 것을 막기 위해 검토 seed에 `conceptRetrieval`을 추가했고, 개념별 최대 5개 후보의 순위와 `direct/supporting` 판정을 별도로 보존한다.
 
 | 주제 | 필수 개념 hit rate | 직접 근거가 있는 개념 비율 | 비어 있는 필수 개념 | 부분 근거만 있는 필수 개념 |
 |---|---:|---:|---|---|
@@ -315,7 +316,7 @@ interface ConceptEvidenceCandidate {
 
 ### 미검색 개념 fallback 감사
 
-`pnpm audit-content-coverage-fallback`은 필수 개념 hit rate가 0인 개념을 기준선에서 자동 추출하고 전체 근거 말뭉치를 다시 검색한다. 기존 수용 조건을 변경하지 않으며, 상위 근접 후보와 다음 탈락 코드를 `.tmp/content-coverage-fallback-audit.json`에 기록한다.
+당시 `pnpm audit-content-coverage-fallback`(2026-12-04 제거)은 필수 개념 hit rate가 0인 개념을 기준선에서 자동 추출하고 전체 근거 말뭉치를 다시 검색한다. 기존 수용 조건을 변경하지 않으며, 상위 근접 후보와 다음 탈락 코드를 `.tmp/content-coverage-fallback-audit.json`에 기록한다.
 
 - `identity-not-explicit`: 개념 식별 표현이 문단에 명시되지 않음
 - `required-context-missing`: 주제 구분에 필요한 문맥 표현이 없음
@@ -337,7 +338,7 @@ interface ConceptEvidenceCandidate {
 
 ## 개념 충족 판정 연결
 
-`concept-satisfaction-v1`은 검토된 개념 라벨과 fallback 해소 기준선을 충족 상태로 변환한다. 실행 명령은 `pnpm report-content-coverage-satisfaction`이며 전체 결과는 `.tmp/content-coverage-satisfaction.json`에 저장한다.
+`concept-satisfaction-v1`은 검토된 개념 라벨과 fallback 해소 기준선을 충족 상태로 변환한다. 당시 실행 명령은 `pnpm report-content-coverage-satisfaction`(2026-12-04 제거)이었다. 현재 충족 상태는 관리자 행동 추천 화면에서 확인한다.
 
 | 입력 상태 | 잠정 충족 상태 |
 |---|---|
@@ -355,7 +356,7 @@ interface ConceptEvidenceCandidate {
 
 ## 행동추천 연결
 
-`action-recommendation-v1`은 개념 충족 상태와 주제별 `actionPolicy`를 실행 가능한 작업과 선행 관계로 변환한다. `pnpm report-content-coverage-actions`를 실행하면 `.tmp/content-coverage-actions.json`에 결과를 저장한다. 각 주제 명세는 추론 대신 명시적으로 `primaryTargetPath`를 가진다.
+`action-recommendation-v1`은 개념 충족 상태와 주제별 `actionPolicy`를 실행 가능한 작업과 선행 관계로 변환한다. 당시 `pnpm report-content-coverage-actions`(2026-12-04 제거)로 결과를 출력했으며, 현재는 관리자 행동 추천 화면에서 확인한다. 각 주제 명세는 추론 대신 명시적으로 `primaryTargetPath`를 가진다.
 
 기록된 기준선 입력에서 생성된 추천은 8건이다.
 
