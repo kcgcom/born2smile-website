@@ -9,15 +9,6 @@ export const INSURANCE_PRINT_DEFAULTS = {
   businessNumber: CLINIC_BASE.businessNumber,
 };
 
-export const INSURANCE_PRINT_FIELD_LABELS = {
-  clinicName: "병원명",
-  doctorName: "의사명",
-  licenseNumber: "면허번호",
-  phone: "전화번호",
-  institutionNumber: "요양기관번호",
-  businessNumber: "사업자등록번호",
-} satisfies Record<keyof typeof INSURANCE_PRINT_DEFAULTS, string>;
-
 export type InsurancePrintField = keyof typeof INSURANCE_PRINT_DEFAULTS;
 export type InsurancePrintValues = Record<InsurancePrintField, string>;
 
@@ -50,70 +41,75 @@ export type InsurancePrintPosition = readonly [
 ];
 
 const LINA_LIFE_POSITIONS: readonly InsurancePrintPosition[] = [
-  ["clinicName", 103, 757, 99], ["doctorName", 289, 757, 65], ["licenseNumber", 429, 757, 116],
-  ["phone", 109, 774, 23, "area"], ["phone", 141, 774, 31, "exchange"], ["phone", 182, 774, 34, "line"],
-  ["institutionNumber", 289, 774, 80],
+  ["clinicName", 107, 757, 92], ["doctorName", 291, 757, 62], ["licenseNumber", 431, 757, 114],
+  ["phone", 115, 774, 28, "area", "middle"], ["phone", 156, 774, 30, "exchange", "middle"],
+  ["phone", 198, 774, 34, "line", "middle"],
+  ["institutionNumber", 291, 774, 76],
 ];
 
 // Match the registered PDF bytes so a replacement form cannot inherit old positions.
 const POSITIONS_BY_HASH = new Map<string, readonly InsurancePrintPosition[]>([
   // AIA생명
   ["0c31894c491472d7de95b9b2500bdda949bb807049d6941efb1bc45857e5e916", [
-    ["clinicName", 147, 755, 113], ["doctorName", 377, 755, 114],
-    ["phone", 147, 772, 113], ["licenseNumber", 377, 772, 114],
+    ["clinicName", 153, 754.8, 104], ["doctorName", 382, 754.8, 104],
+    ["phone", 153, 771.8, 104], ["licenseNumber", 382, 771.8, 104],
   ]],
   // AXA손해보험은 요양기관기호와 사업자번호를 한 칸에서 선택한다.
   ["023d5be41ca891f6a14dcc63353cd0086c5d7c62e3a522fe6de267edc9328d39", [
-    ["clinicName", 123, 768.5, 45], ["doctorName", 200, 768.5, 38], ["licenseNumber", 261, 768.5, 89],
-    ["institutionNumber", 361, 768.5, 100],
-    ["phone", 481, 768.5, 11.5, "area", "middle"], ["phone", 495, 768.5, 42, "local"],
+    ["clinicName", 146, 767.5, 46, undefined, "middle"],
+    ["doctorName", 217.5, 767.5, 38, undefined, "middle"],
+    ["licenseNumber", 304.5, 767.5, 88, undefined, "middle"],
+    ["institutionNumber", 409.5, 767.5, 96, undefined, "middle"],
+    ["phone", 481.1, 767.5, 12, "area", "middle"], ["phone", 493, 767.5, 44, "local"],
   ]],
   // DB손해보험
   ["33f98849d65042d0e41f85baa0cb84cc393c5b684d43bdb134f86cc7c287cc0b", [
-    ["clinicName", 103, 761.5, 79], ["doctorName", 293.5, 761.5, 60], ["licenseNumber", 471, 761.5, 74],
-    ["phone", 103, 776, 105],
+    ["clinicName", 105, 761.2, 77], ["doctorName", 298, 761.2, 58], ["licenseNumber", 478, 761.2, 71],
+    ["phone", 105, 777, 100],
   ]],
   // KB손해보험
   ["30debf4471c64f3fc0b8eec1934535d1e4a551e9058caab60827208c0a24373f", [
-    ["clinicName", 83, 423, 115], ["doctorName", 294, 423, 85], ["licenseNumber", 468, 423, 101],
-    ["phone", 87, 442, 22, "area"], ["phone", 119, 442, 37, "exchange"], ["phone", 168, 442, 42, "line"],
+    ["clinicName", 86, 423, 110], ["doctorName", 297, 423, 80], ["licenseNumber", 471, 423, 94],
+    ["phone", 97, 442, 23, "area", "middle"], ["phone", 136, 442, 38, "exchange", "middle"],
+    ["phone", 184, 442, 38, "line", "middle"],
   ]],
   // 라이나손해보험
   ["921e5fcdce921e8034147445036abe98ab92b829781d480443896da59209c5aa", [
-    ["clinicName", 195.5, 789.5, 90, undefined, "middle"],
-    ["institutionNumber", 297.5, 789.5, 90, undefined, "middle"],
-    ["phone", 399.5, 789.5, 90, undefined, "middle"],
-    ["doctorName", 501.5, 789.5, 90, undefined, "middle"],
+    ["clinicName", 195.5, 790, 90, undefined, "middle"],
+    ["institutionNumber", 297.5, 790, 90, undefined, "middle"],
+    ["phone", 399.5, 790, 90, undefined, "middle"],
+    ["doctorName", 501.5, 790, 90, undefined, "middle"],
   ]],
   // 삼성화재
   ["e0009a087bf6d92e60f7697103fd888e6d0898c7bbb8992621fd0dfe40bac74c", [
-    ["clinicName", 102, 726, 101], ["doctorName", 280, 726, 94], ["licenseNumber", 445, 726, 94],
-    ["businessNumber", 102, 740, 123], ["phone", 285, 740, 16, "area"], ["phone", 309, 740, 80, "local"],
+    ["clinicName", 105, 725, 95], ["doctorName", 281, 725, 90], ["licenseNumber", 445, 725, 90],
+    ["businessNumber", 105, 739, 116],
+    ["phone", 293, 739, 18, "area", "middle"], ["phone", 311, 739, 74, "local"],
   ]],
   // 신한라이프
   ["a674914ff43213d00311055803f4ba19aadeb39be80ba36bff6bb57f7e5c8602", [
-    ["clinicName", 105, 723, 135], ["doctorName", 366, 723, 136], ["institutionNumber", 105, 739, 193],
-    ["licenseNumber", 366, 739, 136], ["phone", 105, 756, 193],
+    ["clinicName", 111, 723, 128], ["doctorName", 373, 723, 126], ["institutionNumber", 111, 739.5, 182],
+    ["licenseNumber", 373, 739.5, 126], ["phone", 111, 756, 182],
   ]],
   // 우체국보험
   ["6a539b5ebb81113ff19a2849248ce1b088a3ed9a2511e5e37b58afc0cf1c1710", [
-    ["clinicName", 133, 694, 118], ["doctorName", 368, 694, 119], ["phone", 133, 712, 147],
-    ["licenseNumber", 368, 712, 145], ["institutionNumber", 133, 731, 147],
+    ["clinicName", 137, 693.5, 112], ["doctorName", 374, 693.5, 112], ["phone", 137, 712, 140],
+    ["licenseNumber", 374, 712, 134], ["institutionNumber", 137, 730.5, 140],
   ]],
   // 하나생명
   ["074389dae1a4a1947f14fe3334055b14b8f18b530a453c482f8a955b09756955", [
-    ["clinicName", 90, 717, 91], ["doctorName", 267, 717, 94], ["licenseNumber", 452, 717, 109],
-    ["institutionNumber", 90, 737, 111], ["phone", 267, 737, 114],
+    ["clinicName", 95, 717.5, 84], ["doctorName", 273, 717.5, 86], ["licenseNumber", 454, 717.5, 102],
+    ["institutionNumber", 95, 737.5, 102], ["phone", 273, 737.5, 102],
   ]],
   // 현대해상
   ["8e7a5e4c71b34d98d49228e035976bd362b90b2fb5cc9f5caf9ab53925af893d", [
-    ["clinicName", 109, 683, 99], ["doctorName", 323, 704, 192], ["licenseNumber", 305, 683, 100],
-    ["phone", 470, 683, 41, "prefix"], ["phone", 522, 683, 41, "line"],
+    ["clinicName", 110, 683, 95], ["doctorName", 327, 704, 188], ["licenseNumber", 307, 683, 96],
+    ["phone", 490, 683, 40, "prefix", "middle"], ["phone", 534, 683, 36, "line", "middle"],
   ]],
   // 흥국화재
   ["2ea3fe8f1c10b38179519b1b73fdb3d9a3aa64e42e7ecb8265aab4cb01b3a0d2", [
-    ["clinicName", 98, 764, 88], ["doctorName", 276, 764, 92], ["licenseNumber", 470, 764, 65],
-    ["phone", 98, 786, 82],
+    ["clinicName", 102, 763.5, 82], ["doctorName", 280, 763.5, 86], ["licenseNumber", 472, 763.5, 62],
+    ["phone", 102, 786.5, 76],
   ]],
   // 라이나생명 충전·크라운과 임플란트·브릿지·틀니
   ["d3c6e76f879d9964297852902d92d69118335adc9bb17d57f5ed2a47552c3d8d", LINA_LIFE_POSITIONS],

@@ -7,8 +7,8 @@ import { createPortal } from "react-dom";
 import { AdminActionButton } from "@/components/admin/AdminChrome";
 import { INSURANCE_FORMS_API, type InsuranceForm } from "@/lib/insurance-forms";
 import {
-  getInsurancePrintPositions, INSURANCE_PRINT_DEFAULTS, INSURANCE_PRINT_FIELD_LABELS, splitInsurancePrintPhone,
-  type InsurancePrintField, type InsurancePrintPosition, type InsurancePrintValues,
+  getInsurancePrintPositions, INSURANCE_PRINT_DEFAULTS, splitInsurancePrintPhone,
+  type InsurancePrintPosition, type InsurancePrintValues,
 } from "@/lib/insurance-form-print-fields";
 import { fetchAdminResponse } from "./useAdminApi";
 
@@ -96,14 +96,13 @@ export function InsuranceFormPdfPreview({
   const [pdfPreview, setPdfPreview] = useState<{ pages: PdfPageImage[]; positions: readonly InsurancePrintPosition[] }>({
     pages: [], positions: [],
   });
-  const [overrides, setOverrides] = useState<Partial<InsurancePrintValues>>({});
   const [includeClinicInfo, setIncludeClinicInfo] = useState(true);
   const [pageIndex, setPageIndex] = useState(0);
   const [zoomIndex, setZoomIndex] = useState(0);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const formId = form?.id;
-  const values: InsurancePrintValues = { ...defaultValues, ...overrides };
+  const values = defaultValues;
 
   useEffect(() => {
     const mobileViewport = window.matchMedia("(width < 40rem)");
@@ -113,16 +112,6 @@ export function InsuranceFormPdfPreview({
     mobileViewport.addEventListener("change", resetMobileZoom);
     return () => mobileViewport.removeEventListener("change", resetMobileZoom);
   }, []);
-
-  useEffect(() => {
-    if (!formId) return;
-    function resetPrintOptions() {
-      setOverrides({});
-      setIncludeClinicInfo(true);
-    }
-    window.addEventListener("afterprint", resetPrintOptions);
-    return () => window.removeEventListener("afterprint", resetPrintOptions);
-  }, [formId]);
 
   useEffect(() => {
     if (!formId) return;
@@ -202,8 +191,6 @@ export function InsuranceFormPdfPreview({
   const currentPage = pages[pageIndex];
   const activePositions = includeClinicInfo ? positions : [];
   const availableFields = new Set(positions.map(([field]) => field));
-  const editableFields = (Object.keys(INSURANCE_PRINT_FIELD_LABELS) as InsurancePrintField[])
-    .filter(field => availableFields.has(field));
   const invalidPhone = includeClinicInfo && availableFields.has("phone") && !!values.phone.trim()
     && !splitInsurancePrintPhone(values.phone);
   const zoomed = zoomIndex > 0;
@@ -267,20 +254,6 @@ export function InsuranceFormPdfPreview({
             <input type="checkbox" checked={includeClinicInfo} onChange={event => setIncludeClinicInfo(event.target.checked)} />
             병원 정보 인쇄
           </label>
-          <details className="min-w-0 flex-1">
-            <summary className="min-h-11 cursor-pointer py-3 font-medium text-slate-700">이번 출력 정보 수정</summary>
-            <div className="grid gap-2 pb-3 sm:grid-cols-2">
-              {editableFields.map(field => (
-                <label key={field} className="grid min-w-0 gap-1 font-medium text-slate-700">
-                  {INSURANCE_PRINT_FIELD_LABELS[field]}
-                  <input type={field === "phone" ? "tel" : "text"} value={values[field]} maxLength={80}
-                    aria-invalid={field === "phone" && invalidPhone ? true : undefined}
-                    onChange={event => setOverrides(current => ({ ...current, [field]: event.target.value }))}
-                    className="min-h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-blue-700" />
-                </label>
-              ))}
-            </div>
-          </details>
           {includeClinicInfo && clinicError && (
             <div role="alert" className="flex basis-full flex-wrap items-center gap-2 pb-2 text-amber-800">
               <span>병원 정보를 불러오지 못해 기본값을 표시하고 있습니다.</span>
@@ -291,7 +264,7 @@ export function InsuranceFormPdfPreview({
               )}
             </div>
           )}
-          {invalidPhone && <p role="alert" className="basis-full pb-2 text-red-700">전화번호를 070-4633-6940과 같은 형식으로 입력해 주세요.</p>}
+          {invalidPhone && <p role="alert" className="basis-full pb-2 text-red-700">병원 정보의 보험서류 전화번호를 070-4633-6940과 같은 형식으로 설정해 주세요.</p>}
         </div>
       ) : <p className="border-t border-slate-200 px-4 py-2 text-sm text-slate-600">이 양식은 병원 정보 입력 위치가 등록되지 않았습니다.</p>}
       {pages.length > 1 && (

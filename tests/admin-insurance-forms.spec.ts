@@ -332,9 +332,8 @@ test("직원이 모바일 카드에서 양식을 선택하고 같은 화면에�
   await expect(frame.locator("svg text")).toHaveCount(0);
   await expect(page.locator("#insurance-form-print svg text")).toHaveCount(0);
   await includeInfo.check();
-  await preview.getByText("이번 출력 정보 수정", { exact: true }).click();
-  await preview.getByRole("textbox", { name: "의사명" }).fill("변경의사");
-  await expect(frame.getByText("변경의사", { exact: true })).toBeVisible();
+  await expect(preview.getByText("이번 출력 정보 수정", { exact: true })).toHaveCount(0);
+  await expect(frame.getByText("홍길동", { exact: true })).toBeVisible();
   await next.click();
   await expect(previewImage).toHaveAttribute("alt", /2쪽 미리보기$/);
   await expect(preview.getByRole("status")).toHaveText("2 / 2쪽");
@@ -355,13 +354,11 @@ test("직원이 모바일 카드에서 양식을 선택하고 같은 화면에�
   const printPages = page.locator("#insurance-form-print img");
   await expect(printPages).toHaveCount(2);
   await expect(printPages.first()).toBeVisible();
-  await expect(page.locator("#insurance-form-print svg").getByText("변경의사", { exact: true })).toBeVisible();
+  await expect(page.locator("#insurance-form-print svg").getByText("홍길동", { exact: true })).toBeVisible();
   await expect(search).toBeHidden();
   const printedPdf = await page.pdf({ preferCSSPageSize: true });
   expect(printedPdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(2);
   await page.emulateMedia({ media: "screen" });
-  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-  await expect(preview.getByRole("textbox", { name: "의사명" })).toHaveValue("홍길동");
 });
 
 test("로그인하지 않으면 양식 목록과 PDF 주소를 받을 수 없다", async ({ request }) => {
