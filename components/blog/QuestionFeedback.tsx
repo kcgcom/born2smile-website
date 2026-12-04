@@ -1,34 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { hasAdminBrowserFlag } from "@/lib/admin-visitor";
 import { captureEvent } from "@/lib/posthog";
 import type { FeedbackAnswer } from "@/lib/blog/feedback";
 
 const VISITOR_KEY = "born2smile-feedback-visitor";
+const subscribeNoop = () => () => {};
+
+function readSavedAnswer(storageKey: string): FeedbackAnswer | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    return saved?.answer === "solved" || saved?.answer === "unresolved" ? saved.answer : null;
+  } catch {
+    return null;
+  }
+}
 
 export default function QuestionFeedback({ slug, category }: { slug: string; category: string }) {
   const { isAdmin, loading: adminLoading } = useAdminAuthState();
   const blockedAdmin = isAdmin;
-  const [answer, setAnswer] = useState<FeedbackAnswer | null>(null);
+  const storageKey = `born2smile-feedback:${slug}`;
+  const savedAnswer = useSyncExternalStore(subscribeNoop, () => readSavedAnswer(storageKey), () => null);
+  const [submittedAnswer, setSubmittedAnswer] = useState<{ key: string; value: FeedbackAnswer } | null>(null);
+  const answer = submittedAnswer?.key === storageKey ? submittedAnswer.value : savedAnswer;
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const root = useRef<HTMLDivElement>(null);
   const visitor = useRef<string | null>(null);
   const busy = useRef(false);
   const shown = useRef(false);
-  const storageKey = `born2smile-feedback:${slug}`;
 
   useEffect(() => {
     try {
       localStorage.removeItem("born2smile_liked_slugs");
-      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
-      if (saved?.answer === "solved" || saved?.answer === "unresolved") {
-        setAnswer(saved.answer);
-      }
     } catch { /* Storage is optional; submission remains available. */ }
-  }, [storageKey]);
+  }, []);
 
   useEffect(() => {
     const node = root.current;
@@ -65,7 +73,7 @@ export default function QuestionFeedback({ slug, category }: { slug: string; cat
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? "응답을 저장하지 못했습니다. 다시 시도해 주세요.");
       if (result.ignored) { setMessage("관리자 응답은 저장하지 않습니다."); return; }
-      setAnswer(nextAnswer);
+      setSubmittedAnswer({ key: storageKey, value: nextAnswer });
       try { localStorage.setItem(storageKey, JSON.stringify({ answer: nextAnswer })); } catch {}
       captureEvent("blog_question_feedback", {
         blog_slug: slug, category, source: "footer_feedback", answer: nextAnswer,

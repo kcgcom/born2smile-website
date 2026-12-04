@@ -28,6 +28,7 @@
 - 블로그 URL 매핑은 `lib/blog/category-slugs.ts`, 콘텐츠 타입은 `lib/blog/types.ts`, 구조화 데이터는 `lib/jsonld.ts`에서 관리한다.
 - 공개 블로그의 dev/build snapshot 전략과 런타임 Supabase → snapshot 폴백을 보존한다. `lib/blog/generated/`, `lib/dev/generated/` 파일은 생성 스크립트로 갱신한다.
 - Supabase Admin/service-role 키는 서버 전용이다. 관리자 API는 서버에서 인증과 입력 검증을 수행한다. 브라우저 Auth, 공개 질문 해결 피드백 저장 API, 관리자 데이터 접근을 구분한다.
+- Sentry 오류 모니터링 설정은 `sentry-options.ts`에서 관리하며 PII 제거, API 라우트별 fingerprint 분리, Supabase 에러 정규화, 로컬 `development` 기본 비활성화를 유지한다. 오류 점검은 조직 `born2smile`의 `website` 프로젝트만 대상으로 하며 운영(`production`) 미해결 오류를 기준으로 판단한다.
 - 예약 발행 날짜는 KST 기준이다. 메타데이터·canonical·사이트맵·JSON-LD·리다이렉트 변경 시 서로 일치하는지 확인한다.
 - 한국어 UI, 시맨틱 HTML, 키보드 조작, 포커스 표시, `prefers-reduced-motion`을 유지한다.
 
@@ -64,4 +65,23 @@
 | 에이전트 콘텐츠 분석·보강 | `docs/agent-content-workflow.md`, `pnpm agent:context --help` |
 | 지역·AI 검색 | `docs/marketing/search-reference.md` |
 | DB·운영 설정 | `docs/supabase-architecture.md`, `supabase/migrations/` |
+| Sentry 오류 점검·해결 | `.agents/skills/sentry-monitoring/SKILL.md`, `sentry-options.ts`, `docs/environment-variables.md` |
 | 문서 유지보수 | `docs/AGENTS.md` |
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

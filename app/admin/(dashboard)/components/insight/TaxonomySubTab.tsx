@@ -35,6 +35,7 @@ export function TaxonomySubTab() {
   const [forceLoading, setForceLoading] = useState(false);
   const [completedVersion, setCompletedVersion] = useState<number | null>(null);
   const [refreshConfirmation, setRefreshConfirmation] = useState<RefreshConfirmation | null>(null);
+  const [renderedAt] = useState(() => Date.now());
   const detailRef = useRef<HTMLDivElement>(null);
   const observedActiveJob = useRef<string | null>(null);
 
@@ -208,7 +209,7 @@ export function TaxonomySubTab() {
 
   const isEnvMissing = !overviewLoading && !overviewError && overviewData === null;
   const snapshotIsStale = searchAdSync.data?.snapshotCreatedAt
-    ? Date.now() - new Date(searchAdSync.data.snapshotCreatedAt).getTime() > 26 * 60 * 60 * 1000
+    ? renderedAt - new Date(searchAdSync.data.snapshotCreatedAt).getTime() > 26 * 60 * 60 * 1000
     : false;
   const snapshotVersionMismatch = taxonomyGovernance.data?.active.version != null
     && searchAdSync.data?.snapshotTaxonomyVersion != null

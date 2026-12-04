@@ -58,7 +58,7 @@
     "@vercel/oidc": "^4.0.9",
     "googleapis": "^171.4.0",
     "lucide-react": "^0.563.0",
-    "next": "16.1.6",
+    "next": "16.5.0",
     "pdfjs-dist": "6.5.438",
     "posthog-js": "^1.364.5",
     "react": "19.2.3",
@@ -79,14 +79,14 @@
     "edge >= 88"
   ],
   "devDependencies": {
-    "@next/bundle-analyzer": "^16.2.1",
+    "@next/bundle-analyzer": "^16.5.0",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.1.6",
+    "eslint-config-next": "16.5.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",
     "typescript": "^5"

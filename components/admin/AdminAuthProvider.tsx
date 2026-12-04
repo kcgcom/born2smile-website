@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { AuthSession } from "@supabase/supabase-js";
 import type { AdminAccess } from "@/lib/admin-access";
 
@@ -24,23 +24,26 @@ const AdminAuthContext = createContext<AdminAuthState>({
  * 비관리자(99%+)는 localStorage 게이트에서 즉시 종료 — Supabase SDK 미로드.
  * 관리자는 검증 완료 전에도 즉시 표시: admin API가 서버에서 독립 검증하므로 UI 노출은 무해.
  */
+const subscribeNoop = () => () => {};
+
+function readAdminFlag(): boolean {
+  try {
+    return localStorage.getItem("born2smile-admin") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const hasFlag = useSyncExternalStore(subscribeNoop, readAdminFlag, () => false);
+  const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const [verifiedIsAdmin, setVerifiedIsAdmin] = useState<boolean | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [access, setAccess] = useState<AdminAccess | null>(null);
 
   useEffect(() => {
-    let hasFlag = false;
-    try {
-      hasFlag = localStorage.getItem("born2smile-admin") === "1";
-      if (hasFlag) setIsAdmin(true);
-    } catch {}
-
-    if (!hasFlag) {
-      setLoading(false);
-      return;
-    }
+    if (!hasFlag) return;
 
     let cancelled = false;
     let verification = 0;
@@ -56,7 +59,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       if (cancelled) return;
 
       if (!isSupabaseConfigured) {
-        setLoading(false);
+        setAuthLoading(false);
         return;
       }
 
@@ -78,12 +81,12 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
           const verifiedAccess = await fetchAdminAccess(session.access_token);
           if (cancelled || attempt !== verification) return;
           setAccess(verifiedAccess);
-          setIsAdmin(Boolean(verifiedAccess));
+          setVerifiedIsAdmin(Boolean(verifiedAccess));
           setAdminFlag(Boolean(verifiedAccess));
         } else {
           setUser(null);
           setAccess(null);
-          setIsAdmin(false);
+          setVerifiedIsAdmin(false);
           if (event === "SIGNED_OUT") {
             setAdminFlag(false);
             try {
@@ -93,7 +96,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
             } catch {}
           }
         }
-        setLoading(false);
+        setAuthLoading(false);
       });
 
       subscription = data.subscription;
@@ -103,7 +106,10 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       subscription?.unsubscribe();
     };
-  }, []);
+  }, [hasFlag]);
+
+  const isAdmin = verifiedIsAdmin ?? hasFlag;
+  const loading = hydrated ? (hasFlag ? authLoading : false) : true;
 
   return (
     <AdminAuthContext value={{ isAdmin, loading, user, access }}>
