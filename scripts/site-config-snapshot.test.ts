@@ -36,7 +36,16 @@ test("expiry refreshes all settings in one request and strips private keys", () 
     assert.match(new URL(String(url)).searchParams.get("type") ?? "", /hours-exceptions/);
     assert.equal(init?.method ?? "GET", "GET");
     return Response.json([
-      { type: "clinic", data: { name: "테스트 치과", secret: "must-not-save" } },
+      {
+        type: "clinic",
+        data: {
+          name: "테스트 치과",
+          insurancePhone: "070-0000-0000",
+          licenseNumber: "99999",
+          institutionNumber: "8888-7777",
+          secret: "must-not-save",
+        },
+      },
       { type: "links", data: {} },
       { type: "hours", data: { notice: "진료 안내", exceptions: [{ date: "2026-12-31", time: "휴진", open: false }] } },
       { type: "hours-exceptions", data: { exceptions: [] } },
@@ -49,6 +58,9 @@ test("expiry refreshes all settings in one request and strips private keys", () 
   assert.deepEqual(JSON.parse(content).data.hours, { notice: "진료 안내", exceptions: [] });
   assert.equal(content.includes("must-not-save"), false);
   assert.equal(content.includes("fake-test-key"), false);
+  assert.equal(content.includes("070-0000-0000"), false);
+  assert.equal(content.includes("99999"), false);
+  assert.equal(content.includes("8888-7777"), false);
 }));
 
 test("manual force refresh bypasses a fresh snapshot", () => isolated(async output => {
@@ -177,10 +189,16 @@ test("public getters and save guards make zero HTTP requests in fixture mode", a
     process.env.SITE_CONFIG_DATA_SOURCE = "fixture";
     globalThis.fetch = async () => { calls++; throw new Error("Unexpected HTTP request"); };
     const settings = await import("../lib/site-config-supabase");
-    const [clinic, hours, links, schedule] = await Promise.all([
-      settings.getSiteClinic(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteSchedule(),
+    const [clinic, clinicDraft, hours, links, schedule] = await Promise.all([
+      settings.getSiteClinic(), settings.getSiteClinicDraft(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteSchedule(),
     ]);
     assert.equal(typeof clinic.name, "string");
+    assert.equal("licenseNumber" in clinic, false);
+    assert.equal("institutionNumber" in clinic, false);
+    assert.equal("insurancePhone" in clinic, false);
+    assert.equal(typeof clinicDraft.licenseNumber, "string");
+    assert.equal(typeof clinicDraft.institutionNumber, "string");
+    assert.equal(typeof clinicDraft.insurancePhone, "string");
     assert.equal(Array.isArray(hours.schedule), true);
     assert.equal(typeof links.naverMap, "string");
     assert.equal(Array.isArray(schedule.publishDays), true);

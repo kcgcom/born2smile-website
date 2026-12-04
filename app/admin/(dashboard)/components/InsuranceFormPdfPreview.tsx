@@ -80,17 +80,30 @@ function InsuranceFormPrintPages({ pages, positions, values }: {
   );
 }
 
-export function InsuranceFormPdfPreview({ form }: { form?: InsuranceForm }) {
+export function InsuranceFormPdfPreview({
+  form,
+  defaultValues = INSURANCE_PRINT_DEFAULTS,
+  clinicLoading = false,
+  clinicError = null,
+  onRetryClinic,
+}: {
+  form?: InsuranceForm;
+  defaultValues?: InsurancePrintValues;
+  clinicLoading?: boolean;
+  clinicError?: string | null;
+  onRetryClinic?: () => void;
+}) {
   const [pdfPreview, setPdfPreview] = useState<{ pages: PdfPageImage[]; positions: readonly InsurancePrintPosition[] }>({
     pages: [], positions: [],
   });
-  const [values, setValues] = useState<InsurancePrintValues>(INSURANCE_PRINT_DEFAULTS);
+  const [overrides, setOverrides] = useState<Partial<InsurancePrintValues>>({});
   const [includeClinicInfo, setIncludeClinicInfo] = useState(true);
   const [pageIndex, setPageIndex] = useState(0);
   const [zoomIndex, setZoomIndex] = useState(0);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const formId = form?.id;
+  const values: InsurancePrintValues = { ...defaultValues, ...overrides };
 
   useEffect(() => {
     const mobileViewport = window.matchMedia("(width < 40rem)");
@@ -104,7 +117,7 @@ export function InsuranceFormPdfPreview({ form }: { form?: InsuranceForm }) {
   useEffect(() => {
     if (!formId) return;
     function resetPrintOptions() {
-      setValues(INSURANCE_PRINT_DEFAULTS);
+      setOverrides({});
       setIncludeClinicInfo(true);
     }
     window.addEventListener("afterprint", resetPrintOptions);
@@ -216,7 +229,11 @@ export function InsuranceFormPdfPreview({ form }: { form?: InsuranceForm }) {
             <Plus size={18} aria-hidden="true" />
           </AdminActionButton>
         </div>
-        <AdminActionButton tone="primary" disabled={!currentPage || invalidPhone} onClick={() => window.print()}>
+        <AdminActionButton
+          tone="primary"
+          disabled={!currentPage || invalidPhone || (includeClinicInfo && positions.length > 0 && clinicLoading)}
+          onClick={() => window.print()}
+        >
           <Printer size={16} aria-hidden="true" /> PDF 인쇄
         </AdminActionButton>
       </div>
@@ -258,12 +275,22 @@ export function InsuranceFormPdfPreview({ form }: { form?: InsuranceForm }) {
                   {INSURANCE_PRINT_FIELD_LABELS[field]}
                   <input type={field === "phone" ? "tel" : "text"} value={values[field]} maxLength={80}
                     aria-invalid={field === "phone" && invalidPhone ? true : undefined}
-                    onChange={event => setValues(current => ({ ...current, [field]: event.target.value }))}
+                    onChange={event => setOverrides(current => ({ ...current, [field]: event.target.value }))}
                     className="min-h-11 min-w-0 rounded-lg border border-slate-300 bg-white px-3 focus-visible:outline-2 focus-visible:outline-blue-700" />
                 </label>
               ))}
             </div>
           </details>
+          {includeClinicInfo && clinicError && (
+            <div role="alert" className="flex basis-full flex-wrap items-center gap-2 pb-2 text-amber-800">
+              <span>병원 정보를 불러오지 못해 기본값을 표시하고 있습니다.</span>
+              {onRetryClinic && (
+                <AdminActionButton tone="dark" className="px-3 text-xs" onClick={onRetryClinic}>
+                  다시 불러오기
+                </AdminActionButton>
+              )}
+            </div>
+          )}
           {invalidPhone && <p role="alert" className="basis-full pb-2 text-red-700">전화번호를 070-4633-6940과 같은 형식으로 입력해 주세요.</p>}
         </div>
       ) : <p className="border-t border-slate-200 px-4 py-2 text-sm text-slate-600">이 양식은 병원 정보 입력 위치가 등록되지 않았습니다.</p>}

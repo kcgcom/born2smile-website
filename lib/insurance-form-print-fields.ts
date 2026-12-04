@@ -1,11 +1,11 @@
-import { CLINIC_BASE } from "./constants";
+import { CLINIC_BASE, CLINIC_INSURANCE_BASE, type ClinicInsuranceFields } from "./constants";
 
 export const INSURANCE_PRINT_DEFAULTS = {
   clinicName: "서울본치과의원",
-  doctorName: "김창균",
-  licenseNumber: "28144",
-  phone: "070-4633-6940",
-  institutionNumber: "3157-5960",
+  doctorName: CLINIC_BASE.representative,
+  licenseNumber: CLINIC_INSURANCE_BASE.licenseNumber,
+  phone: CLINIC_INSURANCE_BASE.insurancePhone,
+  institutionNumber: CLINIC_INSURANCE_BASE.institutionNumber,
   businessNumber: CLINIC_BASE.businessNumber,
 };
 
@@ -20,6 +20,22 @@ export const INSURANCE_PRINT_FIELD_LABELS = {
 
 export type InsurancePrintField = keyof typeof INSURANCE_PRINT_DEFAULTS;
 export type InsurancePrintValues = Record<InsurancePrintField, string>;
+
+type InsuranceClinicSource = Partial<
+  { name: string; representative: string; businessNumber: string } & ClinicInsuranceFields
+>;
+
+export function buildInsurancePrintValues(clinic?: InsuranceClinicSource | null): InsurancePrintValues {
+  if (!clinic) return { ...INSURANCE_PRINT_DEFAULTS };
+  return {
+    clinicName: typeof clinic.name === "string" ? clinic.name : INSURANCE_PRINT_DEFAULTS.clinicName,
+    doctorName: typeof clinic.representative === "string" ? clinic.representative : INSURANCE_PRINT_DEFAULTS.doctorName,
+    licenseNumber: typeof clinic.licenseNumber === "string" ? clinic.licenseNumber : INSURANCE_PRINT_DEFAULTS.licenseNumber,
+    phone: typeof clinic.insurancePhone === "string" ? clinic.insurancePhone : INSURANCE_PRINT_DEFAULTS.phone,
+    institutionNumber: typeof clinic.institutionNumber === "string" ? clinic.institutionNumber : INSURANCE_PRINT_DEFAULTS.institutionNumber,
+    businessNumber: typeof clinic.businessNumber === "string" ? clinic.businessNumber : INSURANCE_PRINT_DEFAULTS.businessNumber,
+  };
+}
 
 type PhonePart = "area" | "exchange" | "line" | "local" | "prefix";
 

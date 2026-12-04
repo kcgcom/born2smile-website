@@ -1,9 +1,11 @@
 "use client";
 
 import { ChevronDown, Ellipsis, Plus, Search } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { INSURANCE_FORM_MAX_BYTES, INSURANCE_FORM_NAME_LENGTH, INSURANCE_FORM_URL_LENGTH, INSURANCE_FORMS_API, type InsuranceForm } from "@/lib/insurance-forms";
+import { buildInsurancePrintValues } from "@/lib/insurance-form-print-fields";
+import type { AdminSiteClinic } from "@/lib/site-config-supabase";
 import { AdminErrorState } from "./AdminErrorState";
 import { InsuranceFormPdfPreview } from "./InsuranceFormPdfPreview";
 import { useAdminApi, useAdminMutation } from "./useAdminApi";
@@ -53,6 +55,12 @@ function InsuranceFormCardTitle({ insurer, title }: Pick<InsuranceForm, "insurer
 
 export function InsuranceFormsPanel() {
   const { data, loading, error, refetch } = useAdminApi<InsuranceForm[]>(INSURANCE_FORMS_API);
+  const {
+    data: clinicData,
+    loading: clinicLoading,
+    error: clinicError,
+    refetch: refetchClinic,
+  } = useAdminApi<AdminSiteClinic>("/api/admin/site-config/clinic");
   const { mutate, loading: saving } = useAdminMutation();
   const [query, setQuery] = useState("");
   const [registrationError, setRegistrationError] = useState("");
@@ -62,6 +70,7 @@ export function InsuranceFormsPanel() {
   const preview = useRef<HTMLElement>(null);
   const registrationDialog = useRef<HTMLDialogElement>(null);
   const selectedForm = data?.find(form => form.id === selectedId);
+  const clinicDefaults = useMemo(() => buildInsurancePrintValues(clinicData), [clinicData]);
   const keyword = searchable(query);
   const forms = data?.filter(({ insurer, title }) => searchable(`${insurer} ${title}`).includes(keyword))
     .sort((a, b) => compareInsurers(a.insurer, b.insurer)
@@ -204,7 +213,14 @@ export function InsuranceFormsPanel() {
         </div>
         <section ref={preview} id="insurance-form-preview" tabIndex={-1} aria-label="양식 미리보기"
           className="min-w-0 scroll-mt-24 overflow-hidden rounded-xl border border-slate-200 bg-white focus-visible:outline-2 focus-visible:outline-blue-700">
-          <InsuranceFormPdfPreview key={selectedForm?.id} form={selectedForm ?? undefined} />
+          <InsuranceFormPdfPreview
+            key={selectedForm?.id}
+            form={selectedForm ?? undefined}
+            defaultValues={clinicDefaults}
+            clinicLoading={clinicLoading && !clinicData}
+            clinicError={clinicError}
+            onRetryClinic={refetchClinic}
+          />
         </section>
       </div>
     </AdminSurface>

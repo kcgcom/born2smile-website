@@ -11,7 +11,15 @@ import { siteHoursSchema } from "./blog-validation";
 import { readGlobalConfigHours, syncGlobalConfigHours } from "./site-hours-global-config";
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "./site-hours-storage";
 import { getSupabaseAdmin } from "./supabase-admin";
-import { CLINIC_BASE, LINKS, HOURS, enrichClinicWithContact, type ClinicContactFields } from "./constants";
+import {
+  CLINIC_BASE,
+  CLINIC_INSURANCE_BASE,
+  LINKS,
+  HOURS,
+  enrichClinicWithContact,
+  type ClinicContactFields,
+  type ClinicInsuranceFields,
+} from "./constants";
 
 const TABLE = "site_config";
 const CACHE_TAG_LINKS = "site-config-links";
@@ -33,18 +41,50 @@ export function expireSiteConfigCache(type: SiteConfigCacheType) {
 }
 const CACHE_TTL = 3600; // 1 hour
 const SITE_LINK_KEYS = ["kakaoChannel", "instagram", "naverBlog", "naverMap", "kakaoMap"] as const;
+const SITE_CLINIC_PUBLIC_KEYS = [
+  "name",
+  "nameEn",
+  "slogan",
+  "phone",
+  "address",
+  "addressShort",
+  "neighborhood",
+  "businessNumber",
+  "representative",
+] as const;
+const SITE_CLINIC_ADMIN_KEYS = [
+  ...SITE_CLINIC_PUBLIC_KEYS,
+  "insurancePhone",
+  "licenseNumber",
+  "institutionNumber",
+] as const;
 
 function safeRevalidateTag(tag: string, profile: CacheTagProfile = IMMEDIATE_REVALIDATE_PROFILE) {
   return revalidateTagSafe(tag, "site-config-supabase", profile);
 }
 
-function stripLegacyClinicContactFields(
-  clinic: Partial<SiteClinic & Partial<ClinicContactFields>>,
-): Partial<SiteClinic> {
-  const next = { ...clinic };
-  delete (next as Partial<SiteClinic & Partial<ClinicContactFields>>).phoneIntl;
-  delete (next as Partial<SiteClinic & Partial<ClinicContactFields>>).phoneHref;
-  return next;
+function pickPublicSiteClinic(data: Record<string, unknown> | null | undefined): Partial<SiteClinic> {
+  if (!data) return {};
+
+  return SITE_CLINIC_PUBLIC_KEYS.reduce<Partial<SiteClinic>>((acc, key) => {
+    const value = data[key];
+    if (typeof value === "string") {
+      acc[key] = value;
+    }
+    return acc;
+  }, {});
+}
+
+function pickAdminSiteClinic(data: Record<string, unknown> | null | undefined): Partial<AdminSiteClinic> {
+  if (!data) return {};
+
+  return SITE_CLINIC_ADMIN_KEYS.reduce<Partial<AdminSiteClinic>>((acc, key) => {
+    const value = data[key];
+    if (typeof value === "string") {
+      acc[key] = value;
+    }
+    return acc;
+  }, {});
 }
 
 function pickSiteLinks(data: Record<string, unknown> | null | undefined): Partial<SiteLinks> {
@@ -83,6 +123,8 @@ export type SiteClinic = {
   representative: string;
 };
 
+export type AdminSiteClinic = SiteClinic & ClinicInsuranceFields;
+
 export type ResolvedSiteClinic = SiteClinic & ClinicContactFields;
 
 export type SiteHours = {
@@ -113,8 +155,23 @@ async function readSiteConfigLive() {
   const rows = Object.fromEntries(data.map((row) => [row.type, row.data]));
   return {
     links: { ...LINKS, ...pickSiteLinks(rows.links) },
-    clinic: { ...CLINIC_BASE, ...stripLegacyClinicContactFields(rows.clinic ?? {}) },
+    clinic: { ...CLINIC_BASE, ...pickPublicSiteClinic(rows.clinic as Record<string, unknown> | undefined) },
     hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
+  };
+}
+
+async function readSiteClinicDraftLive(): Promise<AdminSiteClinic> {
+  const { data: row, error } = await getSupabaseAdmin()
+    .from(TABLE)
+    .select("data")
+    .eq("type", "clinic")
+    .maybeSingle();
+  if (error) throw new Error("Site config clinic read failed");
+
+  return {
+    ...CLINIC_BASE,
+    ...CLINIC_INSURANCE_BASE,
+    ...pickAdminSiteClinic(row?.data as Record<string, unknown> | undefined),
   };
 }
 
@@ -172,16 +229,14 @@ export async function updateSiteLinks(
 }
 
 export async function updateSiteClinic(
-  data: Partial<SiteClinic>,
+  data: Partial<AdminSiteClinic>,
   updatedBy: string,
 ): Promise<void> {
   return upsertSiteConfigRow(
     "clinic",
     (current) => ({
-      ...stripLegacyClinicContactFields(
-        current as Partial<SiteClinic & Partial<ClinicContactFields>>,
-      ),
-      ...data,
+      ...pickAdminSiteClinic(current),
+      ...pickAdminSiteClinic(data as Record<string, unknown>),
     }),
     updatedBy,
     CACHE_TAG_CLINIC,
@@ -316,18 +371,18 @@ export async function getSiteLinksDraft(): Promise<SiteLinks> {
   return local === null ? (await readSiteConfigLive()).links : { ...LINKS, ...local.links };
 }
 
-export const getSiteClinicDraft = cache(async (): Promise<SiteClinic> => {
+export const getSiteClinicDraft = cache(async (): Promise<AdminSiteClinic> => {
   const local = localSiteConfig();
   return local === null
-    ? (await readSiteConfigLive()).clinic
-    : { ...CLINIC_BASE, ...local.clinic };
+    ? readSiteClinicDraftLive()
+    : { ...CLINIC_BASE, ...CLINIC_INSURANCE_BASE, ...pickPublicSiteClinic(local.clinic as Record<string, unknown> | undefined) };
 });
 
 export const getSiteClinic = cache(async (): Promise<ResolvedSiteClinic> => {
   const local = localSiteConfig();
   return local === null
     ? readLiveOrDefaults("clinic", async () => enrichClinicWithContact((await getPublicSiteConfigLive()).clinic), () => enrichClinicWithContact({ ...CLINIC_BASE }))
-    : enrichClinicWithContact({ ...CLINIC_BASE, ...local.clinic });
+    : enrichClinicWithContact({ ...CLINIC_BASE, ...pickPublicSiteClinic(local.clinic as Record<string, unknown> | undefined) });
 });
 
 export const getSiteHoursDraft = cache(async (): Promise<SiteHours> => {

@@ -20,6 +20,12 @@ export type ClinicContactFields = {
   phoneHref: string;
 };
 
+export type ClinicInsuranceFields = {
+  insurancePhone: string;
+  licenseNumber: string;
+  institutionNumber: string;
+};
+
 function normalizePhoneForDial(phone: string) {
   return phone.replace(/[^\d]/g, "");
 }
@@ -83,6 +89,13 @@ export const CLINIC_BASE: ClinicBase = {
 };
 
 export const CLINIC = enrichClinicWithContact(CLINIC_BASE);
+
+// 보험서류(치과보험 진료확인서) 인쇄 전용 기본값 — 공개 페이지·스냅샷에 포함하지 않는다.
+export const CLINIC_INSURANCE_BASE: ClinicInsuranceFields = {
+  insurancePhone: "070-4633-6940",
+  licenseNumber: "28144",
+  institutionNumber: "3157-5960",
+};
 
 // -------------------------------------------------------------
 // 의료진

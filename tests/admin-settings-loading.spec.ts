@@ -4,7 +4,20 @@ import type { SiteHours } from "../lib/site-config-supabase";
 import type { EmergencyNotice } from "../lib/emergency-notice";
 
 const FIXTURES = {
-  clinic: { name: "테스트 치과", nameEn: "Test Clinic", slogan: "테스트 슬로건", phone: "031-000-0000", address: "경기도 김포시 테스트로 123, 테스트빌딩 2층 진료실 201호", addressShort: "김포", neighborhood: "김포", representative: "테스트", businessNumber: "000-00-00000" },
+  clinic: {
+    name: "테스트 치과",
+    nameEn: "Test Clinic",
+    slogan: "테스트 슬로건",
+    phone: "031-000-0000",
+    address: "경기도 김포시 테스트로 123, 테스트빌딩 2층 진료실 201호",
+    addressShort: "김포",
+    neighborhood: "김포",
+    representative: "테스트",
+    businessNumber: "000-00-00000",
+    insurancePhone: "070-1234-5678",
+    licenseNumber: "12345",
+    institutionNumber: "1234-5678",
+  },
   hours: { schedule: [
     { day: "월요일", open: true, time: "09:30 - 18:30" },
     { day: "수요일", open: false, time: "휴진" },
@@ -564,18 +577,26 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   const [nameBox, phoneBox] = await Promise.all([clinicName.boundingBox(), clinicPhone.boundingBox()]);
   expect(phoneBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
   await expect(card.getByText(FIXTURES.clinic.address, { exact: true })).toBeVisible();
-  await expect(card.getByText("대표 테스트", { exact: true })).toHaveCount(0);
-  await expect(card.getByText("000-00-00000", { exact: true })).toHaveCount(0);
-  const infoRows = card.locator("dl > div");
+  await expect(card.getByText("보험서류 기입정보", { exact: true })).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.representative, { exact: true })).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.businessNumber, { exact: true })).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.licenseNumber, { exact: true })).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.institutionNumber, { exact: true })).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.insurancePhone, { exact: true })).toBeVisible();
+  const insuranceValueXs = await card.locator("dl").nth(1).locator("dd").evaluateAll(nodes =>
+    nodes.map(node => Math.round(node.getBoundingClientRect().x)),
+  );
+  expect(new Set(insuranceValueXs).size).toBe(1);
+  const infoRows = card.locator("dl").first().locator("> div");
   await expect(infoRows).toHaveCount(2);
   for (const row of await infoRows.all()) {
     const [iconBox, valueBox] = await Promise.all([
       row.locator("dt svg").boundingBox(),
       row.locator("dd").boundingBox(),
     ]);
-    expect(iconBox!.width).toBe(12);
+    expect(iconBox!.width).toBe(14);
     expect(iconBox!.x + iconBox!.width).toBeLessThan(valueBox!.x);
-    expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(valueBox!.y + 10);
+    expect(iconBox!.y + iconBox!.height / 2).toBeCloseTo(valueBox!.y + 12);
   }
   await expect(card.getByText("테스트 슬로건", { exact: true })).toHaveCount(0);
   await expect(card.getByText("김포", { exact: true })).toHaveCount(0);
@@ -597,7 +618,14 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   await expect(card.getByRole("textbox", { name: "병원명", exact: true })).toHaveValue("테스트 치과");
   await expect(card.getByRole("textbox", { name: "사업자번호", exact: true })).toHaveValue(FIXTURES.clinic.businessNumber);
   await expect(card.getByRole("textbox", { name: "대표자", exact: true })).toHaveValue(FIXTURES.clinic.representative);
+  await expect(card.getByRole("textbox", { name: "보험서류 전화번호", exact: true })).toHaveValue(FIXTURES.clinic.insurancePhone);
+  await expect(card.getByRole("textbox", { name: "면허번호", exact: true })).toHaveValue(FIXTURES.clinic.licenseNumber);
+  await expect(card.getByRole("textbox", { name: "요양기관번호", exact: true })).toHaveValue(FIXTURES.clinic.institutionNumber);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await card.getByRole("textbox", { name: "보험서류 전화번호", exact: true }).fill("1833-7552");
+  await expect(card.getByRole("alert")).toContainText("지역·인터넷 번호 형식");
+  await expect(card.getByRole("button", { name: "저장", exact: true })).toBeDisabled();
+  await card.getByRole("textbox", { name: "보험서류 전화번호", exact: true }).fill(FIXTURES.clinic.insurancePhone);
   await card.getByRole("textbox", { name: "대표자", exact: true }).fill("미저장 대표자");
   await expect(card.getByRole("button", { name: "저장", exact: true })).toBeInViewport({ ratio: 1 });
   await expect(card.getByRole("status")).toHaveText("저장하지 않은 변경사항이 있습니다.");

@@ -3,6 +3,7 @@ import { BLOG_SLUG_REGEX, BLOG_TAGS } from "./blog/types";
 import { normalizeBlogCategory } from "./blog/category-slugs";
 import { MAX_BLOG_BLOCKS } from "./blog/normalize-blocks";
 import { getCitationQuoteError, isCitationSourceHref, isResearchCitationHref } from "./blog/citations";
+import { splitInsurancePrintPhone } from "./insurance-form-print-fields";
 
 export { BLOG_SLUG_REGEX };
 
@@ -159,6 +160,13 @@ export const siteLinksSchema = z.object({
   kakaoMap: optionalHttpUrlSchema,
 });
 
+const optionalInsurancePhoneSchema = z
+  .string()
+  .max(20)
+  .refine((value) => value.trim() === "" || splitInsurancePrintPhone(value) !== null, {
+    message: "보험서류 전화번호는 070-4633-6940과 같은 지역·인터넷 번호 형식이어야 합니다",
+  });
+
 export const siteClinicSchema = z.object({
   name: z.string().min(1).max(100),
   nameEn: z.string().max(100),
@@ -169,6 +177,9 @@ export const siteClinicSchema = z.object({
   neighborhood: z.string().max(50),
   businessNumber: z.string().max(20),
   representative: z.string().max(50),
+  insurancePhone: optionalInsurancePhoneSchema.optional(),
+  licenseNumber: z.string().max(30).optional(),
+  institutionNumber: z.string().max(30).optional(),
 });
 
 const scheduleItemSchema = z.object({

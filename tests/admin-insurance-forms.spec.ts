@@ -129,6 +129,24 @@ test("직원이 모바일 카드에서 양식을 선택하고 같은 화면에�
   await page.setViewportSize({ width: 360, height: 800 });
   await setupOutcomes(page);
   await page.route("**/api/admin/auth-check", (route) => route.fulfill({ json: { ok: true, access: { isOwner: false } } }));
+  await page.route("**/api/admin/site-config/clinic", (route) => route.fulfill({
+    json: {
+      data: {
+        name: "설정서울본치과의원",
+        nameEn: "Seoul Born2Smile Dental Clinic",
+        slogan: "꼭 필요한 치료만, 오래오래 편안하게",
+        phone: "1833-7552",
+        address: "경기도 김포시 태장로 820",
+        addressShort: "김포시 태장로 820",
+        neighborhood: "장기동",
+        businessNumber: "111-22-33333",
+        representative: "홍길동",
+        insurancePhone: "070-9999-8888",
+        licenseNumber: "54321",
+        institutionNumber: "9876-5432",
+      },
+    },
+  }));
   const otherForms = ["흥국화재", "AIA생명", "다른손해보험", "KB손해보험", "삼성화재", "AXA손해보험", "DB손해보험"].map((insurer, index) => ({
     ...form,
     id: `00000000-0000-4000-8000-00000000000${index + 2}`,
@@ -303,8 +321,11 @@ test("직원이 모바일 카드에서 양식을 선택하고 같은 화면에�
   expect(await frame.evaluate((container) => {
     return container.scrollHeight === container.clientHeight && container.scrollWidth === container.clientWidth;
   })).toBe(true);
-  await expect(frame.getByText("서울본치과의원", { exact: true })).toBeVisible();
-  await expect(frame.getByText("647-18-00478", { exact: true })).toBeVisible();
+  await expect(frame.getByText("설정서울본치과의원", { exact: true })).toBeVisible();
+  await expect(frame.getByText("111-22-33333", { exact: true })).toBeVisible();
+  await expect(frame.getByText("54321", { exact: true })).toBeVisible();
+  await expect(frame.getByText("070", { exact: true })).toBeVisible();
+  await expect(frame.getByText("9999-8888", { exact: true })).toBeVisible();
   const includeInfo = preview.getByRole("checkbox", { name: "병원 정보 인쇄" });
   await expect(includeInfo).toBeChecked();
   await includeInfo.uncheck();
@@ -340,7 +361,7 @@ test("직원이 모바일 카드에서 양식을 선택하고 같은 화면에�
   expect(printedPdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(2);
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
-  await expect(preview.getByRole("textbox", { name: "의사명" })).toHaveValue("김창균");
+  await expect(preview.getByRole("textbox", { name: "의사명" })).toHaveValue("홍길동");
 });
 
 test("로그인하지 않으면 양식 목록과 PDF 주소를 받을 수 없다", async ({ request }) => {
