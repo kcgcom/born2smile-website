@@ -8,3 +8,4 @@
 - DB·스토리지를 변경하는 운영 데이터 유틸리티는 미리보기와 적용을 구분하고 승인 범위에서만 실행한다.
 - `submit-indexnow.mjs`와 `revalidate-blog-post.mjs`는 외부 서비스·공개 사이트에 영향을 준다. 단순 로컬 검증 단계로 자동 실행하지 않는다.
 - package.json의 deploy 명령은 `forbid-production-deploy.mjs`에 연결되어 종료 코드 1로 끝난다. 차단 확인을 위한 실행은 가능하며 실제 배포는 하지 않는다. 차단 범위와 push·merge·Preview 승인 기준은 루트 `AGENTS.md`를 따른다.
+- `vercel.json`의 `ignoreCommand`는 `vercel-ignore-build.mjs`를 실행한다. `VERCEL_GIT_PREVIOUS_SHA` 대비 문서·스킬·지침·SQL 마이그레이션 파일만 바뀐 경우에만 종료 코드 0으로 빌드를 건너뛰며, 그 외(첫 배포·재배포·이력 누락·앱/설정 변경)는 종료 코드 1로 안전하게 빌드를 진행한다.
