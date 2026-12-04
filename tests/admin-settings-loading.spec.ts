@@ -220,6 +220,13 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await expect(clinic.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
     const hoursSummary = page.getByRole("region", { name: "진료시간", exact: true });
     await expect(hoursSummary.getByText(FIXTURES.hours.schedule[0].time, { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    expect((await clinic.locator("> div").boundingBox())!.height).toBeCloseTo((await hoursSummary.boundingBox())!.height, 0);
+    expect((await clinic.getByRole("heading", { name: FIXTURES.clinic.name, exact: true }).boundingBox())!.x)
+      .toBeCloseTo((await clinic.locator("dl").nth(1).locator("dt").first().boundingBox())!.x, 0);
+    expect((await hoursSummary.getByRole("heading", { name: "진료시간", exact: true }).boundingBox())!.x)
+      .toBeCloseTo((await hoursSummary.locator("dl dt").first().boundingBox())!.x, 0);
+    await page.setViewportSize({ width: 360, height: 640 });
     await expect(page.getByRole("region", { name: "긴급 공지" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "휴진일 달력" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "예외 일정", exact: true })).toHaveCount(0);
@@ -577,7 +584,7 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   const [nameBox, phoneBox] = await Promise.all([clinicName.boundingBox(), clinicPhone.boundingBox()]);
   expect(phoneBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
   await expect(card.getByText(FIXTURES.clinic.address, { exact: true })).toBeVisible();
-  await expect(card.getByText("보험서류 기입정보", { exact: true })).toBeVisible();
+  await expect(card.getByText("보험서류 기입정보", { exact: true })).toHaveCount(0);
   await expect(card.getByText(FIXTURES.clinic.representative, { exact: true })).toBeVisible();
   await expect(card.getByText(FIXTURES.clinic.businessNumber, { exact: true })).toBeVisible();
   await expect(card.getByText(FIXTURES.clinic.licenseNumber, { exact: true })).toBeVisible();
@@ -615,6 +622,7 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
     expect(buttonBox!.width).toBe(44);
   }
   await edit.click();
+  await expect(card.getByText("보험서류 기입정보", { exact: true })).toBeVisible();
   await expect(card.getByRole("textbox", { name: "병원명", exact: true })).toHaveValue("테스트 치과");
   await expect(card.getByRole("textbox", { name: "사업자번호", exact: true })).toHaveValue(FIXTURES.clinic.businessNumber);
   await expect(card.getByRole("textbox", { name: "대표자", exact: true })).toHaveValue(FIXTURES.clinic.representative);

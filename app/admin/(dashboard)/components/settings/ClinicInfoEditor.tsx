@@ -45,7 +45,7 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
   const invalidInsurancePhone = Boolean(insurancePhone.trim()) && !splitInsurancePrintPhone(insurancePhone);
 
   return (
-    <div role="region" aria-label="병원 정보" className="@container/clinic min-w-0 space-y-4">
+    <div role="region" aria-label="병원 정보" className={`@container/clinic min-w-0 space-y-4 ${readOnly ? "flex h-full flex-col" : ""}`}>
       {loadError && <AdminErrorState message={`병원 정보 조회 실패: ${loadError}`} onRetry={refetch} />}
       <CacheRefreshNotice
         pending={cacheRefreshPending}
@@ -57,6 +57,7 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
       <SectionShell
         title={data?.name || "병원명 미설정"}
         canEdit={!readOnly}
+        stretch={readOnly}
         description="사이트 전반과 보험서류 기입에 쓰이는 병원 정보를 관리합니다."
         preview={(
           <div className="text-[var(--foreground)]">
@@ -80,9 +81,8 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
                 </dd>
               </div>
             </dl>
-            <div className="mt-4 rounded-xl border border-[var(--border)]/70 bg-slate-50/75 p-3 sm:p-4">
-              <p className="mb-2.5 text-sm font-semibold text-[var(--foreground)]">보험서류 기입정보</p>
-              <dl className="divide-y divide-[var(--border)]/70 text-sm leading-5">
+            <div className="mt-3.5 border-t border-[var(--border)]/80 pt-3.5">
+              <dl aria-label="보험서류 기입정보" className="divide-y divide-[var(--border)]/60 text-sm leading-5">
                 {[
                   { label: "대표자(의사명)", value: form.representative, numeric: false },
                   { label: "면허번호", value: licenseNumber, numeric: true },
@@ -92,7 +92,7 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
                 ].map(({ label, value, numeric }) => (
                   <div
                     key={label}
-                    className="grid grid-cols-[6.875rem_minmax(0,1fr)] items-baseline gap-x-2 py-1.5 first:pt-0 last:pb-0 @min-[340px]/clinic:grid-cols-[7.25rem_minmax(0,1fr)] @min-[340px]/clinic:gap-x-3 @min-[420px]/clinic:grid-cols-[8rem_minmax(0,1fr)]"
+                    className="grid grid-cols-[7.25rem_minmax(0,1fr)] items-baseline gap-x-3 py-1.5 first:pt-0 last:pb-0 @min-[420px]/clinic:grid-cols-[8rem_minmax(0,1fr)]"
                   >
                     <dt className="font-normal text-[var(--muted)]">{label}</dt>
                     <dd

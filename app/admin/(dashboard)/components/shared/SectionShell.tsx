@@ -24,6 +24,7 @@ export function SectionShell({
   canEdit = true,
   additionalSection,
   additionalEditing = false,
+  stretch = false,
   children,
 }: {
   title: string;
@@ -42,6 +43,7 @@ export function SectionShell({
   canEdit?: boolean;
   additionalSection?: ReactNode;
   additionalEditing?: boolean;
+  stretch?: boolean;
   children: ReactNode;
 }) {
   const [editorOpen, setOpen] = useState(defaultOpen);
@@ -58,7 +60,7 @@ export function SectionShell({
   };
 
   return (
-    <AdminSurface tone="white" data-settings-editing={editing} className="rounded-2xl p-4 sm:p-6">
+    <AdminSurface tone="white" data-settings-editing={editing} className={`rounded-2xl p-4 sm:p-6 ${stretch ? "flex-1" : ""}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
