@@ -94,26 +94,38 @@ export function Header() {
       >
         <div className="w-full shrink-0 px-4 md:px-6">
           <div data-header-container className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between">
-          {/* 로고 */}
-          <Link
-            href="/"
-            className="flex min-h-11 min-w-0 items-center gap-2"
-            onClick={() => handleNavClick("/")}
-          >
-            <Image
-              src="/images/Logo_SNU.png"
-              alt="서울대학교 엠블럼"
-              width={40}
-              height={40}
-              sizes="(min-width: 768px) 40px, 32px"
-              priority
-              className="h-8 w-8 shrink-0 md:h-10 md:w-10"
-            />
-            <span className="shrink-0 whitespace-nowrap text-2xl font-bold tracking-tight text-clinic-emblem">
-              <span className="md:hidden">{CLINIC.name}</span>
-              <span className="hidden md:inline">{headerClinicName}</span>
-            </span>
-          </Link>
+          {/* 로고 + 관리자 콘솔 진입 (md+) */}
+          <div className="flex min-w-0 items-center gap-3">
+            <Link
+              href="/"
+              className="flex min-h-11 min-w-0 items-center gap-2"
+              onClick={() => handleNavClick("/")}
+            >
+              <Image
+                src="/images/Logo_SNU.png"
+                alt="서울대학교 엠블럼"
+                width={40}
+                height={40}
+                sizes="(min-width: 768px) 40px, 32px"
+                priority
+                className="h-8 w-8 shrink-0 md:h-10 md:w-10"
+              />
+              <span className="shrink-0 whitespace-nowrap text-2xl font-bold tracking-tight text-clinic-emblem">
+                <span className="md:hidden">{CLINIC.name}</span>
+                <span className="hidden md:inline">{headerClinicName}</span>
+              </span>
+            </Link>
+            {showAdminEntry && (
+              <Link
+                href={adminHref}
+                aria-label="관리자 콘솔"
+                title="관리자 콘솔"
+                className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-slate-600 shadow-xs backdrop-blur-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 md:inline-flex"
+              >
+                <Settings size={18} aria-hidden="true" />
+              </Link>
+            )}
+          </div>
 
           {/* 데스크톱 네비게이션 */}
           <nav className="hidden items-center gap-8 lg:flex" aria-label="메인 메뉴">
@@ -138,28 +150,16 @@ export function Header() {
                 </Link>
               );
             })}
-            <div className="flex items-center gap-2">
-              <TrackedAnchor
-                href={CLINIC.phoneHref}
-                event="header_phone_click"
-                properties={{ cta_location: "header_desktop", page_type: "global" }}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
-                aria-label={`전화 상담 ${CLINIC.phone}`}
-              >
-                <Phone size={16} aria-hidden="true" />
-                {CLINIC.phone}
-              </TrackedAnchor>
-              {showAdminEntry && (
-                <Link
-                  href={adminHref}
-                  aria-label="관리자 콘솔"
-                  title="관리자 콘솔"
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-slate-700 shadow-xs backdrop-blur-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <Settings size={18} aria-hidden="true" />
-                </Link>
-              )}
-            </div>
+            <TrackedAnchor
+              href={CLINIC.phoneHref}
+              event="header_phone_click"
+              properties={{ cta_location: "header_desktop", page_type: "global" }}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
+              aria-label={`전화 상담 ${CLINIC.phone}`}
+            >
+              <Phone size={16} aria-hidden="true" />
+              {CLINIC.phone}
+            </TrackedAnchor>
           </nav>
 
           {/* 모바일: 전화번호 + 햄버거 버튼 */}
@@ -178,16 +178,6 @@ export function Header() {
               <Phone size={16} aria-hidden="true" />
               <span className="whitespace-nowrap">{CLINIC.phone}</span>
             </TrackedAnchor>
-            {showAdminEntry && (
-              <Link
-                href={adminHref}
-                aria-label="관리자 콘솔"
-                title="관리자 콘솔"
-                className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]/90 text-slate-700 shadow-xs backdrop-blur-sm transition-colors hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 md:inline-flex"
-              >
-                <Settings size={18} aria-hidden="true" />
-              </Link>
-            )}
             {!isReviewPage && <MobileMenuButton menu={mobileMenu} />}
           </div>
           </div>

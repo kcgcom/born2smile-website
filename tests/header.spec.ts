@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { mockAdminSession } from "./helpers/admin-auth";
 
 test.describe("반응형 헤더 전환", () => {
   for (const width of [768, 1023]) {
@@ -37,6 +38,55 @@ test.describe("반응형 헤더 전환", () => {
       return Math.max(...boxes.map((box) => box.top)) < Math.min(...boxes.map((box) => box.bottom));
     });
     expect(sameRow).toBe(true);
+  });
+
+  test("관리자 콘솔 버튼은 로고 옆에 배치되고 메인 메뉴 위치를 밀지 않는다", async ({ page }) => {
+    const readNavPositions = async () => {
+      const nav = page.locator("header").getByRole("navigation", { name: "메인 메뉴" });
+      await expect(nav).toBeVisible();
+      return nav.getByRole("link").evaluateAll((links) =>
+        links.map((link) => Math.round(link.getBoundingClientRect().x)),
+      );
+    };
+
+    const guestPositions = new Map<number, number[]>();
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/treatments");
+      guestPositions.set(width, await readNavPositions());
+    }
+
+    await mockAdminSession(page);
+    await page.route("**/api/admin/auth-check", (route) =>
+      route.fulfill({ json: { ok: true, access: { isOwner: true } } }),
+    );
+    await page.route("**/api/admin-presence", (route) =>
+      route.fulfill({ json: { ok: true } }),
+    );
+
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/treatments");
+      const header = page.locator("header");
+      const logo = header.getByRole("link", { name: /서울대학교 엠블럼 서울본치과/ });
+      const adminButton = header.getByRole("link", { name: "관리자 콘솔", exact: true });
+      const desktopNav = header.getByRole("navigation", { name: "메인 메뉴" });
+
+      await expect(adminButton).toBeVisible();
+      const [logoBox, adminBox, firstNavBox] = await Promise.all([
+        logo.boundingBox(),
+        adminButton.boundingBox(),
+        desktopNav.getByRole("link").first().boundingBox(),
+      ]);
+      expect(adminBox!.x).toBeGreaterThanOrEqual(logoBox!.x + logoBox!.width);
+      expect(adminBox!.x + adminBox!.width).toBeLessThan(firstNavBox!.x);
+      expect(await readNavPositions()).toEqual(guestPositions.get(width));
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator("header").getByRole("link", { name: "관리자 콘솔", exact: true })).toBeHidden();
+    await page.locator("header").getByRole("button", { name: "메뉴 열기" }).click();
+    await expect(page.locator("#mobile-menu").getByRole("link", { name: "관리자 페이지" })).toBeVisible();
   });
 });
 
