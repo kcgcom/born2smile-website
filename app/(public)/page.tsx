@@ -109,7 +109,7 @@ export default async function Home() {
               <br />
               오래오래 편안하게
             </h1>
-            <p className="mx-auto mb-10 max-w-2xl break-keep text-lg text-[var(--muted)] md:text-xl">
+            <p className="mx-auto mb-10 max-w-2xl break-keep text-lg leading-relaxed text-[var(--muted)] md:text-xl">
               서울대 출신의 전문의가 정성을 다해 진료합니다.{" "}
               <br className="hidden sm:inline" />
               자연치아를 지키는 치료, 서울본치과에서 시작하세요.
@@ -149,7 +149,7 @@ export default async function Home() {
             <p className="mb-2 text-center text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Greeting
             </p>
-            <h2 className="mb-6 text-center font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="mb-6 text-center font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               인사말
             </h2>
           </FadeIn>
@@ -159,9 +159,13 @@ export default async function Home() {
               <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
 
               <div className="px-6 py-10 sm:px-10 md:px-14 md:py-14">
-                {/* 본문 */}
-                <div className="font-greeting font-normal space-y-5 text-lg leading-[1.9] text-[var(--foreground)] md:text-xl md:leading-[2]">
-                  <p>안녕하세요, {CLINIC.name}입니다.</p>
+                {/* 첫 인사 (고운바탕 포인트) */}
+                <p className="font-greeting mb-6 text-xl font-bold leading-snug text-[var(--foreground)] md:text-2xl">
+                  안녕하세요, {CLINIC.name}입니다.
+                </p>
+
+                {/* 본문 (Pretendard — 장문 가독성·눈 편안함 확보) */}
+                <div className="space-y-6 break-keep text-[17px] leading-[1.85] text-[#2B2A27] md:text-lg md:leading-[1.9]">
                   <p>
                     치과가 편한 곳이 되면 좋겠습니다. 오래 미뤄두었던 치료도
                     부담 없이 꺼내놓을 수 있고, 궁금한 것은 무엇이든 물어볼 수
@@ -191,7 +195,7 @@ export default async function Home() {
                 {/* 서명 */}
                 <div className="mt-10 text-right">
                   <div className="inline-block text-right">
-                    <p className="font-greeting font-normal text-base text-[var(--muted)] md:text-lg">
+                    <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">
                       {CLINIC.name}
                     </p>
                     <p className="font-greeting mt-1 text-lg font-bold text-[var(--foreground)] md:text-xl">
@@ -215,7 +219,7 @@ export default async function Home() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Our Promise
             </p>
-            <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               {CLINIC.name}의 6가지 약속
             </h2>
           </FadeIn>
@@ -306,7 +310,7 @@ export default async function Home() {
               <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
                 Testimonials
               </p>
-              <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+              <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
                 환자분들의 이야기
               </h2>
               <p className="mt-4 text-[var(--muted)]">

@@ -81,7 +81,7 @@ export function renderSingleBlock(
       const HeadingTag = block.level === 3 ? "h3" : "h2";
       return (
         <div id={headingId} className="pt-4">
-          <HeadingTag className="font-headline mb-4 text-xl font-bold text-[var(--foreground)] md:text-3xl">
+          <HeadingTag className="font-headline mb-4 text-xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
             {block.text}
           </HeadingTag>
         </div>
@@ -90,7 +90,7 @@ export function renderSingleBlock(
     case "paragraph":
       return (
         <>
-          <p className="text-base leading-relaxed text-[var(--foreground)] md:text-lg">
+          <p className="text-base leading-relaxed text-[var(--foreground)] md:text-lg md:leading-[1.75]">
             <CitationText text={block.text} citations={block.citations} references={references} />
           </p>
           <CitationSourceButtons text={block.text} citations={block.citations} references={references} />
@@ -100,7 +100,7 @@ export function renderSingleBlock(
       const ListTag = block.style === "number" ? "ol" : "ul";
       return (
         <ListTag
-          className={`space-y-2 pl-5 text-base leading-relaxed text-[var(--foreground)] md:text-lg ${
+          className={`space-y-2 pl-5 text-base leading-relaxed text-[var(--foreground)] md:text-lg md:leading-[1.75] ${
             block.style === "number" ? "list-decimal" : "list-disc"
           }`}
         >
@@ -117,7 +117,7 @@ export function renderSingleBlock(
             <span aria-hidden="true" className="shrink-0 text-sm font-bold text-[var(--color-primary)]">Q</span>
             <span className="min-w-0 break-keep [overflow-wrap:anywhere]">{block.question}</span>
           </h3>
-          <p className="break-keep pl-6 text-base leading-relaxed text-[var(--foreground)] [overflow-wrap:anywhere] md:text-lg">
+          <p className="break-keep pl-6 text-base leading-relaxed text-[var(--foreground)] [overflow-wrap:anywhere] md:text-lg md:leading-[1.75]">
             <CitationText text={block.answer} citations={block.citations} references={references} />
           </p>
         </div>
@@ -320,7 +320,7 @@ export function renderBlocks(blocks: BlogBlock[], options: RenderBlocksOptions =
       content.push(
         <section data-reading-block={options.trackReading ? "" : undefined} key={`block-${start}`} id={headingId} aria-labelledby={`${headingId}-title`} className="scroll-mt-28 pt-4">
           {hasTitle && options.beforeBlock?.(block)}
-          <h2 id={`${headingId}-title`} className="font-headline mb-6 text-xl font-bold text-[var(--foreground)] md:mb-8 md:text-3xl">
+          <h2 id={`${headingId}-title`} className="font-headline mb-6 text-xl font-bold leading-snug text-[var(--foreground)] md:mb-8 md:text-3xl">
             {title}
           </h2>
           <div className="divide-y divide-[var(--border)]">{items}</div>

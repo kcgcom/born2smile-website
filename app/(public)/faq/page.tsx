@@ -64,13 +64,13 @@ export default function FaqPage() {
       />
 
       {/* 헤더 */}
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-16 text-center lg:pb-0">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-14">
         <div className="mx-auto max-w-3xl px-4">
           <FadeIn>
-            <h1 className="font-headline text-4xl font-bold text-[var(--foreground)] md:text-5xl">
+            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               자주 묻는 질문
             </h1>
-            <p className="mt-3 text-lg text-[var(--muted)]">
+            <p className="mt-3 text-base leading-relaxed text-[var(--muted)] md:text-lg">
               진료 과목별로 궁금한 점을 확인하세요
             </p>
           </FadeIn>
@@ -84,11 +84,11 @@ export default function FaqPage() {
         const treatment = TREATMENTS.find((t) => t.id === id);
 
         return (
-          <section key={id} className="section-padding odd:bg-[var(--background)] even:bg-[var(--surface)]">
+          <section key={id} className="px-4 py-12 odd:bg-[var(--background)] even:bg-[var(--surface)] md:px-6 md:py-16 lg:px-8 lg:py-20">
             <div className="mx-auto max-w-3xl">
               <FadeIn>
                 <div className="mb-6 flex items-center justify-between">
-                  <h2 className="font-headline text-2xl font-bold text-[var(--foreground)] md:text-3xl">
+                  <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                     {detail.name}
                   </h2>
                   {treatment && (

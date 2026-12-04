@@ -28,10 +28,10 @@ export function CTABanner({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-[var(--color-gold)]/10" />
       <FadeIn>
         <div className="relative mx-auto max-w-2xl">
-          <h2 className="font-headline mb-4 text-3xl font-bold md:text-4xl">
+          <h2 className="font-headline mb-4 text-3xl font-bold leading-tight md:text-4xl">
             {heading}
           </h2>
-          <p className="mb-8 text-white/80">{description}</p>
+          <p className="mb-8 text-base leading-relaxed text-white/80 md:text-lg">{description}</p>
           <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
             <TrackedLink
               href="/contact"

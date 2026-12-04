@@ -17,7 +17,7 @@ export function CategoryPostList({ posts }: CategoryPostListProps) {
             <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
               All Posts
             </p>
-            <h2 className="mt-2 font-headline text-2xl font-bold text-[var(--foreground)] md:text-3xl">
+            <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
               전체 글 목록
             </h2>
           </div>

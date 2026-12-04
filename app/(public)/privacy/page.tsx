@@ -12,6 +12,10 @@ export const metadata: Metadata = {
 
 export default async function PrivacyPage() {
   const clinic = await getSiteClinic();
+  const hasFinalConsonant =
+    /[가-힣]$/.test(clinic.name)
+    && (clinic.name.charCodeAt(clinic.name.length - 1) - 0xac00) % 28 !== 0;
+  const clinicTopic = `${clinic.name}${hasFinalConsonant ? "은" : "는"}`;
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: "홈", href: "/" },
     { name: "개인정보처리방침", href: "/privacy" },
@@ -24,13 +28,13 @@ export default async function PrivacyPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
 
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-16 text-center">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
         <div className="mx-auto max-w-2xl px-4">
-          <h1 className="font-headline text-4xl font-bold text-gray-900">
+          <h1 className="font-headline text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
             개인정보처리방침
           </h1>
-          <p className="mt-4 text-gray-600">
-            {clinic.name}는 이용자의 개인정보를 소중히 여기며 관련 법령을 준수합니다.
+          <p className="mt-4 text-base leading-relaxed text-gray-600 md:text-lg">
+            {clinicTopic} 이용자의 개인정보를 소중히 여기며 관련 법령을 준수합니다.
           </p>
         </div>
       </section>
@@ -49,7 +53,7 @@ export default async function PrivacyPage() {
                 1. 개인정보의 수집 항목 및 수집 방법
               </h2>
               <p className="mb-3">
-                {clinic.name}는 서비스 제공을 위해 아래와 같은 개인정보를 수집합니다.
+                {clinicTopic} 서비스 제공을 위해 아래와 같은 개인정보를 수집합니다.
               </p>
               <div className="overflow-x-auto rounded-xl border border-gray-100">
                 <table className="w-full text-sm">
@@ -132,7 +136,7 @@ export default async function PrivacyPage() {
                 4. 개인정보의 제3자 제공
               </h2>
               <p>
-                {clinic.name}는 원칙적으로 이용자의 개인정보를 외부에 제공하지 않습니다.
+                {clinicTopic} 원칙적으로 이용자의 개인정보를 외부에 제공하지 않습니다.
                 다만, 이용자의 동의가 있거나 법령의 규정에 의한 경우에는 예외로 합니다.
               </p>
             </div>

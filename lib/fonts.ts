@@ -38,11 +38,6 @@ export const notoSerifKR = localFont({
 export const gowunBatang = localFont({
   src: [
     {
-      path: "../public/fonts/gowun-batang-korean-400-normal.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
       path: "../public/fonts/gowun-batang-korean-700-normal.woff2",
       weight: "700",
       style: "normal",
@@ -50,7 +45,7 @@ export const gowunBatang = localFont({
   ],
   variable: "--font-gowun-batang",
   display: "swap", // 폰트 로드까지 시스템 폰트 표시, 로드 후 전환 — optional은 느린 네트워크에서 영구 미표시
-  preload: false, // 홈페이지 인사말에만 사용 — 비홈페이지에서 불필요한 프리로드 방지
+  preload: false, // 홈페이지 인사말 포인트(첫 인사·서명)에만 사용 — 비홈페이지에서 불필요한 프리로드 방지
   adjustFontFallback: "Times New Roman",
   fallback: ["Georgia", "serif"],
 });

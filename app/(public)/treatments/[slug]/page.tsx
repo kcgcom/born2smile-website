@@ -159,16 +159,16 @@ export default async function TreatmentDetailPage({
               <ArrowLeft size={14} aria-hidden="true" />
               진료 안내
             </Link>
-            <h1 className="font-headline text-4xl font-bold text-[var(--foreground)] md:text-5xl">
+            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               {detail.name}
             </h1>
-            <p className="mt-3 text-lg text-[var(--muted)]">{detail.subtitle}</p>
+            <p className="mt-3 text-base leading-relaxed text-[var(--muted)] md:text-lg">{detail.subtitle}</p>
           </FadeIn>
         </div>
       </section>
 
       {/* 설명 */}
-      <section className="section-padding bg-[var(--surface)]">
+      <section className="bg-[var(--surface)] px-4 pt-10 pb-8 md:px-6 md:pt-14 md:pb-10 lg:px-8 lg:pt-16 lg:pb-10">
         <FadeIn className="mx-auto max-w-3xl">
           <p className="text-lg leading-relaxed text-[var(--foreground)]">
             {detail.description}
@@ -178,7 +178,7 @@ export default async function TreatmentDetailPage({
 
       {/* 핵심 정보 카드 */}
       {detail.highlights && (
-        <section className="bg-[var(--surface)] pb-2 pt-0">
+        <section className="bg-[var(--surface)] pb-8 pt-0 md:pb-10">
           <div className="mx-auto max-w-3xl px-4">
             <FadeIn>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -200,14 +200,14 @@ export default async function TreatmentDetailPage({
 
       {/* 이런 분께 */}
       {!!detail.audience?.length && (
-        <section className="bg-[var(--surface)] pb-8 pt-0">
+        <section className="bg-[var(--surface)] pb-14 pt-0 md:pb-16 lg:pb-20">
           <div className="mx-auto max-w-3xl px-4">
             <FadeIn>
               <div className="rounded-3xl border border-blue-100 bg-blue-50/60 p-6 md:p-8">
                 <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
                   Who It Helps
                 </p>
-                <h2 className="mt-2 font-headline text-2xl font-bold text-[var(--foreground)] md:text-3xl">
+                <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                   이런 분께 도움이 됩니다
                 </h2>
                 <ul className="mt-5 space-y-3">
@@ -228,7 +228,7 @@ export default async function TreatmentDetailPage({
       <section className="section-padding bg-[var(--background)]">
         <div className="container-narrow">
           <FadeIn>
-            <h2 className="font-headline mb-10 text-center text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline mb-10 text-center text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               치료 과정
             </h2>
           </FadeIn>
@@ -254,7 +254,7 @@ export default async function TreatmentDetailPage({
       <section className="section-padding bg-[var(--surface)]">
         <div className="mx-auto max-w-3xl">
           <FadeIn>
-            <h2 className="font-headline mb-8 text-center text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline mb-8 text-center text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               장점
             </h2>
           </FadeIn>
@@ -281,7 +281,7 @@ export default async function TreatmentDetailPage({
         <section className="section-padding bg-[var(--background)]">
           <div className="mx-auto max-w-3xl">
             <FadeIn>
-              <h2 className="font-headline mb-8 text-center text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+              <h2 className="font-headline mb-8 text-center text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
                 자주 묻는 질문
               </h2>
             </FadeIn>
@@ -303,7 +303,7 @@ export default async function TreatmentDetailPage({
                 <span className="mb-2 inline-block text-sm font-medium text-[var(--color-gold-text)]">
                   관련 진료
                 </span>
-                <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+                <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
                   함께 알아보면 좋은 진료
                 </h2>
               </div>
@@ -344,7 +344,7 @@ export default async function TreatmentDetailPage({
                 <span className="mb-2 inline-block text-sm font-medium text-[var(--color-gold-text)]">
                   관련 칼럼
                 </span>
-                <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+                <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
                   {detail.name}에 대해 더 알아보기
                 </h2>
               </div>

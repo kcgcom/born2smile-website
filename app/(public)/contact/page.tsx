@@ -102,10 +102,10 @@ export default async function ContactPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Contact
             </p>
-            <h1 className="font-headline text-4xl font-bold text-[var(--foreground)] md:text-5xl">
+            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               상담 안내
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-[var(--muted)]">
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] md:text-lg">
               네이버에서 진료를 예약하거나 전화로 상담받으실 수 있습니다.
             </p>
           </FadeIn>
@@ -120,7 +120,7 @@ export default async function ContactPage() {
               <h2 className="font-headline mb-2 text-2xl font-bold text-[var(--foreground)]">
                 진료 예약 및 상담
               </h2>
-              <p className="text-[var(--foreground)]">
+              <p className="leading-relaxed text-[var(--foreground)]">
                 온라인 진료 예약은 네이버에서 하실 수 있습니다.
                 <br />
                 궁금하신 점이 있으시면 언제든 연락주세요.
@@ -150,7 +150,7 @@ export default async function ContactPage() {
                 </div>
                 <div>
                   <div className="text-sm text-blue-50">대표전화</div>
-                  <div className="text-2xl font-bold">{clinic.phone}</div>
+                  <div className="text-2xl font-bold tabular-nums">{clinic.phone}</div>
                 </div>
               </TrackedAnchor>
 

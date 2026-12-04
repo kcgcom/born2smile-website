@@ -79,10 +79,10 @@ export default async function AboutPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               About Us
             </p>
-            <h1 className="font-headline text-4xl font-bold text-[var(--foreground)] md:text-5xl">
+            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               병원 소개
             </h1>
-            <p className="mt-4 text-base text-[var(--muted)] md:text-lg">
+            <p className="mt-4 text-base leading-relaxed text-[var(--muted)] md:text-lg">
               서울대 출신 치과전문의가 정성을 다해 진료합니다
             </p>
           </FadeIn>
@@ -96,7 +96,7 @@ export default async function AboutPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Doctor
             </p>
-            <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               의료진 소개
             </h2>
           </FadeIn>
@@ -204,7 +204,7 @@ export default async function AboutPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Our Team
             </p>
-            <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               의료팀 소개
             </h2>
           </FadeIn>
@@ -250,7 +250,7 @@ export default async function AboutPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Facility
             </p>
-            <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               시설 안내
             </h2>
           </FadeIn>
@@ -292,7 +292,7 @@ export default async function AboutPage() {
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Equipment
             </p>
-            <h2 className="font-headline text-3xl font-bold text-[var(--foreground)] md:text-4xl">
+            <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
               주요 장비 소개
             </h2>
             <p className="mt-4 text-[var(--muted)]">

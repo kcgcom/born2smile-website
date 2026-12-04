@@ -54,16 +54,16 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
         description="사이트 전반에 쓰이는 기본 병원 정보를 관리합니다."
         preview={(
           <div className="text-[var(--foreground)]">
-            <dl className="space-y-1 text-sm leading-5">
+            <dl className="space-y-1.5 text-sm leading-6">
               <div className="flex items-start gap-2">
-                <dt className="flex h-5 shrink-0 items-center text-slate-700">
+                <dt className="flex h-6 shrink-0 items-center text-slate-700">
                   <Phone className="size-3" aria-hidden="true" />
                   <span className="sr-only">전화번호</span>
                 </dt>
                 <dd className="min-w-0 break-words tabular-nums">{form.phone || "미설정"}</dd>
               </div>
               <div className="flex items-start gap-2">
-                <dt className="flex h-5 shrink-0 items-center text-slate-700">
+                <dt className="flex h-6 shrink-0 items-center text-slate-700">
                   <MapPin className="size-3" aria-hidden="true" />
                   <span className="sr-only">주소</span>
                 </dt>
