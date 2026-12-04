@@ -2,10 +2,14 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const PRODUCTION_BRANCH = "main";
+
 const IGNORED_PATH_PATTERNS = [
   /^\.agents\//,
   /^docs\//,
-  /^supabase\/migrations\//,
+  /^supabase\//,
+  /^tests\//,
+  /^playwright(?:\.production)?\.config\.ts$/,
   /(^|\/)AGENTS\.md$/,
   /(^|\/)README\.md$/,
   /^CLAUDE\.md$/,
@@ -22,7 +26,7 @@ export function normalizeRepoPath(filePath) {
 }
 
 /**
- * Return true only for paths that never affect Next.js build or runtime output.
+ * Return true only for non-deployed paths that never affect the production runtime output.
  * @param {string} filePath
  * @returns {boolean}
  */
@@ -63,6 +67,8 @@ function defaultGetChangedFiles(fromSha, toSha) {
  * Decide whether Vercel should skip the build.
  * Vercel ignoreCommand convention: exit 0 = skip build, exit 1 = proceed with build.
  * @param {{
+ *   vercelEnv?: string;
+ *   branch?: string;
  *   previousSha?: string;
  *   currentSha?: string;
  *   commitExists?: (sha: string) => boolean;
@@ -71,10 +77,26 @@ function defaultGetChangedFiles(fromSha, toSha) {
  * @returns {{ skip: boolean; reason: string }}
  */
 export function evaluateVercelIgnoreBuild(options) {
+  const vercelEnv = options.vercelEnv?.trim() ?? "";
+  const branch = options.branch?.trim() ?? "";
   const previousSha = options.previousSha?.trim() ?? "";
   const currentSha = options.currentSha?.trim() || "HEAD";
   const commitExists = options.commitExists ?? defaultCommitExists;
   const getChangedFiles = options.getChangedFiles ?? defaultGetChangedFiles;
+
+  if (vercelEnv && vercelEnv !== "production") {
+    return {
+      skip: true,
+      reason: `운영(production) 배포가 아니므로(${vercelEnv}) 빌드를 건너뜁니다.`,
+    };
+  }
+
+  if (branch && branch !== PRODUCTION_BRANCH) {
+    return {
+      skip: true,
+      reason: `${PRODUCTION_BRANCH} 브랜치가 아니므로(${branch}) 빌드를 건너뜁니다.`,
+    };
+  }
 
   if (!previousSha) {
     return {
@@ -128,7 +150,7 @@ export function evaluateVercelIgnoreBuild(options) {
 
   return {
     skip: true,
-    reason: `문서·스킬·마이그레이션 파일(${changedFiles.length}건)만 변경되어 빌드를 건너뜁니다.`,
+    reason: `비배포 파일(문서·스킬·테스트·supabase, ${changedFiles.length}건)만 변경되어 빌드를 건너뜁니다.`,
   };
 }
 
@@ -147,6 +169,8 @@ function samePath(left, right) {
 
 if (process.argv[1] && samePath(process.argv[1], fileURLToPath(import.meta.url))) {
   const result = evaluateVercelIgnoreBuild({
+    vercelEnv: process.env.VERCEL_ENV,
+    branch: process.env.VERCEL_GIT_COMMIT_REF,
     previousSha: process.env.VERCEL_GIT_PREVIOUS_SHA,
     currentSha: process.env.VERCEL_GIT_COMMIT_SHA || "HEAD",
   });
