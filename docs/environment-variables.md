@@ -132,7 +132,7 @@
 ### Sentry
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
-- `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정합니다.
+- `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정하며, 로컬 `development` 환경은 기본 비활성화되어 있습니다(로컬 전송 시험 시에만 `NEXT_PUBLIC_SENTRY_ENABLE_DEV=true` 사용).
 - 원장 화면의 `홈`(`/admin/operations/overview`)과 `점검 → 시스템 상태`(`/admin/system/overview`, 구 `/admin/system/errors` 리다이렉트)는 `SENTRY_READ_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.

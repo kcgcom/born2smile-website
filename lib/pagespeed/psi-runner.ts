@@ -16,7 +16,7 @@ import {
 const PSI_API = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const MEASUREMENT_TIMEOUT_MS = 75_000;
 const WAIT_TIMEOUT_MS = 90_000;
-const DB_TIMEOUT_MS = 5_000;
+const DB_TIMEOUT_MS = 10_000;
 const POLL_INTERVAL_MS = 2_000;
 
 export interface SinglePSIResponse {

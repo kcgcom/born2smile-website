@@ -37,11 +37,66 @@ test("fetchSupabaseWithTimeout rethrows caller aborts instead of reporting timeo
   );
 });
 
-test("fetchSupabaseWithTimeout returns normal upstream responses", async () => {
-  const okFetch: typeof fetch = async () => Response.json({ ok: true });
+test("fetchSupabaseWithTimeout returns 504 TIMEOUT JSON when response body stalls", async () => {
+  const stalledBodyFetch: typeof fetch = async (_input, init) => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        init?.signal?.addEventListener("abort", () => {
+          controller.error(init.signal?.reason ?? new DOMException("Timed out", "TimeoutError"));
+        });
+      },
+    });
+    return new Response(stream, {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+
+  const response = await fetchSupabaseWithTimeout("https://example.supabase.co/rest/v1/rpc/read_gsc_active_sitemap", undefined, 25, stalledBodyFetch);
+  assert.equal(response.status, 504);
+  assert.deepEqual(await response.json(), { code: "TIMEOUT", message: "Request timed out" });
+});
+
+test("fetchSupabaseWithTimeout returns 504 TIMEOUT JSON when caller AbortSignal.timeout fires", async () => {
+  const stalledFetch: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(init.signal?.reason ?? new DOMException("Timed out", "TimeoutError"));
+      });
+    });
+
+  const response = await fetchSupabaseWithTimeout(
+    "https://example.supabase.co/rest/v1/api_cache",
+    { signal: AbortSignal.timeout(25) },
+    5_000,
+    stalledFetch,
+  );
+  assert.equal(response.status, 504);
+  assert.deepEqual(await response.json(), { code: "TIMEOUT", message: "Request timed out" });
+});
+
+test("fetchSupabaseWithTimeout returns normal upstream responses and preserves metadata headers", async () => {
+  const okFetch: typeof fetch = async () => new Response(JSON.stringify({ ok: true }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Range": "0-0/1",
+      "Content-Encoding": "gzip",
+      "Content-Length": "999",
+    },
+  });
   const response = await fetchSupabaseWithTimeout("https://example.supabase.co/rest/v1/blog_posts", undefined, 1_000, okFetch);
   assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-range"), "0-0/1");
+  assert.equal(response.headers.get("content-encoding"), null);
+  assert.equal(response.headers.get("content-length"), null);
   assert.deepEqual(await response.json(), { ok: true });
+});
+
+test("fetchSupabaseWithTimeout handles 204 No Content responses cleanly", async () => {
+  const noContentFetch: typeof fetch = async () => new Response(null, { status: 204 });
+  const response = await fetchSupabaseWithTimeout("https://example.supabase.co/rest/v1/blog_posts", undefined, 1_000, noContentFetch);
+  assert.equal(response.status, 204);
 });
 
 test("assertDataCacheSize passes payloads below the safety threshold", () => {
