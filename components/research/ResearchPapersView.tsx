@@ -137,8 +137,8 @@ export function ResearchPapersView({ page }: Props) {
             {/* 논문 헤더 */}
             <div className="bg-gray-50 px-6 py-5 border-b border-gray-200">
               <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {isEditing ? (
                       <input
                         value={draft!.journal}

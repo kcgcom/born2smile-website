@@ -87,14 +87,14 @@ export default function FaqPage() {
           <section key={id} className="px-4 py-12 odd:bg-[var(--background)] even:bg-[var(--surface)] md:px-6 md:py-16 lg:px-8 lg:py-20">
             <div className="mx-auto max-w-3xl">
               <FadeIn>
-                <div className="mb-6 flex items-center justify-between">
-                  <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
+                <div className="mb-6 flex items-center justify-between gap-4">
+                  <h2 className="min-w-0 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                     {detail.name}
                   </h2>
                   {treatment && (
                     <Link
                       href={treatment.href}
-                      className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-primary)] hover:underline"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-[var(--color-primary)] hover:underline"
                     >
                       진료 안내
                       <ArrowRight size={14} />

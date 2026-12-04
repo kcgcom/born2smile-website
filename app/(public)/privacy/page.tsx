@@ -10,6 +10,51 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+type PrivacyTableColumn = {
+  label: string;
+  /** sm 이상 표 레이아웃에서만 적용되는 열 클래스 */
+  className?: string;
+};
+
+/** 좁은 화면에서는 행마다 항목명을 붙인 카드로, sm 이상에서는 표로 표시한다. */
+function PrivacyTable({ columns, rows }: { columns: PrivacyTableColumn[]; rows: string[][] }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-gray-100">
+      <table className="my-0 block w-full text-sm sm:table">
+        <thead className="hidden bg-gray-50 sm:table-header-group">
+          <tr>
+            {columns.map((column) => (
+              <th
+                key={column.label}
+                className={`px-4 py-3 text-left font-semibold text-gray-700 ${column.className ?? ""}`}
+              >
+                {column.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="block divide-y divide-gray-100 sm:table-row-group">
+          {rows.map((row) => (
+            <tr key={row[0]} className="block space-y-2 px-4 py-3 sm:table-row sm:space-y-0 sm:p-0">
+              {row.map((cell, index) => (
+                <td
+                  key={columns[index].label}
+                  className={`block p-0 text-gray-700 sm:table-cell sm:px-4 sm:py-3 ${columns[index].className ?? ""}`}
+                >
+                  <span className="block text-xs font-semibold text-gray-500 sm:hidden">
+                    {columns[index].label}
+                  </span>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default async function PrivacyPage() {
   const clinic = await getSiteClinic();
   const hasFinalConsonant =
@@ -55,29 +100,25 @@ export default async function PrivacyPage() {
               <p className="mb-3">
                 {clinicTopic} 서비스 제공을 위해 아래와 같은 개인정보를 수집합니다.
               </p>
-              <div className="overflow-x-auto rounded-xl border border-gray-100">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="w-28 px-4 py-3 text-left font-semibold text-gray-700">수집 경로</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">수집 항목</th>
-                      <th className="w-24 px-4 py-3 text-left font-semibold text-gray-700">필수 여부</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">블로그 질문 해결 피드백</td>
-                      <td className="px-4 py-3 text-gray-700">익명 방문자 식별자(브라우저 로컬스토리지 UUID, 서버에는 단방향 해시값으로 변환해 저장)</td>
-                      <td className="px-4 py-3 text-gray-700">자동 생성</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">웹사이트 방문</td>
-                      <td className="px-4 py-3 text-gray-700">쿠키 기반 방문자 식별자(GA Client ID), 브라우저·기기 정보, 방문 페이지, 체류 시간 (IP는 익명화 처리 후 저장하지 않음)</td>
-                      <td className="px-4 py-3 text-gray-700">자동 수집</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <PrivacyTable
+                columns={[
+                  { label: "수집 경로", className: "sm:w-28" },
+                  { label: "수집 항목" },
+                  { label: "필수 여부", className: "sm:w-24" },
+                ]}
+                rows={[
+                  [
+                    "블로그 질문 해결 피드백",
+                    "익명 방문자 식별자(브라우저 로컬스토리지 UUID, 서버에는 단방향 해시값으로 변환해 저장)",
+                    "자동 생성",
+                  ],
+                  [
+                    "웹사이트 방문",
+                    "쿠키 기반 방문자 식별자(GA Client ID), 브라우저·기기 정보, 방문 페이지, 체류 시간 (IP는 익명화 처리 후 저장하지 않음)",
+                    "자동 수집",
+                  ],
+                ]}
+              />
             </div>
 
             {/* 2 */}
@@ -105,29 +146,13 @@ export default async function PrivacyPage() {
               <p className="mb-3">
                 개인정보는 수집·이용 목적이 달성된 후 지체 없이 파기합니다. 전자 파일은 복구 불가능한 방법으로 영구 삭제하며, 출력물이 있는 경우 분쇄하여 파기합니다.
               </p>
-              <div className="overflow-x-auto rounded-xl border border-gray-100">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">항목</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">보유 기간</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">근거</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">웹사이트 방문 로그</td>
-                      <td className="px-4 py-3 text-gray-700">수집일로부터 26개월</td>
-                      <td className="px-4 py-3 text-gray-700">개인정보보호법 제21조</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">블로그 피드백 식별자</td>
-                      <td className="px-4 py-3 text-gray-700">서비스 이용 목적 달성 시까지</td>
-                      <td className="px-4 py-3 text-gray-700">개인정보보호법 제21조</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <PrivacyTable
+                columns={[{ label: "항목" }, { label: "보유 기간" }, { label: "근거" }]}
+                rows={[
+                  ["웹사이트 방문 로그", "수집일로부터 26개월", "개인정보보호법 제21조"],
+                  ["블로그 피드백 식별자", "서비스 이용 목적 달성 시까지", "개인정보보호법 제21조"],
+                ]}
+              />
             </div>
 
             {/* 4 */}
@@ -146,34 +171,18 @@ export default async function PrivacyPage() {
               <h2 className="font-headline mb-4 text-xl font-bold text-gray-900">
                 5. 개인정보처리 위탁
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-gray-100">
-                <table className="w-full text-sm">
-                  <thead className="bg-gray-50">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">수탁업체</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">위탁 업무</th>
-                      <th className="px-4 py-3 text-left font-semibold text-gray-700">위탁 국가</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">Google LLC</td>
-                      <td className="px-4 py-3 text-gray-700">웹사이트 방문 통계 분석 (Google Analytics 4)</td>
-                      <td className="px-4 py-3 text-gray-700">미국</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">Supabase Inc.</td>
-                      <td className="px-4 py-3 text-gray-700">블로그 데이터 및 질문 해결 피드백 집계 저장</td>
-                      <td className="px-4 py-3 text-gray-700">미국</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 text-gray-700">Vercel Inc.</td>
-                      <td className="px-4 py-3 text-gray-700">웹사이트 호스팅 및 서버 운영</td>
-                      <td className="px-4 py-3 text-gray-700">미국</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <PrivacyTable
+                columns={[
+                  { label: "수탁업체", className: "sm:whitespace-nowrap" },
+                  { label: "위탁 업무" },
+                  { label: "위탁 국가", className: "sm:whitespace-nowrap" },
+                ]}
+                rows={[
+                  ["Google LLC", "웹사이트 방문 통계 분석 (Google Analytics 4)", "미국"],
+                  ["Supabase Inc.", "블로그 데이터 및 질문 해결 피드백 집계 저장", "미국"],
+                  ["Vercel Inc.", "웹사이트 호스팅 및 서버 운영", "미국"],
+                ]}
+              />
             </div>
 
             {/* 6 */}
