@@ -217,6 +217,7 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     const { requests, writes } = await openSettings(page, "hours", "success", undefined, isOwner, true);
     const clinic = settingsSection(page, "clinic");
     await expect(clinic.getByText(FIXTURES.clinic.name, { exact: true })).toBeVisible();
+    await expect(clinic.getByText(FIXTURES.clinic.nameEn, { exact: true })).toBeVisible();
     await expect(clinic.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
     const hoursSummary = page.getByRole("region", { name: "진료시간", exact: true });
     await expect(hoursSummary.getByText(FIXTURES.hours.schedule[0].time, { exact: true })).toBeVisible();
@@ -578,6 +579,7 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   const clinicName = card.getByRole("heading", { name: "테스트 치과", exact: true });
   const clinicPhone = card.getByText("031-000-0000", { exact: true });
   await expect(clinicName).toBeVisible();
+  await expect(card.getByText(FIXTURES.clinic.nameEn, { exact: true })).toBeVisible();
   await expect(card.getByText("테스트 치과", { exact: true })).toHaveCount(1);
   await expect(card.getByText("병원 정보", { exact: true })).toHaveCount(0);
   await expect(clinicPhone).toBeVisible();
@@ -646,7 +648,13 @@ test("병원 설정과 휴진일 설정의 편집 필드는 카드 너비를 넘
   const clinic = settingsSection(page, "clinic");
   const hours = settingsSection(page, "hours");
   const links = settingsSection(page, "links");
-  for (const card of [clinic, hours, links]) {
+  const clinicCard = clinic.locator("> div");
+  expect((await clinicCard.boundingBox())!.height).toBeCloseTo((await hours.boundingBox())!.height, 0);
+  const collapsedHoursHeight = (await hours.boundingBox())!.height;
+  await clinic.getByRole("button", { name: "편집", exact: true }).click();
+  await expect(clinic.getByRole("button", { name: "편집 닫기", exact: true })).toHaveAttribute("aria-expanded", "true");
+  expect((await hours.boundingBox())!.height).toBeLessThanOrEqual(collapsedHoursHeight + 1);
+  for (const card of [hours, links]) {
     await card.getByRole("button", { name: "편집", exact: true }).click();
     await expect(card.getByRole("button", { name: "편집 닫기", exact: true })).toHaveAttribute("aria-expanded", "true");
   }

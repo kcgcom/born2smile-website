@@ -45,7 +45,7 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
   const invalidInsurancePhone = Boolean(insurancePhone.trim()) && !splitInsurancePrintPhone(insurancePhone);
 
   return (
-    <div role="region" aria-label="병원 정보" className={`@container/clinic min-w-0 space-y-4 ${readOnly ? "flex h-full flex-col" : ""}`}>
+    <div role="region" aria-label="병원 정보" className="@container/clinic flex min-w-0 flex-col space-y-4">
       {loadError && <AdminErrorState message={`병원 정보 조회 실패: ${loadError}`} onRetry={refetch} />}
       <CacheRefreshNotice
         pending={cacheRefreshPending}
@@ -56,8 +56,9 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
       />
       <SectionShell
         title={data?.name || "병원명 미설정"}
+        subtitle={(form.nameEn ?? "").trim() || undefined}
         canEdit={!readOnly}
-        stretch={readOnly}
+        stretch
         description="사이트 전반과 보험서류 기입에 쓰이는 병원 정보를 관리합니다."
         preview={(
           <div className="text-[var(--foreground)]">

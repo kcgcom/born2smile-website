@@ -9,6 +9,7 @@ import { SaveButton } from "./SaveButton";
 
 export function SectionShell({
   title,
+  subtitle,
   description,
   summary,
   preview,
@@ -28,6 +29,7 @@ export function SectionShell({
   children,
 }: {
   title: string;
+  subtitle?: string;
   description: string;
   summary?: string;
   preview: ReactNode;
@@ -71,6 +73,9 @@ export function SectionShell({
               </AdminPill>
             )}
           </div>
+          {!open && subtitle && (
+            <p className="mt-0.5 break-words text-sm leading-5 text-[var(--muted)]">{subtitle}</p>
+          )}
           {open && <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
           {summary && (
             <p className="mt-2 text-xs text-[var(--muted)]">{summary}</p>

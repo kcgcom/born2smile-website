@@ -11,7 +11,7 @@ export function SettingsTab({ staffWorkspace = false }: { staffWorkspace?: boole
     <>
       <h1 className="sr-only">병원 설정</h1>
       <div className="space-y-6">
-        <div className={`grid gap-6 ${staffWorkspace ? "items-stretch lg:grid-cols-2" : "items-start xl:grid-cols-2"}`}>
+        <div className={`grid items-stretch gap-6 has-[[data-settings-editing="true"]]:items-start ${staffWorkspace ? "lg:grid-cols-2" : "xl:grid-cols-2"}`}>
           <ClinicInfoEditor readOnly={staffWorkspace} />
           {staffWorkspace ? <HoursSummaryCard /> : <RegularHoursEditor />}
         </div>

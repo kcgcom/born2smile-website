@@ -25,10 +25,11 @@ export function RegularHoursEditor() {
   };
 
   return (
-    <div className="@container min-w-0 space-y-4">
+    <div className="@container flex min-w-0 flex-col space-y-4">
       <HoursSaveStatus editor={editor} />
       <SectionShell
         title="진료시간"
+        stretch
         description="요일별 운영 여부와 공지 문구를 함께 관리합니다."
         preview={<HoursScheduleSummary hours={form} />}
         saving={saving}
