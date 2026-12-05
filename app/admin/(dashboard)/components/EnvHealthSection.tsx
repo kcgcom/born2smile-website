@@ -61,6 +61,29 @@ function formatInactiveNote(notApplicable: number, satisfied: number): string | 
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
+function EnvSectionHeader({ runtime }: { runtime?: EnvStatusData["runtime"] }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
+          환경변수 상태
+        </h2>
+        {runtime && (
+          <span
+            aria-label={`현재 환경: ${runtime.label}`}
+            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getRuntimeBadgeStyle(runtime.environment)}`}
+          >
+            {runtime.label}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-xs leading-5 text-slate-600">
+        현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
+      </p>
+    </div>
+  );
+}
+
 export function EnvHealthSection() {
   const canCopy = useAdminAuthState().access?.isOwner === true;
   const [expanded, setExpanded] = useState(false);
@@ -92,14 +115,7 @@ export function EnvHealthSection() {
     return (
       <section aria-labelledby="env-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <div>
-            <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
-              환경변수 상태
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
-            </p>
-          </div>
+          <EnvSectionHeader />
           <AdminLoadingSkeleton variant="table" />
         </AdminSurface>
       </section>
@@ -110,14 +126,7 @@ export function EnvHealthSection() {
     return (
       <section aria-labelledby="env-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <div>
-            <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
-              환경변수 상태
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
-            </p>
-          </div>
+          <EnvSectionHeader />
           <AdminErrorState message={envError} onRetry={envRefetch} />
         </AdminSurface>
       </section>
@@ -142,23 +151,7 @@ export function EnvHealthSection() {
   return (
     <section aria-labelledby="env-health-heading">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
-              환경변수 상태
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
-            </p>
-          </div>
-          {envData.runtime && (
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getRuntimeBadgeStyle(envData.runtime.environment)}`}
-            >
-              현재 환경: {envData.runtime.label}
-            </span>
-          )}
-        </div>
+        <EnvSectionHeader runtime={envData.runtime} />
 
         {/* 요약 카운트 + 아코디언 토글 */}
         <button
@@ -166,7 +159,7 @@ export function EnvHealthSection() {
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
           aria-label={`환경변수 상세 목록 ${expanded ? "접기" : "펼치기"}`}
-          className="flex w-full items-center gap-2 rounded-lg px-1 py-1.5 text-sm transition-colors hover:bg-[var(--background)]/80"
+          className="-mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2 rounded-xl px-1.5 py-2 text-sm transition-colors hover:bg-[var(--background)]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)]"
         >
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -191,7 +184,7 @@ export function EnvHealthSection() {
               <>
                 <strong>{applicableConfigured}/{applicableTotal}</strong> 설정됨
                 {inactiveSummary && (
-                  <span className="ml-1.5 text-xs text-[var(--muted)]">
+                  <span className="ml-1.5 inline-block text-xs text-[var(--muted)]">
                     ({inactiveSummary})
                   </span>
                 )}
@@ -206,7 +199,7 @@ export function EnvHealthSection() {
 
         {/* 아코디언 상세 목록 — 서비스 그룹별 */}
         {expanded && (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {Object.entries(ENV_GROUP_LABELS).map(([group, label]) => {
               const groupVars = normalizedVars.filter((v) => v.group === group);
               if (groupVars.length === 0) return null;
@@ -221,7 +214,7 @@ export function EnvHealthSection() {
 
               return (
                 <div key={group}>
-                  <p className={`mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold ${
+                  <p className={`mb-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold ${
                     groupHealthy ? "text-green-700" : "text-red-700"
                   }`}>
                     <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] ${
@@ -235,10 +228,11 @@ export function EnvHealthSection() {
                       {groupInactiveNote ? ` · ${groupInactiveNote}` : ""})
                     </span>
                   </p>
-                  <ul className="space-y-1">
+                  <ul className="space-y-1.5">
                     {groupVars.map((v) => {
                       const isConfigured = v.status === "configured";
                       const isRequiredMissing = v.status === "missing" && v.required;
+                      const isCopying = copyState?.key === v.key;
 
                       const rowBg = isConfigured
                         ? "bg-green-50"
@@ -253,7 +247,7 @@ export function EnvHealthSection() {
                           : "bg-slate-200/80 text-slate-500";
 
                       const badgeStyle = isConfigured
-                        ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-[var(--background)] text-[var(--muted)]"
+                        ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-white/90 text-slate-600 ring-1 ring-slate-200/80"
                         : isRequiredMissing
                           ? "bg-red-100 text-red-700"
                           : "bg-slate-200/70 text-slate-600";
@@ -267,7 +261,7 @@ export function EnvHealthSection() {
                       return (
                         <li
                           key={v.key}
-                          className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs ${rowBg}`}
+                          className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs sm:py-1 ${rowBg}`}
                         >
                           <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${iconStyle}`}>
                             {isConfigured ? (
@@ -278,34 +272,41 @@ export function EnvHealthSection() {
                               <Minus className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
                             )}
                           </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="font-medium text-[var(--foreground)]">{v.label}</span>
-                            <span className="ml-1.5 break-all text-[var(--muted)]">({v.key})</span>
-                          </span>
-                          {isConfigured && v.copyable && canCopy && (
-                            <div className="flex shrink-0 flex-col items-end">
+                          <div className="min-w-0 flex-1 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
+                            <span className="block font-medium text-[var(--foreground)]">{v.label}</span>
+                            <code className="mt-0.5 block break-all font-mono text-[11px] leading-4 text-[var(--muted)] sm:mt-0">
+                              {v.key}
+                            </code>
+                            {isCopying && (
+                              <span
+                                role="status"
+                                className={`mt-0.5 block text-[11px] font-medium sm:mt-0 ${copyState.status === "error" ? "text-red-700" : "text-green-800"}`}
+                              >
+                                {copyState.status === "success" ? "복사 완료" : copyState.status === "error" ? "복사 실패" : "복사 중…"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {isConfigured && v.copyable && canCopy && (
                               <button
                                 type="button"
                                 onClick={() => copyEnvValue(v.key)}
                                 disabled={copyState?.status === "pending"}
                                 aria-label={`${v.label} 값 복사`}
                                 title="값 복사"
-                                className="rounded p-1 text-[var(--muted)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)] disabled:opacity-50"
+                                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-white/80 hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] disabled:opacity-50 sm:min-h-8 sm:min-w-8"
                               >
-                                {copyState?.key === v.key && copyState.status === "success" ? (
-                                  <CheckCheck className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
+                                {isCopying && copyState.status === "success" ? (
+                                  <CheckCheck className="h-4 w-4 text-green-600" aria-hidden="true" />
                                 ) : (
-                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                  <Copy className="h-4 w-4" aria-hidden="true" />
                                 )}
                               </button>
-                              <span role="status" className={copyState?.status === "error" ? "text-red-700" : "text-green-800"}>
-                                {copyState?.key === v.key && (copyState.status === "success" ? "복사 완료" : copyState.status === "error" ? "복사 실패" : "복사 중…")}
-                              </span>
-                            </div>
-                          )}
-                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${badgeStyle}`}>
-                            {badgeLabel}
-                          </span>
+                            )}
+                            <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${badgeStyle}`}>
+                              {badgeLabel}
+                            </span>
+                          </div>
                         </li>
                       );
                     })}

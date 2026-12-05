@@ -31,9 +31,12 @@ test("시스템 상태의 환경변수 항목은 환경 배지·대체 충족 �
   await page.route("**/api/dev/env-value?*", route => fail
     ? route.fulfill({ status: 503, json: { message: "테스트 복사 실패" } })
     : route.fulfill({ json: { data: { value: "test-value" } } }));
+  await page.setViewportSize({ width: 360, height: 844 });
   await page.goto("/admin/system/overview");
   const envSection = page.getByRole("region", { name: "환경변수 상태" });
-  await expect(envSection.getByText("현재 환경: 로컬 개발", { exact: true })).toBeVisible();
+  const runtimeBadge = envSection.getByText("로컬 개발", { exact: true });
+  await expect(runtimeBadge).toBeVisible();
+  await expect(runtimeBadge).toHaveAttribute("aria-label", "현재 환경: 로컬 개발");
   await expect(envSection.getByRole("button", { name: /^환경변수 상세 목록/ })).toContainText("2/2 설정됨");
   await expect(envSection.getByRole("button", { name: /^환경변수 상세 목록/ })).toContainText("운영 전용 1 · 대체 충족 1");
   await envSection.getByRole("button", { name: /^환경변수 상세 목록/ }).click();
@@ -42,9 +45,13 @@ test("시스템 상태의 환경변수 항목은 환경 배지·대체 충족 �
   await expect(envSection.getByText("로컬 ADC 사용 중", { exact: true })).toBeVisible();
   await expect(envSection.getByText("운영 전용", { exact: true })).toBeVisible();
   const copy = envSection.getByRole("button", { name: "테스트 주소 값 복사" });
+  const copyBox = (await copy.boundingBox())!;
+  expect(copyBox.width).toBeGreaterThanOrEqual(44);
+  expect(copyBox.height).toBeGreaterThanOrEqual(44);
   await copy.click();
   await expect(envSection.getByRole("status")).toHaveText("복사 실패");
   fail = false;
   await copy.click();
   await expect(envSection.getByRole("status")).toHaveText("복사 완료");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

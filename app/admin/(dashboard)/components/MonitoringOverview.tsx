@@ -88,7 +88,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-slate-900">공개 캐시 관리</h2>
-            <p className="mt-0.5 text-xs text-slate-600">콘텐츠 저장 뒤 공개 페이지 반영이 지연될 때 필요한 영역만 수동으로 갱신합니다.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-600">콘텐츠 저장 뒤 공개 페이지 반영이 지연될 때 필요한 영역만 수동으로 갱신합니다.</p>
           </div>
         </div>
 
@@ -100,11 +100,12 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
           </p>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
             <AdminActionButton
               key={target}
               tone="dark"
+              className="w-full sm:w-auto"
               disabled={runningTarget !== null}
               onClick={() => handleManualRevalidate(target, label)}
             >
