@@ -52,7 +52,7 @@ LAN 기기는 OPNsense를 DNS로 사용해야 합니다. AdGuard Home의 업스�
 
 | 명령어 | 설명 |
 |--------|------|
-| `pnpm dev` | 스냅샷·메타데이터·개발 매니페스트를 준비한 후 3000번 포트에서 개발 서버 실행 |
+| `pnpm dev` | 스냅샷·메타데이터를 준비한 후 3000번 포트에서 개발 서버 실행 |
 | `pnpm dev:live` | 사이트 설정을 Supabase에서 조회하는 개발 서버 |
 | `pnpm site-config:refresh` | 사이트 설정 스냅샷 강제 갱신 |
 | `pnpm build` | 최신 사이트 설정·블로그 스냅샷을 필수로 준비하고 공개 페이지를 정적 생성 |
@@ -122,8 +122,6 @@ GitHub → Vercel 연동을 사용합니다. 로컬 커밋 자체는 원격 배�
 4. 블로그 cron은 당일 발행 글을 조회해 캐시를 재검증하고, `INDEXNOW_KEY`가 설정되면 URL을 제출합니다. 새 배포를 생성하거나 글의 published 값을 바꾸는 작업은 아닙니다.
 
 `pnpm deploy` 차단은 로컬 npm 스크립트의 실수 방지 장치입니다. 직접 Vercel CLI나 대시보드 실행 권한까지 제한하지 않으므로, 이를 이용해 Git 배포 정책을 우회하지 않습니다.
-
-개선 항목은 [lib/admin-data.ts](lib/admin-data.ts)의 `IMPROVEMENT_ITEMS`와 `/admin/system/devtools/project`에서 관리합니다. 별도 TODO 목록은 중복 유지하지 않습니다.
 
 ## 사이트 설정 조회 모드
 

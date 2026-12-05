@@ -5,7 +5,7 @@ function emailList(value?: string) {
 }
 
 const owners = emailList(process.env.ADMIN_EMAILS);
-const staff = emailList([process.env.ADMIN_STAFF_EMAILS, process.env.ADMIN_CONTENT_EMAILS].join(","));
+const staff = emailList(process.env.ADMIN_STAFF_EMAILS);
 
 export function getAdminAccess(email?: string): AdminAccess | null {
   if (!email) return null;

@@ -142,7 +142,7 @@ test("기본 진료시간 행이 저장 도중 바뀌면 최신 값에 다시 �
   assert.equal(invalidations, 1);
 });
 
-test("기존 콘텐츠 이메일과 직원 이메일은 동일한 직원 역할로 확인된다", () => {
+test("원장·직원 이메일 환경변수로 역할을 판별하고 구 환경변수는 무시한다", () => {
   const compiled = ts.transpileModule(readFileSync("lib/admin-role-server.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
@@ -153,14 +153,14 @@ test("기존 콘텐츠 이메일과 직원 이메일은 동일한 직원 역할�
     process: { env: {
       ADMIN_EMAILS: "owner@example.invalid",
       ADMIN_OPERATIONS_EMAILS: "operations@example.invalid",
-      ADMIN_CONTENT_EMAILS: " Writer@example.invalid ",
-      ADMIN_STAFF_EMAILS: "staff@example.invalid,owner@example.invalid",
+      ADMIN_CONTENT_EMAILS: "writer@example.invalid",
+      ADMIN_STAFF_EMAILS: " Staff@example.invalid ,owner@example.invalid",
     } },
   });
   const access = exports.getAdminAccess!;
   assert.equal(access("staff@example.invalid"), STAFF_ACCESS);
-  assert.equal(access("writer@example.invalid"), STAFF_ACCESS);
   assert.equal(access("owner@example.invalid"), OWNER_ACCESS);
+  assert.equal(access("writer@example.invalid"), null);
   assert.equal(access("unknown@example.invalid"), null);
 });
 

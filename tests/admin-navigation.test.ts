@@ -61,8 +61,6 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/content/trends", groupLabel: "분석", itemLabel: "리서치", tabLabel: "검색 트렌드·키워드", ariaCurrent: "location" },
     { pathname: "/admin/content/tasks", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "작업 목록", ariaCurrent: "page" },
     { pathname: "/admin/content/revisions/00000000-0000-4000-8000-000000000001", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "작업 목록", ariaCurrent: "location" },
-    { pathname: "/admin/content/planner", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "작업 목록", ariaCurrent: "location" },
-    { pathname: "/admin/content/review", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "작업 목록", ariaCurrent: "location" },
     { pathname: "/admin/content/strategy/actions", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "추천 작업", ariaCurrent: "location" },
     { pathname: "/admin/content/strategy/reevaluation-review", groupLabel: "콘텐츠", itemLabel: "작업함", tabLabel: "추천 작업", ariaCurrent: "location" },
     { pathname: "/admin/content/posts", groupLabel: "콘텐츠", itemLabel: "포스트", tabLabel: null, ariaCurrent: "page" },
@@ -74,8 +72,7 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/system/indexnow", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "IndexNow", ariaCurrent: "location" },
     { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "사이트 성능", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/system/devtools/project", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: "프로젝트 현황", ariaCurrent: "page" },
-    { pathname: "/admin/system/devtools/ref", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: "레퍼런스", ariaCurrent: "location" },
+    { pathname: "/admin/system/devtools/project", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", ariaCurrent: "page" },
     { pathname: "/admin/operations/accounts", groupLabel: null, itemLabel: "설정", tabLabel: "계정 관리", ariaCurrent: "location" },
   ];

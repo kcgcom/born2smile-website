@@ -750,7 +750,7 @@ test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다",
   await hours.getByRole("button", { name: "저장", exact: true }).click();
   await expect(hours.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
 
-  await page.goto("/admin/system/closures");
+  await page.goto("/staff/closures");
   await expect(page).toHaveURL("/staff/closures");
   await expect(page.getByRole("navigation", { name: "직원 업무 메뉴" }).getByRole("link", { name: "휴진일 설정" })).toHaveAttribute("aria-current", "page");
   await expect(clinic).toHaveCount(0);

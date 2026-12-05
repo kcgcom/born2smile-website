@@ -91,8 +91,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
             label: "작업 목록",
             matchPaths: [
               "/admin/content/revisions",
-              "/admin/content/planner",
-              "/admin/content/review",
             ],
           },
           {
@@ -141,10 +139,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "개발 참고",
         badge: "내부",
         dividerBefore: true,
-        tabs: [
-          { href: "/admin/system/devtools/project", label: "프로젝트 현황" },
-          { href: "/admin/system/devtools/ref", label: "레퍼런스" },
-        ],
       },
     ],
   },

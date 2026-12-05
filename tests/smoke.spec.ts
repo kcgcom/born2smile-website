@@ -121,6 +121,17 @@ test.describe('Smoke Tests', () => {
     const retiredPaths = [
       '/admin/operations',
       '/admin/system/devtools',
+      '/admin/system/devtools/ref',
+      '/admin/system/closures',
+      '/admin/analysis/search',
+      '/admin/analysis/traffic',
+      '/admin/analysis/business-profile',
+      '/admin/system/settings',
+      '/admin/analysis/indexing',
+      '/admin/operations/indexnow',
+      '/admin/system/errors',
+      '/admin/content/planner',
+      '/admin/content/review',
       '/admin/content/strategy/evidence',
       '/admin/content/stats',
       '/staff/system/settings',
@@ -157,24 +168,6 @@ test.describe('Smoke Tests', () => {
       const response = await request.get(path, { maxRedirects: 0 });
       expect(response.status(), path).toBe(307);
       expect(new URL(response.headers().location, response.url()).pathname).toBe('/staff/login');
-    }
-  });
-
-  test('구형 관리자 주소는 새 워크스페이스 주소로 리다이렉트된다', async ({ request }) => {
-    const legacyRedirects = [
-      ['/admin/analysis/search', '/admin/operations/search'],
-      ['/admin/analysis/traffic?view=blog', '/admin/operations/traffic?view=blog'],
-      ['/admin/analysis/business-profile', '/admin/operations/business-profile'],
-      ['/admin/system/settings', '/admin/operations/settings'],
-      ['/admin/analysis/indexing', '/admin/system/indexing'],
-      ['/admin/operations/indexnow', '/admin/system/indexnow'],
-      ['/admin/system/errors', '/admin/system/overview'],
-    ] as const;
-    for (const [from, to] of legacyRedirects) {
-      const response = await request.get(from, { maxRedirects: 0 });
-      expect(response.status(), from).toBe(307);
-      const location = new URL(response.headers().location, response.url());
-      expect(`${location.pathname}${location.search}`, from).toBe(to);
     }
   });
 

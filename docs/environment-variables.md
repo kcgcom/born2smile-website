@@ -21,7 +21,6 @@
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Admin key | 필수 |
 | `ADMIN_EMAILS` | 원장 계정 이메일 목록 | 기존 관리자 계정. 전체 메뉴와 최종 발행 권한 |
 | `ADMIN_STAFF_EMAILS` | 직원 계정 이메일 목록 | 선택. 콘텐츠·행정 업무 화면 |
-| `ADMIN_CONTENT_EMAILS` | 이전 직원 이메일 목록 | 기존 설정 호환용. 이메일은 직원 계정으로 처리 |
 | `ADMIN_CLI_SECRET` | 관리자 API의 CLI 인증용 서버 비밀키 | CLI 재검증 등 관리자 작업 시 사용. 호출 대상 서버와 동일한 값 |
 | `AGENT_CONTENT_SECRET` | 허용된 조회·작업 제안/보고·비공개 원고/수정안 생성·이미지 업로드용 키 | `agent:task`, `content-tasks` API, `agent:revision`, `POST /api/admin/upload`에 사용. 작업 승인·완료·기존 원본 직접 수정·발행·삭제·적용 권한 없음 |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | GA4/Search Console 서버 인증 JSON | WIF 미설정 환경에서 기존 인증 사용 시 |
@@ -133,7 +132,7 @@
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
 - `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정하며, 로컬 `development` 환경은 항상 비활성화됩니다(`PHASE_DEVELOPMENT_SERVER`에서는 `withSentryConfig` 래핑과 `instrumentation.ts`의 서버·Edge Sentry 초기화를 함께 생략하고, `pnpm build`·Vercel 배포에서만 적용).
-- 원장 화면의 `홈`(`/admin/operations/overview`)과 `점검 → 시스템 상태`(`/admin/system/overview`, 구 `/admin/system/errors` 리다이렉트)는 `SENTRY_READ_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
+- 원장 화면의 `홈`(`/admin/operations/overview`)과 `점검 → 시스템 상태`(`/admin/system/overview`)는 `SENTRY_READ_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.
 
@@ -150,8 +149,6 @@
 | `GLOBAL_CONFIG` | Preview의 Global Config 연결 문자열. `SITE_HOURS_GLOBAL_CONFIG`가 없을 때 사용. 서버 전용 |
 | `SITE_HOURS_GLOBAL_CONFIG_TEAM_ID` | 진료시간 사본과 긴급 공지 저장소가 속한 Vercel 팀 ID |
 | `SITE_HOURS_GLOBAL_CONFIG_WRITE_TOKEN` | 해당 팀의 Global Config 항목을 쓸 수 있는 Vercel API 토큰. 서버 전용 |
-| `REVALIDATE_BASE_URL` | 재검증 스크립트의 대상 사이트 URL |
-| `ANALYZE` | next.config.ts의 번들 분석 옵션 |
 | `VERCEL_GIT_COMMIT_SHA` | 배포별 공개 블로그 캐시 키 분리 |
 | `VERCEL_ENV`, `NODE_ENV`, `CI` | 실행 환경·모니터링·빌드 설정 분기 |
 

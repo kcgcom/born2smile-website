@@ -1,11 +1,6 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_SERVER } from "next/constants";
-import bundleAnalyzer from "@next/bundle-analyzer";
 import { withSentryConfig } from "@sentry/nextjs";
-
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === "true",
-});
 
 const isVercel = process.env.VERCEL === "1";
 
@@ -111,46 +106,6 @@ const nextConfig: NextConfig = {
         destination: "https://www.born2smile.co.kr/:path*",
         permanent: true,
       },
-      {
-        source: "/admin/system/closures",
-        destination: "/staff/closures",
-        permanent: false,
-      },
-      {
-        source: "/admin/analysis/search",
-        destination: "/admin/operations/search",
-        permanent: false,
-      },
-      {
-        source: "/admin/analysis/traffic",
-        destination: "/admin/operations/traffic",
-        permanent: false,
-      },
-      {
-        source: "/admin/analysis/business-profile",
-        destination: "/admin/operations/business-profile",
-        permanent: false,
-      },
-      {
-        source: "/admin/system/settings",
-        destination: "/admin/operations/settings",
-        permanent: false,
-      },
-      {
-        source: "/admin/analysis/indexing",
-        destination: "/admin/system/indexing",
-        permanent: false,
-      },
-      {
-        source: "/admin/operations/indexnow",
-        destination: "/admin/system/indexnow",
-        permanent: false,
-      },
-      {
-        source: "/admin/system/errors",
-        destination: "/admin/system/overview",
-        permanent: false,
-      },
     ];
   },
   experimental: {
@@ -217,10 +172,9 @@ export default function createNextConfig(phase: string): NextConfig {
     );
   }
 
-  const analyzedConfig = withBundleAnalyzer(nextConfig);
   if (phase === PHASE_DEVELOPMENT_SERVER) {
-    return analyzedConfig;
+    return nextConfig;
   }
 
-  return withSentryConfig({ ...analyzedConfig }, sentryBuildOptions);
+  return withSentryConfig({ ...nextConfig }, sentryBuildOptions);
 }

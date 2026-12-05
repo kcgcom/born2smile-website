@@ -42,8 +42,7 @@ next-env.d.ts
 # auto-generated blog metadata
 lib/blog/generated/
 
-# auto-generated dev manifest
-lib/dev/generated/
+# auto-generated keyword taxonomy
 lib/keyword-taxonomy/generated/
 
 # Playwright

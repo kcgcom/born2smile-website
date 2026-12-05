@@ -22,14 +22,11 @@
     "verify-opportunity-scoring": "tsx scripts/verify-opportunity-scoring.ts",
     "verify-content-coverage-contract": "tsx scripts/verify-content-coverage-contract.ts",
     "process-content-coverage-reevaluations": "tsx scripts/process-content-coverage-reevaluations.ts",
-    "report-opportunity-scoring": "tsx scripts/report-opportunity-scoring.ts",
-    "generate-dev-manifest": "tsx scripts/generate-dev-manifest.ts",
     "dev": "node --import tsx scripts/prepare-snapshots.ts --mode=dev && SITE_CONFIG_DATA_SOURCE=${SITE_CONFIG_DATA_SOURCE:-snapshot} BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=3072 next dev --hostname 0.0.0.0 --port 3000",
     "build": "node --import tsx scripts/prepare-snapshots.ts --mode=build && SITE_CONFIG_DATA_SOURCE=snapshot BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "eslint",
     "deploy": "node scripts/forbid-production-deploy.mjs",
-    "revalidate-blog": "node scripts/revalidate-blog-post.mjs",
     "submit-indexnow": "node scripts/submit-indexnow.mjs",
     "submit-indexnow:all": "node scripts/submit-indexnow.mjs --all",
     "db:sql": "supabase db query --linked",
@@ -71,7 +68,6 @@
     "edge >= 88"
   ],
   "devDependencies": {
-    "@next/bundle-analyzer": "^16.5.0",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",

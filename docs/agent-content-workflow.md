@@ -6,7 +6,7 @@
 
 ## 콘텐츠 작업함
 
-`/admin/content/tasks`에서 저장된 작업을 확인한다. 기존 `/admin/content/planner` 링크는 유형·기회 식별자를 유지해 작업함으로 이동한다. DB의 `content_planner_items`와 원래 상태·기획안·분석 근거는 변경하거나 일괄 이관하지 않는다.
+`/admin/content/tasks`에서 저장된 작업을 확인한다. DB의 `content_planner_items`와 원래 상태·기획안·분석 근거는 변경하거나 일괄 이관하지 않는다.
 
 | 기존 상태 | 화면 묶음 |
 |---|---|

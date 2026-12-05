@@ -111,8 +111,8 @@ test("승인 실패는 작업과 근거를 보존하고 재시도로 상태만 �
   expect(mock.writes).toEqual([{ status: "approved", baseUpdatedAt: tasks[0].updatedAt }, { status: "approved", baseUpdatedAt: tasks[0].updatedAt }]);
 });
 
-test("구 플래너 링크의 기회 식별자를 유지하고 해당 작업 묶음으로 이동한다", async ({ page }) => {
-  await openInbox(page, "/admin/content/planner?type=blog&opportunity=blog%3Asample%3A1");
+test("작업함 링크의 기회 식별자를 유지하고 해당 작업 묶음으로 이동한다", async ({ page }) => {
+  await openInbox(page, "/admin/content/tasks?type=blog&opportunity=blog%3Asample%3A1");
   await expect(page).toHaveURL(/\/admin\/content\/tasks\?/);
   await expect(page.getByRole("button", { name: /^작업 중/ })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("heading", { name: "approved 콘텐츠 작업 제목" })).toBeVisible();

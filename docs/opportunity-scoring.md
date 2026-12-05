@@ -44,9 +44,8 @@ FAQ = 질문 신호 25 + FAQ 공백 25 + 검색 수요 15 + 환자·사업 가�
 ## 검증
 
 - `pnpm verify-opportunity-scoring`: 고정 사례와 점수 계약 검증
-- `pnpm report-opportunity-scoring`: 활성 택소노미·검색량·게시글 전체 본문을 이용한 실제 후보 분포 출력
 
-가중치나 자격 조건을 변경할 때는 `OPPORTUNITY_MODEL_VERSION`을 올리고 두 검증 명령의 결과를 검토해야 한다.
+가중치나 자격 조건을 변경할 때는 `OPPORTUNITY_MODEL_VERSION`을 올리고 검증 결과를 검토해야 한다.
 
 ## 택소노미 배포
 

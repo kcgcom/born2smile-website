@@ -1,7 +1,7 @@
 // =============================================================
 // dev / build / dev:live 공용 스냅샷 오케스트레이터
-// 독립 스냅샷은 병렬 실행하고, posts-snapshot 의존 스크립트는
-// 블로그 스냅샷 완료 직후 병렬 실행한다.
+// 독립 스냅샷은 병렬 실행하고, 블로그 스냅샷 완료 직후
+// 블로그 메타데이터를 생성한다.
 // 실행: node --import tsx scripts/prepare-snapshots.ts --mode=dev|build|dev-live
 // =============================================================
 
@@ -79,10 +79,7 @@ async function runBlogChain(required: boolean): Promise<void> {
     env: required ? { BLOG_SNAPSHOT_REQUIRED: "true" } : undefined,
   });
   if (aborted) return;
-  await Promise.all([
-    runTsxScript({ script: "generate-blog-meta.ts" }),
-    runTsxScript({ script: "generate-dev-manifest.ts" }),
-  ]);
+  await runTsxScript({ script: "generate-blog-meta.ts" });
 }
 
 async function main() {

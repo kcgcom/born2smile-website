@@ -8,7 +8,7 @@
 
 ## 발행과 예약
 
-원장은 콘텐츠 작업함의 검토 단계(`/admin/content/tasks?stage=review#pending-revisions`, 구 `/admin/content/review` 경로에서 리다이렉트)에서 검토 대기 중인 초안과 수정안을 확인한다. 직원은 `/staff/posts`에서 발행된 글의 수정안을 제출하고 상단 “내 수정안”(`/staff/posts#my-revisions`)에서 반영 상태를 확인한다. 실제 발행과 예약 상태 변경은 원장 계정으로 처리한다.
+원장은 콘텐츠 작업함의 검토 단계(`/admin/content/tasks?stage=review#pending-revisions`)에서 검토 대기 중인 초안과 수정안을 확인한다. 직원은 `/staff/posts`에서 발행된 글의 수정안을 제출하고 상단 “내 수정안”(`/staff/posts#my-revisions`)에서 반영 상태를 확인한다. 실제 발행과 예약 상태 변경은 원장 계정으로 처리한다.
 
 `PublishPopup`과 `hooks/usePublishPopup.ts`에서 스케줄 추천·즉시 발행·날짜 직접 선택을 처리한다. 발행 요일은 `/admin/content/schedule`에서 관리한다.
 

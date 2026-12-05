@@ -208,7 +208,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
     const { error: reviewError } = await mutate("/api/admin/publication-review", "POST", { slug: data.slug });
     if (reviewError) return { error: reviewError };
     void refreshCache("/api/admin/publication-review").catch(() => {});
-    router.push(canPublish ? "/admin/content/review" : listHref);
+    router.push(canPublish ? "/admin/content/tasks?stage=review#pending-revisions" : listHref);
     return { error: null };
   };
 
