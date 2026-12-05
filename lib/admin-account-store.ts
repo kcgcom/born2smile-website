@@ -11,6 +11,5 @@ export async function resolveAdminAccess(email?: string): Promise<AdminAccess | 
   const { data, error } = await getSupabaseAdmin().from("admin_staff_accounts")
     .select("enabled").eq("email", email.toLowerCase()).maybeSingle();
   if (error && !isMissingTableError(error)) throw error;
-  if (data) return data.enabled ? STAFF_ACCESS : null;
-  return configured;
+  return data?.enabled ? STAFF_ACCESS : null;
 }

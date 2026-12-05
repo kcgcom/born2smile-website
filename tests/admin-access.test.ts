@@ -142,32 +142,31 @@ test("기본 진료시간 행이 저장 도중 바뀌면 최신 값에 다시 �
   assert.equal(invalidations, 1);
 });
 
-test("원장·직원 이메일 환경변수로 역할을 판별하고 구 환경변수는 무시한다", () => {
+test("원장 이메일 환경변수만 원장 권한을 부여하고 구 직원 환경변수는 무시한다", () => {
   const compiled = ts.transpileModule(readFileSync("lib/admin-role-server.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   const exports: { getAdminAccess?: (email: string) => AdminAccess | null } = {};
   runInNewContext(compiled, {
     exports,
-    require: () => ({ OWNER_ACCESS, STAFF_ACCESS }),
+    require: () => ({ OWNER_ACCESS }),
     process: { env: {
-      ADMIN_EMAILS: "owner@example.invalid",
+      ADMIN_EMAILS: " Owner@example.invalid ",
       ADMIN_CONTENT_EMAILS: "writer@example.invalid",
-      ADMIN_STAFF_EMAILS: " Staff@example.invalid ,owner@example.invalid",
+      ADMIN_STAFF_EMAILS: "staff@example.invalid",
     } },
   });
   const access = exports.getAdminAccess!;
-  assert.equal(access("staff@example.invalid"), STAFF_ACCESS);
   assert.equal(access("owner@example.invalid"), OWNER_ACCESS);
+  assert.equal(access("staff@example.invalid"), null);
   assert.equal(access("writer@example.invalid"), null);
   assert.equal(access("unknown@example.invalid"), null);
 });
 
-test("계정 중지는 환경변수 허용보다 우선하며 원장은 DB 장애와 관계없이 접근할 수 있다", async () => {
+test("직원 권한은 DB 계정 상태를 따르며 원장은 DB 장애와 관계없이 접근할 수 있다", async () => {
   const code = ts.transpileModule(readFileSync("lib/admin-account-store.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
-  const configured = STAFF_ACCESS;
   let result: { data: unknown; error: unknown } = { data: { enabled: false, permissions: ["staff"] }, error: null };
   let reads = 0;
   const query = {
@@ -178,7 +177,7 @@ test("계정 중지는 환경변수 허용보다 우선하며 원장은 DB 장�
   runInNewContext(code, {
     exports,
     require: (id: string) => id === "./admin-role-server" ? {
-      getAdminAccess: (email: string) => email === "owner@example.invalid" ? OWNER_ACCESS : configured,
+      getAdminAccess: (email: string) => email === "owner@example.invalid" ? OWNER_ACCESS : null,
     } : id === "./admin-access" ? { STAFF_ACCESS }
       : id === "./supabase-errors" ? { isMissingTableError: (error?: { code?: string | null } | null) => error?.code === "42P01" || error?.code === "PGRST205" }
       : { getSupabaseAdmin: () => ({ from: () => query }) },
@@ -188,7 +187,7 @@ test("계정 중지는 환경변수 허용보다 우선하며 원장은 DB 장�
   result = { data: { enabled: true, permissions: ["content"] }, error: null };
   assert.equal(await resolve("staff@example.invalid"), STAFF_ACCESS);
   result = { data: null, error: { code: "PGRST205" } };
-  assert.equal(await resolve("staff@example.invalid"), configured);
+  assert.equal(await resolve("staff@example.invalid"), null);
   result = { data: null, error: { code: "NETWORK" } };
   await assert.rejects(resolve("staff@example.invalid"));
   assert.equal(await resolve("owner@example.invalid"), OWNER_ACCESS);

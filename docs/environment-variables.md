@@ -9,7 +9,7 @@
 - **기능별 선택**: GA4 / Search Console / Gemini / Naver / PageSpeed / PostHog / Sentry
 - **운영 자동화**: `CRON_SECRET`, `INDEXNOW_KEY`
 
-관리자 개발도구의 환경변수 상태는 현재 앱 서버에 값이 설정됐는지 표시합니다. 기능별 변수는 선택으로 표시하며, Vercel 운영 환경에서는 `CRON_SECRET`도 필수로 확인합니다. 새로 추가된 상태 점검 항목은 값 복사 대상에 포함되지 않습니다.
+`점검 → 시스템 상태`(`/admin/system/overview`) 화면의 환경변수 상태는 현재 앱 서버에 값이 설정됐는지 표시합니다. 기능별 변수는 선택으로 표시하며, Vercel 운영 환경에서는 `CRON_SECRET`도 필수로 확인합니다. 새로 추가된 상태 점검 항목은 값 복사 대상에 포함되지 않습니다.
 
 ## 변수 목록
 
@@ -20,7 +20,6 @@
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key | 필수 |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Admin key | 필수 |
 | `ADMIN_EMAILS` | 원장 계정 이메일 목록 | 기존 관리자 계정. 전체 메뉴와 최종 발행 권한 |
-| `ADMIN_STAFF_EMAILS` | 직원 계정 이메일 목록 | 선택. 콘텐츠·행정 업무 화면 |
 | `ADMIN_CLI_SECRET` | 관리자 API의 CLI 인증용 서버 비밀키 | CLI 재검증 등 관리자 작업 시 사용. 호출 대상 서버와 동일한 값 |
 | `AGENT_CONTENT_SECRET` | 허용된 조회·작업 제안/보고·비공개 원고/수정안 생성·이미지 업로드용 키 | `agent:task`, `content-tasks` API, `agent:revision`, `POST /api/admin/upload`에 사용. 작업 승인·완료·기존 원본 직접 수정·발행·삭제·적용 권한 없음 |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | GA4/Search Console 서버 인증 JSON | WIF 미설정 환경에서 기존 인증 사용 시 |
@@ -100,7 +99,7 @@
 
 ### 관리자 업무 권한
 
-원장은 `설정 → 계정 관리`(`/admin/operations/accounts`)에서 직원 이메일을 등록하고 계정 사용 여부를 설정한다. 활성 직원은 콘텐츠와 행정 업무를 모두 사용할 수 있다. 저장된 직원 설정은 기존 이메일 허용 목록에 우선한다. 직원은 원장이 지정한 비밀번호와 이메일로 로그인한다. Supabase Auth에서 Email 제공자가 활성화되어 있어야 한다. 직원의 Google 세션에는 관리자 권한을 부여하지 않는다. 기존 직원이 Google로만 로그인했다면 원장이 비밀번호를 설정한 후 새 방식으로 로그인한다. 운영 분석, 계정 설정, 최종 발행은 `ADMIN_EMAILS`에 등록한 원장 계정에서 사용한다.
+원장은 `설정 → 계정 관리`(`/admin/operations/accounts`)에서 직원 이메일을 등록하고 계정 사용 여부를 설정한다. 활성 직원은 콘텐츠와 행정 업무를 모두 사용할 수 있다. 직원 계정은 DB(`admin_staff_accounts`)에서만 관리한다. 직원은 원장이 지정한 비밀번호와 이메일로 로그인한다. Supabase Auth에서 Email 제공자가 활성화되어 있어야 한다. 직원의 Google 세션에는 관리자 권한을 부여하지 않는다. 기존 직원이 Google로만 로그인했다면 원장이 비밀번호를 설정한 후 새 방식으로 로그인한다. 운영 분석, 계정 설정, 최종 발행은 `ADMIN_EMAILS`에 등록한 원장 계정에서 사용한다.
 
 ### GA4 및 Search Console의 Vercel 인증
 
