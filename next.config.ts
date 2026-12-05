@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { PHASE_PRODUCTION_SERVER } from "next/constants";
+import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_SERVER } from "next/constants";
 import bundleAnalyzer from "@next/bundle-analyzer";
 import { withSentryConfig } from "@sentry/nextjs";
 
@@ -43,7 +43,7 @@ const supabaseImageOrigins = [
   ...getCspOrigins(supabaseOrigin),
 ];
 
-// Webpack의 개발 번들은 모듈 코드를 eval로 실행한다.
+// Next.js 개발 번들은 HMR 및 디버깅을 위해 eval을 사용한다.
 const devScriptEval = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 const CSP = [
   "default-src 'self'",
@@ -188,34 +188,39 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withSentryConfig(
-  (phase: string) => {
-    if (phase === PHASE_PRODUCTION_SERVER && process.env.SITE_CONFIG_DATA_SOURCE === "fixture") {
-      throw new Error(
-        "SITE_CONFIG_DATA_SOURCE=fixture는 개발 서버 전용입니다. pnpm dev를 사용하거나, 로컬 빌드를 실행할 때는 SITE_CONFIG_DATA_SOURCE=snapshot을 사용하세요.",
-      );
-    }
-    return withBundleAnalyzer(nextConfig);
-  },
-  {
-    org: process.env.SENTRY_ORG,
-    project: process.env.SENTRY_PROJECT,
-    authToken: process.env.SENTRY_AUTH_TOKEN,
-    silent: !process.env.CI,
-    release: isVercel ? {
-      deploy: {
-        env: sentryEnvironment,
-        url: process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-      },
-    } : undefined,
-    sourcemaps: {
-      disable: !process.env.SENTRY_AUTH_TOKEN,
+const sentryBuildOptions = {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  release: isVercel ? {
+    deploy: {
+      env: sentryEnvironment,
+      url: process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
     },
-    webpack: {
-      treeshake: {
-        removeDebugLogging: true,
-      },
-      automaticVercelMonitors: Boolean(process.env.SENTRY_AUTH_TOKEN),
-    },
+  } : undefined,
+  sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
   },
-);
+  webpack: {
+    treeshake: {
+      removeDebugLogging: true,
+    },
+    automaticVercelMonitors: Boolean(process.env.SENTRY_AUTH_TOKEN),
+  },
+};
+
+export default function createNextConfig(phase: string): NextConfig {
+  if (phase === PHASE_PRODUCTION_SERVER && process.env.SITE_CONFIG_DATA_SOURCE === "fixture") {
+    throw new Error(
+      "SITE_CONFIG_DATA_SOURCE=fixture는 개발 서버 전용입니다. pnpm dev를 사용하거나, 로컬 빌드를 실행할 때는 SITE_CONFIG_DATA_SOURCE=snapshot을 사용하세요.",
+    );
+  }
+
+  const analyzedConfig = withBundleAnalyzer(nextConfig);
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    return analyzedConfig;
+  }
+
+  return withSentryConfig({ ...analyzedConfig }, sentryBuildOptions);
+}

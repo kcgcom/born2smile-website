@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 import { mockAdminSession } from "./helpers/admin-auth";
+import { openMobileMenu } from "./helpers/mobile-menu";
 
 test.describe("반응형 헤더 전환", () => {
   for (const width of [768, 1023]) {
@@ -18,7 +19,7 @@ test.describe("반응형 헤더 전환", () => {
       expect(headerBox).not.toBeNull();
       expect(headerBox!.height).toBeLessThanOrEqual(80);
 
-      await menuButton.click();
+      await openMobileMenu(page, menuButton);
       await expect(header.getByRole("navigation", { name: "모바일 메뉴" })).toBeVisible();
     });
   }
@@ -85,7 +86,7 @@ test.describe("반응형 헤더 전환", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.locator("header").getByRole("link", { name: "관리자 콘솔", exact: true })).toBeHidden();
-    await page.locator("header").getByRole("button", { name: "메뉴 열기" }).click();
+    await openMobileMenu(page);
     await expect(page.locator("#mobile-menu").getByRole("link", { name: "관리자 페이지" })).toBeVisible();
   });
 });
@@ -134,7 +135,7 @@ test.describe("모바일 헤더", () => {
     await page.setViewportSize({ width: 768, height: 844 });
     await expect(phone).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await menu.click();
+    await openMobileMenu(page, menu);
     await expect(page.locator("body")).toHaveCSS("overflow", "hidden");
 
     await page.goBack();
@@ -147,8 +148,7 @@ test.describe("모바일 헤더", () => {
   test("작은 가로 화면에서 메뉴를 스크롤해 마지막 전화 버튼에 도달한다", async ({ page }) => {
     await page.setViewportSize({ width: 667, height: 320 });
     await page.goto("/");
-    await page.getByRole("button", { name: "메뉴 열기" }).click();
-    const menu = page.locator("#mobile-menu");
+    const menu = await openMobileMenu(page);
     const phone = menu.getByRole("link", { name: "전화 상담 1833-7552" });
     await expect(menu).toBeVisible();
     const box = await menu.boundingBox();

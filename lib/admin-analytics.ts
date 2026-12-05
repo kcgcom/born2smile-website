@@ -13,24 +13,28 @@ const GA4_PROPERTY_ID = process.env.GA4_PROPERTY_ID ?? "";
 const GA4_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const PRODUCTION_HOSTS = ["www.born2smile.co.kr", "born2smile.co.kr"];
 
-let cachedClient: BetaAnalyticsDataClient | null = null;
+const globalForGa4 = globalThis as typeof globalThis & {
+  __born2smileGa4Client?: BetaAnalyticsDataClient;
+};
 
 function getClient(): BetaAnalyticsDataClient {
-  if (cachedClient) return cachedClient;
+  if (globalForGa4.__born2smileGa4Client) return globalForGa4.__born2smileGa4Client;
   const resolved = resolveGoogleCredentials([GA4_SCOPE]);
+  let client: BetaAnalyticsDataClient;
   if (resolved.kind === "wif") {
-    cachedClient = new BetaAnalyticsDataClient(resolved.config);
+    client = new BetaAnalyticsDataClient(resolved.config);
   } else if (resolved.kind === "service-account-key") {
-    cachedClient = new BetaAnalyticsDataClient({
+    client = new BetaAnalyticsDataClient({
       credentials: {
         client_email: resolved.key.client_email,
         private_key: resolved.key.private_key,
       },
     });
   } else {
-    cachedClient = new BetaAnalyticsDataClient(); // ADC
+    client = new BetaAnalyticsDataClient(); // ADC
   }
-  return cachedClient;
+  globalForGa4.__born2smileGa4Client = client;
+  return client;
 }
 
 function buildInListFilter(fieldName: string, values: string[]) {

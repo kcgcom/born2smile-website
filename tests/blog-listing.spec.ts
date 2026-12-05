@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 
 test.describe("건강칼럼 목록 필터와 URL 상태", () => {
   test.beforeEach(async ({ page }) => {

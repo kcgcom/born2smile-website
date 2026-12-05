@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { ErrorEvent } from "@sentry/nextjs";
 import { isSentryEnabled, prepareSentryErrorEvent } from "../sentry-options";
 
-test("isSentryEnabled disables local development by default unless explicitly opted in", () => {
+test("isSentryEnabled disables local development and requires a non-empty DSN", () => {
   const dsn = "https://public@example.ingest.sentry.io/123";
 
   assert.equal(isSentryEnabled({ dsn: "", environment: "production" }), false);
@@ -11,8 +11,6 @@ test("isSentryEnabled disables local development by default unless explicitly op
   assert.equal(isSentryEnabled({ dsn, environment: "production" }), true);
   assert.equal(isSentryEnabled({ dsn, environment: "preview" }), true);
   assert.equal(isSentryEnabled({ dsn, environment: "development" }), false);
-  assert.equal(isSentryEnabled({ dsn, environment: "development", enableDev: "false" }), false);
-  assert.equal(isSentryEnabled({ dsn, environment: "development", enableDev: "true" }), true);
 });
 
 test("prepareSentryErrorEvent scrubs PII fields and keeps only request method", () => {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/hydrated-test";
 import { interceptAnalytics } from "./helpers/blog-analytics";
 import { setupOutcomes } from "./helpers/admin-outcomes";
 import { activeReadingDelta, getReadingMetadata, measureReadingRects } from "../lib/blog/reading";

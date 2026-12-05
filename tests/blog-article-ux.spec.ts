@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 import { computeHeadingIds, getHeadingList } from "../components/blog/BlogPostRenderer";
 import type { BlogBlock } from "../lib/blog/types";
 import { BLOG_POSTS_SNAPSHOT } from "../lib/blog/generated/posts-snapshot";

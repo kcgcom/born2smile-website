@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 import citations from "./fixtures/swallowed-prosthesis-citations.json";
 
 const PATH = "/blog/prosthetics/swallowed-dental-prosthesis-what-to-do";

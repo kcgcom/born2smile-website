@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 import { interceptAnalytics } from "./helpers/blog-analytics";
 
 // PostHog excludes the default HeadlessChrome user agent.

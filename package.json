@@ -24,7 +24,7 @@
     "process-content-coverage-reevaluations": "tsx scripts/process-content-coverage-reevaluations.ts",
     "report-opportunity-scoring": "tsx scripts/report-opportunity-scoring.ts",
     "generate-dev-manifest": "tsx scripts/generate-dev-manifest.ts",
-    "dev": "node --import tsx scripts/prepare-snapshots.ts --mode=dev && SITE_CONFIG_DATA_SOURCE=${SITE_CONFIG_DATA_SOURCE:-snapshot} BLOG_PUBLIC_DATA_SOURCE=snapshot next dev --webpack --hostname 0.0.0.0 --port 3000",
+    "dev": "node --import tsx scripts/prepare-snapshots.ts --mode=dev && SITE_CONFIG_DATA_SOURCE=${SITE_CONFIG_DATA_SOURCE:-snapshot} BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=3072 next dev --hostname 0.0.0.0 --port 3000",
     "build": "node --import tsx scripts/prepare-snapshots.ts --mode=build && SITE_CONFIG_DATA_SOURCE=snapshot BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=4096 next build",
     "start": "next start",
     "lint": "eslint",
@@ -37,7 +37,7 @@
     "test:e2e": "playwright test",
     "test:e2e:production": "pnpm --config.shell-emulator=true run build && playwright test --config playwright.production.config.ts",
     "test:e2e:ui": "playwright test --ui",
-    "dev:live": "node --import tsx scripts/prepare-snapshots.ts --mode=dev-live && SITE_CONFIG_DATA_SOURCE=live BLOG_PUBLIC_DATA_SOURCE=snapshot next dev --webpack",
+    "dev:live": "node --import tsx scripts/prepare-snapshots.ts --mode=dev-live && SITE_CONFIG_DATA_SOURCE=live BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=3072 next dev",
     "site-config:refresh": "node --import tsx scripts/generate-site-config-snapshot.ts --force --required",
     "verify:site-config-snapshot": "node --import tsx --test scripts/site-config-snapshot.test.ts"
   },

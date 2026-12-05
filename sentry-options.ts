@@ -34,14 +34,12 @@ function extractSupabaseLikeError(candidate: unknown): SupabaseLikeError | null 
 export function isSentryEnabled(options?: {
   dsn?: string;
   environment?: string;
-  enableDev?: string;
 }): boolean {
   const dsn = (options?.dsn ?? process.env.NEXT_PUBLIC_SENTRY_DSN)?.trim();
   if (!dsn) return false;
 
   const environment = options?.environment ?? process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development";
-  const enableDev = options?.enableDev ?? process.env.NEXT_PUBLIC_SENTRY_ENABLE_DEV;
-  if (environment === "development" && enableDev !== "true") {
+  if (environment === "development") {
     return false;
   }
 
@@ -108,7 +106,6 @@ export function getClientSentryOptions() {
     enabled: isSentryEnabled({
       dsn,
       environment,
-      enableDev: process.env.NEXT_PUBLIC_SENTRY_ENABLE_DEV,
     }),
     environment,
     tracesSampleRate: parseSampleRate(
@@ -128,7 +125,6 @@ export function getServerSentryOptions() {
     enabled: isSentryEnabled({
       dsn,
       environment,
-      enableDev: process.env.NEXT_PUBLIC_SENTRY_ENABLE_DEV,
     }),
     environment,
     tracesSampleRate: parseSampleRate(

@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/hydrated-test';
+import { openMobileMenu } from './helpers/mobile-menu';
 
 test.describe('Smoke Tests', () => {
   test('홈페이지 로드', async ({ page }) => {
@@ -11,7 +12,7 @@ test.describe('Smoke Tests', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/treatments');
 
-    await page.getByRole('button', { name: '메뉴 열기' }).click();
+    await openMobileMenu(page);
     await expect(page.locator('#mobile-menu')).toBeVisible();
 
     const currentLink = page

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/hydrated-test";
 import { classifyFeedbackAuth, handleFeedback, type FeedbackAuth } from "../lib/blog-feedback-server";
 import { interceptAnalytics } from "./helpers/blog-analytics";
 

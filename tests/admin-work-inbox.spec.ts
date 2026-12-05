@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./helpers/hydrated-test";
 import { mockAdminSession } from "./helpers/admin-auth";
 import type { ContentPlannerItem, PlannerStatus } from "../lib/content-planner";
 import { workStage, internalTarget, workResult } from "../app/admin/(dashboard)/components/planner/work-inbox";
@@ -135,7 +135,9 @@ for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await openInbox(page, "/admin/content/tasks?stage=working");
     await page.getByRole("searchbox", { name: "작업 검색" }).fill("approved");
-    await expect(page.getByRole("link", { name: "포스트 검토", exact: true })).toHaveAttribute("href", "/admin/content/posts/example-post");
+    const reviewLink = page.getByRole("link", { name: "포스트 검토", exact: true });
+    await expect(reviewLink).toHaveCount(1);
+    await expect(reviewLink).toHaveAttribute("href", "/admin/content/posts/example-post");
     await page.getByText("에이전트 수정안", { exact: true }).click();
     await expect(page.getByText("저장된 수정안이 없습니다.", { exact: true })).toBeVisible();
     await page.getByText("제안 상세·근거", { exact: true }).click();
