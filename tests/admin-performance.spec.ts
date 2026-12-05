@@ -7,31 +7,20 @@ async function setup(page: Page) {
   await page.route("**/api/dev/crux**", route => route.fulfill({ json: {
     latest: null,
     history: [],
-    latestScope: null,
-    historyScope: null,
-    strategy: "mobile",
-    target: "home",
     latestError: null,
     historyError: null,
   } }));
 }
 
-test("CrUX는 선택한 페이지·기기별 TTFB 포함 지표와 폴백 범위, 전체 기기 전환을 표시한다", async ({ page }) => {
+test("CrUX는 전체 사이트 통합 실사용 지표와 추세를 표시하며 Lighthouse 전환 시 재요청하지 않는다", async ({ page }) => {
   await setup(page);
-  const requests: string[] = [];
+  let cruxRequests = 0;
   const latest = { start: "2026-10-26", end: "2026-11-22", lcp: 1183, inp: null, cls: 0, ttfb: 410 };
   await page.route("**/api/dev/crux**", route => {
-    const params = new URL(route.request().url()).searchParams;
-    const strategy = params.get("strategy") ?? "all";
-    const target = params.get("target") ?? "home";
-    requests.push(`${target}:${strategy}`);
+    cruxRequests += 1;
     return route.fulfill({ json: {
       latest,
       history: [{ start: "2026-10-19", end: "2026-11-15", lcp: null, cls: null, inp: null, ttfb: null }, latest],
-      latestScope: strategy === "all" ? "origin" : "page",
-      historyScope: "origin",
-      strategy,
-      target,
       latestError: null,
       historyError: null,
     } });
@@ -45,8 +34,9 @@ test("CrUX는 선택한 페이지·기기별 TTFB 포함 지표와 폴백 범위
     return selector !== null && Boolean(link.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING);
   })).toBe(true);
   await expect(page.getByRole("heading", { name: "실사용 성능 추세" })).toBeVisible();
-  await expect(page.getByText("홈페이지 · 모바일 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
-  await expect(page.getByText("선택한 페이지(홈페이지) · 2026-10-26 ~ 2026-11-22")).toBeVisible();
+  await expect(page.getByRole("button", { name: "전체 기기 통합", exact: true })).toHaveCount(0);
+  await expect(page.getByText("전체 사이트 · 모든 기기 통합 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
+  await expect(page.getByText("2026-10-26 ~ 2026-11-22", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("1,183 ms", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("0.00", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("410 ms", { exact: true }).first()).toBeVisible();
@@ -60,11 +50,9 @@ test("CrUX는 선택한 페이지·기기별 TTFB 포함 지표와 폴백 범위
   await page.getByText("기간별 수치 보기").click();
   const missingWeek = page.getByRole("row").filter({ hasText: "2026-10-19" });
   await expect(missingWeek.getByText("데이터 없음")).toHaveCount(4);
-  await page.getByRole("button", { name: "전체 기기 통합", exact: true }).click();
-  await expect(page.getByText("홈페이지 · 모든 기기 · Chrome 실사용 데이터(CrUX)")).toBeVisible();
-  await expect(page.getByText("전체 사이트 (페이지 데이터 없음) · 2026-10-26 ~ 2026-11-22")).toBeVisible();
-  expect(requests).toContain("home:mobile");
-  expect(requests).toContain("home:all");
+  await page.getByLabel("Lighthouse 검사 페이지").selectOption("implant");
+  await page.getByRole("button", { name: "데스크톱", exact: true }).click();
+  expect(cruxRequests).toBe(1);
   await expect(page.getByText("Lighthouse 조회 실패")).toBeVisible();
 });
 

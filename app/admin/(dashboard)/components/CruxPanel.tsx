@@ -1,10 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
-import type { CruxData, CruxScope } from "@/app/api/dev/crux/route";
+import type { CruxData } from "@/app/api/dev/crux/route";
 import { AdminSurface } from "@/components/admin/AdminChrome";
-import type { PageSpeedTarget } from "@/lib/pagespeed-targets";
 import { AdminErrorState } from "./AdminErrorState";
 import { useAdminApi } from "./useAdminApi";
 
@@ -18,12 +16,6 @@ const METRICS = [
 function formatMetric(value: number | null | undefined, unit: string) {
   if (value == null) return "데이터 없음";
   return unit ? `${value.toLocaleString("ko-KR")} ${unit}` : value.toFixed(2);
-}
-
-function formatScope(scope: CruxScope | null | undefined, pageLabel: string) {
-  if (scope === "page") return `선택한 페이지(${pageLabel})`;
-  if (scope === "origin") return "전체 사이트 (페이지 데이터 없음)";
-  return null;
 }
 
 const TrendChart = dynamic(
@@ -44,42 +36,16 @@ const TrendChart = dynamic(
   { ssr: false, loading: () => <div className="h-40" role="status">차트 불러오는 중…</div> },
 );
 
-export function CruxPanel({
-  page,
-  strategy,
-}: {
-  page: PageSpeedTarget;
-  strategy: "mobile" | "desktop";
-}) {
-  const [allDevices, setAllDevices] = useState(false);
-  const cruxStrategy = allDevices ? "all" : strategy;
-  const endpoint = `/api/dev/crux?target=${encodeURIComponent(page.id)}&strategy=${cruxStrategy}`;
-  const { data, loading, error, refetch } = useAdminApi<CruxData>(endpoint);
+export function CruxPanel() {
+  const { data, loading, error, refetch } = useAdminApi<CruxData>("/api/dev/crux");
   const history = data?.history ?? [];
   const historyMetrics = METRICS.filter(metric => history.some(point => point[metric.id] != null));
-  const deviceLabel = allDevices ? "모든 기기" : strategy === "mobile" ? "모바일" : "데스크톱";
-  const latestScopeLabel = formatScope(data?.latestScope, page.label);
-  const historyScopeLabel = formatScope(data?.historyScope, page.label);
 
   return (
     <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">실사용 성능 추세</h2>
-          <p className="mt-1 text-xs text-slate-600">{page.label} · {deviceLabel} · Chrome 실사용 데이터(CrUX)</p>
-        </div>
-        <button
-          type="button"
-          aria-pressed={allDevices}
-          onClick={() => setAllDevices(prev => !prev)}
-          className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
-            allDevices
-              ? "border-blue-700 bg-blue-50 text-blue-800"
-              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
-        >
-          전체 기기 통합
-        </button>
+      <div>
+        <h2 className="text-sm font-semibold text-slate-900">실사용 성능 추세</h2>
+        <p className="mt-1 text-xs text-slate-600">전체 사이트 · 모든 기기 통합 · Chrome 실사용 데이터(CrUX)</p>
       </div>
       {loading && !data && <p role="status" className="text-sm text-slate-600">CrUX 데이터 불러오는 중…</p>}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
@@ -87,10 +53,8 @@ export function CruxPanel({
         <>
           <div>
             <h3 className="text-sm font-medium text-slate-900">최신 28일 p75</h3>
-            {(latestScopeLabel || data.latest) && (
-              <p className="mt-1 text-xs text-slate-600">
-                {[latestScopeLabel, data.latest && `${data.latest.start} ~ ${data.latest.end}`].filter(Boolean).join(" · ")}
-              </p>
+            {data.latest && (
+              <p className="mt-1 text-xs text-slate-600">{data.latest.start} ~ {data.latest.end}</p>
             )}
             {data.latestError ? (
               <p role="status" className="mt-1 text-sm text-slate-600">{data.latestError}</p>
@@ -104,13 +68,13 @@ export function CruxPanel({
                 ))}
               </dl>
             ) : (
-              <p role="status" className="mt-1 text-sm text-slate-600">선택한 기기의 페이지 및 사이트 전체 실사용 데이터가 없습니다.</p>
+              <p role="status" className="mt-1 text-sm text-slate-600">실사용 데이터가 없습니다.</p>
             )}
           </div>
           {historyMetrics.length ? (
             <>
               <p className="text-xs text-slate-600">
-                {historyScopeLabel ? `${historyScopeLabel} · ` : ""}각 점은 해당 날짜까지의 28일 집계입니다. 주간 집계가 겹치며, 값이 없는 기간은 비워 표시합니다.
+                각 점은 해당 날짜까지의 28일 집계입니다. 주간 집계가 겹치며, 값이 없는 기간은 비워 표시합니다.
               </p>
               <div className="grid gap-4 lg:grid-cols-2">
                 {historyMetrics.map(metric => (

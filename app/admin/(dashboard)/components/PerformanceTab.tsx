@@ -168,7 +168,7 @@ export function PerformanceTab() {
         {page.id !== "home" && <p className="mt-2 text-xs text-slate-600">이 페이지는 새로 분석을 눌러 측정합니다.</p>}
       </AdminSurface>
       <PageSpeedResults key={page.id} page={page} strategy={strategy} setStrategy={setStrategy} />
-      <CruxPanel page={page} strategy={strategy} />
+      <CruxPanel />
     </div>
   );
 }
