@@ -21,6 +21,7 @@ export interface EnvVariable {
   required: boolean;
   scope: "public" | "private";
   group: EnvGroup;
+  vercelOnly?: boolean;
 }
 
 export const ENV_VALUE_VARIABLES: EnvVariable[] = [
@@ -59,34 +60,34 @@ export const ENV_VALUE_VARIABLES: EnvVariable[] = [
   { key: "NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE", label: "Sentry Trace Sample Rate", required: false, scope: "public", group: "sentry" },
   { key: "SENTRY_ORG", label: "Sentry 조직", required: false, scope: "private", group: "sentry" },
   { key: "SENTRY_PROJECT", label: "Sentry 프로젝트", required: false, scope: "private", group: "sentry" },
-  { key: "SENTRY_AUTH_TOKEN", label: "Sentry 빌드 소스맵 토큰", required: false, scope: "private", group: "sentry" },
+  { key: "SENTRY_AUTH_TOKEN", label: "Sentry 빌드 소스맵 토큰", required: false, scope: "private", group: "sentry", vercelOnly: true },
 
   // ── 카카오 ──
   { key: "NEXT_PUBLIC_KAKAO_MAP_APP_KEY", label: "카카오맵 앱 키", required: false, scope: "public", group: "kakao" },
 
   // ── 인프라 ──
   { key: "CRON_SECRET", label: "운영 Vercel Cron 인증 토큰", required: false, scope: "private", group: "infra" },
-  { key: "INDEXNOW_KEY", label: "IndexNow API Key", required: false, scope: "private", group: "infra" },
+  { key: "INDEXNOW_KEY", label: "IndexNow API Key", required: false, scope: "private", group: "infra", vercelOnly: true },
 ];
 
 // 상태에만 표시하며 실제 값 조회 권한은 부여하지 않는다.
 export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
   { key: "ADMIN_CLI_SECRET", label: "원장 CLI 인증 키", required: false, scope: "private", group: "auth" },
   { key: "AGENT_CONTENT_SECRET", label: "콘텐츠 에이전트 인증 키", required: false, scope: "private", group: "auth" },
-  { key: "GCP_PROJECT_ID", label: "Google WIF 프로젝트 ID", required: false, scope: "private", group: "google" },
-  { key: "GCP_PROJECT_NUMBER", label: "Google WIF 프로젝트 번호", required: false, scope: "private", group: "google" },
-  { key: "GCP_WORKLOAD_IDENTITY_POOL_ID", label: "Google WIF 풀 ID", required: false, scope: "private", group: "google" },
-  { key: "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", label: "Google WIF 공급자 ID", required: false, scope: "private", group: "google" },
-  { key: "GCP_SERVICE_ACCOUNT_EMAIL", label: "Google WIF 서비스 계정", required: false, scope: "private", group: "google" },
+  { key: "GCP_PROJECT_ID", label: "Google WIF 프로젝트 ID", required: false, scope: "private", group: "google", vercelOnly: true },
+  { key: "GCP_PROJECT_NUMBER", label: "Google WIF 프로젝트 번호", required: false, scope: "private", group: "google", vercelOnly: true },
+  { key: "GCP_WORKLOAD_IDENTITY_POOL_ID", label: "Google WIF 풀 ID", required: false, scope: "private", group: "google", vercelOnly: true },
+  { key: "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", label: "Google WIF 공급자 ID", required: false, scope: "private", group: "google", vercelOnly: true },
+  { key: "GCP_SERVICE_ACCOUNT_EMAIL", label: "Google WIF 서비스 계정", required: false, scope: "private", group: "google", vercelOnly: true },
   { key: "GOOGLE_BUSINESS_PROFILE_LOCATION_ID", label: "병원 프로필 위치 ID", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_CLIENT_ID", label: "병원 프로필 OAuth 클라이언트 ID", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET", label: "병원 프로필 OAuth 클라이언트 비밀키", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN", label: "병원 프로필 갱신 토큰", required: false, scope: "private", group: "google" },
   { key: "CRUX_API_KEY", label: "Chrome UX Report API 키", required: false, scope: "private", group: "google" },
   { key: "SENTRY_READ_TOKEN", label: "Sentry 운영 오류 조회 토큰", required: false, scope: "private", group: "sentry" },
-  { key: "DATABASE_WEBHOOK_SECRET", label: "DB 캐시 갱신 웹훅 인증 키", required: false, scope: "private", group: "infra" },
-  { key: "SITE_HOURS_GLOBAL_CONFIG", label: "진료시간·긴급 공지 사본 연결", required: false, scope: "private", group: "infra" },
-  { key: "GLOBAL_CONFIG", label: "Global Config 대체 연결", required: false, scope: "private", group: "infra" },
-  { key: "SITE_HOURS_GLOBAL_CONFIG_TEAM_ID", label: "진료시간 사본 Vercel 팀 ID", required: false, scope: "private", group: "infra" },
-  { key: "SITE_HOURS_GLOBAL_CONFIG_WRITE_TOKEN", label: "진료시간 사본 쓰기 토큰", required: false, scope: "private", group: "infra" },
+  { key: "DATABASE_WEBHOOK_SECRET", label: "DB 캐시 갱신 웹훅 인증 키", required: false, scope: "private", group: "infra", vercelOnly: true },
+  { key: "SITE_HOURS_GLOBAL_CONFIG", label: "진료시간·긴급 공지 사본 연결", required: false, scope: "private", group: "infra", vercelOnly: true },
+  { key: "GLOBAL_CONFIG", label: "Global Config 대체 연결", required: false, scope: "private", group: "infra", vercelOnly: true },
+  { key: "SITE_HOURS_GLOBAL_CONFIG_TEAM_ID", label: "진료시간 사본 Vercel 팀 ID", required: false, scope: "private", group: "infra", vercelOnly: true },
+  { key: "SITE_HOURS_GLOBAL_CONFIG_WRITE_TOKEN", label: "진료시간 사본 쓰기 토큰", required: false, scope: "private", group: "infra", vercelOnly: true },
 ];

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Check, AlertTriangle, ChevronDown, X, Copy, CheckCheck } from "lucide-react";
+import { Check, AlertTriangle, ChevronDown, X, Copy, CheckCheck, Minus } from "lucide-react";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { ENV_GROUP_LABELS, type EnvGroup } from "@/lib/dev-data";
+import type { EnvVariableStatus, RuntimeEnvironment } from "@/lib/env-status";
 import { adminFetchJson } from "@/lib/admin-fetch";
 import { useAdminApi } from "@/app/admin/(dashboard)/components/useAdminApi";
 import { AdminErrorState } from "@/app/admin/(dashboard)/components/AdminErrorState";
@@ -18,15 +19,46 @@ interface EnvStatusVariable {
   required: boolean;
   scope: "public" | "private";
   group: EnvGroup;
+  vercelOnly?: boolean;
+  status?: EnvVariableStatus;
+  statusNote?: string | null;
 }
 
 interface EnvStatusData {
+  runtime?: {
+    environment: RuntimeEnvironment;
+    label: string;
+  };
   variables: EnvStatusVariable[];
   summary: {
     total: number;
     configured: number;
     missing: number;
+    applicableTotal?: number;
+    applicableConfigured?: number;
+    satisfied?: number;
+    notApplicable?: number;
+    missingRequired?: number;
+    missingOptional?: number;
   };
+}
+
+function getVariableStatus(v: EnvStatusVariable): EnvVariableStatus {
+  if (v.status) return v.status;
+  return v.configured ? "configured" : "missing";
+}
+
+function getRuntimeBadgeStyle(environment?: RuntimeEnvironment): string {
+  if (environment === "production") return "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200";
+  if (environment === "preview") return "bg-blue-50 text-blue-700 ring-1 ring-blue-200";
+  return "bg-slate-100 text-slate-700 ring-1 ring-slate-200";
+}
+
+function formatInactiveNote(notApplicable: number, satisfied: number): string | null {
+  const parts: string[] = [];
+  if (notApplicable > 0) parts.push(`운영 전용 ${notApplicable}`);
+  if (satisfied > 0) parts.push(`대체 충족 ${satisfied}`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export function EnvHealthSection() {
@@ -65,7 +97,7 @@ export function EnvHealthSection() {
               환경변수 상태
             </h2>
             <p className="mt-0.5 text-xs text-slate-600">
-              외부 서비스 연동에 필요한 환경변수 설정 여부를 확인하고 값을 복사합니다.
+              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
             </p>
           </div>
           <AdminLoadingSkeleton variant="table" />
@@ -83,7 +115,7 @@ export function EnvHealthSection() {
               환경변수 상태
             </h2>
             <p className="mt-0.5 text-xs text-slate-600">
-              외부 서비스 연동에 필요한 환경변수 설정 여부를 확인하고 값을 복사합니다.
+              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
             </p>
           </div>
           <AdminErrorState message={envError} onRetry={envRefetch} />
@@ -94,19 +126,38 @@ export function EnvHealthSection() {
 
   if (!envData) return null;
 
-  const missingRequired = envData.variables.filter((v) => v.required && !v.configured);
+  const normalizedVars = envData.variables.map((v) => ({
+    ...v,
+    status: getVariableStatus(v),
+  }));
+
+  const missingRequired = normalizedVars.filter((v) => v.status === "missing" && v.required);
   const hasMissingRequired = missingRequired.length > 0;
+  const satisfiedCount = envData.summary.satisfied ?? normalizedVars.filter((v) => v.status === "satisfied").length;
+  const notApplicableCount = envData.summary.notApplicable ?? normalizedVars.filter((v) => v.status === "not-applicable").length;
+  const applicableTotal = envData.summary.applicableTotal ?? (envData.summary.total - satisfiedCount - notApplicableCount);
+  const applicableConfigured = envData.summary.applicableConfigured ?? envData.summary.configured;
+  const inactiveSummary = formatInactiveNote(notApplicableCount, satisfiedCount);
 
   return (
     <section aria-labelledby="env-health-heading">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-        <div>
-          <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
-            환경변수 상태
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-600">
-            외부 서비스 연동에 필요한 환경변수 설정 여부를 확인하고 값을 복사합니다.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
+              환경변수 상태
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-600">
+              현재 실행 환경 기준으로 외부 서비스 연동 설정 여부를 확인하고 값을 복사합니다.
+            </p>
+          </div>
+          {envData.runtime && (
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getRuntimeBadgeStyle(envData.runtime.environment)}`}
+            >
+              현재 환경: {envData.runtime.label}
+            </span>
+          )}
         </div>
 
         {/* 요약 카운트 + 아코디언 토글 */}
@@ -119,7 +170,7 @@ export function EnvHealthSection() {
         >
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-              hasMissingRequired ? "bg-amber-100 text-amber-600" : "bg-green-100 text-green-600"
+              hasMissingRequired ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
             }`}
           >
             {hasMissingRequired ? (
@@ -129,7 +180,23 @@ export function EnvHealthSection() {
             )}
           </span>
           <span className="flex-1 text-left text-[var(--foreground)]">
-            <strong>{envData.summary.configured}/{envData.summary.total}</strong> 설정됨
+            {hasMissingRequired ? (
+              <>
+                <strong className="text-red-700">필수 설정 {missingRequired.length}건 누락</strong>
+                <span className="ml-1.5 text-xs text-[var(--muted)]">
+                  ({applicableConfigured}/{applicableTotal} 설정됨)
+                </span>
+              </>
+            ) : (
+              <>
+                <strong>{applicableConfigured}/{applicableTotal}</strong> 설정됨
+                {inactiveSummary && (
+                  <span className="ml-1.5 text-xs text-[var(--muted)]">
+                    ({inactiveSummary})
+                  </span>
+                )}
+              </>
+            )}
           </span>
           <ChevronDown
             className={`h-4 w-4 shrink-0 text-[var(--muted)] transition-transform ${expanded ? "rotate-180" : ""}`}
@@ -141,81 +208,107 @@ export function EnvHealthSection() {
         {expanded && (
           <div className="space-y-3">
             {Object.entries(ENV_GROUP_LABELS).map(([group, label]) => {
-              const groupVars = envData.variables.filter((v) => v.group === group);
+              const groupVars = normalizedVars.filter((v) => v.group === group);
               if (groupVars.length === 0) return null;
-              const groupConfigured = groupVars.filter((v) => v.configured).length;
-              const allConfigured = groupConfigured === groupVars.length;
+
+              const groupConfigured = groupVars.filter((v) => v.status === "configured").length;
+              const groupRequiredMissing = groupVars.filter((v) => v.status === "missing" && v.required).length;
+              const groupNotApplicable = groupVars.filter((v) => v.status === "not-applicable").length;
+              const groupSatisfied = groupVars.filter((v) => v.status === "satisfied").length;
+              const groupApplicableTotal = groupVars.length - groupNotApplicable - groupSatisfied;
+              const groupInactiveNote = formatInactiveNote(groupNotApplicable, groupSatisfied);
+              const groupHealthy = groupRequiredMissing === 0;
 
               return (
                 <div key={group}>
-                  <p className={`mb-1.5 flex items-center gap-1.5 text-xs font-semibold ${
-                    allConfigured ? "text-green-700" : "text-[var(--foreground)]"
+                  <p className={`mb-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold ${
+                    groupHealthy ? "text-green-700" : "text-red-700"
                   }`}>
                     <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] ${
-                      allConfigured ? "bg-green-100 text-green-600" : "bg-amber-100 text-amber-600"
+                      groupHealthy ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"
                     }`}>
-                      {allConfigured ? "✓" : groupVars.length - groupConfigured}
+                      {groupHealthy ? "✓" : groupRequiredMissing}
                     </span>
                     {label}
                     <span className="font-normal text-[var(--muted)]">
-                      ({groupConfigured}/{groupVars.length})
+                      ({groupConfigured}/{groupApplicableTotal}
+                      {groupInactiveNote ? ` · ${groupInactiveNote}` : ""})
                     </span>
                   </p>
                   <ul className="space-y-1">
-                    {groupVars.map((v) => (
-                      <li
-                        key={v.key}
-                        className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs ${
-                          v.configured ? "bg-green-50" : v.required ? "bg-red-50" : "bg-amber-50"
-                        }`}
-                      >
-                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                          v.configured
-                            ? "bg-green-100 text-green-600"
-                            : v.required
-                              ? "bg-red-100 text-red-600"
-                              : "bg-amber-100 text-amber-600"
-                        }`}>
-                          {v.configured ? (
-                            <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
-                          ) : (
-                            <X className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                    {groupVars.map((v) => {
+                      const isConfigured = v.status === "configured";
+                      const isRequiredMissing = v.status === "missing" && v.required;
+
+                      const rowBg = isConfigured
+                        ? "bg-green-50"
+                        : isRequiredMissing
+                          ? "bg-red-50"
+                          : "bg-slate-50";
+
+                      const iconStyle = isConfigured
+                        ? "bg-green-100 text-green-600"
+                        : isRequiredMissing
+                          ? "bg-red-100 text-red-600"
+                          : "bg-slate-200/80 text-slate-500";
+
+                      const badgeStyle = isConfigured
+                        ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-[var(--background)] text-[var(--muted)]"
+                        : isRequiredMissing
+                          ? "bg-red-100 text-red-700"
+                          : "bg-slate-200/70 text-slate-600";
+
+                      const badgeLabel = isConfigured
+                        ? v.scope
+                        : isRequiredMissing
+                          ? (v.statusNote ?? "필수 누락")
+                          : (v.statusNote ?? "선택 미설정");
+
+                      return (
+                        <li
+                          key={v.key}
+                          className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs ${rowBg}`}
+                        >
+                          <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${iconStyle}`}>
+                            {isConfigured ? (
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                            ) : isRequiredMissing ? (
+                              <X className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                            ) : (
+                              <Minus className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" />
+                            )}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="font-medium text-[var(--foreground)]">{v.label}</span>
+                            <span className="ml-1.5 break-all text-[var(--muted)]">({v.key})</span>
+                          </span>
+                          {isConfigured && v.copyable && canCopy && (
+                            <div className="flex shrink-0 flex-col items-end">
+                              <button
+                                type="button"
+                                onClick={() => copyEnvValue(v.key)}
+                                disabled={copyState?.status === "pending"}
+                                aria-label={`${v.label} 값 복사`}
+                                title="값 복사"
+                                className="rounded p-1 text-[var(--muted)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)] disabled:opacity-50"
+                              >
+                                {copyState?.key === v.key && copyState.status === "success" ? (
+                                  <CheckCheck className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                              </button>
+                              <span role="status" className={copyState?.status === "error" ? "text-red-700" : "text-green-800"}>
+                                {copyState?.key === v.key && (copyState.status === "success" ? "복사 완료" : copyState.status === "error" ? "복사 실패" : "복사 중…")}
+                              </span>
+                            </div>
                           )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="font-medium text-[var(--foreground)]">{v.label}</span>
-                          <span className="ml-1.5 break-all text-[var(--muted)]">({v.key})</span>
-                        </span>
-                        {v.configured && v.copyable && canCopy && (
-                          <div className="flex shrink-0 flex-col items-end">
-                            <button
-                              type="button"
-                              onClick={() => copyEnvValue(v.key)}
-                              disabled={copyState?.status === "pending"}
-                              aria-label={`${v.label} 값 복사`}
-                              title="값 복사"
-                              className="rounded p-1 text-[var(--muted)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)] disabled:opacity-50"
-                            >
-                              {copyState?.key === v.key && copyState.status === "success" ? (
-                                <CheckCheck className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />
-                              ) : (
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                              )}
-                            </button>
-                            <span role="status" className={copyState?.status === "error" ? "text-red-700" : "text-green-800"}>
-                              {copyState?.key === v.key && (copyState.status === "success" ? "복사 완료" : copyState.status === "error" ? "복사 실패" : "복사 중…")}
-                            </span>
-                          </div>
-                        )}
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                          v.configured
-                            ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-[var(--background)] text-[var(--muted)]"
-                            : v.required ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
-                        }`}>
-                          {v.configured ? v.scope : v.required ? "필수" : "선택"}
-                        </span>
-                      </li>
-                    ))}
+                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${badgeStyle}`}>
+                            {badgeLabel}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               );
