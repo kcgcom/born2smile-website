@@ -152,7 +152,6 @@ test("원장·직원 이메일 환경변수로 역할을 판별하고 구 환경
     require: () => ({ OWNER_ACCESS, STAFF_ACCESS }),
     process: { env: {
       ADMIN_EMAILS: "owner@example.invalid",
-      ADMIN_OPERATIONS_EMAILS: "operations@example.invalid",
       ADMIN_CONTENT_EMAILS: "writer@example.invalid",
       ADMIN_STAFF_EMAILS: " Staff@example.invalid ,owner@example.invalid",
     } },

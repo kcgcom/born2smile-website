@@ -33,14 +33,9 @@ test("관리자 메뉴는 단독 홈·3대분류(분석·콘텐츠·점검)·단
     [
       ["방문 통계", "검색·지도", "리서치"],
       ["작업함", "포스트", "발행 일정", "이미지"],
-      ["색인 상태", "사이트 성능", "시스템 상태", "개발 참고"],
+      ["색인 상태", "사이트 성능", "시스템 상태"],
     ],
   );
-
-  const healthGroup = ADMIN_NAV_GROUPS.find((group) => group.id === "health")!;
-  const devItem = healthGroup.items.find((item) => item.label === "개발 참고")!;
-  assert.equal(devItem.dividerBefore, true);
-  assert.equal(devItem.badge, "내부");
 });
 
 test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페이지 탭에만 매칭된다", () => {
@@ -72,7 +67,6 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/system/indexnow", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "IndexNow", ariaCurrent: "location" },
     { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "사이트 성능", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/system/devtools/project", groupLabel: "점검", itemLabel: "개발 참고", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", ariaCurrent: "page" },
     { pathname: "/admin/operations/accounts", groupLabel: null, itemLabel: "설정", tabLabel: "계정 관리", ariaCurrent: "location" },
   ];

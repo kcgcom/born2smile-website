@@ -81,10 +81,7 @@ function MenuLinks({
       {group.items.map((item) => {
         const active = isAdminNavItemActive(pathname, item);
         return (
-          <li
-            key={item.href}
-            className={item.dividerBefore ? "mt-2 border-t border-slate-200/80 pt-2" : undefined}
-          >
+          <li key={item.href}>
             <Link
               href={item.href}
               onClick={() => {
@@ -105,20 +102,6 @@ function MenuLinks({
               }`}
             >
               <span>{item.label}</span>
-              {item.badge && (
-                <>
-                  {" "}
-                  <span
-                    className={`ml-auto shrink-0 whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                      active
-                        ? "bg-white/85 text-[var(--color-primary-dark)] lg:bg-blue-50"
-                        : "bg-slate-100 text-slate-600 lg:bg-slate-200/70"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                </>
-              )}
               <NavigationStatus />
             </Link>
           </li>

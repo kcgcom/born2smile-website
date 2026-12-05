@@ -6,6 +6,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
 import type { RevalidateTarget } from "@/lib/admin-revalidate";
 import { formatDateTimeKST } from "@/lib/date";
+import { EnvHealthSection } from "./EnvHealthSection";
 import { SentryIssueHistory } from "./SentryIssueHistory";
 import { useAdminApi, useAdminMutation } from "./useAdminApi";
 
@@ -78,7 +79,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-bold text-slate-900">시스템 상태</h1>
-        <p className="mt-1 text-sm text-slate-600">운영 오류 현황과 공개 캐시·웹훅 상태를 확인하고 수동으로 갱신합니다.</p>
+        <p className="mt-1 text-sm text-slate-600">운영 오류 현황과 공개 캐시·웹훅, 환경변수 설정 상태를 확인합니다.</p>
       </header>
 
       <SentryIssueHistory cursor={cursor} />
@@ -114,6 +115,8 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
 
         {revalidateNotice && <AdminNotice tone={revalidateNotice.tone}>{revalidateNotice.message}</AdminNotice>}
       </AdminSurface>
+
+      <EnvHealthSection />
     </div>
   );
 }

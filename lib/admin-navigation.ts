@@ -13,8 +13,6 @@ export interface AdminNavItem {
   exact?: boolean;
   matchPaths?: readonly string[];
   tabs?: readonly AdminPageTab[];
-  badge?: string;
-  dividerBefore?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -133,12 +131,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       {
         href: ADMIN_HOME.system,
         label: "시스템 상태",
-      },
-      {
-        href: "/admin/system/devtools/project",
-        label: "개발 참고",
-        badge: "내부",
-        dividerBefore: true,
       },
     ],
   },

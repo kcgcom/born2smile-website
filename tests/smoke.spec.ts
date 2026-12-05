@@ -121,6 +121,7 @@ test.describe('Smoke Tests', () => {
     const retiredPaths = [
       '/admin/operations',
       '/admin/system/devtools',
+      '/admin/system/devtools/project',
       '/admin/system/devtools/ref',
       '/admin/system/closures',
       '/admin/analysis/search',

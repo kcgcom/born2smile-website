@@ -51,6 +51,9 @@ async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = O
     else if (end.endsWith("/search-attention")) data = { configured: true, start: "2026-10-13", end: "2026-11-11", previousStart: "2026-09-13", previousEnd: "2026-10-12", fetchedAt: "2026-11-14T00:00:00Z", truncated: false, items: [] };
     return route.fulfill({ json: { data } });
   });
+  await page.route("**/api/dev/env-status", route => route.fulfill({
+    json: { data: { summary: { total: 0, configured: 0, missing: 0 }, variables: [] } },
+  }));
 }
 
 test("사이트맵 동기화 보류와 최근 색인 검사 결과를 구분해 표시한다", async ({ page }) => {
@@ -991,7 +994,7 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const health = menu.getByRole("list", { name: "점검", exact: true });
-  await expect(health.getByRole("link")).toHaveText(["색인 상태", "사이트 성능", "시스템 상태", "개발 참고 내부"]);
+  await expect(health.getByRole("link")).toHaveText(["색인 상태", "사이트 성능", "시스템 상태"]);
   await health.getByRole("link", { name: "시스템 상태", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/overview");
   await expect(health.getByRole("link", { name: "시스템 상태", exact: true })).toHaveAttribute("aria-current", "page");
@@ -999,6 +1002,7 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(page.getByRole("heading", { name: "시스템 상태", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오류 기록", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공개 캐시 관리", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "환경변수 상태", level: 2 })).toBeVisible();
 });
 
 test("작업함은 목록을 불러오는 동안 상태 탭과 검색창의 위치를 유지한다", async ({ page }) => {
@@ -1094,6 +1098,7 @@ test("시스템 상태는 오류 기록과 DB 캐시 웹훅 정상 상태를 한
   await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공개 캐시 관리", level: 2 })).toBeVisible();
   await expect(page.getByText(/DB 캐시 웹훅 정상 · 최근 24시간 오류 없음/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "환경변수 상태", level: 2 })).toBeVisible();
   expect(unwantedRequests).toEqual([]);
 });
 
@@ -1476,20 +1481,19 @@ test("콘텐츠 행동추천에서 두 검토 화면으로 이동한다", async 
   await expect(page).toHaveURL("/admin/content/tasks");
 });
 
-test("개발 참고 직접 진입 시 프로젝트 현황 단일 화면을 표시한다", async ({ page }) => {
+test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page);
   await page.route("**/api/dev/**", route => route.fulfill({ status: 503, json: { message: "메뉴 검증용 조회 차단" } }));
-  await page.goto("/admin/system/devtools/project");
+  await page.goto("/admin/system/overview");
   const menu = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
   const healthBtn = menu.getByRole("button", { name: "점검", exact: true });
   await expect(healthBtn).toHaveAttribute("aria-current", "location");
   await healthBtn.click();
   const healthList = menu.getByRole("list", { name: "점검", exact: true });
-  const development = healthList.getByRole("link", { name: "개발 참고 내부", exact: true });
-  await expect(development).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "개발 참고 세부 화면", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "환경변수 상태" })).toBeVisible();
+  const systemStatus = healthList.getByRole("link", { name: "시스템 상태", exact: true });
+  await expect(systemStatus).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "환경변수 상태", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "SNS 링크 상태" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
@@ -1761,13 +1765,12 @@ test("1024px 사이드바 환경에서 주요 관리자 화면이 가로 넘침 
     topicExpansion: { eligibleCount: 0, recommended: [], manualReview: [] },
   } } }));
   await page.route("**/api/admin/site-config/schedule", route => route.fulfill({ json: { data: { publishDays: [1, 3, 5] } } }));
-  await page.route("**/api/dev/env-status", route => route.fulfill({ json: { data: { summary: { total: 0, configured: 0, missing: 0 }, variables: [] } } }));
   for (const path of [
     "/admin/operations/search",
     "/admin/content/posts",
     "/admin/content/schedule",
     "/admin/content/strategy/actions",
-    "/admin/system/devtools/project",
+    "/admin/system/overview",
   ]) {
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "관리자 메뉴", exact: true })).toBeVisible();
