@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isValidCronAuthorization } from "../lib/cron-auth";
 import { compareSitemapUrls, decideSitemapSync, parseSitemapUrls } from "../lib/gsc-index-sitemap";
-import { toSitemapStatus } from "../lib/admin-search-console";
+import { selectFallbackSitemap, toSitemapStatus } from "../lib/admin-search-console";
 import {
   classifyIndexStatus,
   getDailyInspectionLimit,
@@ -43,6 +43,31 @@ describe("Search Console sitemap 상태", () => {
     assert.equal(toSitemapStatus({ errors: "2", warnings: "1", isPending: true }).status, "error");
     assert.equal(toSitemapStatus({ errors: "0", warnings: "1", isPending: true }).status, "warning");
     assert.equal(toSitemapStatus({ errors: "0", warnings: "0", isPending: true }).status, "pending");
+  });
+
+  test("대표 https 주소와 다른 사이트맵은 경고와 canonicalMismatch를 표시한다", () => {
+    const status = toSitemapStatus({
+      path: "http://www.born2smile.co.kr/sitemap.xml",
+      isPending: false,
+      warnings: "0",
+      errors: "0",
+      contents: [{ type: "web", submitted: "126", indexed: "0" }],
+    }, "2026-12-06T05:00:00.000Z");
+
+    assert.equal(status.status, "warning");
+    assert.equal(status.canonicalMismatch, true);
+    assert.equal(status.submittedUrlCount, 126);
+  });
+
+  test("대체 사이트맵 선택은 정확 일치와 https 프로토콜을 우선한다", () => {
+    const httpEntry = { path: "http://www.born2smile.co.kr/sitemap.xml", lastDownloaded: "2026-12-05T00:00:00Z" };
+    const apexHttps = { path: "https://born2smile.co.kr/sitemap.xml", lastDownloaded: "2026-12-04T00:00:00Z" };
+    const canonical = { path: "https://www.born2smile.co.kr/sitemap.xml", lastDownloaded: "2026-12-03T00:00:00Z" };
+
+    assert.equal(selectFallbackSitemap([httpEntry, apexHttps, canonical])?.path, canonical.path);
+    assert.equal(selectFallbackSitemap([httpEntry, apexHttps])?.path, apexHttps.path);
+    assert.equal(selectFallbackSitemap([httpEntry])?.path, httpEntry.path);
+    assert.equal(selectFallbackSitemap([{ path: "https://other.example.com/sitemap.xml" }]), null);
   });
 });
 

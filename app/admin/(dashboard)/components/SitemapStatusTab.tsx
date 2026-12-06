@@ -325,10 +325,10 @@ function TreeNodeItem({
     : undefined;
 
   const indentClass = depth === 0
-    ? (hasChildren ? "pl-1.5 sm:pl-3" : "pl-3.5 sm:pl-3")
+    ? (hasChildren ? "pl-1 md:pl-3" : "pl-3 md:pl-3")
     : depth === 1
-      ? (hasChildren ? "pl-4 sm:pl-8" : "pl-4 sm:pl-11")
-      : "pl-6 sm:pl-16";
+      ? (hasChildren ? "pl-1 md:pl-8" : "pl-3.5 md:pl-11")
+      : "pl-3.5 md:pl-16";
 
   const folderIssueSummary = hasChildren && !isExpanded
     ? [
@@ -479,7 +479,7 @@ function TreeNodeItem({
       </div>
 
       {hasChildren && isExpanded && (
-        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+        <ul className="ml-[21px] divide-y divide-slate-100 border-t border-l-2 border-slate-200/80 md:ml-0 md:border-l-0 md:border-t-slate-100">
           <SitemapTreeBranch
             nodes={node.children}
             depth={depth + 1}
@@ -634,10 +634,18 @@ export function SitemapStatusTab() {
                     {syncDisplay.label}
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-5 text-slate-500">
-                  <span className="break-all">{data.sitemapUrl}</span> · 확인{" "}
-                  <time dateTime={data.checkedAt}>{formatFullKST(data.checkedAt)}</time>
-                  {data.liveFetch.ok && ` · 최신 lastmod ${formatLastMod(data.sync.latestLastModified)}`}
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs leading-5 text-slate-500">
+                  <span className="break-all">{data.sitemapUrl}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="whitespace-nowrap">
+                    확인 <time dateTime={data.checkedAt}>{formatFullKST(data.checkedAt)}</time>
+                  </span>
+                  {data.liveFetch.ok && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="whitespace-nowrap">최신 lastmod {formatLastMod(data.sync.latestLastModified)}</span>
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -689,17 +697,17 @@ export function SitemapStatusTab() {
             </div>
 
             {confirmAllSubmit && (
-              <div role="region" aria-label="전체 IndexNow 재제출 확인" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                <p>
-                  공개 기준 URL {data.sync.expectedCount.toLocaleString("ko-KR")}개와 `/sitemap.xml`을 IndexNow에 일괄 제출할까요?
+              <div role="region" aria-label="전체 IndexNow 재제출 확인" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                <p className="break-keep">
+                  공개 기준 URL {data.sync.expectedCount.toLocaleString("ko-KR")}개와 /sitemap.xml을 IndexNow에 일괄 제출할까요?
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
                   <AdminActionButton
                     type="button"
                     tone="primary"
                     disabled={busyAction !== null}
                     onClick={() => handleIndexNowSubmit("all", { mode: "all" })}
-                    className="min-h-9 px-3 py-1.5 text-xs"
+                    className="min-h-11 px-3 py-1.5 text-xs sm:min-h-9"
                   >
                     {busyAction === "all" ? "제출 중…" : "제출 확인"}
                   </AdminActionButton>
@@ -708,7 +716,7 @@ export function SitemapStatusTab() {
                     tone="dark"
                     disabled={busyAction !== null}
                     onClick={() => setConfirmAllSubmit(false)}
-                    className="min-h-9 px-3 py-1.5 text-xs"
+                    className="min-h-11 px-3 py-1.5 text-xs sm:min-h-9"
                   >
                     취소
                   </AdminActionButton>
@@ -745,13 +753,23 @@ export function SitemapStatusTab() {
                   <span className={`h-2 w-2 rounded-full ${gscDisplay.dotClass}`} aria-hidden="true" />
                   <span>
                     {data.gscSitemap.submittedUrlCount == null
-                      ? gscDisplay.label
+                      ? (data.gscSitemap.notSubmitted ? "미제출" : gscDisplay.label)
                       : `제출 ${data.gscSitemap.submittedUrlCount.toLocaleString("ko-KR")}개`}
                   </span>
                 </dd>
                 <p className="mt-0.5 text-xs text-slate-500">
                   다운로드 {formatCompactMonthDay(data.gscSitemap.lastDownloaded)} · 오류 {data.gscSitemap.errors}
                 </p>
+                {data.gscSitemap.canonicalMismatch && (
+                  <p className="mt-0.5 break-all text-xs font-medium text-amber-700">
+                    등록 주소: {data.gscSitemap.path} (https:// 제출 권장)
+                  </p>
+                )}
+                {data.gscSitemap.notSubmitted && (
+                  <p className="mt-0.5 text-xs font-medium text-amber-700">
+                    Search Console에 /sitemap.xml 미등록
+                  </p>
+                )}
               </div>
 
               <div className="border-r border-slate-200 py-3 pr-3 md:px-3">
@@ -825,8 +843,8 @@ export function SitemapStatusTab() {
                   <summary className="cursor-pointer text-sm font-semibold text-amber-950">
                     사이트맵에 누락된 URL · {missingItems.length}개
                   </summary>
-                  <p className="mt-1 text-xs text-amber-900">
-                    상단의 “사이트맵 캐시 갱신” 버튼으로 `/sitemap.xml`을 재생성한 뒤 다시 확인해 주세요.
+                  <p className="mt-1 break-keep text-xs text-amber-900">
+                    상단의 “사이트맵 캐시 갱신” 버튼으로 /sitemap.xml을 재생성한 뒤 다시 확인해 주세요.
                   </p>
                   <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-amber-950">
                     {missingItems.map((item) => (
@@ -851,11 +869,11 @@ export function SitemapStatusTab() {
           )}
 
           <AdminSurface tone="white" className="overflow-hidden rounded-2xl">
-            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-2 pb-3 sm:px-5 xl:flex-row xl:items-center xl:justify-between xl:pt-3">
+            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-3 pb-3 sm:px-5 sm:pt-2 xl:flex-row xl:items-center xl:justify-between xl:pt-3">
               <div
                 role="group"
                 aria-label="사이트맵 상태 필터"
-                className="-mx-4 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-100 px-4 sm:-mx-5 sm:px-5 xl:mx-0 xl:-mb-3 xl:overflow-visible xl:border-b-0 xl:px-0"
+                className="grid grid-cols-2 gap-1.5 sm:-mx-5 sm:flex sm:flex-nowrap sm:gap-1 sm:overflow-x-auto sm:border-b sm:border-slate-100 sm:px-5 xl:mx-0 xl:-mb-3 xl:overflow-visible xl:border-b-0 xl:px-0"
               >
                 {([
                   { id: "all", label: "전체", count: counts.all },
@@ -870,17 +888,17 @@ export function SitemapStatusTab() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setQuickFilter(option.id)}
-                      className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                      className={`inline-flex min-h-11 shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:-mb-px sm:justify-start sm:rounded-none sm:border-0 sm:border-b-2 sm:bg-transparent sm:px-2.5 sm:text-sm ${
                         active
-                          ? "border-slate-900 font-semibold text-slate-900"
-                          : "border-transparent font-medium text-slate-500 hover:text-slate-800"
+                          ? "border-slate-900 bg-slate-900 font-semibold text-white sm:border-slate-900 sm:bg-transparent sm:text-slate-900"
+                          : "border-slate-200 bg-slate-50/80 font-medium text-slate-700 hover:bg-slate-100 sm:border-transparent sm:bg-transparent sm:text-slate-500 sm:hover:bg-transparent sm:hover:text-slate-800"
                       }`}
                     >
-                      <span>{option.label}</span>
+                      <span className="truncate">{option.label}</span>
                       <span
                         className={`text-xs tabular-nums ${
                           active
-                            ? "text-slate-900"
+                            ? "text-slate-200 sm:text-slate-900"
                             : option.id !== "all" && option.count > 0
                               ? "font-semibold text-amber-700"
                               : "text-slate-400"

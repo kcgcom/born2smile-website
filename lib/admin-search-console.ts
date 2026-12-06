@@ -7,6 +7,7 @@ import { searchReviewCandidates, type SearchAttention } from "./admin-overview";
 import { resolveGoogleCredentials } from "./google-workload-identity";
 
 const SEARCH_CONSOLE_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly";
+const CANONICAL_SITEMAP_URL = `${BASE_URL}/sitemap.xml`;
 const SITE_URL_CACHE_TTL_MS = 10 * 60 * 1000;
 const SEARCH_CONSOLE_READABLE_PERMISSION_LEVELS = new Set([
   "siteOwner",
@@ -52,6 +53,8 @@ export type SearchConsoleSitemapStatus = {
   errors: number;
   submittedUrlCount: number | null;
   checkedAt: string;
+  canonicalMismatch?: boolean;
+  notSubmitted?: boolean;
 };
 
 function parseCount(value: string | null | undefined): number {
@@ -59,17 +62,52 @@ function parseCount(value: string | null | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+export function selectFallbackSitemap(
+  sitemaps: readonly searchconsole_v1.Schema$WmxSitemap[],
+  canonicalUrl = CANONICAL_SITEMAP_URL,
+): searchconsole_v1.Schema$WmxSitemap | null {
+  const exact = sitemaps.find((entry) => entry.path === canonicalUrl);
+  if (exact) return exact;
+
+  const canonicalHost = getSiteHost(canonicalUrl);
+  const comparableHost = canonicalHost ? stripLeadingWww(canonicalHost) : null;
+
+  const candidates = sitemaps.filter((entry) => {
+    if (!entry.path) return false;
+    try {
+      const parsed = new URL(entry.path);
+      if (parsed.pathname !== "/sitemap.xml") return false;
+      if (!comparableHost) return true;
+      return stripLeadingWww(parsed.hostname.toLowerCase()) === comparableHost;
+    } catch {
+      return false;
+    }
+  });
+
+  if (candidates.length === 0) return null;
+  return candidates.sort((a, b) => {
+    const aHttps = a.path?.startsWith("https://") ? 1 : 0;
+    const bHttps = b.path?.startsWith("https://") ? 1 : 0;
+    if (aHttps !== bHttps) return bHttps - aHttps;
+    return (b.lastDownloaded ?? b.lastSubmitted ?? "").localeCompare(
+      a.lastDownloaded ?? a.lastSubmitted ?? "",
+    );
+  })[0] ?? null;
+}
+
 export function toSitemapStatus(
   sitemap: searchconsole_v1.Schema$WmxSitemap,
   checkedAt = new Date().toISOString(),
 ): SearchConsoleSitemapStatus {
+  const path = sitemap.path ?? CANONICAL_SITEMAP_URL;
+  const canonicalMismatch = path !== CANONICAL_SITEMAP_URL;
   const warnings = parseCount(sitemap.warnings);
   const errors = parseCount(sitemap.errors);
   const submitted = sitemap.contents?.find((content) => content.type === "web")?.submitted;
   const submittedUrlCount = submitted == null ? null : parseCount(submitted);
   const status = errors > 0
     ? "error"
-    : warnings > 0
+    : warnings > 0 || canonicalMismatch
       ? "warning"
       : sitemap.isPending
         ? "pending"
@@ -77,7 +115,7 @@ export function toSitemapStatus(
 
   return {
     status,
-    path: sitemap.path ?? `${BASE_URL}/sitemap.xml`,
+    path,
     isPending: sitemap.isPending ?? false,
     lastSubmitted: sitemap.lastSubmitted ?? null,
     lastDownloaded: sitemap.lastDownloaded ?? null,
@@ -85,6 +123,7 @@ export function toSitemapStatus(
     errors,
     submittedUrlCount,
     checkedAt,
+    ...(canonicalMismatch ? { canonicalMismatch: true } : {}),
   };
 }
 
@@ -232,14 +271,39 @@ function unavailableSitemapStatus(checkedAt = new Date().toISOString()): SearchC
   };
 }
 
+async function resolveSearchConsoleSitemapStatus(
+  searchconsole: searchconsole_v1.Searchconsole,
+  siteUrl: string,
+): Promise<SearchConsoleSitemapStatus> {
+  try {
+    const response = await searchconsole.sitemaps.get({
+      siteUrl,
+      feedpath: CANONICAL_SITEMAP_URL,
+    });
+    return toSitemapStatus(response.data);
+  } catch (getError: unknown) {
+    try {
+      const listResponse = await searchconsole.sitemaps.list({ siteUrl });
+      const fallback = selectFallbackSitemap(listResponse.data.sitemap ?? []);
+      if (fallback) {
+        return toSitemapStatus(fallback);
+      }
+      return {
+        ...unavailableSitemapStatus(),
+        notSubmitted: true,
+      };
+    } catch {
+      const message = getError instanceof Error ? getError.message : "알 수 없는 오류";
+      console.error(`[search-console] Sitemap 상태 조회 실패: ${message}`);
+      return unavailableSitemapStatus();
+    }
+  }
+}
+
 export async function fetchSearchConsoleSitemapStatus(): Promise<SearchConsoleSitemapStatus> {
   try {
     const { searchconsole, siteUrl } = await createSearchConsoleContext();
-    const response = await searchconsole.sitemaps.get({
-      siteUrl,
-      feedpath: `${BASE_URL}/sitemap.xml`,
-    });
-    return toSitemapStatus(response.data);
+    return await resolveSearchConsoleSitemapStatus(searchconsole, siteUrl);
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "알 수 없는 오류";
     console.error(`[search-console] Sitemap 상태 조회 실패: ${message}`);
@@ -419,14 +483,7 @@ export async function fetchSearchConsoleData(period: string, latestFinalDate: st
 
   const { start, end, compareStart, compareEnd, dataAsOf } = getPeriodDates(period, latestFinalDate);
 
-  const sitemapStatusPromise = searchconsole.sitemaps.get({
-    siteUrl,
-    feedpath: `${BASE_URL}/sitemap.xml`,
-  }).then((response) => toSitemapStatus(response.data)).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : "알 수 없는 오류";
-    console.error(`[search-console] Sitemap 상태 조회 실패: ${message}`);
-    return unavailableSitemapStatus();
-  });
+  const sitemapStatusPromise = resolveSearchConsoleSitemapStatus(searchconsole, siteUrl);
 
   // Parallel API calls: search performance queries + sitemap health
   const [currentRes, compareRes, queriesRes, pagesRes, pageQueryRes, blogPageQueryRes, blogSummaryRes, sitemapStatus] = await Promise.all([
