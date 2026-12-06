@@ -135,7 +135,7 @@ export function PostsFilterPanel({
   const hasActiveFilters = searchQuery.trim().length > 0 || !!tagFilter || categoryFilter !== "all" || statusFilter !== "all" || sortKey !== "newest";
 
   return (
-    <section className="rounded-xl bg-[var(--surface)] p-3 shadow-sm sm:p-5 lg:p-0 lg:shadow-none">
+    <section className="rounded-2xl bg-[var(--surface)] p-3 shadow-sm sm:p-5 lg:p-0 lg:shadow-none">
       <div className={`grid gap-2 ${onStatusFilterChange ? "grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(4,minmax(0,1fr))_auto]" : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(3,minmax(0,1fr))_auto]"}`}>
         <label className="relative block min-w-0">
           <span className="sr-only">제목 검색</span>

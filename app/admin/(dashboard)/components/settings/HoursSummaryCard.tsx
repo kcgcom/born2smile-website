@@ -35,7 +35,7 @@ export function HoursSummaryCard() {
 
   return (
     <AdminSurface tone="white" role="region" aria-label="진료시간" className="h-full space-y-3 rounded-2xl p-4 sm:p-6">
-      <h3 className="text-lg font-bold text-[var(--foreground)]">진료시간</h3>
+      <h2 className="text-lg font-bold text-[var(--foreground)]">진료시간</h2>
       {loading && !data && <LoadingPlaceholder />}
       {(error || (!loading && !data)) && (
         <AdminErrorState message={`진료시간 조회 실패: ${error ?? "설정 데이터를 불러올 수 없습니다."}`} onRetry={refetch} />

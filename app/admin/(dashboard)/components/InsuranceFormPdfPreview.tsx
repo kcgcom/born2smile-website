@@ -196,12 +196,12 @@ export function InsuranceFormPdfPreview({
   const zoomed = zoomIndex > 0;
   const zoomScale = ZOOM_LEVELS[zoomIndex];
   return <>
-    <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3">
-      <div className="flex min-h-11 min-w-0 flex-[1_1_10rem] flex-col justify-center">
+    <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 sm:px-4 sm:py-3">
+      <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
         {form && <p className="truncate text-sm text-slate-600">{form.insurer}</p>}
         <h2 className="truncate font-semibold">{form?.title ?? "양식 미리보기"}</h2>
       </div>
-      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+      <div className="flex shrink-0 items-center justify-end gap-2">
         <div role="group" aria-label="미리보기 배율"
           className="hidden shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-inset ring-slate-200 sm:flex">
           <AdminActionButton tone="dark" aria-label="미리보기 축소" title="축소"
@@ -218,6 +218,7 @@ export function InsuranceFormPdfPreview({
         </div>
         <AdminActionButton
           tone="primary"
+          className="shrink-0 whitespace-nowrap max-sm:px-3"
           disabled={!currentPage || invalidPhone || (includeClinicInfo && positions.length > 0 && clinicLoading)}
           onClick={() => window.print()}
         >

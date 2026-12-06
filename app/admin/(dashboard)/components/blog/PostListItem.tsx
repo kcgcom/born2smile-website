@@ -162,9 +162,11 @@ export function PostListItem({
             <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-medium ${categoryColor}`}>
               {getCategoryLabel(post.category)}
             </span>
-            <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
-              {statusLabel}
-            </span>
+            {!compactOnMobile && (
+              <span className={`shrink-0 rounded px-2 py-0.5 text-xs font-semibold ${statusClass}`}>
+                {statusLabel}
+              </span>
+            )}
             {draftRank !== null && (
               <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
                 추천 #{draftRank}
@@ -176,7 +178,7 @@ export function PostListItem({
               href={getAdminPreviewUrl(post.slug, post.category)}
               target="_blank"
               rel="noopener"
-              className="mt-2 block break-words font-medium leading-6 text-[var(--foreground)] hover:text-amber-600 hover:underline"
+              className="mt-1 flex min-h-11 items-center py-1 break-keep break-words font-medium leading-6 text-[var(--foreground)] hover:text-amber-600 hover:underline sm:mt-2 sm:block sm:min-h-0 sm:py-0"
               title={isDraft ? "초안 미리보기" : "예약 글 미리보기"}
             >
               {post.title}
@@ -186,7 +188,7 @@ export function PostListItem({
               href={getBlogPostUrl(post.slug, post.category)}
               target="_blank"
               rel="noopener"
-              className="mt-2 block break-words font-medium leading-6 text-[var(--foreground)] hover:text-[var(--color-primary)] hover:underline"
+              className="mt-1 flex min-h-11 items-center py-1 break-keep break-words font-medium leading-6 text-[var(--foreground)] hover:text-[var(--color-primary)] hover:underline sm:mt-2 sm:block sm:min-h-0 sm:py-0"
             >
               {post.title}
             </a>

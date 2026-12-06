@@ -29,7 +29,7 @@ export function CacheRefreshNotice({
               : `${label} 다시 저장할 필요는 없으며 잠시 후 공개 페이지를 확인해 주세요.`}
           </AdminNotice>
           {isOwner && (
-            <AdminActionButton tone="ghost" onClick={onRetry} disabled={disabled} className="min-h-11 px-3">
+            <AdminActionButton tone="dark" onClick={onRetry} disabled={disabled} className="min-h-11 px-3">
               공개 캐시 다시 갱신
             </AdminActionButton>
           )}

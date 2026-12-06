@@ -42,6 +42,7 @@ export function CopyGuideActions({
             type="button"
             onClick={() => copy(action)}
             tone={action.tone ?? "dark"}
+            className="flex-1 whitespace-nowrap px-2.5 sm:flex-none sm:px-3.5"
           >
             {action.icon === "link"
               ? <Link2 size={16} aria-hidden="true" />

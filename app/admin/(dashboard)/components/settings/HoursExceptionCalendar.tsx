@@ -32,8 +32,8 @@ export function HoursExceptionCalendar({ schedule, exceptions, disabled, notice,
   }
 
   return (
-    <AdminSurface ref={ref} tabIndex={-1} tone="white" role="region" aria-label="휴진일 달력" className="-mx-2 rounded-2xl pb-2 sm:mx-0 sm:p-6">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-0 sm:pt-0">
+    <AdminSurface ref={ref} tabIndex={-1} tone="white" role="region" aria-label="휴진일 달력" className="rounded-2xl px-1 pb-2 sm:p-6">
+      <div className="flex items-center justify-between gap-2 px-2 py-2 sm:px-0 sm:pt-0">
         <AdminActionButton tone="dark" aria-label="이전 달" onClick={() => changeMonth(-1)} className="size-12 shrink-0 p-0! focus-visible:outline-2 focus-visible:outline-blue-700">
           <ChevronLeft size={24} aria-hidden="true" />
         </AdminActionButton>

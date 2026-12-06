@@ -6,10 +6,11 @@ import { StaffRevisionList } from "@/app/admin/(dashboard)/components/blog/Staff
 export default function StaffPostsPage() {
   return (
     <div className="space-y-4">
-      <StaffRevisionList />
+      <h1 className="sr-only">블로그 공유</h1>
       <Suspense fallback={<AdminLoadingSkeleton variant="table" />}>
         <PostsSubTab publishedOnly />
       </Suspense>
+      <StaffRevisionList />
     </div>
   );
 }

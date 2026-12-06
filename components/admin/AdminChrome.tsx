@@ -10,7 +10,7 @@ function cx(...values: Array<string | false | null | undefined>) {
 
 type SurfaceTone = "dark" | "success" | "white";
 type PillTone = "amber" | "sky" | "slate" | "warning" | "success" | "white";
-type ActionTone = "ghost" | "primary" | "dark";
+type ActionTone = "ghost" | "primary" | "dark" | "danger";
 
 const surfaceToneClasses: Record<SurfaceTone, string> = {
   dark: "border border-slate-800/80 bg-slate-950/88 text-white shadow-lg shadow-slate-950/10 backdrop-blur-md",
@@ -31,6 +31,7 @@ const actionToneClasses: Record<ActionTone, string> = {
   ghost: "border border-white/15 bg-white/8 text-white hover:bg-white/14",
   primary: "bg-[var(--color-primary)] text-white shadow-sm shadow-blue-950/20 hover:bg-[var(--color-primary-dark)]",
   dark: "border border-slate-900/12 bg-slate-950/5 text-slate-800 hover:bg-slate-950/8",
+  danger: "border border-red-200 bg-red-50 text-red-700 hover:bg-red-100",
 };
 
 export const AdminSurface = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement> & {

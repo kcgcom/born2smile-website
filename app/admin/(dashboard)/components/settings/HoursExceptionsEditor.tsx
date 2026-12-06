@@ -126,7 +126,7 @@ export function HoursExceptionsEditor() {
           </AdminActionButton>
           {exceptionEditor !== null && (
             <AdminActionButton
-              tone="ghost"
+              tone="dark"
               disabled={saving}
               onClick={() => {
                 if (dirty && !window.confirm("저장하지 않은 변경사항이 있습니다. 편집을 닫으시겠습니까?")) return;
@@ -149,7 +149,7 @@ export function HoursExceptionsEditor() {
           {orderedExceptions.map(({ exception, index }) => (
             exceptionEditor !== index ? (
               <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                <div className="min-w-0 break-words">
+                <div className="min-w-0 break-keep break-words">
                   <span className="font-medium">{formatExceptionDateLabel(exception.date)}</span>
                   {" · "}{exception.time || (exception.open ? "운영시간 미설정" : "휴진")}
                   {exception.note ? ` · ${exception.note}` : null}
@@ -181,10 +181,10 @@ export function HoursExceptionsEditor() {
                   type="date"
                   value={exception.date}
                   onChange={(e) => setExceptionField(index, "date", e.target.value)}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                  className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
                   aria-label={`예외 일정 ${index + 1} 날짜`}
                 />
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-[var(--muted)]">
+                <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--muted)]">
                   <input
                     type="checkbox"
                     checked={exception.open}
@@ -198,7 +198,7 @@ export function HoursExceptionsEditor() {
                   value={exception.time}
                   onChange={(e) => setExceptionField(index, "time", e.target.value)}
                   placeholder={exception.open ? "10:00 - 15:00" : "휴진"}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                  className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
                   aria-label={`예외 일정 ${index + 1} 시간`}
                 />
                 <input
@@ -206,15 +206,15 @@ export function HoursExceptionsEditor() {
                   value={exception.note ?? ""}
                   onChange={(e) => setExceptionField(index, "note", e.target.value)}
                   placeholder="예: 현충일 휴진"
-                  className="rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
+                  className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
                   aria-label={`예외 일정 ${index + 1} 비고`}
                 />
                 <AdminActionButton
-                  tone="ghost"
+                  tone="danger"
                   onClick={() => removeException(index)}
-                  className="px-3 text-xs text-red-600 hover:text-red-700"
+                  className="min-h-11 px-3 text-sm sm:col-span-2 sm:w-fit"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   삭제
                 </AdminActionButton>
               </fieldset>

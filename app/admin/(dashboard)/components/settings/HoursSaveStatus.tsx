@@ -24,7 +24,7 @@ export function HoursSaveStatus({ editor }: { editor: ReturnType<typeof useHours
           <AdminNotice tone="warning">
             {fallbackRetry?.error ?? "진료시간은 저장됐지만 장애 대비 사본을 갱신하지 못했습니다."}
           </AdminNotice>
-          <AdminActionButton tone="ghost" onClick={retryFallback} disabled={saving} className="min-h-11 px-3">
+          <AdminActionButton tone="dark" onClick={retryFallback} disabled={saving} className="min-h-11 px-3">
             사본 다시 동기화
           </AdminActionButton>
         </div>

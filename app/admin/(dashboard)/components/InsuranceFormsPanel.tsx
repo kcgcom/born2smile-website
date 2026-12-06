@@ -117,47 +117,6 @@ export function InsuranceFormsPanel() {
 
   return (
     <AdminSurface tone="white" className="mx-auto max-w-7xl rounded-2xl p-4 sm:p-6">
-      <dialog ref={registrationDialog} id="insurance-form-registration" aria-labelledby="insurance-form-registration-title"
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
-        onCancel={(event) => { if (saving) event.preventDefault(); }}>
-        <form className="space-y-3" onSubmit={register}>
-          <h2 id="insurance-form-registration-title" className="text-lg font-semibold">양식 등록</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm font-medium">보험사명
-              <input name="insurer" className={inputClass} required maxLength={INSURANCE_FORM_NAME_LENGTH} />
-            </label>
-            <label className="grid gap-1 text-sm font-medium">양식명
-              <input name="title" className={inputClass} required maxLength={INSURANCE_FORM_NAME_LENGTH} />
-            </label>
-          </div>
-          <label className="grid gap-1 text-sm font-medium">PDF 파일
-            <input name="file" type="file" accept=".pdf,application/pdf" required aria-describedby="insurance-form-file-help"
-              className={`${inputClass} min-w-0 py-2 file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:py-1`} />
-          </label>
-          <p id="insurance-form-file-help" className="text-sm text-slate-600">환자 정보가 없는 빈 양식만 등록해 주세요. PDF 한 파일당 최대 4MB입니다.</p>
-          <details className="group border-t border-slate-200" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
-            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm font-medium text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
-              <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" /> 출처 주소 추가 (선택)
-            </summary>
-            <div className="grid gap-3 pb-3 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm font-medium">원본 PDF 주소
-                <input type="url" name="sourceUrl" className={inputClass} maxLength={INSURANCE_FORM_URL_LENGTH} placeholder="https://" />
-              </label>
-              <label className="grid gap-1 text-sm font-medium">보험사 안내 페이지 주소
-                <input type="url" name="sourcePageUrl" className={inputClass} maxLength={INSURANCE_FORM_URL_LENGTH} placeholder="https://" />
-              </label>
-            </div>
-          </details>
-          {registrationError && <p role="alert" className="text-sm text-red-700">{registrationError}</p>}
-          <div className="flex justify-end gap-2">
-            <AdminActionButton type="button" tone="dark" disabled={saving} onClick={() => registrationDialog.current?.close()}>
-              취소
-            </AdminActionButton>
-            <AdminActionButton tone="primary" type="submit" disabled={saving}>{saving ? "저장 중…" : "저장"}</AdminActionButton>
-          </div>
-        </form>
-      </dialog>
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="min-w-0 space-y-4">
           <h1 className="text-xl font-bold">치과보험 진료확인서</h1>
@@ -165,11 +124,11 @@ export function InsuranceFormsPanel() {
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">보험사명 또는 양식명 검색</span>
               <Search size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-500" />
-              <input ref={searchInput} type="search" placeholder="보험사명 또는 양식명 검색" value={query}
+              <input ref={searchInput} type="search" placeholder="보험사·양식 검색" value={query}
                 onChange={(event) => setQuery(event.target.value)} className={`${inputClass} pl-10`} />
             </label>
             <AdminActionButton tone="dark" aria-haspopup="dialog" aria-controls="insurance-form-registration"
-              className="shrink-0" disabled={saving} onClick={openRegistration}>
+              className="shrink-0 whitespace-nowrap max-sm:px-2.5" disabled={saving} onClick={openRegistration}>
               <Plus size={16} aria-hidden="true" /> 양식 등록
             </AdminActionButton>
           </div>
@@ -223,6 +182,47 @@ export function InsuranceFormsPanel() {
           />
         </section>
       </div>
+
+      <dialog ref={registrationDialog} id="insurance-form-registration" aria-labelledby="insurance-form-registration-title"
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
+        onCancel={(event) => { if (saving) event.preventDefault(); }}>
+        <form className="space-y-3" onSubmit={register}>
+          <h2 id="insurance-form-registration-title" className="text-lg font-semibold">양식 등록</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm font-medium">보험사명
+              <input name="insurer" className={inputClass} required maxLength={INSURANCE_FORM_NAME_LENGTH} />
+            </label>
+            <label className="grid gap-1 text-sm font-medium">양식명
+              <input name="title" className={inputClass} required maxLength={INSURANCE_FORM_NAME_LENGTH} />
+            </label>
+          </div>
+          <label className="grid gap-1 text-sm font-medium">PDF 파일
+            <input name="file" type="file" accept=".pdf,application/pdf" required aria-describedby="insurance-form-file-help"
+              className={`${inputClass} min-w-0 py-2 file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-2 file:py-1`} />
+          </label>
+          <p id="insurance-form-file-help" className="break-keep text-sm text-slate-600">환자 정보가 없는 빈 양식만 등록해 주세요. PDF 한 파일당 최대 4MB입니다.</p>
+          <details className="group border-t border-slate-200" onInvalidCapture={(event) => { event.currentTarget.open = true; }}>
+            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 rounded text-sm font-medium text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+              <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" /> 출처 주소 추가 (선택)
+            </summary>
+            <div className="grid gap-3 pb-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-sm font-medium">원본 PDF 주소
+                <input type="url" name="sourceUrl" className={inputClass} maxLength={INSURANCE_FORM_URL_LENGTH} placeholder="https://" />
+              </label>
+              <label className="grid gap-1 text-sm font-medium">보험사 안내 페이지 주소
+                <input type="url" name="sourcePageUrl" className={inputClass} maxLength={INSURANCE_FORM_URL_LENGTH} placeholder="https://" />
+              </label>
+            </div>
+          </details>
+          {registrationError && <p role="alert" className="text-sm text-red-700">{registrationError}</p>}
+          <div className="flex justify-end gap-2">
+            <AdminActionButton type="button" tone="dark" disabled={saving} onClick={() => registrationDialog.current?.close()}>
+              취소
+            </AdminActionButton>
+            <AdminActionButton tone="primary" type="submit" disabled={saving}>{saving ? "저장 중…" : "저장"}</AdminActionButton>
+          </div>
+        </form>
+      </dialog>
     </AdminSurface>
   );
 }

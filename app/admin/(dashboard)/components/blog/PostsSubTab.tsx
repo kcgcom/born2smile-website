@@ -245,8 +245,8 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
           />
           </div>
 
-          <section className="rounded-xl bg-[var(--surface)] p-3 shadow-sm sm:p-5">
-            <h3 className="mb-3 text-base font-bold text-[var(--foreground)] sm:mb-4">{publishedOnly ? "발행된 블로그" : "포스트 목록"}</h3>
+          <section className="rounded-2xl bg-[var(--surface)] p-3 shadow-sm sm:p-5">
+            <h2 className="mb-3 text-base font-bold text-[var(--foreground)] sm:mb-4">{publishedOnly ? "발행된 블로그" : "포스트 목록"}</h2>
             {filteredPosts.length === 0 ? (
               <div className="rounded-lg bg-[var(--background)] px-4 py-8 text-center text-sm text-[var(--muted)]">
                 검색 결과가 없습니다
@@ -290,10 +290,12 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
             )}
           </section>
 
-          <details className="rounded-xl border border-slate-200 bg-white p-4">
-            <summary className="cursor-pointer text-sm font-semibold text-slate-800">카테고리별 분포 보기</summary>
-            <div className="mt-4"><CategoryDistributionPanel posts={posts} today={today} /></div>
-          </details>
+          {!publishedOnly && (
+            <details className="rounded-2xl border border-slate-200 bg-white px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-slate-800">카테고리별 분포 보기</summary>
+              <div className="pb-3 pt-2"><CategoryDistributionPanel posts={posts} today={today} /></div>
+            </details>
+          )}
         </>
       )}
 

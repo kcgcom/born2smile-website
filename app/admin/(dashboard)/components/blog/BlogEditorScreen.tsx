@@ -347,7 +347,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
             </AdminNotice>
             {canPublish && (
               <AdminActionButton
-                tone="ghost"
+                tone="dark"
                 disabled={retryingCache}
                 className="min-h-11 px-3"
                 onClick={async () => {

@@ -268,7 +268,7 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     const mobileNotice = (await notice.boundingBox())!;
     expect(mobileNotice.y + mobileNotice.height).toBeLessThan(calendarBox!.y);
     expect(calendarBox!.y + calendarBox!.height).toBeLessThanOrEqual(hoursBox!.y);
-    expect(calendarBox!.width).toBeGreaterThan(hoursBox!.width);
+    expect(calendarBox!.width).toBeCloseTo(hoursBox!.width, 0);
     const dateBox = await calendar.getByRole("button", { name: "2026년 12월 15일", exact: true }).boundingBox();
     expect(dateBox!.width).toBeGreaterThanOrEqual(44);
     expect(dateBox!.height).toBeGreaterThanOrEqual(64);
@@ -702,6 +702,11 @@ test("모바일 휴진일 설정에서 예외 일정을 편집하고 저장 결�
   await card.getByRole("button", { name: "예외 일정 추가", exact: true }).click();
   const date = card.getByLabel("예외 일정 1 날짜");
   await expect(date).toBeFocused();
+  expect((await date.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const closeEdit = card.getByRole("button", { name: "예외 일정 편집 닫기", exact: true });
+  const removeButton = card.getByRole("button", { name: "삭제", exact: true });
+  await expect(closeEdit).not.toHaveClass(/\btext-white\b/);
+  await expect(removeButton).not.toHaveClass(/\btext-white\b/);
   await expect(settingsSection(page, "hours")).toHaveCount(0);
   await date.fill("2026-12-25");
   const note = card.getByRole("textbox", { name: "예외 일정 1 비고" });

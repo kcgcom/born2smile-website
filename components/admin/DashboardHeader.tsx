@@ -31,6 +31,7 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
   const mobileMenu = useMobileNavigation();
   const indicator = useRef<HTMLSpanElement>(null);
   const workspace = staff ? "staff" : "admin";
+  const canSwitchWorkspace = !staff || Boolean(canReturnToAdmin);
   const [logoutState, setLogoutState] = useState<"idle" | "pending" | "failed">("idle");
 
   async function handleLogout() {
@@ -74,7 +75,7 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         <div className="min-w-0 flex-1">
           <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>
             <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-58 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8"}`}>
-              <Link href="/" className="flex min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
+              <Link href="/" className="flex min-h-11 min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
                 <Image
                   src="/images/Logo_SNU.png"
                   alt="서울대학교 엠블럼"
@@ -85,19 +86,34 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
                 <span className="truncate text-lg font-bold tracking-tight text-white max-[359px]:text-base sm:text-2xl">{CLINIC.name}</span>
               </Link>
             </div>
-            <nav aria-label="업무 화면 전환" className={`${styles.track} relative isolate flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl p-0.5`}>
-              <span
-                ref={indicator}
-                aria-hidden="true"
-                data-workspace-indicator
-                className={`${styles.indicator} pointer-events-none absolute inset-y-0.5 ${staff ? "right-0.5" : "left-0.5"} ${WORKSPACE_WIDTH_CLASS} rounded-lg`}
-              />
-              {(!staff || canReturnToAdmin) && (
+            <nav
+              aria-label="업무 화면 전환"
+              className={canSwitchWorkspace
+                ? `${styles.track} relative isolate flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl p-0.5`
+                : "flex shrink-0 items-center whitespace-nowrap"}
+            >
+              {canSwitchWorkspace && (
+                <span
+                  ref={indicator}
+                  aria-hidden="true"
+                  data-workspace-indicator
+                  className={`${styles.indicator} pointer-events-none absolute inset-y-0.5 ${staff ? "right-0.5" : "left-0.5"} ${WORKSPACE_WIDTH_CLASS} rounded-lg`}
+                />
+              )}
+              {canSwitchWorkspace && (
                 <Link href="/admin" lang="en" aria-current={!staff ? "location" : undefined} onNavigate={staff ? () => { pendingWorkspace = "admin"; } : undefined} className={`${WORKSPACE_LINK_CLASS} ${staff ? INACTIVE_WORKSPACE_CLASS : ACTIVE_WORKSPACE_CLASS}`}>
                   Admin
                 </Link>
               )}
-              <Link href="/staff" lang="en" aria-current={staff ? "location" : undefined} onNavigate={!staff ? () => { pendingWorkspace = "staff"; } : undefined} className={`${WORKSPACE_LINK_CLASS} ${staff ? ACTIVE_WORKSPACE_CLASS : INACTIVE_WORKSPACE_CLASS}`}>
+              <Link
+                href="/staff"
+                lang="en"
+                aria-current={staff ? "location" : undefined}
+                onNavigate={!staff ? () => { pendingWorkspace = "staff"; } : undefined}
+                className={canSwitchWorkspace
+                  ? `${WORKSPACE_LINK_CLASS} ${staff ? ACTIVE_WORKSPACE_CLASS : INACTIVE_WORKSPACE_CLASS}`
+                  : "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold tracking-wide text-slate-100 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-200 sm:px-3.5 sm:text-base"}
+              >
                 Staff
               </Link>
             </nav>
@@ -123,16 +139,18 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         </header>
         </div>
         <MobileMenuPanel menu={mobileMenu} pathname={pathname} className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] shadow-sm">
-          <AdminActionButton
-            onClick={handleLogout}
-            disabled={logoutState === "pending"}
-            data-confirm-navigation
-            tone="dark"
-            className="mt-4 min-h-11 w-full justify-center rounded-full px-5 py-3 text-base"
-          >
-            <LogOut size={18} aria-hidden="true" />
-            {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
-          </AdminActionButton>
+          <div className="mt-4 border-t border-slate-200 pt-4">
+            <AdminActionButton
+              onClick={handleLogout}
+              disabled={logoutState === "pending"}
+              data-confirm-navigation
+              tone="dark"
+              className="min-h-11 w-full justify-center rounded-full px-5 py-3 text-base"
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {logoutState === "pending" ? "로그아웃 중…" : "로그아웃"}
+            </AdminActionButton>
+          </div>
         </MobileMenuPanel>
       </AdminSurface>
       {logoutState === "failed" && (

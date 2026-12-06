@@ -66,7 +66,7 @@ export function SectionShell({
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="min-w-0 break-words text-lg font-bold text-[var(--foreground)]">{title}</h3>
+            <h2 className="min-w-0 break-words text-lg font-bold text-[var(--foreground)]">{title}</h2>
             {(dirty || saved) && (
               <AdminPill tone={dirty ? "warning" : "success"} className={editing ? "text-xs max-sm:hidden" : "text-xs"}>
                 {dirty ? "수정됨" : "저장 완료"}
@@ -76,9 +76,9 @@ export function SectionShell({
           {!open && subtitle && (
             <p className="mt-0.5 break-words text-sm leading-5 text-[var(--muted)]">{subtitle}</p>
           )}
-          {open && <p className="mt-1 text-sm text-[var(--muted)]">{description}</p>}
+          {open && <p className="mt-1 break-keep text-sm text-[var(--muted)]">{description}</p>}
           {summary && (
-            <p className="mt-2 text-xs text-[var(--muted)]">{summary}</p>
+            <p className="mt-2 break-keep text-xs text-[var(--muted)]">{summary}</p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">

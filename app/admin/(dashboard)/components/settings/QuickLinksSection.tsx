@@ -23,12 +23,12 @@ const QUICK_LINKS: ReadonlyArray<{ label: string; href: string; icon: LucideIcon
 
 export function QuickLinksSection() {
   return (
-    <AdminSurface tone="white" className="rounded-2xl p-6">
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h3>
+    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
+        <h2 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h2>
         <AdminPill tone="white">외부 도구</AdminPill>
       </div>
-      <p className="mb-4 text-sm text-[var(--muted)]">
+      <p className="mb-4 break-keep text-sm text-[var(--muted)]">
         자주 여는 외부 운영 도구로 바로 이동할 수 있습니다.
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

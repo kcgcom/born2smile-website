@@ -51,8 +51,8 @@ export function EmergencyNoticeEditor() {
 
   return (
     <AdminSurface tone="white" role="region" aria-labelledby="emergency-notice-heading" className="min-w-0 space-y-4 rounded-2xl p-4 sm:p-6">
-      <h3 id="emergency-notice-heading" className="text-lg font-bold">긴급 공지</h3>
-      <p className="text-sm text-[var(--muted)]">홈페이지와 상담 안내 상단에 표시되며, 종료 시각에 자동으로 내려갑니다.</p>
+      <h2 id="emergency-notice-heading" className="text-lg font-bold">긴급 공지</h2>
+      <p className="break-keep text-sm text-[var(--muted)]">홈페이지와 상담 안내 상단에 표시되며, 종료 시각에 자동으로 내려갑니다.</p>
       {loading && <p role="status" className="text-sm">현재 공지를 불러오는 중…</p>}
       {error && <div className="flex flex-wrap items-center gap-2">
         <AdminNotice tone="warning">현재 공지를 불러오지 못했습니다.</AdminNotice>
@@ -83,10 +83,10 @@ export function EmergencyNoticeEditor() {
           <p className="font-medium">미리보기</p>
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{candidate}</p>
         </div>}
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <AdminActionButton type="submit" tone="primary" disabled={saving || loading || !!error || !candidate || !expiresAt}>즉시 게시</AdminActionButton>
           <AdminActionButton type="button" tone="dark" disabled={saving || loading || !active} onClick={() => void save("DELETE")}>지금 내리기</AdminActionButton>
-          {active && <AdminActionButton type="button" tone="dark" disabled={saving} onClick={() => {
+          {active && <AdminActionButton type="button" tone="dark" disabled={saving} className="col-span-2 sm:col-span-1" onClick={() => {
             setMessage(active.message);
             const localExpiration = new Date(Date.parse(active.expiresAt) + KST_OFFSET_MS).toISOString();
             setExpirationDate(localExpiration.slice(0, 10));

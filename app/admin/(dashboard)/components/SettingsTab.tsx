@@ -9,7 +9,7 @@ import { QuickLinksSection } from "./settings/QuickLinksSection";
 export function SettingsTab({ staffWorkspace = false }: { staffWorkspace?: boolean }) {
   return (
     <>
-      <h1 className="sr-only">병원 설정</h1>
+      <h1 className="sr-only">{staffWorkspace ? "직원 홈" : "병원 설정"}</h1>
       <div className="space-y-6">
         <div className={`grid items-stretch gap-6 has-[[data-settings-editing="true"]]:items-start ${staffWorkspace ? "lg:grid-cols-2" : "xl:grid-cols-2"}`}>
           <ClinicInfoEditor readOnly={staffWorkspace} />
