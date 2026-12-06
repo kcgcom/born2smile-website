@@ -12,14 +12,17 @@ import {
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { formatDateTimeKST } from "@/lib/date";
+import type { IndexNowRun } from "@/lib/indexnow";
 import type {
   SitemapStatusData,
   SitemapStatusItem,
 } from "@/lib/admin-sitemap-status";
 import {
+  applyIndexNowSubmissionToSitemapData,
   buildSitemapTree,
   collectExpandableNodeIds,
   filterSitemapTree,
+  getNodeIndexNowSubmitUrls,
   isSitemapItemIndexNowPending,
   isSitemapItemUnindexed,
   type SitemapQuickFilter,
@@ -28,8 +31,26 @@ import {
 import { AdminErrorState } from "./AdminErrorState";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { ApiSourceBadge } from "./insight/ApiSourceBadge";
-import { INDEXNOW_SOURCE } from "./IndexNowTab";
 import { fetchAdminResponse, useAdminApi, useAdminMutation } from "./useAdminApi";
+
+const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
+  accepted: "접수 완료",
+  pending_validation: "키 검증 대기",
+  no_urls: "대상 URL 없음",
+  missing_key: "키 미설정",
+  failed: "제출 실패",
+  skipped_dev: "개발 환경 자동 제출 생략",
+};
+
+const INDEXNOW_SOURCE: Record<IndexNowRun["source"], string> = {
+  scheduled: "예약 발행 작업",
+  post_publish: "글 발행",
+  post_update: "글 수정",
+  revision_apply: "리비전 적용",
+  research_update: "연구 자료 수정",
+  site_config_update: "병원 설정 변경",
+  manual: "수동 제출",
+};
 
 const DEFAULT_EXPANDED_IDS = new Set(["node:/blog"]);
 
@@ -198,7 +219,7 @@ function InspectionOpenButton({ url, savedLink }: { url: string; savedLink?: str
     }
   }
 
-  const buttonClass = "inline-flex min-h-9 items-center rounded-md px-2 text-xs font-medium text-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50";
+  const buttonClass = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8 md:px-2";
 
   return (
     <div className="inline-flex flex-col items-end">
@@ -224,7 +245,7 @@ function SitemapTreeBranch({
   onToggle,
   storageReady,
   busyAction,
-  onSubmitUrl,
+  onSubmitUrls,
 }: {
   nodes: readonly SitemapTreeNode[];
   depth: number;
@@ -233,7 +254,7 @@ function SitemapTreeBranch({
   onToggle: (id: string) => void;
   storageReady: boolean;
   busyAction: string | null;
-  onSubmitUrl: (url: string) => void;
+  onSubmitUrls: (actionKey: string, urls: string[]) => void;
 }) {
   return (
     <>
@@ -250,7 +271,7 @@ function SitemapTreeBranch({
             onToggle={onToggle}
             storageReady={storageReady}
             busyAction={busyAction}
-            onSubmitUrl={onSubmitUrl}
+            onSubmitUrls={onSubmitUrls}
           />
         );
       })}
@@ -267,7 +288,7 @@ function TreeNodeItem({
   onToggle,
   storageReady,
   busyAction,
-  onSubmitUrl,
+  onSubmitUrls,
 }: {
   node: SitemapTreeNode;
   depth: number;
@@ -277,21 +298,37 @@ function TreeNodeItem({
   onToggle: (id: string) => void;
   storageReady: boolean;
   busyAction: string | null;
-  onSubmitUrl: (url: string) => void;
+  onSubmitUrls: (actionKey: string, urls: string[]) => void;
 }) {
   const hasChildren = node.children.length > 0;
   const item = node.item;
   const indexingDisplay = item ? getIndexingDisplay(item) : null;
   const indexNowDisplay = item ? getIndexNowDisplay(item) : null;
-  const isRowPending = item ? isSitemapItemIndexNowPending(item) : false;
-  const canSubmitRow = Boolean(item && item.syncState !== "extra" && storageReady);
-  const rowActionKey = item ? `url:${item.url}` : "";
+  const selfPending = Boolean(item && isSitemapItemIndexNowPending(item));
+  const submitTarget = storageReady
+    ? getNodeIndexNowSubmitUrls(node, depth)
+    : { urls: [], isBatch: false };
+  const rowActionKey = submitTarget.isBatch
+    ? `branch:${node.id}`
+    : submitTarget.urls[0]
+      ? `url:${submitTarget.urls[0]}`
+      : "";
+  const submitButtonLabel = submitTarget.isBatch
+    ? selfPending
+      ? `${submitTarget.urls.length}개 일괄 제출`
+      : `하위 ${submitTarget.urls.length}개 제출`
+    : "IndexNow 제출";
+  const submitButtonTitle = submitTarget.isBatch
+    ? selfPending
+      ? `${node.label}과 미제출 하위 페이지 포함 총 ${submitTarget.urls.length}개를 IndexNow에 한 번에 제출합니다.`
+      : `${node.label}의 미제출 하위 페이지 ${submitTarget.urls.length}개를 IndexNow에 한 번에 제출합니다.`
+    : undefined;
 
   const indentClass = depth === 0
-    ? "pl-2 sm:pl-3"
+    ? (hasChildren ? "pl-1.5 sm:pl-3" : "pl-3.5 sm:pl-3")
     : depth === 1
-      ? "pl-6 sm:pl-9"
-      : "pl-10 sm:pl-14";
+      ? (hasChildren ? "pl-4 sm:pl-8" : "pl-4 sm:pl-11")
+      : "pl-6 sm:pl-16";
 
   const folderIssueSummary = hasChildren && !isExpanded
     ? [
@@ -304,25 +341,18 @@ function TreeNodeItem({
   return (
     <li className="relative">
       <div
-        className={`group grid grid-cols-1 gap-2 py-2.5 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_92px_118px_124px_92px] md:items-center md:gap-3 ${indentClass} ${
+        className={`group grid grid-cols-1 gap-2 py-2.5 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_88px_112px_110px_168px] md:items-center md:gap-3 ${indentClass} ${
           hasChildren && depth === 0 ? "bg-slate-50/40" : ""
         }`}
       >
         <div className="flex min-w-0 items-start gap-1.5">
-          {depth > 0 && (
-            <span
-              aria-hidden="true"
-              className="mt-2.5 hidden h-px w-2.5 shrink-0 bg-slate-300 sm:block"
-            />
-          )}
-
           {hasChildren ? (
             <button
               type="button"
               aria-expanded={isExpanded}
               aria-label={`${node.label} ${isExpanded ? "접기" : "펼치기"}`}
               onClick={() => onToggle(node.id)}
-              className="-ml-1 inline-flex min-h-11 min-w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700 md:min-h-8 md:min-w-7"
+              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700 md:min-h-8 md:min-w-7"
             >
               {isExpanded ? (
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -330,18 +360,18 @@ function TreeNodeItem({
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               )}
             </button>
-          ) : (
-            <span aria-hidden="true" className="inline-block w-7 shrink-0" />
-          )}
+          ) : depth === 0 ? (
+            <span aria-hidden="true" className="hidden w-7 shrink-0 md:inline-block" />
+          ) : null}
 
           <div className="min-w-0 flex-1 py-0.5">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 md:items-baseline">
               {item ? (
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`min-w-0 break-words text-sm hover:text-blue-700 hover:underline ${
+                  className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center break-words py-1 text-sm hover:text-blue-700 hover:underline md:my-0 md:inline md:min-h-0 md:py-0 ${
                     hasChildren ? "font-semibold text-slate-900" : "font-medium text-slate-800"
                   }`}
                 >
@@ -352,7 +382,7 @@ function TreeNodeItem({
                 <button
                   type="button"
                   onClick={() => onToggle(node.id)}
-                  className="text-left text-sm font-semibold text-slate-900 hover:text-blue-700"
+                  className="-my-1.5 inline-flex min-h-11 items-center text-left text-sm font-semibold text-slate-900 hover:text-blue-700 md:my-0 md:min-h-0"
                 >
                   {node.label}
                 </button>
@@ -430,26 +460,19 @@ function TreeNodeItem({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-1 pl-8 md:pl-0">
+        <div className="flex items-center justify-end gap-1.5">
           {item?.indexing?.status === "unknown" && (
             <InspectionOpenButton url={item.url} savedLink={item.indexing.inspectionResultLink} />
           )}
-          {canSubmitRow && item && (
+          {submitTarget.urls.length > 0 && (
             <button
               type="button"
               disabled={busyAction !== null}
-              onClick={() => onSubmitUrl(item.url)}
-              className={
-                isRowPending
-                  ? "inline-flex min-h-11 items-center rounded-lg bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8"
-                  : "inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-medium text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-              }
+              title={submitButtonTitle}
+              onClick={() => onSubmitUrls(rowActionKey, submitTarget.urls)}
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8"
             >
-              {busyAction === rowActionKey
-                ? "제출 중…"
-                : isRowPending
-                  ? "IndexNow 제출"
-                  : "재제출"}
+              {busyAction === rowActionKey ? "제출 중…" : submitButtonLabel}
             </button>
           )}
         </div>
@@ -465,7 +488,7 @@ function TreeNodeItem({
             onToggle={onToggle}
             storageReady={storageReady}
             busyAction={busyAction}
-            onSubmitUrl={onSubmitUrl}
+            onSubmitUrls={onSubmitUrls}
           />
         </ul>
       )}
@@ -481,8 +504,13 @@ export function SitemapStatusTab() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; message: string } | null>(null);
 
-  const { data, loading, error, isValidating, refetch } = useAdminApi<SitemapStatusData>("/api/admin/sitemap-status");
-  const { mutate: runMutation } = useAdminMutation<{ message?: string; timestamp?: string }>();
+  const { data, loading, error, isValidating, refetch, mutate } = useAdminApi<SitemapStatusData>("/api/admin/sitemap-status");
+  const { mutate: runMutation } = useAdminMutation<{
+    run?: IndexNowRun | null;
+    submittedUrls?: string[];
+    message?: string;
+    timestamp?: string;
+  }>();
 
   const counts = useMemo(() => {
     const items = data?.items ?? [];
@@ -543,7 +571,7 @@ export function SitemapStatusTab() {
       }
       const completedAt = result.data?.timestamp ? ` (${formatDateTimeKST(result.data.timestamp)})` : "";
       setNotice({ tone: "success", message: `사이트맵 캐시를 갱신했습니다.${completedAt}` });
-      refetch();
+      await refetch();
     } finally {
       setBusyAction(null);
     }
@@ -563,11 +591,20 @@ export function SitemapStatusTab() {
         setNotice({ tone: "error", message: result.error });
         return;
       }
+      const submittedRun = result.data?.run;
+      const submittedUrls = result.data?.submittedUrls;
+      if (submittedRun && Array.isArray(submittedUrls)) {
+        await mutate(
+          (current) => (current ? applyIndexNowSubmissionToSitemapData(current, submittedRun, submittedUrls) : current),
+          { revalidate: false },
+        );
+      } else {
+        await refetch();
+      }
       setNotice({
         tone: "success",
         message: result.data?.message ?? "IndexNow 제출을 완료했습니다.",
       });
-      refetch();
     } finally {
       setBusyAction(null);
     }
@@ -588,7 +625,7 @@ export function SitemapStatusTab() {
       {!loading && !error && data && syncDisplay && gscDisplay && (
         <>
           <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-5">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <h1 className="text-xl font-bold text-slate-900">사이트맵 점검</h1>
@@ -597,20 +634,20 @@ export function SitemapStatusTab() {
                     {syncDisplay.label}
                   </span>
                 </div>
-                <p className="mt-1 break-all text-xs text-slate-500">
-                  {data.sitemapUrl} · 확인{" "}
+                <p className="mt-1 text-xs leading-5 text-slate-500">
+                  <span className="break-all">{data.sitemapUrl}</span> · 확인{" "}
                   <time dateTime={data.checkedAt}>{formatFullKST(data.checkedAt)}</time>
                   {data.liveFetch.ok && ` · 최신 lastmod ${formatLastMod(data.sync.latestLastModified)}`}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                 <AdminActionButton
                   type="button"
                   tone="dark"
                   disabled={busyAction !== null}
                   onClick={handleRevalidateSitemap}
-                  className="text-xs sm:text-sm"
+                  className="w-full text-xs sm:w-auto sm:text-sm"
                 >
                   <RefreshCw className={`h-4 w-4 ${busyAction === "revalidate" ? "animate-spin" : ""}`} aria-hidden="true" />
                   {busyAction === "revalidate" ? "갱신 중…" : "사이트맵 캐시 갱신"}
@@ -621,7 +658,7 @@ export function SitemapStatusTab() {
                   tone="primary"
                   disabled={busyAction !== null || !data.indexNowSummary.storageReady || pendingSubmitCount === 0}
                   onClick={() => handleIndexNowSubmit("missing", { mode: "missing" })}
-                  className="text-xs sm:text-sm"
+                  className="w-full text-xs sm:w-auto sm:text-sm"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {busyAction === "missing"
@@ -629,23 +666,25 @@ export function SitemapStatusTab() {
                     : `미제출 URL IndexNow 제출 (${pendingSubmitCount}개)`}
                 </AdminActionButton>
 
-                <button
-                  type="button"
-                  disabled={busyAction !== null}
-                  onClick={() => setConfirmAllSubmit((current) => !current)}
-                  className="inline-flex min-h-11 items-center rounded-xl px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50"
-                >
-                  전체 재제출
-                </button>
+                <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => setConfirmAllSubmit((current) => !current)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:border-transparent"
+                  >
+                    전체 재제출
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={busyAction !== null || isValidating}
-                  onClick={refetch}
-                  className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50"
-                >
-                  {isValidating ? "확인 중…" : "다시 확인"}
-                </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null || isValidating}
+                    onClick={refetch}
+                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:border-transparent sm:text-slate-500"
+                  >
+                    {isValidating ? "확인 중…" : "다시 확인"}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -685,9 +724,9 @@ export function SitemapStatusTab() {
               </p>
             )}
 
-            {/* Compact 4-column KPI strip (no pills, no heavy nested cards) */}
-            <dl className="grid grid-cols-2 divide-y divide-slate-200 border-y border-slate-200 md:grid-cols-4 md:divide-x md:divide-y-0">
-              <div className="py-3 pr-3 md:px-3 md:first:pl-0">
+            {/* Compact 4-column KPI strip (2x2 on mobile, 4-col on desktop) */}
+            <dl className="grid grid-cols-2 border-y border-slate-200 md:grid-cols-4">
+              <div className="border-b border-r border-slate-200 py-3 pr-3 md:border-b-0 md:px-3 md:first:pl-0">
                 <dt className="text-xs font-medium text-slate-500">정합성</dt>
                 <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
                   {data.sync.liveCount.toLocaleString("ko-KR")}
@@ -700,7 +739,7 @@ export function SitemapStatusTab() {
                 </p>
               </div>
 
-              <div className="py-3 pl-3 md:px-3">
+              <div className="border-b border-slate-200 py-3 pl-3 md:border-b-0 md:border-r md:px-3">
                 <dt className="text-xs font-medium text-slate-500">Search Console</dt>
                 <dd className="mt-1 flex items-center gap-1.5 text-base font-bold tabular-nums text-slate-900">
                   <span className={`h-2 w-2 rounded-full ${gscDisplay.dotClass}`} aria-hidden="true" />
@@ -715,7 +754,7 @@ export function SitemapStatusTab() {
                 </p>
               </div>
 
-              <div className="py-3 pr-3 md:px-3">
+              <div className="border-r border-slate-200 py-3 pr-3 md:px-3">
                 <dt className="text-xs font-medium text-slate-500">Google 색인</dt>
                 <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
                   {data.indexingSummary.available
@@ -743,21 +782,32 @@ export function SitemapStatusTab() {
                     ? `최근 ${formatCompactMonthDay(data.indexNowSummary.latestAccepted.ran_at)} · ${INDEXNOW_SOURCE[data.indexNowSummary.latestAccepted.source]}`
                     : "접수 이력 없음"}
                 </p>
+                {data.indexNowSummary.latest && data.indexNowSummary.latest.status !== "accepted" && (
+                  <p
+                    className={`mt-0.5 text-xs font-medium ${
+                      data.indexNowSummary.latest.status === "pending_validation" ? "text-amber-700" : "text-red-700"
+                    }`}
+                    title={`${formatFullKST(data.indexNowSummary.latest.ran_at)} · ${INDEXNOW_SOURCE[data.indexNowSummary.latest.source]}`}
+                  >
+                    최근 실행: {INDEXNOW_STATUS[data.indexNowSummary.latest.status]}
+                    {data.indexNowSummary.latest.http_status !== null && ` (HTTP ${data.indexNowSummary.latest.http_status})`}
+                  </p>
+                )}
               </div>
             </dl>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-              <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-blue-700 hover:underline">
-                /sitemap.xml <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <div className="grid grid-cols-2 gap-x-2 gap-y-0.5 text-xs text-slate-600 sm:flex sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-1.5 sm:text-slate-500">
+              <a href="/sitemap.xml" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-blue-700 hover:underline sm:min-h-0">
+                /sitemap.xml <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </a>
-              <a href="/robots.txt" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-blue-700 hover:underline">
-                /robots.txt <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <a href="/robots.txt" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-blue-700 hover:underline sm:min-h-0">
+                /robots.txt <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </a>
-              <a href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-blue-700 hover:underline">
-                Google Search Console <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <a href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-blue-700 hover:underline sm:min-h-0">
+                Google Search Console <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </a>
-              <a href="https://searchadvisor.naver.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-blue-700 hover:underline">
-                네이버 서치어드바이저 <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              <a href="https://searchadvisor.naver.com/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 hover:text-blue-700 hover:underline sm:min-h-0">
+                네이버 서치어드바이저 <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
               </a>
             </div>
           </AdminSurface>
@@ -801,8 +851,12 @@ export function SitemapStatusTab() {
           )}
 
           <AdminSurface tone="white" className="overflow-hidden rounded-2xl">
-            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-3 pb-3 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-              <div role="group" aria-label="사이트맵 상태 필터" className="-mb-3 flex flex-wrap gap-1 border-b border-transparent lg:mb-0">
+            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-2 pb-3 sm:px-5 xl:flex-row xl:items-center xl:justify-between xl:pt-3">
+              <div
+                role="group"
+                aria-label="사이트맵 상태 필터"
+                className="-mx-4 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-100 px-4 sm:-mx-5 sm:px-5 xl:mx-0 xl:-mb-3 xl:overflow-visible xl:border-b-0 xl:px-0"
+              >
                 {([
                   { id: "all", label: "전체", count: counts.all },
                   { id: "mismatch", label: "불일치", count: counts.mismatch },
@@ -816,7 +870,7 @@ export function SitemapStatusTab() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setQuickFilter(option.id)}
-                      className={`inline-flex min-h-11 items-center gap-1.5 border-b-2 px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                      className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
                         active
                           ? "border-slate-900 font-semibold text-slate-900"
                           : "border-transparent font-medium text-slate-500 hover:text-slate-800"
@@ -839,8 +893,8 @@ export function SitemapStatusTab() {
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 lg:pt-0">
-                <label className="relative block min-w-0 flex-1 sm:w-64 sm:flex-none">
+              <div className="flex flex-nowrap items-center gap-2 xl:shrink-0">
+                <label className="relative block min-w-0 flex-1 sm:w-64 sm:flex-none xl:w-56">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                   <span className="sr-only">사이트맵 URL 검색</span>
                   <input
@@ -894,7 +948,7 @@ export function SitemapStatusTab() {
               <div>
                 <div
                   aria-hidden="true"
-                  className="hidden border-b border-slate-200 bg-slate-50/40 py-2 pl-10 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_92px_118px_124px_92px] md:gap-3"
+                  className="hidden border-b border-slate-200 bg-slate-50/40 py-2 pl-10 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_88px_112px_110px_168px] md:gap-3"
                 >
                   <span>구조 / 페이지</span>
                   <span>lastmod</span>
@@ -911,7 +965,7 @@ export function SitemapStatusTab() {
                     onToggle={handleToggleNode}
                     storageReady={data.indexNowSummary.storageReady}
                     busyAction={busyAction}
-                    onSubmitUrl={(url) => handleIndexNowSubmit(`url:${url}`, { mode: "urls", urls: [url] })}
+                    onSubmitUrls={(actionKey, urls) => handleIndexNowSubmit(actionKey, { mode: "urls", urls })}
                   />
                 </ul>
               </div>

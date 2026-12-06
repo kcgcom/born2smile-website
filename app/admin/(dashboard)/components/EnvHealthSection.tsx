@@ -273,7 +273,12 @@ export function EnvHealthSection() {
                             )}
                           </span>
                           <div className="min-w-0 flex-1 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
-                            <span className="block font-medium text-[var(--foreground)]">{v.label}</span>
+                            <div className="flex flex-wrap items-center gap-1.5 sm:contents">
+                              <span className="font-medium text-[var(--foreground)]">{v.label}</span>
+                              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium sm:hidden ${badgeStyle}`}>
+                                {badgeLabel}
+                              </span>
+                            </div>
                             <code className="mt-0.5 block break-all font-mono text-[11px] leading-4 text-[var(--muted)] sm:mt-0">
                               {v.key}
                             </code>
@@ -303,7 +308,7 @@ export function EnvHealthSection() {
                                 )}
                               </button>
                             )}
-                            <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium ${badgeStyle}`}>
+                            <span className={`hidden shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium sm:inline-flex ${badgeStyle}`}>
                               {badgeLabel}
                             </span>
                           </div>

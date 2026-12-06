@@ -66,7 +66,7 @@ function getStatusGroup(item: IndexStatusItem): StatusGroup {
   return "attention";
 }
 
-const inspectionActionClassName = "inline-flex min-h-8 items-center rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+const inspectionActionClassName = "inline-flex min-h-11 items-center rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-8";
 
 function SearchConsoleInspectionButton({ url, savedLink }: { url: string; savedLink?: string | null }) {
   const [loading, setLoading] = useState(false);
@@ -114,7 +114,7 @@ function IndexRows({ items, showReason = false, showLastCrawl = false }: { items
       {items.map((item) => (
         <li key={item.url} className={`grid gap-1 px-3 py-2 md:gap-x-4 ${effectiveStatus(item) === "unknown" ? "grid-cols-[minmax(0,1fr)_auto] gap-x-2" : "md:grid-cols-[minmax(0,1fr)_auto]"}`}>
           <div className="min-w-0 text-sm">
-            <a href={item.url} target="_blank" rel="noreferrer" className="break-all font-semibold text-blue-800 underline">
+            <a href={item.url} target="_blank" rel="noreferrer" className="-my-1.5 inline-flex min-h-11 items-center break-all py-1 font-semibold text-blue-800 underline sm:my-0 sm:inline sm:min-h-0 sm:py-0">
               {item.path}<span className="sr-only"> (새 창)</span>
             </a>
             {item.canonicalMismatch && (
@@ -217,9 +217,9 @@ export function IndexingStatusTab() {
       {!loading && !error && data && (
         <>
           <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0">
-                <h1 className="text-xl font-bold text-[var(--foreground)]">색인 상태</h1>
+                <h1 className="text-xl font-bold text-[var(--foreground)]">색인 현황</h1>
                 <p className="mt-1 text-sm text-slate-600">관리 대상 URL {data.items.length.toLocaleString("ko-KR")}개</p>
                 <details className="text-xs text-slate-600"><summary className="min-h-11 cursor-pointer py-3">검사 방식</summary><p>신규·문제 URL 우선 · 하루 50~200개 검사 · 30일 순환 목표</p></details>
                 {data.lastRun && (
@@ -236,7 +236,7 @@ export function IndexingStatusTab() {
                   <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <div role="status">
                       <p className="font-semibold">사이트맵 목록 동기화 보류</p>
-                      <p>
+                      <p className="break-keep">
                         {data.sitemapHold.reason === "url_mismatch"
                           ? `공개 사이트맵과 기준 목록의 차이 ${data.sitemapHold.differences ?? 0}개 확인 후 동기화 보류`
                           : data.sitemapHold.reason === "sitemap_unavailable"
@@ -244,7 +244,7 @@ export function IndexingStatusTab() {
                             : "기준 URL 목록을 확인할 수 없습니다."}
                         {data.sitemapHold.since ? ` · ${formatDateTimeKST(data.sitemapHold.since)}부터` : ""}
                       </p>
-                      <p>
+                      <p className="break-keep">
                         {data.summary.total > 0
                           ? "마지막으로 확인한 URL 목록을 사용합니다."
                           : "확인된 URL 목록이 없어 검사를 보류했습니다."}
@@ -264,7 +264,7 @@ export function IndexingStatusTab() {
                 )}
               </div>
 
-              <div role="group" aria-label="색인 상태 필터" className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:min-w-[480px]">
+              <div role="group" aria-label="색인 상태 필터" className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:min-w-[460px]">
                 {GROUPS.map(({ id, label, icon: Icon, color }) => (
                   <button
                     key={id}
@@ -272,7 +272,7 @@ export function IndexingStatusTab() {
                     aria-pressed={filter === id}
                     aria-controls="indexing-results"
                     onClick={() => setFilter((current) => current === id ? null : id)}
-                    className={`min-h-11 min-w-0 rounded-xl border-2 p-1.5 text-center hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:p-3 ${color} ${filter === id ? "border-slate-700" : "border-transparent"}`}
+                    className={`min-h-11 min-w-0 rounded-xl border-2 p-2.5 text-center hover:border-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:p-3 ${color} ${filter === id ? "border-slate-700" : "border-transparent"}`}
                   >
                     <Icon className="mx-auto size-4" aria-hidden="true" />
                     <span className="mt-1 block text-xs font-medium">{label}</span>

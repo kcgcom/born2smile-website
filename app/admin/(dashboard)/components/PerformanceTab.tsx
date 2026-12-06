@@ -152,38 +152,25 @@ export function PerformanceTab() {
         <h1 className="text-xl font-bold text-slate-900">사이트 성능</h1>
         <p className="mt-1 text-sm text-slate-600">페이지별 Lighthouse 검사와 전체 사이트의 실사용 성능을 확인합니다.</p>
       </header>
-      <AdminSurface tone="white" className="rounded-2xl p-4">
-        <label htmlFor="pagespeed-target" className="block text-sm font-semibold text-slate-900">Lighthouse 검사 페이지</label>
-        <select
-          id="pagespeed-target"
-          value={page.id}
-          onChange={event => {
-            const selected = PAGESPEED_TARGETS.find(target => target.id === event.target.value);
-            if (selected) setPage(selected);
-          }}
-          className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700 sm:max-w-md"
-        >
-          {PAGESPEED_TARGETS.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}
-        </select>
-        {page.id !== "home" && <p className="mt-2 text-xs text-slate-600">이 페이지는 새로 분석을 눌러 측정합니다.</p>}
-      </AdminSurface>
-      <PageSpeedResults key={page.id} page={page} strategy={strategy} setStrategy={setStrategy} />
+      <PageSpeedResults page={page} onPageChange={setPage} strategy={strategy} setStrategy={setStrategy} />
       <CruxPanel />
     </div>
   );
 }
 
-function PageSpeedResults({ page, strategy, setStrategy }: {
+function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
   page: PageSpeedTarget;
+  onPageChange: (page: PageSpeedTarget) => void;
   strategy: Strategy;
   setStrategy: (strategy: Strategy) => void;
 }) {
-  const [refreshingStrategy, setRefreshingStrategy] = useState<Strategy | null>(null);
+  const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
   const refreshLock = useRef(false);
-  const [refreshErrors, setRefreshErrors] = useState<Partial<Record<Strategy, string>>>({});
+  const [refreshErrors, setRefreshErrors] = useState<Record<string, string | undefined>>({});
   const [expandedAudit, setExpandedAudit] = useState<string | null>(null);
 
   const home = page.id === "home";
+  const currentKey = `${page.id}:${strategy}`;
   const targetQuery = home ? "" : `&target=${page.id}`;
   const mobileEndpoint = `/api/dev/pagespeed?strategy=mobile${targetQuery}`;
   const desktopEndpoint = `/api/dev/pagespeed?strategy=desktop${targetQuery}`;
@@ -200,42 +187,65 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
   const result = currentData?.result ?? null;
   const isStaleResponse = currentData?.stale === true;
 
-  const refreshing = refreshingStrategy === strategy;
-  const refreshError = refreshErrors[strategy];
+  const refreshing = refreshingKey === currentKey;
+  const refreshError = refreshErrors[currentKey];
   const handleRefresh = useCallback(async () => {
     if (refreshLock.current) return;
     refreshLock.current = true;
-    setRefreshingStrategy(strategy);
-    setRefreshErrors(previous => ({ ...previous, [strategy]: undefined }));
+    const requestKey = `${page.id}:${strategy}`;
+    setRefreshingKey(requestKey);
+    setRefreshErrors(previous => ({ ...previous, [requestKey]: undefined }));
     try {
       await forceRefetchAdminApi<SinglePSIData>(strategy === "mobile" ? mobileEndpoint : desktopEndpoint);
     } catch (error) {
-      setRefreshErrors(previous => ({ ...previous, [strategy]: error instanceof Error ? error.message : "분석을 완료하지 못했습니다. 다시 시도해 주세요." }));
+      setRefreshErrors(previous => ({ ...previous, [requestKey]: error instanceof Error ? error.message : "분석을 완료하지 못했습니다. 다시 시도해 주세요." }));
     } finally {
       refreshLock.current = false;
-      setRefreshingStrategy(null);
+      setRefreshingKey(null);
     }
-  }, [strategy, mobileEndpoint, desktopEndpoint]);
+  }, [page.id, strategy, mobileEndpoint, desktopEndpoint]);
 
   const fetchedTime = result ? new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
   }).format(new Date(result.fetchedAt)) : null;
   return (
     <>
-      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4">
-        <div role="group" aria-label="측정 환경" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:max-w-sm">
-          {(["mobile", "desktop"] as const).map(value => {
-            const Icon = value === "mobile" ? Smartphone : Monitor;
-            return <button key={value} type="button" aria-pressed={strategy === value}
-              onClick={() => { setStrategy(value); setExpandedAudit(null); }}
-              className={`flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${strategy === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>
-              <Icon size={16} className="shrink-0" aria-hidden="true" />{value === "mobile" ? "모바일" : "데스크톱"}
-            </button>;
-          })}
+      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0 flex-1 lg:max-w-sm">
+            <label htmlFor="pagespeed-target" className="block text-sm font-semibold text-slate-900">Lighthouse 검사 페이지</label>
+            <select
+              id="pagespeed-target"
+              value={page.id}
+              onChange={event => {
+                const selected = PAGESPEED_TARGETS.find(target => target.id === event.target.value);
+                if (selected) {
+                  setExpandedAudit(null);
+                  onPageChange(selected);
+                }
+              }}
+              className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-700"
+            >
+              {PAGESPEED_TARGETS.map(target => <option key={target.id} value={target.id}>{target.label}</option>)}
+            </select>
+          </div>
+          <div role="group" aria-label="측정 환경" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:max-w-sm lg:w-64 lg:shrink-0">
+            {(["mobile", "desktop"] as const).map(value => {
+              const Icon = value === "mobile" ? Smartphone : Monitor;
+              return <button key={value} type="button" aria-pressed={strategy === value}
+                onClick={() => { setStrategy(value); setExpandedAudit(null); }}
+                className={`flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${strategy === value ? "bg-white text-slate-900 shadow-sm" : "text-slate-600"}`}>
+                <Icon size={16} className="shrink-0" aria-hidden="true" />{value === "mobile" ? "모바일" : "데스크톱"}
+              </button>;
+            })}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs leading-5 text-slate-600">{fetchedTime ? `측정 ${fetchedTime} · 한국시간` : "아직 측정 결과가 없습니다."}</p>
-          <AdminActionButton onClick={handleRefresh} disabled={refreshingStrategy !== null} tone="dark" className="shrink-0 whitespace-nowrap text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="space-y-0.5 text-xs leading-5 text-slate-600">
+            <p>{fetchedTime ? `측정 ${fetchedTime} · 한국시간` : "아직 측정 결과가 없습니다."}</p>
+            {page.id !== "home" && <p>이 페이지는 새로 분석을 눌러 측정합니다.</p>}
+          </div>
+          <AdminActionButton onClick={handleRefresh} disabled={refreshingKey !== null} tone="dark" className="shrink-0 whitespace-nowrap text-sm">
             <RefreshCw size={14} aria-hidden="true" className={refreshing ? "animate-spin motion-reduce:animate-none" : ""} />
             {refreshing ? "분석 중…" : "새로 분석"}
           </AdminActionButton>
@@ -244,13 +254,13 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
         {(refreshing || (currentLoading && !result)) && <p role="status" className="text-sm text-slate-600">PageSpeed 분석 중… 잠시 기다려 주세요.</p>}
         {isStaleResponse && !refreshing && <p className="text-xs leading-5 text-slate-600">서버에서 최신 결과를 갱신합니다. 잠시 후 새로 분석하여 확인할 수 있습니다.</p>}
       </AdminSurface>
-      {(refreshError || currentError) && <AdminErrorState message={refreshError ?? currentError!} onRetry={refreshingStrategy === null ? handleRefresh : undefined} />}
+      {(refreshError || currentError) && <AdminErrorState message={refreshError ?? currentError!} onRetry={refreshingKey === null ? handleRefresh : undefined} />}
       {result && (refreshError || currentError) && <p className="text-sm text-slate-600">분석에 실패해 이전 측정 결과를 표시합니다.</p>}
       {!result && (currentLoading || refreshing) && <AdminLoadingSkeleton variant="full" />}
       {!result && !currentLoading && !refreshing && !currentError && !refreshError && <p role="status" className="text-sm text-slate-600">측정 결과가 없습니다. 새로 분석을 눌러 주세요.</p>}
       {result && <>
         {/* Lighthouse 카테고리 점수 */}
-        <AdminSurface tone="white" className="rounded-2xl p-6">
+        <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
           <h2 className="mb-4 text-sm font-semibold text-[var(--foreground)]">
             Lighthouse 점수
           </h2>
@@ -264,8 +274,8 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
 
         {/* 개선 기회 */}
         {result.audits.length > 0 && (
-          <AdminSurface tone="white" className="rounded-2xl px-6 py-2">
-            <details key={strategy} className="group">
+          <AdminSurface tone="white" className="rounded-2xl px-4 py-2 sm:px-6">
+            <details key={currentKey} className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
                 <h2>개선 항목 ({result.audits.length}개)</h2>
                 <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
@@ -286,11 +296,11 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
                           setExpandedAudit(isExpanded ? null : audit.id)
                         }
                         aria-expanded={hasDetails ? isExpanded : undefined}
-                        className={`flex w-full flex-col items-stretch gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 ${
+                        className={`flex w-full flex-col items-stretch gap-2 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
                             hasDetails ? "cursor-pointer hover:bg-[var(--background)]/50" : "cursor-default"
                           }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex min-w-0 items-center gap-2">
                           {hasDetails && (
                             <ChevronDown
                               size={14}
@@ -303,7 +313,7 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
                             {audit.title}
                           </span>
                         </div>
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
                           {audit.savingsMs != null && audit.savingsMs > 0 && (
                             <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
                               -{audit.savingsMs >= 1000
@@ -317,7 +327,7 @@ function PageSpeedResults({ page, strategy, setStrategy }: {
                             </span>
                           )}
                           {audit.displayValue && (
-                            <span className="w-full break-words text-xs text-[var(--muted)]">
+                            <span className="w-full break-words text-xs text-[var(--muted)] sm:w-auto">
                               {audit.displayValue}
                             </span>
                           )}

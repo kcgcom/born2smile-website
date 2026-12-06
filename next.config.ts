@@ -106,6 +106,11 @@ const nextConfig: NextConfig = {
         destination: "https://www.born2smile.co.kr/:path*",
         permanent: true,
       },
+      {
+        source: "/admin/system/indexnow",
+        destination: "/admin/system/sitemap",
+        permanent: false,
+      },
     ];
   },
   experimental: {

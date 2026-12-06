@@ -17,9 +17,11 @@ import {
   type SitemapStatusItem,
 } from "../lib/admin-sitemap-status";
 import {
+  applyIndexNowSubmissionToSitemapData,
   buildSitemapTree,
   collectExpandableNodeIds,
   filterSitemapTree,
+  getNodeIndexNowSubmitUrls,
 } from "../lib/sitemap-tree";
 
 describe("parseSitemapEntries", () => {
@@ -429,5 +431,94 @@ describe("sitemap tree builder", () => {
     const pending = filterSitemapTree(tree, "indexnow_pending", "");
     assert.equal(pending.matchedCount, 2);
     assert.deepEqual(pending.nodes.map((node) => node.id), ["node:/treatments", "node:/blog"]);
+
+    // 최상위 루트(depth 0)는 하위 일괄 제출을 허용하지 않는다
+    assert.deepEqual(getNodeIndexNowSubmitUrls(treatments, 0), { urls: [], isBatch: false });
+    assert.deepEqual(getNodeIndexNowSubmitUrls(blog, 0), { urls: [], isBatch: false });
+
+    // 하위 카테고리(depth 1)에서는 미제출 하위 페이지를 일괄 제출 대상으로 반환한다
+    assert.deepEqual(getNodeIndexNowSubmitUrls(implantCategory, 1), {
+      urls: [`${BASE_URL}/blog/implant/newer-post`],
+      isBatch: true,
+    });
+
+    // 최상위 루트 본인이 미제출이면 본인 URL 1개만 제출한다
+    const pendingBlogTree = buildSitemapTree([
+      makeItem({
+        path: "/blog",
+        indexNow: { state: "unrecorded", lastAcceptedAt: null, source: null },
+      }),
+      makeItem({
+        path: "/blog/implant/newer-post",
+        title: "최신 임플란트 관리",
+        indexNow: { state: "needs_submission", lastAcceptedAt: null, source: null },
+      }),
+    ]);
+    assert.deepEqual(getNodeIndexNowSubmitUrls(pendingBlogTree[0], 0), {
+      urls: [`${BASE_URL}/blog`],
+      isBatch: false,
+    });
+  });
+
+  test("수동 IndexNow 접수 응답을 사이트맵 상태에 즉시 반영한다", () => {
+    const baseData = buildSitemapStatusData({
+      checkedAt: "2026-12-06T00:00:00.000Z",
+      liveFetch: {
+        ok: true,
+        httpStatus: 200,
+        fetchedAt: "2026-12-06T00:00:00.000Z",
+        responseDate: null,
+        cacheState: "HIT",
+        error: null,
+      },
+      liveEntries: [
+        { url: BASE_URL, path: "/", lastModified: null, changeFrequency: "weekly", priority: 1 },
+        { url: `${BASE_URL}/about`, path: "/about", lastModified: null, changeFrequency: "monthly", priority: 0.8 },
+      ],
+      expectedRecords: [
+        { url: BASE_URL, path: "/", slug: null, updatedAt: null, tracksFreshness: false },
+        { url: `${BASE_URL}/about`, path: "/about", slug: null, updatedAt: null, tracksFreshness: false },
+      ],
+      gscSitemap: {
+        status: "healthy",
+        path: `${BASE_URL}/sitemap.xml`,
+        isPending: false,
+        lastSubmitted: null,
+        lastDownloaded: null,
+        warnings: 0,
+        errors: 0,
+        submittedUrlCount: 2,
+        checkedAt: "2026-12-06T00:00:00.000Z",
+      },
+      indexingAvailable: false,
+      indexingByUrl: new Map(),
+      indexNowState: {
+        storageReady: true,
+        siteLatest: null,
+        siteLatestAccepted: null,
+        byPath: new Map(),
+        byPostSlug: new Map(),
+      },
+      robotsSummary: { sitemapUrl: `${BASE_URL}/sitemap.xml`, disallow: [] },
+    });
+
+    assert.equal(baseData.indexNowSummary.unrecordedCount, 2);
+    assert.equal(baseData.indexNowSummary.submittableUrls.length, 2);
+
+    const acceptedRun: IndexNowRun = {
+      status: "accepted",
+      source: "manual",
+      url_count: 1,
+      http_status: 200,
+      started_at: "2026-12-06T03:00:00.000Z",
+      ran_at: "2026-12-06T03:00:01.000Z",
+    };
+
+    const updated = applyIndexNowSubmissionToSitemapData(baseData, acceptedRun, [`${BASE_URL}/about`]);
+    assert.equal(updated.indexNowSummary.unrecordedCount, 1);
+    assert.deepEqual(updated.indexNowSummary.submittableUrls, [BASE_URL]);
+    const aboutItem = updated.items.find((item) => item.path === "/about")!;
+    assert.equal(aboutItem.indexNow.state, "accepted");
+    assert.equal(aboutItem.indexNow.lastAcceptedAt, acceptedRun.ran_at);
   });
 });

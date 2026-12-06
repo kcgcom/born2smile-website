@@ -136,7 +136,7 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
   const refetch = useCallback(() => {
     // SWR mutate can reject on revalidation errors. Keep the failure in hook state
     // instead of letting an unhandled promise trip the route error boundary.
-    void mutate().catch(() => {});
+    return mutate().then(() => undefined, () => undefined);
   }, [mutate]);
 
   return {
@@ -146,6 +146,7 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
     updatedAt: lastResponse?.endpoint === endpoint ? lastResponse.at : cached?.savedAt ?? null,
     error: swrError ? (swrError instanceof Error ? swrError.message : "알 수 없는 오류") : null,
     refetch,
+    mutate,
   };
 }
 

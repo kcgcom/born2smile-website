@@ -5,7 +5,6 @@ import { ALL_CATEGORY_SLUGS } from "./blog/category-slugs";
 import { normalizeSitemapPath } from "./gsc-index-sitemap";
 import { getSupabaseAdmin } from "./supabase-admin";
 import { isMissingTableError } from "./supabase-errors";
-import { getTodayKST } from "./date";
 
 const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
@@ -20,12 +19,6 @@ export type IndexNowSource =
 type IndexNowStatus = "accepted" | "pending_validation" | "no_urls" | "missing_key" | "failed" | "skipped_dev";
 type IndexNowResult = { status: IndexNowStatus; url_count: number; http_status: number | null };
 export type IndexNowRun = IndexNowResult & { source: IndexNowSource; started_at: string; ran_at: string };
-export type IndexNowHistory = {
-  storageReady: boolean;
-  latest: IndexNowRun | null;
-  latestAccepted: IndexNowRun | null;
-  post?: { updatedAt: string; needsSubmission: boolean } | null;
-};
 
 export interface IndexNowStateMap {
   storageReady: boolean;
@@ -284,36 +277,6 @@ export async function getIndexNowStateMap(): Promise<IndexNowStateMap> {
   }
 
   return { storageReady: true, siteLatest, siteLatestAccepted, byPath, byPostSlug };
-}
-
-export async function getIndexNowHistory(slug?: string): Promise<IndexNowHistory> {
-  const { data, error } = await getSupabaseAdmin().from(TABLE)
-    .select("latest, latest_accepted")
-    .eq("scope", slug ? `post:${slug}` : "site")
-    .maybeSingle<StoredIndexNowState>();
-  if (isMissingTableError(error)) {
-    return { storageReady: false, latest: null, latestAccepted: null };
-  }
-  if (error) throw error;
-  const latestAccepted = data?.latest_accepted ?? null;
-  if (!slug) return { storageReady: true, latest: data?.latest ?? null, latestAccepted };
-
-  const { data: post, error: postError } = await getSupabaseAdmin().from("blog_posts")
-    .select("updated_at")
-    .eq("slug", slug)
-    .eq("published", true)
-    .lte("date", getTodayKST())
-    .maybeSingle<{ updated_at: string }>();
-  if (postError) throw postError;
-  return {
-    storageReady: true,
-    latest: null,
-    latestAccepted,
-    post: post ? {
-      updatedAt: post.updated_at,
-      needsSubmission: !latestAccepted || Date.parse(post.updated_at) > Date.parse(latestAccepted.started_at),
-    } : null,
-  };
 }
 
 export async function submitBlogPostToIndexNow(

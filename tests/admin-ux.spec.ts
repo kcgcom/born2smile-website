@@ -42,6 +42,18 @@ async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = O
     };
     else if (end.endsWith("/search-console")) data = search;
     else if (end.endsWith("/indexing-status")) data = indexing;
+    else if (end.endsWith("/sitemap-status")) data = {
+      checkedAt: "2026-11-12T00:00:00Z",
+      sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml",
+      liveFetch: { ok: true, httpStatus: 200, fetchedAt: "2026-11-12T00:00:00Z", responseDate: null, cacheState: "HIT", error: null },
+      sync: { status: "healthy", liveCount: 1, expectedCount: 1, missingCount: 0, extraCount: 0, latestLastModified: null },
+      typeCounts: { core: 1, treatment: 0, "blog-hub": 0, "blog-post": 0, research: 0, other: 0 },
+      gscSitemap: { status: "healthy", path: "https://www.born2smile.co.kr/sitemap.xml", isPending: false, lastSubmitted: null, lastDownloaded: null, warnings: 0, errors: 0, submittedUrlCount: 1, checkedAt: "2026-11-12T00:00:00Z" },
+      indexingSummary: { available: true, indexed: 1, attention: 0, unchecked: 0, failed: 0 },
+      indexNowSummary: { storageReady: true, latest: null, latestAccepted: null, needsSubmissionCount: 0, unrecordedCount: 0, submittableUrls: [] },
+      robots: { sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml", disallow: ["/admin"] },
+      items: [{ url: "https://www.born2smile.co.kr", path: "/", title: "홈", type: "core", syncState: "matched", lastModified: null, changeFrequency: "weekly", priority: 1, slug: null, updatedAt: null, indexing: null, indexNow: { state: "accepted", lastAcceptedAt: "2026-11-12T00:00:00Z", source: "manual" } }],
+    };
     else if (end.endsWith("/sentry-issues")) data = { configured: true, items: [] };
     else if (end.endsWith("/conversion")) data = { ...conversion, period: url.searchParams.get("period") ?? "30d" };
     else if (end.endsWith("/health")) data = { summary: { healthy: true, events24h: 201, ctaEvents24h: 5, lastEventAt: null } };
@@ -101,9 +113,9 @@ test("색인 상태 사전 조회가 401로 실패해도 화면에 들어가면 
       : route.fulfill({ json: { data: indexing } });
   });
 
-  await page.goto("/admin/system/overview");
-  const link = page.getByRole("navigation", { name: "관리자 메뉴", exact: true })
-    .getByRole("link", { name: "색인 상태", exact: true });
+  await page.goto("/admin/system/sitemap");
+  const link = page.getByRole("navigation", { name: "사이트맵·색인 세부 화면", exact: true })
+    .getByRole("link", { name: "색인 현황", exact: true });
   const rejected = page.waitForResponse(response =>
     new URL(response.url()).pathname === "/api/admin/indexing-status" && response.status() === 401,
   );
@@ -112,7 +124,7 @@ test("색인 상태 사전 조회가 401로 실패해도 화면에 들어가면 
 
   await link.dispatchEvent("click");
   await expect(page).toHaveURL("/admin/system/indexing");
-  await expect(page.getByRole("heading", { name: "색인 상태", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "색인 현황", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: `${path} (새 창)`, exact: true })).toBeVisible();
   await expect(page.getByText("유효하지 않은 인증 토큰입니다")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
@@ -335,7 +347,7 @@ for (const width of [360, 390]) {
     for (const [path, activeGroup, tabNavName, tabCount] of [
       ["/admin/content/posts", "콘텐츠", null, 0],
       ["/admin/operations/search", "분석", "검색·지도 세부 화면", 2],
-      ["/admin/system/indexing", "점검", "색인 상태 세부 화면", 3],
+      ["/admin/system/sitemap", "점검", "사이트맵·색인 세부 화면", 2],
       ["/admin/operations/settings", null, "설정 세부 화면", 2],
     ] as const) {
       await page.goto(path);
@@ -994,7 +1006,7 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const health = menu.getByRole("list", { name: "점검", exact: true });
-  await expect(health.getByRole("link")).toHaveText(["색인 상태", "사이트 성능", "시스템 상태"]);
+  await expect(health.getByRole("link")).toHaveText(["사이트맵·색인", "사이트 성능", "시스템 상태"]);
   await health.getByRole("link", { name: "시스템 상태", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/overview");
   await expect(health.getByRole("link", { name: "시스템 상태", exact: true })).toHaveAttribute("aria-current", "page");
@@ -1523,52 +1535,6 @@ test("모바일은 메뉴를 압축하고 검색과 목록을 차트보다 먼�
   expect(ratio).toBeGreaterThanOrEqual(4.5);
 });
 
-test("IndexNow는 게시물의 최근 수정본에 제출이 필요한지 표시한다", async ({ page }) => {
-  await setup(page);
-  await page.route("**/api/admin/blog-posts?status=published", (route) => route.fulfill({
-    json: { data: [post, { ...post, slug: "recently-accepted", title: "최근 접수된 글" }] },
-  }));
-  const accepted = {
-    status: "accepted", source: "post_publish", url_count: 3, http_status: 200,
-    started_at: "2026-11-12T01:00:00Z", ran_at: "2026-11-12T01:00:01Z",
-  };
-  await page.route("**/api/admin/indexnow-status*", (route) => {
-    const slug = new URL(route.request().url()).searchParams.get("slug");
-    return route.fulfill({ json: { data: {
-      storageReady: true,
-      latest: slug ? null : accepted,
-      latestAccepted: accepted,
-      post: slug ? { updatedAt: "2026-11-12T03:00:00Z", needsSubmission: slug === post.slug } : undefined,
-    } } });
-  });
-
-  await page.goto("/admin/system/indexing");
-  await expect(page.getByRole("heading", { name: "색인 상태", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "IndexNow 자동 제출" })).toHaveCount(0);
-  const health = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "점검", exact: true });
-  const indexingItem = health.getByRole("link", { name: "색인 상태", exact: true });
-  const navigation = page.getByRole("navigation", { name: "색인 상태 세부 화면", exact: true });
-  await expect(indexingItem).toHaveAttribute("aria-current", "page");
-  await expect(navigation.getByRole("link")).toHaveText(["색인 현황", "사이트맵", "IndexNow"]);
-  await expect(navigation.getByRole("link", { name: "색인 현황", exact: true })).toHaveAttribute("aria-current", "page");
-  const indexNowLink = navigation.getByRole("link", { name: "IndexNow", exact: true });
-  await indexNowLink.click();
-  await expect(page).toHaveURL("/admin/system/indexnow");
-  await expect(indexingItem).toHaveAttribute("aria-current", "location");
-  await expect(indexNowLink).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "방문 통계 세부 화면" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "IndexNow 자동 제출", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "최근 실행" })).toBeVisible();
-  const postSelect = page.getByLabel("조회할 공개 게시물");
-  await postSelect.selectOption({ label: post.title });
-  await expect(page.getByText("제출 필요", { exact: true })).toBeVisible();
-  await expect(page.getByText("URL 3개 · HTTP 200")).toBeVisible();
-  await postSelect.selectOption({ label: "최근 접수된 글" });
-  await expect(page.getByText("최신 수정본 접수 완료")).toBeVisible();
-  await postSelect.selectOption({ label: "사이트 전체" });
-  await expect(page.getByRole("heading", { name: "최근 실행" })).toBeVisible();
-});
-
 test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회하고 캐시 갱신과 수동 제출을 실행한다", async ({ page }) => {
   await setup(page);
   let revalidateBody: unknown = null;
@@ -1620,7 +1586,14 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
     },
     indexNowSummary: {
       storageReady: true,
-      latest: null,
+      latest: {
+        status: "failed",
+        source: "scheduled",
+        url_count: 2,
+        http_status: 429,
+        started_at: "2026-12-05T15:05:00.000Z",
+        ran_at: "2026-12-05T15:05:01.000Z",
+      },
       latestAccepted: {
         status: "accepted",
         source: "post_publish",
@@ -1720,40 +1693,74 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
     await route.fulfill({ json: { data: { revalidated: true, target: "sitemap", timestamp: "2026-12-06T00:05:00.000Z" } } });
   });
   await page.route("**/api/admin/indexnow-submit", async (route) => {
-    submitBodies.push(route.request().postDataJSON());
-    await route.fulfill({ json: { data: { message: "IndexNow에 URL 2개를 접수했습니다." } } });
+    const body = route.request().postDataJSON() as { mode: string; urls?: string[] };
+    submitBodies.push(body);
+    const submittedUrls = body.mode === "urls"
+      ? (body.urls ?? [])
+      : body.mode === "missing"
+        ? ["https://www.born2smile.co.kr/treatments/implant"]
+        : [
+            "https://www.born2smile.co.kr",
+            "https://www.born2smile.co.kr/treatments/implant",
+            "https://www.born2smile.co.kr/blog/implant/care",
+          ];
+    await route.fulfill({
+      json: {
+        data: {
+          run: {
+            status: "accepted",
+            source: "manual",
+            url_count: submittedUrls.length,
+            http_status: 200,
+            started_at: "2026-12-06T03:30:00.000Z",
+            ran_at: "2026-12-06T03:30:01.000Z",
+          },
+          submittedUrls,
+          message: `IndexNow에 URL ${submittedUrls.length}개를 접수했습니다.`,
+        },
+      },
+    });
   });
 
   await page.goto("/admin/system/indexing");
-  const navigation = page.getByRole("navigation", { name: "색인 상태 세부 화면", exact: true });
-  await navigation.getByRole("link", { name: "사이트맵", exact: true }).click();
+  const navigation = page.getByRole("navigation", { name: "사이트맵·색인 세부 화면", exact: true });
+  await expect(navigation.getByRole("link")).toHaveText(["사이트맵 점검", "색인 현황"]);
+  await navigation.getByRole("link", { name: "사이트맵 점검", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/sitemap");
+  await expect(page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "사이트맵·색인", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "사이트맵 점검", level: 1 })).toBeVisible();
+  await expect(page.getByText("최근 실행: 제출 실패 (HTTP 429)")).toBeVisible();
   await expect(page.getByRole("list", { name: "사이트맵 구조 트리" })).toBeVisible();
   await expect(page.getByText("사이트맵에 누락된 URL · 1개")).toBeVisible();
-
-  await page.getByRole("button", { name: "진료 안내 펼치기" }).click();
-  await expect(page.getByRole("link", { name: /임플란트/ })).toBeVisible();
 
   await page.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
   await expect(page.getByText(/사이트맵 캐시를 갱신했습니다/)).toBeVisible();
   expect(revalidateBody).toEqual({ target: "sitemap" });
 
-  await page.getByRole("button", { name: "미제출 URL IndexNow 제출 (2개)" }).click();
-  await expect(page.getByText("IndexNow에 URL 2개를 접수했습니다.")).toBeVisible();
-  expect(submitBodies[0]).toEqual({ mode: "missing" });
-
-  await page.getByRole("button", { name: /^IndexNow 미제출/ }).click();
-  await expect(page.getByText("2개 URL 표시")).toBeVisible();
-
+  // 최상위 루트(진료 안내)에는 하위 일괄 제출 버튼이 없고, 하위 카테고리(임플란트)에만 표시된다
+  await expect(page.getByRole("button", { name: "하위 1개 제출", exact: true })).toHaveCount(1);
   await Promise.all([
     page.waitForResponse((response) => response.url().includes("/api/admin/indexnow-submit")),
-    page.getByRole("button", { name: "IndexNow 제출", exact: true }).first().click(),
+    page.getByRole("button", { name: "하위 1개 제출", exact: true }).click(),
   ]);
-  expect(submitBodies[1]).toEqual({
+  expect(submitBodies[0]).toEqual({
     mode: "urls",
-    urls: ["https://www.born2smile.co.kr/treatments/implant"],
+    urls: ["https://www.born2smile.co.kr/blog/implant/care"],
   });
+  await expect(page.getByRole("button", { name: "하위 1개 제출", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "미제출 URL IndexNow 제출 (1개)" })).toBeVisible();
+
+  await page.getByRole("button", { name: "진료 안내 펼치기" }).click();
+  await expect(page.getByRole("link", { name: /임플란트/ })).toBeVisible();
+
+  await page.getByRole("button", { name: /^IndexNow 미제출/ }).click();
+  await expect(page.getByText("1개 URL 표시")).toBeVisible();
+
+  await page.getByRole("button", { name: "미제출 URL IndexNow 제출 (1개)" }).click();
+  await expect(page.getByText("IndexNow에 URL 1개를 접수했습니다.")).toBeVisible();
+  expect(submitBodies[1]).toEqual({ mode: "missing" });
+  await expect(page.getByText("0개 URL 표시")).toBeVisible();
+  await expect(page.getByRole("button", { name: "미제출 URL IndexNow 제출 (0개)" })).toBeDisabled();
 
   await page.getByRole("button", { name: "전체 재제출" }).click();
   await Promise.all([

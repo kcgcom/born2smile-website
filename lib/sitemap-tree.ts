@@ -1,7 +1,8 @@
 import { TREATMENTS } from "./constants";
 import { ALL_CATEGORY_SLUGS, getCategoryLabel } from "./blog/category-slugs";
 import { normalizeSitemapPath } from "./gsc-index-sitemap";
-import type { SitemapStatusItem } from "./admin-sitemap-status";
+import type { SitemapStatusData, SitemapStatusItem } from "./admin-sitemap-status";
+import type { IndexNowRun } from "./indexnow";
 
 export type SitemapQuickFilter = "all" | "mismatch" | "unindexed" | "indexnow_pending";
 
@@ -312,4 +313,95 @@ export function collectExpandableNodeIds(nodes: readonly SitemapTreeNode[]): str
   }
   walk(nodes);
   return ids;
+}
+
+export function collectPendingIndexNowUrls(node: SitemapTreeNode): string[] {
+  const urls: string[] = [];
+  function walk(current: SitemapTreeNode) {
+    if (current.item && isSitemapItemIndexNowPending(current.item)) {
+      urls.push(current.item.url);
+    }
+    for (const child of current.children) {
+      walk(child);
+    }
+  }
+  walk(node);
+  return [...new Set(urls)];
+}
+
+export function getNodeIndexNowSubmitUrls(
+  node: SitemapTreeNode,
+  depth: number,
+): { urls: string[]; isBatch: boolean } {
+  // 최상위 루트(depth 0)에서는 하위 일괄 제출을 허용하지 않고 본인 URL만 제출한다.
+  if (depth >= 1 && node.children.length > 0) {
+    const pending = collectPendingIndexNowUrls(node);
+    if (pending.length === 0) return { urls: [], isBatch: false };
+    const hasPendingDescendant = pending.some((url) => url !== node.item?.url);
+    return { urls: pending, isBatch: hasPendingDescendant };
+  }
+
+  if (node.item && isSitemapItemIndexNowPending(node.item)) {
+    return { urls: [node.item.url], isBatch: false };
+  }
+  return { urls: [], isBatch: false };
+}
+
+export function applyIndexNowSubmissionToSitemapData(
+  current: SitemapStatusData,
+  run: IndexNowRun,
+  submittedUrls: readonly string[],
+): SitemapStatusData {
+  if (run.status !== "accepted") {
+    return {
+      ...current,
+      indexNowSummary: {
+        ...current.indexNowSummary,
+        latest: run,
+      },
+    };
+  }
+
+  const submittedSet = new Set(submittedUrls);
+  let needsSubmissionCount = 0;
+  let unrecordedCount = 0;
+  const submittableUrls: string[] = [];
+
+  const items = current.items.map((item) => {
+    const updatedItem: SitemapStatusItem = submittedSet.has(item.url)
+      ? {
+          ...item,
+          indexNow: {
+            state: "accepted",
+            lastAcceptedAt: run.ran_at,
+            source: run.source,
+          },
+        }
+      : item;
+
+    if (updatedItem.syncState !== "extra") {
+      if (updatedItem.indexNow.state === "needs_submission") {
+        needsSubmissionCount += 1;
+        submittableUrls.push(updatedItem.url);
+      } else if (updatedItem.indexNow.state === "unrecorded") {
+        unrecordedCount += 1;
+        submittableUrls.push(updatedItem.url);
+      }
+    }
+
+    return updatedItem;
+  });
+
+  return {
+    ...current,
+    indexNowSummary: {
+      ...current.indexNowSummary,
+      latest: run,
+      latestAccepted: run,
+      needsSubmissionCount,
+      unrecordedCount,
+      submittableUrls,
+    },
+    items,
+  };
 }

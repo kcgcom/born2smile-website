@@ -6,6 +6,7 @@ import {
   ADMIN_SETTINGS_ITEM,
   INDEXING_ENDPOINT,
   MOBILE_PSI_ENDPOINT,
+  SITEMAP_ENDPOINT,
   getActiveAdminNavItem,
   getAdminNavHref,
   getAdminNavItemAriaCurrent,
@@ -33,7 +34,7 @@ test("관리자 메뉴는 단독 홈·3대분류(분석·콘텐츠·점검)·단
     [
       ["방문 통계", "검색·지도", "리서치"],
       ["작업함", "포스트", "발행 일정", "이미지"],
-      ["색인 상태", "사이트 성능", "시스템 상태"],
+      ["사이트맵·색인", "사이트 성능", "시스템 상태"],
     ],
   );
 });
@@ -63,9 +64,8 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/content/posts/implant-care", groupLabel: "콘텐츠", itemLabel: "포스트", tabLabel: null, ariaCurrent: "location" },
     { pathname: "/admin/content/schedule", groupLabel: "콘텐츠", itemLabel: "발행 일정", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/content/images", groupLabel: "콘텐츠", itemLabel: "이미지", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/system/indexing", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "색인 현황", ariaCurrent: "page" },
-    { pathname: "/admin/system/sitemap", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "사이트맵", ariaCurrent: "location" },
-    { pathname: "/admin/system/indexnow", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "IndexNow", ariaCurrent: "location" },
+    { pathname: "/admin/system/sitemap", groupLabel: "점검", itemLabel: "사이트맵·색인", tabLabel: "사이트맵 점검", ariaCurrent: "page" },
+    { pathname: "/admin/system/indexing", groupLabel: "점검", itemLabel: "사이트맵·색인", tabLabel: "색인 현황", ariaCurrent: "location" },
     { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "사이트 성능", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", ariaCurrent: "page" },
@@ -94,8 +94,7 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     assert.equal(getAdminNavItemAriaCurrent(entry.pathname, activeItem!), entry.ariaCurrent, entry.pathname);
 
     if (entry.tabLabel) {
-      const expectedTabCount = entry.itemLabel === "색인 상태" ? 3 : 2;
-      assert.equal(activeItem?.tabs?.length, expectedTabCount, `${entry.itemLabel} should have ${expectedTabCount} page tabs`);
+      assert.equal(activeItem?.tabs?.length, 2, `${entry.itemLabel} should have 2 page tabs`);
       const matchedTabs = activeItem!.tabs!.filter((tab) => isAdminTabActive(entry.pathname, tab));
       assert.deepEqual(
         matchedTabs.map((tab) => tab.label),
@@ -120,8 +119,7 @@ test("작업 목록 쿼리 유지와 PSI·색인 사전 조회 매핑을 보존�
   );
 
   assert.equal(getAdminPreloadEndpoint("/admin/system/monitoring"), MOBILE_PSI_ENDPOINT);
+  assert.equal(getAdminPreloadEndpoint("/admin/system/sitemap"), SITEMAP_ENDPOINT);
   assert.equal(getAdminPreloadEndpoint("/admin/system/indexing"), INDEXING_ENDPOINT);
-  assert.equal(getAdminPreloadEndpoint("/admin/system/sitemap"), null);
-  assert.equal(getAdminPreloadEndpoint("/admin/system/indexnow"), null);
   assert.equal(getAdminPreloadEndpoint("/admin/operations/overview"), null);
 });

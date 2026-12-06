@@ -89,12 +89,12 @@ export function CruxPanel() {
                 <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-blue-700">기간별 수치 보기</summary>
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead><tr><th scope="col">수집 기간</th>{METRICS.map(metric => <th key={metric.id} scope="col" className="p-2">{metric.label}</th>)}</tr></thead>
+                    <thead><tr><th scope="col" className="whitespace-nowrap py-2 pr-3">수집 기간</th>{METRICS.map(metric => <th key={metric.id} scope="col" className="whitespace-nowrap p-2">{metric.label}</th>)}</tr></thead>
                     <tbody>
                       {history.toReversed().map(point => (
                         <tr key={point.end} className="border-t border-slate-200">
-                          <th scope="row" className="py-2 font-normal">{point.start} ~ {point.end}</th>
-                          {METRICS.map(metric => <td key={metric.id} className="p-2">{formatMetric(point[metric.id], metric.unit)}</td>)}
+                          <th scope="row" className="whitespace-nowrap py-2 pr-3 font-normal">{point.start} ~ {point.end}</th>
+                          {METRICS.map(metric => <td key={metric.id} className="whitespace-nowrap p-2">{formatMetric(point[metric.id], metric.unit)}</td>)}
                         </tr>
                       ))}
                     </tbody>

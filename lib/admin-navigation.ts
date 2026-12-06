@@ -26,6 +26,7 @@ export const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
 export const INDEXING_PATH = "/admin/system/indexing";
 export const SITEMAP_PATH = "/admin/system/sitemap";
 export const INDEXING_ENDPOINT = "/api/admin/indexing-status";
+export const SITEMAP_ENDPOINT = "/api/admin/sitemap-status";
 
 export const ADMIN_HOME_ITEM: AdminNavItem = {
   href: ADMIN_HOME.operations,
@@ -118,12 +119,11 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "점검",
     items: [
       {
-        href: INDEXING_PATH,
-        label: "색인 상태",
+        href: SITEMAP_PATH,
+        label: "사이트맵·색인",
         tabs: [
+          { href: SITEMAP_PATH, label: "사이트맵 점검" },
           { href: INDEXING_PATH, label: "색인 현황" },
-          { href: SITEMAP_PATH, label: "사이트맵" },
-          { href: "/admin/system/indexnow", label: "IndexNow" },
         ],
       },
       {
@@ -208,6 +208,7 @@ export function getAdminNavHref(href: string, tasksListQuery: string): string {
 export function getAdminPreloadEndpoint(href: string): string | null {
   const basePath = getAdminBasePath(href);
   if (basePath === PERFORMANCE_PATH) return MOBILE_PSI_ENDPOINT;
+  if (basePath === SITEMAP_PATH) return SITEMAP_ENDPOINT;
   if (basePath === INDEXING_PATH) return INDEXING_ENDPOINT;
   return null;
 }
