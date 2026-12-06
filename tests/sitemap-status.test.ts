@@ -12,8 +12,15 @@ import {
 import {
   buildSitemapStatusData,
   classifySitemapUrlType,
+  resolveStaticSitemapTitle,
   type ExpectedSitemapRecord,
+  type SitemapStatusItem,
 } from "../lib/admin-sitemap-status";
+import {
+  buildSitemapTree,
+  collectExpandableNodeIds,
+  filterSitemapTree,
+} from "../lib/sitemap-tree";
 
 describe("parseSitemapEntries", () => {
   const root = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
@@ -318,5 +325,109 @@ describe("buildSitemapStatusData", () => {
     ]);
     assert.equal(result.indexNowSummary.needsSubmissionCount, 2);
     assert.equal(result.indexNowSummary.unrecordedCount, 0);
+    assert.equal(resolveStaticSitemapTitle("/treatments/implant"), "임플란트");
+  });
+});
+
+describe("sitemap tree builder", () => {
+  const makeItem = (overrides: Partial<SitemapStatusItem> & { path: string }): SitemapStatusItem => ({
+    url: overrides.path === "/" ? BASE_URL : `${BASE_URL}${overrides.path}`,
+    path: overrides.path,
+    title: overrides.title ?? resolveStaticSitemapTitle(overrides.path),
+    type: overrides.type ?? classifySitemapUrlType(overrides.path),
+    syncState: overrides.syncState ?? "matched",
+    lastModified: overrides.lastModified ?? null,
+    changeFrequency: null,
+    priority: null,
+    slug: overrides.slug ?? null,
+    updatedAt: null,
+    indexing: overrides.indexing ?? {
+      status: "indexed",
+      canonicalMismatch: false,
+      lastCrawlTime: null,
+      inspectedAt: null,
+      inspectionResultLink: null,
+      coverageState: null,
+      error: null,
+    },
+    indexNow: overrides.indexNow ?? {
+      state: "accepted",
+      lastAcceptedAt: "2026-11-20T01:00:00.000Z",
+      source: "manual",
+    },
+  });
+
+  test("URL 계층에 맞춰 트리를 구성하고 하위 문제 건수를 집계한다", () => {
+    const items: SitemapStatusItem[] = [
+      makeItem({ path: "/" }),
+      makeItem({ path: "/about" }),
+      makeItem({ path: "/treatments" }),
+      makeItem({
+        path: "/treatments/implant",
+        indexNow: { state: "unrecorded", lastAcceptedAt: null, source: null },
+      }),
+      makeItem({ path: "/blog", lastModified: "2026-11-23T00:00:00.000Z" }),
+      makeItem({ path: "/blog/implant", lastModified: "2026-11-23T00:00:00.000Z" }),
+      makeItem({
+        path: "/blog/implant/older-post",
+        title: "이전 글",
+        lastModified: "2026-11-10T00:00:00.000Z",
+      }),
+      makeItem({
+        path: "/blog/implant/newer-post",
+        title: "최신 임플란트 관리",
+        lastModified: "2026-11-23T00:00:00.000Z",
+        syncState: "missing",
+        indexing: {
+          status: "unknown",
+          canonicalMismatch: false,
+          lastCrawlTime: null,
+          inspectedAt: null,
+          inspectionResultLink: null,
+          coverageState: null,
+          error: null,
+        },
+        indexNow: { state: "needs_submission", lastAcceptedAt: null, source: null },
+      }),
+      makeItem({ path: "/contact" }),
+    ];
+
+    const tree = buildSitemapTree(items);
+    assert.deepEqual(tree.map((node) => node.id), [
+      "node:/",
+      "node:/about",
+      "node:/treatments",
+      "node:/blog",
+      "group:other",
+    ]);
+
+    const treatments = tree.find((node) => node.id === "node:/treatments")!;
+    assert.equal(treatments.stats.descendantCount, 1);
+    assert.equal(treatments.stats.indexNowPendingCount, 1);
+
+    const blog = tree.find((node) => node.id === "node:/blog")!;
+    assert.equal(blog.children.length, 1);
+    const implantCategory = blog.children[0];
+    assert.equal(implantCategory.id, "node:/blog/implant");
+    assert.equal(implantCategory.children[0].path, "/blog/implant/newer-post");
+    assert.equal(implantCategory.children[1].path, "/blog/implant/older-post");
+    assert.equal(implantCategory.stats.mismatchCount, 1);
+    assert.equal(implantCategory.stats.unindexedCount, 1);
+    assert.equal(implantCategory.stats.indexNowPendingCount, 1);
+
+    assert.deepEqual(collectExpandableNodeIds(tree), [
+      "node:/treatments",
+      "node:/blog",
+      "node:/blog/implant",
+      "group:other",
+    ]);
+
+    const byTitle = filterSitemapTree(tree, "all", "최신 임플란트");
+    assert.equal(byTitle.matchedCount, 1);
+    assert.deepEqual(byTitle.nodes.map((node) => node.id), ["node:/blog"]);
+
+    const pending = filterSitemapTree(tree, "indexnow_pending", "");
+    assert.equal(pending.matchedCount, 2);
+    assert.deepEqual(pending.nodes.map((node) => node.id), ["node:/treatments", "node:/blog"]);
   });
 });

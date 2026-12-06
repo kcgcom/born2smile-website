@@ -1,6 +1,11 @@
 import robots from "@/app/robots";
-import { BASE_URL } from "./constants";
-import { getBlogPostUrl, normalizeBlogCategory, ALL_CATEGORY_SLUGS } from "./blog/category-slugs";
+import { BASE_URL, TREATMENTS } from "./constants";
+import {
+  ALL_CATEGORY_SLUGS,
+  getBlogPostUrl,
+  getCategoryLabel,
+  normalizeBlogCategory,
+} from "./blog/category-slugs";
 import { getTodayKST } from "./date";
 import { getSupabaseAdmin } from "./supabase-admin";
 import {
@@ -46,6 +51,7 @@ export type SitemapIndexNowState =
 export interface SitemapStatusItem {
   url: string;
   path: string;
+  title?: string | null;
   type: SitemapUrlType;
   syncState: SitemapUrlSyncState;
   lastModified: string | null;
@@ -116,6 +122,7 @@ export interface SitemapStatusData {
 export interface ExpectedSitemapRecord {
   url: string;
   path: string;
+  title?: string | null;
   slug: string | null;
   updatedAt: string | null;
   tracksFreshness: boolean;
@@ -123,6 +130,22 @@ export interface ExpectedSitemapRecord {
 
 const CORE_PATHS = new Set(["/", "/about", "/treatments"]);
 const CATEGORY_SLUG_SET = new Set<string>(ALL_CATEGORY_SLUGS);
+const STATIC_TITLES = new Map<string, string>([
+  ["/", "홈"],
+  ["/about", "병원 소개"],
+  ["/treatments", "진료 안내"],
+  ["/blog", "블로그"],
+  ["/research", "임상 연구"],
+  ["/faq", "자주 묻는 질문"],
+  ["/contact", "오시는 길 · 진료시간"],
+  ["/privacy", "개인정보처리방침"],
+  ...TREATMENTS.map((treatment) => [normalizeSitemapPath(treatment.href), treatment.name] as const),
+  ...ALL_CATEGORY_SLUGS.map((slug) => [`/blog/${slug}`, getCategoryLabel(slug)] as const),
+]);
+
+export function resolveStaticSitemapTitle(pathname: string): string | null {
+  return STATIC_TITLES.get(normalizeSitemapPath(pathname)) ?? null;
+}
 
 export function classifySitemapUrlType(pathname: string): SitemapUrlType {
   const path = normalizeSitemapPath(pathname);
@@ -292,6 +315,7 @@ export function buildSitemapStatusData(params: {
       return {
         url,
         path,
+        title: expectedRecord?.title ?? resolveStaticSitemapTitle(path),
         type,
         syncState,
         lastModified: liveEntry?.lastModified ?? null,
@@ -393,39 +417,41 @@ async function fetchLiveSitemap(): Promise<{
 
 export async function fetchExpectedSitemapRecords(today = getTodayKST()): Promise<ExpectedSitemapRecord[]> {
   const admin = getSupabaseAdmin();
-  const blogPosts: Array<{ slug: string; category: string; updated_at: string | null }> = [];
+  const blogPosts: Array<{ slug: string; category: string; title: string | null; updated_at: string | null }> = [];
   const pageSize = 500;
 
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await admin
       .from("blog_posts")
-      .select("slug, category, updated_at")
+      .select("slug, category, title, updated_at")
       .eq("published", true)
       .lte("date", today)
       .order("slug", { ascending: true })
       .range(offset, offset + pageSize - 1);
     if (error) throw error;
-    const rows = (data ?? []) as Array<{ slug: string; category: string; updated_at: string | null }>;
+    const rows = (data ?? []) as Array<{ slug: string; category: string; title: string | null; updated_at: string | null }>;
     blogPosts.push(...rows);
     if (rows.length < pageSize) break;
   }
 
   const { data: researchRows, error: researchError } = await admin
     .from("research_pages")
-    .select("slug, updated_at")
+    .select("slug, title:data->>title, updated_at")
     .eq("verified", true)
     .order("slug", { ascending: true });
   if (researchError) throw researchError;
 
-  const verifiedResearch = (researchRows ?? []) as Array<{ slug: string; updated_at: string | null }>;
-  const researchUpdatedBySlug = new Map(verifiedResearch.map((row) => [row.slug, row.updated_at]));
+  const verifiedResearch = (researchRows ?? []) as Array<{ slug: string; title: string | null; updated_at: string | null }>;
+  const researchMetaBySlug = new Map(verifiedResearch.map((row) => [row.slug, row]));
 
   const records = new Map<string, ExpectedSitemapRecord>();
 
   for (const url of getStaticSitemapUrls()) {
+    const path = normalizeUrlToPath(url);
     records.set(url, {
       url,
-      path: normalizeUrlToPath(url),
+      path,
+      title: resolveStaticSitemapTitle(path),
       slug: null,
       updatedAt: null,
       tracksFreshness: false,
@@ -440,6 +466,7 @@ export async function fetchExpectedSitemapRecords(today = getTodayKST()): Promis
     records.set(url, {
       url,
       path: normalizeSitemapPath(path),
+      title: post.title?.trim() || null,
       slug: post.slug,
       updatedAt: post.updated_at,
       tracksFreshness: true,
@@ -449,11 +476,13 @@ export async function fetchExpectedSitemapRecords(today = getTodayKST()): Promis
   for (const url of getResearchSitemapUrls(verifiedResearch.map((row) => row.slug))) {
     const path = normalizeUrlToPath(url);
     const slug = extractResearchSlugFromPath(path);
+    const meta = slug ? researchMetaBySlug.get(slug) : undefined;
     records.set(url, {
       url,
       path,
+      title: slug ? (meta?.title?.trim() || null) : resolveStaticSitemapTitle(path),
       slug,
-      updatedAt: slug ? (researchUpdatedBySlug.get(slug) ?? null) : null,
+      updatedAt: meta?.updated_at ?? null,
       tracksFreshness: slug !== null,
     });
   }

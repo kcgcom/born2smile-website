@@ -1644,6 +1644,7 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
       {
         url: "https://www.born2smile.co.kr",
         path: "/",
+        title: "홈",
         type: "core",
         syncState: "matched",
         lastModified: null,
@@ -1669,6 +1670,7 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
       {
         url: "https://www.born2smile.co.kr/treatments/implant",
         path: "/treatments/implant",
+        title: "임플란트",
         type: "treatment",
         syncState: "matched",
         lastModified: null,
@@ -1686,6 +1688,7 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
       {
         url: "https://www.born2smile.co.kr/blog/implant/care",
         path: "/blog/implant/care",
+        title: "임플란트 사후관리",
         type: "blog-post",
         syncState: "missing",
         lastModified: null,
@@ -1726,7 +1729,11 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
   await navigation.getByRole("link", { name: "사이트맵", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/sitemap");
   await expect(page.getByRole("heading", { name: "사이트맵 점검", level: 1 })).toBeVisible();
+  await expect(page.getByRole("list", { name: "사이트맵 구조 트리" })).toBeVisible();
   await expect(page.getByText("사이트맵에 누락된 URL · 1개")).toBeVisible();
+
+  await page.getByRole("button", { name: "진료 안내 펼치기" }).click();
+  await expect(page.getByRole("link", { name: /임플란트/ })).toBeVisible();
 
   await page.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
   await expect(page.getByText(/사이트맵 캐시를 갱신했습니다/)).toBeVisible();
