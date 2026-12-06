@@ -1282,13 +1282,9 @@ test("직원은 리뷰 안내에서 환자용 주소와 안내 문구를 복사�
   await expect(page.getByRole("navigation", { name: "환자안내" })).toHaveCount(0);
 
   const url = "https://www.born2smile.co.kr/review";
-  const linkSection = page.getByRole("region", { name: "환자용 리뷰 링크" });
-  await expect(linkSection.getByRole("link")).toHaveAttribute("href", url);
-  await linkSection.getByRole("button", { name: "리뷰 링크 복사" }).click();
-  await expect(linkSection.getByRole("status")).toHaveText("리뷰 링크를 복사했습니다.");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
-
+  await expect(page.getByRole("region", { name: "환자용 리뷰 링크" })).toHaveCount(0);
   const messageSection = page.getByRole("region", { name: "문자·카카오톡 문구" });
+
   const preview = await messageSection.getByText(/안녕하세요, 서울본치과입니다/).textContent();
   await messageSection.getByRole("button", { name: "안내 문구 복사" }).click();
   await expect(messageSection.getByRole("status")).toHaveText("안내 문구를 복사했습니다.");
@@ -1296,6 +1292,11 @@ test("직원은 리뷰 안내에서 환자용 주소와 안내 문구를 복사�
   expect(copied).toBe(preview);
   expect(copied).toContain("네이버와 구글 중 편한 곳");
   expect(copied).toMatch(/\n\nhttps:\/\/www\.born2smile\.co\.kr\/review$/);
+
+  await expect(messageSection.getByRole("link", { name: /환자 화면 열기/ })).toHaveAttribute("href", url);
+  await messageSection.getByRole("button", { name: "링크만 복사" }).click();
+  await expect(messageSection.getByRole("status")).toHaveText("리뷰 링크를 복사했습니다.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
