@@ -64,6 +64,7 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/content/schedule", groupLabel: "콘텐츠", itemLabel: "발행 일정", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/content/images", groupLabel: "콘텐츠", itemLabel: "이미지", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/indexing", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "색인 현황", ariaCurrent: "page" },
+    { pathname: "/admin/system/sitemap", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "사이트맵", ariaCurrent: "location" },
     { pathname: "/admin/system/indexnow", groupLabel: "점검", itemLabel: "색인 상태", tabLabel: "IndexNow", ariaCurrent: "location" },
     { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "사이트 성능", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: null, ariaCurrent: "page" },
@@ -93,7 +94,8 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     assert.equal(getAdminNavItemAriaCurrent(entry.pathname, activeItem!), entry.ariaCurrent, entry.pathname);
 
     if (entry.tabLabel) {
-      assert.equal(activeItem?.tabs?.length, 2, `${entry.itemLabel} should have 2 page tabs`);
+      const expectedTabCount = entry.itemLabel === "색인 상태" ? 3 : 2;
+      assert.equal(activeItem?.tabs?.length, expectedTabCount, `${entry.itemLabel} should have ${expectedTabCount} page tabs`);
       const matchedTabs = activeItem!.tabs!.filter((tab) => isAdminTabActive(entry.pathname, tab));
       assert.deepEqual(
         matchedTabs.map((tab) => tab.label),
@@ -119,6 +121,7 @@ test("작업 목록 쿼리 유지와 PSI·색인 사전 조회 매핑을 보존�
 
   assert.equal(getAdminPreloadEndpoint("/admin/system/monitoring"), MOBILE_PSI_ENDPOINT);
   assert.equal(getAdminPreloadEndpoint("/admin/system/indexing"), INDEXING_ENDPOINT);
+  assert.equal(getAdminPreloadEndpoint("/admin/system/sitemap"), null);
   assert.equal(getAdminPreloadEndpoint("/admin/system/indexnow"), null);
   assert.equal(getAdminPreloadEndpoint("/admin/operations/overview"), null);
 });

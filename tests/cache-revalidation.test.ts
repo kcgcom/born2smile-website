@@ -36,8 +36,13 @@ describe("parseRevalidateRequest", () => {
       target: "research",
       slug: "implant-survival",
     });
+    assert.deepEqual(parseRevalidateRequest({ target: "sitemap" }), {
+      ok: true,
+      target: "sitemap",
+    });
 
     assert.equal(parseRevalidateRequest({ target: "site-config", slug: "hours" }).ok, false);
+    assert.equal(parseRevalidateRequest({ target: "sitemap", slug: "blog" }).ok, false);
     assert.equal(parseRevalidateRequest({ target: "all" }).ok, false);
     assert.equal(parseRevalidateRequest({ path: "/" }).ok, false);
     assert.equal(parseRevalidateRequest({ tag: "blog-posts" }).ok, false);
@@ -45,11 +50,15 @@ describe("parseRevalidateRequest", () => {
     assert.equal(parseRevalidateRequest({ target: "research", slug: "Invalid_Slug!" }).ok, false);
   });
 
-  test("수동 재검증 조회·실행 API는 원장에게만 허용된다", () => {
+  test("수동 재검증·사이트맵 점검·IndexNow 제출 API는 원장에게만 허용된다", () => {
     assert.equal(canUseAdminApi(OWNER_ACCESS, "GET", "/api/admin/revalidate"), true);
     assert.equal(canUseAdminApi(OWNER_ACCESS, "POST", "/api/admin/revalidate"), true);
+    assert.equal(canUseAdminApi(OWNER_ACCESS, "GET", "/api/admin/sitemap-status"), true);
+    assert.equal(canUseAdminApi(OWNER_ACCESS, "POST", "/api/admin/indexnow-submit"), true);
     assert.equal(canUseAdminApi(STAFF_ACCESS, "GET", "/api/admin/revalidate"), false);
     assert.equal(canUseAdminApi(STAFF_ACCESS, "POST", "/api/admin/revalidate"), false);
+    assert.equal(canUseAdminApi(STAFF_ACCESS, "GET", "/api/admin/sitemap-status"), false);
+    assert.equal(canUseAdminApi(STAFF_ACCESS, "POST", "/api/admin/indexnow-submit"), false);
   });
 });
 
@@ -242,6 +251,26 @@ describe("public-cache helpers", () => {
 
     exports.revalidateResearchCaches!("swallowed-dental-prosthesis");
     assert.deepEqual(revalidatedPaths, ["/research", "/sitemap.xml", "/research/swallowed-dental-prosthesis"]);
+  });
+
+  test("사이트맵 단독 캐시 무효화는 /sitemap.xml만 갱신한다", () => {
+    const revalidatedPaths: string[] = [];
+    const exports: { revalidateSitemapCache?: () => void } = {};
+    const mocks: Record<string, unknown> = {
+      "next/cache": { revalidatePath: (path: string) => { revalidatedPaths.push(path); } },
+      "@sentry/nextjs": { captureException: () => {} },
+      "@/lib/site-config-supabase": { expireSiteConfigCache: () => {} },
+      "@/lib/site-hours-storage": { HOURS_EXCEPTIONS_TYPE: "hours-exceptions" },
+    };
+
+    runInNewContext(compileModule("app/api/admin/_lib/public-cache.ts"), {
+      exports,
+      console,
+      require: (id: string) => mocks[id] ?? {},
+    });
+
+    exports.revalidateSitemapCache!();
+    assert.deepEqual(revalidatedPaths, ["/sitemap.xml"]);
   });
 });
 

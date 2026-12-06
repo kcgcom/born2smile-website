@@ -1,7 +1,8 @@
-import { NextRequest } from "next/server";
+import { after, NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { tryRevalidateSiteConfigCaches } from "../../_lib/public-cache";
+import { submitSiteConfigPagesToIndexNow } from "@/lib/indexnow";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import {
   getSiteLinksDraft,
@@ -123,6 +124,7 @@ async function writeSetting(
       const cacheTypes = type === "hours" ? (["hours", HOURS_EXCEPTIONS_TYPE] as const) : ([type] as const);
       const { ok } = tryRevalidateSiteConfigCaches(cacheTypes, `site-config-${type}`);
       cacheRefreshPending = !ok;
+      after(() => submitSiteConfigPagesToIndexNow());
     }
 
     return Response.json(

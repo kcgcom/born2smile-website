@@ -31,14 +31,30 @@ export function compareSitemapUrls(sitemapUrls: string[], expectedUrls: string[]
   };
 }
 
-export function parseSitemapUrls(xml: string): string[] {
+export interface SitemapXmlEntry {
+  url: string;
+  path: string;
+  lastModified: string | null;
+  changeFrequency: string | null;
+  priority: number | null;
+}
+
+export function normalizeSitemapPath(pathname: string): string {
+  if (!pathname || pathname === "/") return "/";
+  return pathname.replace(/\/+$/, "") || "/";
+}
+
+export function parseSitemapEntries(xml: string): SitemapXmlEntry[] {
   const origin = new URL(BASE_URL).origin;
   const parser = new SaxesParser({ xmlns: true });
-  const urls: string[] = [];
+  const entriesByUrl = new Map<string, SitemapXmlEntry>();
   let depth = 0;
   let inUrl = false;
-  let inLocation = false;
+  let activeField: "loc" | "lastmod" | "changefreq" | "priority" | null = null;
   let location: string | null = null;
+  let lastModified: string | null = null;
+  let changeFrequency: string | null = null;
+  let priorityText: string | null = null;
 
   parser.on("doctype", () => { throw new Error("사이트맵 DOCTYPE은 지원되지 않습니다."); });
   parser.on("opentag", (tag) => {
@@ -46,22 +62,41 @@ export function parseSitemapUrls(xml: string): string[] {
     if (depth === 1 && (tag.local !== "urlset" || tag.uri !== SITEMAP_NS)) {
       throw new Error("사이트맵 루트가 올바르지 않습니다.");
     }
-    if (inLocation) throw new Error("사이트맵 URL 형식이 올바르지 않습니다.");
+    if (activeField !== null) throw new Error("사이트맵 URL 형식이 올바르지 않습니다.");
     if (depth === 2 && tag.local === "url" && tag.uri === SITEMAP_NS) {
       inUrl = true;
       location = null;
+      lastModified = null;
+      changeFrequency = null;
+      priorityText = null;
     }
-    if (depth === 3 && inUrl && tag.local === "loc" && tag.uri === SITEMAP_NS) {
-      if (location !== null) throw new Error("사이트맵 URL 위치가 중복되었습니다.");
-      inLocation = true;
-      location = "";
+    if (depth === 3 && inUrl && tag.uri === SITEMAP_NS) {
+      if (tag.local === "loc") {
+        if (location !== null) throw new Error("사이트맵 URL 위치가 중복되었습니다.");
+        activeField = "loc";
+        location = "";
+      } else if (tag.local === "lastmod") {
+        activeField = "lastmod";
+        lastModified = "";
+      } else if (tag.local === "changefreq") {
+        activeField = "changefreq";
+        changeFrequency = "";
+      } else if (tag.local === "priority") {
+        activeField = "priority";
+        priorityText = "";
+      }
     }
   });
-  const appendLocation = (value: string) => { if (inLocation) location += value; };
-  parser.on("text", appendLocation);
-  parser.on("cdata", appendLocation);
+  const appendText = (value: string) => {
+    if (activeField === "loc") location = (location ?? "") + value;
+    else if (activeField === "lastmod") lastModified = (lastModified ?? "") + value;
+    else if (activeField === "changefreq") changeFrequency = (changeFrequency ?? "") + value;
+    else if (activeField === "priority") priorityText = (priorityText ?? "") + value;
+  };
+  parser.on("text", appendText);
+  parser.on("cdata", appendText);
   parser.on("closetag", () => {
-    if (depth === 3) inLocation = false;
+    if (depth === 3) activeField = null;
     if (depth === 2 && inUrl) {
       inUrl = false;
       const value = location?.trim();
@@ -70,13 +105,26 @@ export function parseSitemapUrls(xml: string): string[] {
       if (url.origin !== origin || url.username || url.password || url.hash) {
         throw new Error("사이트맵 URL이 공개 사이트 범위를 벗어났습니다.");
       }
-      urls.push(value);
+      const parsedPriority = priorityText?.trim() ? Number.parseFloat(priorityText.trim()) : null;
+      if (!entriesByUrl.has(value)) {
+        entriesByUrl.set(value, {
+          url: value,
+          path: normalizeSitemapPath(url.pathname),
+          lastModified: lastModified?.trim() || null,
+          changeFrequency: changeFrequency?.trim() || null,
+          priority: parsedPriority !== null && Number.isFinite(parsedPriority) ? parsedPriority : null,
+        });
+      }
     }
     depth -= 1;
   });
   parser.write(xml).close();
-  if (!urls.length) throw new Error("사이트맵 URL 목록이 비어 있습니다.");
-  return sortedUnique(urls);
+  if (!entriesByUrl.size) throw new Error("사이트맵 URL 목록이 비어 있습니다.");
+  return [...entriesByUrl.values()].sort((a, b) => a.url.localeCompare(b.url));
+}
+
+export function parseSitemapUrls(xml: string): string[] {
+  return parseSitemapEntries(xml).map((entry) => entry.url);
 }
 
 export async function decideSitemapSync(

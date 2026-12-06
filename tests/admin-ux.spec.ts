@@ -335,7 +335,7 @@ for (const width of [360, 390]) {
     for (const [path, activeGroup, tabNavName, tabCount] of [
       ["/admin/content/posts", "콘텐츠", null, 0],
       ["/admin/operations/search", "분석", "검색·지도 세부 화면", 2],
-      ["/admin/system/indexing", "점검", "색인 상태 세부 화면", 2],
+      ["/admin/system/indexing", "점검", "색인 상태 세부 화면", 3],
       ["/admin/operations/settings", null, "설정 세부 화면", 2],
     ] as const) {
       await page.goto(path);
@@ -1549,7 +1549,7 @@ test("IndexNow는 게시물의 최근 수정본에 제출이 필요한지 표시
   const indexingItem = health.getByRole("link", { name: "색인 상태", exact: true });
   const navigation = page.getByRole("navigation", { name: "색인 상태 세부 화면", exact: true });
   await expect(indexingItem).toHaveAttribute("aria-current", "page");
-  await expect(navigation.getByRole("link")).toHaveText(["색인 현황", "IndexNow"]);
+  await expect(navigation.getByRole("link")).toHaveText(["색인 현황", "사이트맵", "IndexNow"]);
   await expect(navigation.getByRole("link", { name: "색인 현황", exact: true })).toHaveAttribute("aria-current", "page");
   const indexNowLink = navigation.getByRole("link", { name: "IndexNow", exact: true });
   await indexNowLink.click();
@@ -1567,6 +1567,193 @@ test("IndexNow는 게시물의 최근 수정본에 제출이 필요한지 표시
   await expect(page.getByText("최신 수정본 접수 완료")).toBeVisible();
   await postSelect.selectOption({ label: "사이트 전체" });
   await expect(page.getByRole("heading", { name: "최근 실행" })).toBeVisible();
+});
+
+test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회하고 캐시 갱신과 수동 제출을 실행한다", async ({ page }) => {
+  await setup(page);
+  let revalidateBody: unknown = null;
+  const submitBodies: unknown[] = [];
+  const sitemapData = {
+    checkedAt: "2026-12-06T00:00:00.000Z",
+    sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml",
+    liveFetch: {
+      ok: true,
+      httpStatus: 200,
+      fetchedAt: "2026-12-06T00:00:00.000Z",
+      responseDate: "Sat, 05 Dec 2026 23:00:00 GMT",
+      cacheState: "HIT",
+      error: null,
+    },
+    sync: {
+      status: "mismatch",
+      liveCount: 2,
+      expectedCount: 3,
+      missingCount: 1,
+      extraCount: 0,
+      latestLastModified: "2026-11-23T00:00:00.000Z",
+    },
+    typeCounts: {
+      core: 1,
+      treatment: 1,
+      "blog-hub": 0,
+      "blog-post": 1,
+      research: 0,
+      other: 0,
+    },
+    gscSitemap: {
+      status: "healthy",
+      path: "https://www.born2smile.co.kr/sitemap.xml",
+      isPending: false,
+      lastSubmitted: "2026-10-01T00:00:00.000Z",
+      lastDownloaded: "2026-12-05T00:00:00.000Z",
+      warnings: 0,
+      errors: 0,
+      submittedUrlCount: 2,
+      checkedAt: "2026-12-06T00:00:00.000Z",
+    },
+    indexingSummary: {
+      available: true,
+      indexed: 1,
+      attention: 1,
+      unchecked: 0,
+      failed: 0,
+    },
+    indexNowSummary: {
+      storageReady: true,
+      latest: null,
+      latestAccepted: {
+        status: "accepted",
+        source: "post_publish",
+        url_count: 3,
+        http_status: 200,
+        started_at: "2026-11-20T01:00:00.000Z",
+        ran_at: "2026-11-20T01:00:01.000Z",
+      },
+      needsSubmissionCount: 1,
+      unrecordedCount: 1,
+      submittableUrls: [
+        "https://www.born2smile.co.kr/treatments/implant",
+        "https://www.born2smile.co.kr/blog/implant/care",
+      ],
+    },
+    robots: {
+      sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml",
+      disallow: ["/admin", "/staff", "/api/", "/review"],
+    },
+    items: [
+      {
+        url: "https://www.born2smile.co.kr",
+        path: "/",
+        type: "core",
+        syncState: "matched",
+        lastModified: null,
+        changeFrequency: "weekly",
+        priority: 1,
+        slug: null,
+        updatedAt: null,
+        indexing: {
+          status: "indexed",
+          canonicalMismatch: false,
+          lastCrawlTime: "2026-12-01T00:00:00.000Z",
+          inspectedAt: "2026-12-02T00:00:00.000Z",
+          inspectionResultLink: null,
+          coverageState: "Submitted and indexed",
+          error: null,
+        },
+        indexNow: {
+          state: "accepted",
+          lastAcceptedAt: "2026-11-20T01:00:01.000Z",
+          source: "site_config_update",
+        },
+      },
+      {
+        url: "https://www.born2smile.co.kr/treatments/implant",
+        path: "/treatments/implant",
+        type: "treatment",
+        syncState: "matched",
+        lastModified: null,
+        changeFrequency: "monthly",
+        priority: 0.7,
+        slug: null,
+        updatedAt: null,
+        indexing: null,
+        indexNow: {
+          state: "unrecorded",
+          lastAcceptedAt: null,
+          source: null,
+        },
+      },
+      {
+        url: "https://www.born2smile.co.kr/blog/implant/care",
+        path: "/blog/implant/care",
+        type: "blog-post",
+        syncState: "missing",
+        lastModified: null,
+        changeFrequency: null,
+        priority: null,
+        slug: "care",
+        updatedAt: "2026-11-24T01:00:00.000Z",
+        indexing: {
+          status: "unknown",
+          canonicalMismatch: false,
+          lastCrawlTime: null,
+          inspectedAt: "2026-12-02T00:00:00.000Z",
+          inspectionResultLink: null,
+          coverageState: "URL is unknown to Google",
+          error: null,
+        },
+        indexNow: {
+          state: "needs_submission",
+          lastAcceptedAt: null,
+          source: null,
+        },
+      },
+    ],
+  };
+
+  await page.route("**/api/admin/sitemap-status", (route) => route.fulfill({ json: { data: sitemapData } }));
+  await page.route("**/api/admin/revalidate", async (route) => {
+    revalidateBody = route.request().postDataJSON();
+    await route.fulfill({ json: { data: { revalidated: true, target: "sitemap", timestamp: "2026-12-06T00:05:00.000Z" } } });
+  });
+  await page.route("**/api/admin/indexnow-submit", async (route) => {
+    submitBodies.push(route.request().postDataJSON());
+    await route.fulfill({ json: { data: { message: "IndexNow에 URL 2개를 접수했습니다." } } });
+  });
+
+  await page.goto("/admin/system/indexing");
+  const navigation = page.getByRole("navigation", { name: "색인 상태 세부 화면", exact: true });
+  await navigation.getByRole("link", { name: "사이트맵", exact: true }).click();
+  await expect(page).toHaveURL("/admin/system/sitemap");
+  await expect(page.getByRole("heading", { name: "사이트맵 점검", level: 1 })).toBeVisible();
+  await expect(page.getByText("사이트맵에 누락된 URL · 1개")).toBeVisible();
+
+  await page.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
+  await expect(page.getByText(/사이트맵 캐시를 갱신했습니다/)).toBeVisible();
+  expect(revalidateBody).toEqual({ target: "sitemap" });
+
+  await page.getByRole("button", { name: "미제출 URL IndexNow 제출 (2개)" }).click();
+  await expect(page.getByText("IndexNow에 URL 2개를 접수했습니다.")).toBeVisible();
+  expect(submitBodies[0]).toEqual({ mode: "missing" });
+
+  await page.getByRole("button", { name: /^IndexNow 미제출/ }).click();
+  await expect(page.getByText("2개 URL 표시")).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((response) => response.url().includes("/api/admin/indexnow-submit")),
+    page.getByRole("button", { name: "IndexNow 제출", exact: true }).first().click(),
+  ]);
+  expect(submitBodies[1]).toEqual({
+    mode: "urls",
+    urls: ["https://www.born2smile.co.kr/treatments/implant"],
+  });
+
+  await page.getByRole("button", { name: "전체 재제출" }).click();
+  await Promise.all([
+    page.waitForResponse((response) => response.url().includes("/api/admin/indexnow-submit")),
+    page.getByRole("button", { name: "제출 확인" }).click(),
+  ]);
+  expect(submitBodies[2]).toEqual({ mode: "all" });
 });
 
 test("미발견 URL에서 해당 Search Console 검사 화면을 연다", async ({ page }) => {

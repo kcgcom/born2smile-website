@@ -1,8 +1,9 @@
-import { NextRequest } from "next/server";
+import { after, NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { tryRevalidateResearchCaches } from "../../_lib/public-cache";
+import { submitResearchPageToIndexNow } from "@/lib/indexnow";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const HEADERS = ADMIN_HEADERS;
@@ -106,12 +107,14 @@ export async function PUT(
   const data = { ...parsed.data, slug };
   const supabase = getSupabaseAdmin();
 
-  const { error } = await supabase
+  const { data: savedRow, error } = await supabase
     .from("research_pages")
     .upsert(
       { slug, data, updated_at: new Date().toISOString() },
       { onConflict: "slug" },
-    );
+    )
+    .select("verified")
+    .maybeSingle<{ verified: boolean }>();
 
   if (error) {
     Sentry.captureException(error);
@@ -122,6 +125,9 @@ export async function PUT(
   }
 
   const { ok: cacheOk } = tryRevalidateResearchCaches(slug, "research-put");
+  if (savedRow?.verified) {
+    after(() => submitResearchPageToIndexNow(slug));
+  }
 
   return Response.json(
     { ok: true, ...(cacheOk ? {} : { cacheRefreshPending: true }) },
@@ -172,6 +178,9 @@ export async function PATCH(
   }
 
   const { ok: cacheOk } = tryRevalidateResearchCaches(slug, "research-patch");
+  if (parsed.data.verified) {
+    after(() => submitResearchPageToIndexNow(slug));
+  }
 
   return Response.json(
     { ok: true, verified: parsed.data.verified, ...(cacheOk ? {} : { cacheRefreshPending: true }) },

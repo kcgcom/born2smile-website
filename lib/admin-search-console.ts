@@ -232,6 +232,21 @@ function unavailableSitemapStatus(checkedAt = new Date().toISOString()): SearchC
   };
 }
 
+export async function fetchSearchConsoleSitemapStatus(): Promise<SearchConsoleSitemapStatus> {
+  try {
+    const { searchconsole, siteUrl } = await createSearchConsoleContext();
+    const response = await searchconsole.sitemaps.get({
+      siteUrl,
+      feedpath: `${BASE_URL}/sitemap.xml`,
+    });
+    return toSitemapStatus(response.data);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "알 수 없는 오류";
+    console.error(`[search-console] Sitemap 상태 조회 실패: ${message}`);
+    return unavailableSitemapStatus();
+  }
+}
+
 function getPeriodDates(period: string, end: string) {
   const days = period === "30d" ? 30 : period === "7d" ? 7 : period === "28d" ? 28 : period === "90d" ? 90 : 180;
   const endDate = new Date(`${end}T00:00:00Z`);

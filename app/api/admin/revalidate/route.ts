@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { ADMIN_HEADERS, verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
 import { revalidateBlogCaches } from "../_lib/blog-cache";
-import { revalidateResearchCaches, revalidateSiteConfigCaches } from "../_lib/public-cache";
+import { revalidateResearchCaches, revalidateSiteConfigCaches, revalidateSitemapCache } from "../_lib/public-cache";
 import { getCacheWebhookHealth } from "@/lib/admin-cache-health";
 import { parseRevalidateRequest } from "@/lib/admin-revalidate";
 import { getPostBySlugFresh } from "@/lib/blog-supabase";
@@ -72,6 +72,14 @@ export async function POST(request: NextRequest) {
       revalidateSiteConfigCaches();
       return Response.json(
         { data: { revalidated: true, target: "site-config", mode: "site-config", timestamp } },
+        { headers: HEADERS },
+      );
+    }
+
+    if (parsed.target === "sitemap") {
+      revalidateSitemapCache();
+      return Response.json(
+        { data: { revalidated: true, target: "sitemap", mode: "sitemap", timestamp } },
         { headers: HEADERS },
       );
     }

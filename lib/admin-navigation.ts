@@ -24,6 +24,7 @@ export interface AdminNavGroup {
 export const PERFORMANCE_PATH = "/admin/system/monitoring";
 export const MOBILE_PSI_ENDPOINT = "/api/dev/pagespeed?strategy=mobile";
 export const INDEXING_PATH = "/admin/system/indexing";
+export const SITEMAP_PATH = "/admin/system/sitemap";
 export const INDEXING_ENDPOINT = "/api/admin/indexing-status";
 
 export const ADMIN_HOME_ITEM: AdminNavItem = {
@@ -121,6 +122,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         label: "색인 상태",
         tabs: [
           { href: INDEXING_PATH, label: "색인 현황" },
+          { href: SITEMAP_PATH, label: "사이트맵" },
           { href: "/admin/system/indexnow", label: "IndexNow" },
         ],
       },

@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 
-export const REVALIDATE_TARGETS = ["blog", "site-config", "research"] as const;
+export const REVALIDATE_TARGETS = ["blog", "site-config", "research", "sitemap"] as const;
 export type RevalidateTarget = (typeof REVALIDATE_TARGETS)[number];
 
 const RESEARCH_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,120}$/;
@@ -15,6 +15,7 @@ export type ParsedRevalidateRequest =
   | { ok: true; target: "blog"; slug?: string }
   | { ok: true; target: "site-config" }
   | { ok: true; target: "research"; slug?: string }
+  | { ok: true; target: "sitemap" }
   | { ok: false; message: string };
 
 export function parseRevalidateRequest(body: unknown): ParsedRevalidateRequest {
@@ -35,6 +36,13 @@ export function parseRevalidateRequest(body: unknown): ParsedRevalidateRequest {
       return { ok: false, message: "병원 설정 캐시 갱신에는 slug를 지정할 수 없습니다" };
     }
     return { ok: true, target: "site-config" };
+  }
+
+  if (target === "sitemap") {
+    if (slug) {
+      return { ok: false, message: "사이트맵 캐시 갱신에는 slug를 지정할 수 없습니다" };
+    }
+    return { ok: true, target: "sitemap" };
   }
 
   if (target === "research") {

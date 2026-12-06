@@ -1,0 +1,308 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { BASE_URL } from "../lib/constants";
+import { parseSitemapEntries } from "../lib/gsc-index-sitemap";
+import {
+  extractBlogPostSlugsFromUrls,
+  extractIndexNowPaths,
+  resolveUrlIndexNowState,
+  type IndexNowRun,
+} from "../lib/indexnow";
+import {
+  buildSitemapStatusData,
+  classifySitemapUrlType,
+  type ExpectedSitemapRecord,
+} from "../lib/admin-sitemap-status";
+
+describe("parseSitemapEntries", () => {
+  const root = '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+
+  test("loc, lastmod, changefreq, priority를 파싱하고 중복 URL은 제거한다", () => {
+    const xml = `${root}
+      <url>
+        <loc>${BASE_URL}/blog/implant/care</loc>
+        <lastmod>2026-11-23T00:00:00.000Z</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+      </url>
+      <url>
+        <loc>${BASE_URL}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>1</priority>
+      </url>
+      <url>
+        <loc>${BASE_URL}/blog/implant/care</loc>
+      </url>
+    </urlset>`;
+
+    const entries = parseSitemapEntries(xml);
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries[0], {
+      url: BASE_URL,
+      path: "/",
+      lastModified: null,
+      changeFrequency: "weekly",
+      priority: 1,
+    });
+    assert.deepEqual(entries[1], {
+      url: `${BASE_URL}/blog/implant/care`,
+      path: "/blog/implant/care",
+      lastModified: "2026-11-23T00:00:00.000Z",
+      changeFrequency: "monthly",
+      priority: 0.6,
+    });
+  });
+});
+
+describe("IndexNow URL path helpers & resolution", () => {
+  test("공개 페이지 경로와 블로그 슬러그를 정확히 추출하고 sitemap.xml·외부 도메인은 제외한다", () => {
+    const urls = [
+      BASE_URL,
+      `${BASE_URL}/about/`,
+      `${BASE_URL}/treatments/implant`,
+      `${BASE_URL}/blog/implant/care-guide`,
+      `${BASE_URL}/blog/implant`,
+      `${BASE_URL}/research/implant-survival`,
+      `${BASE_URL}/sitemap.xml`,
+      "https://example.com/blog/implant/external",
+    ];
+
+    assert.deepEqual(extractIndexNowPaths(urls), [
+      "/",
+      "/about",
+      "/blog/implant",
+      "/blog/implant/care-guide",
+      "/research/implant-survival",
+      "/treatments/implant",
+    ]);
+    assert.deepEqual(extractBlogPostSlugsFromUrls(urls), ["care-guide"]);
+  });
+
+  test("블로그·연구는 updatedAt 기준으로 신선도를 판정하고 정적 페이지는 기록 유무로 구분한다", () => {
+    const olderRun: IndexNowRun = {
+      status: "accepted",
+      source: "post_publish",
+      url_count: 3,
+      http_status: 200,
+      started_at: "2026-11-20T01:00:00.000Z",
+      ran_at: "2026-11-20T01:00:01.000Z",
+    };
+    const newerRun: IndexNowRun = {
+      status: "accepted",
+      source: "manual",
+      url_count: 1,
+      http_status: 200,
+      started_at: "2026-11-25T02:00:00.000Z",
+      ran_at: "2026-11-25T02:00:02.000Z",
+    };
+
+    const byPath = new Map<string, IndexNowRun>([
+      ["/about", olderRun],
+      ["/blog/implant/post-a", newerRun],
+    ]);
+    const byPostSlug = new Map<string, IndexNowRun>([
+      ["post-a", olderRun],
+      ["post-b", olderRun],
+    ]);
+
+    // url:<path> 기록이 post:<slug> 기록보다 최신이면 최신 기록을 채택한다
+    assert.deepEqual(
+      resolveUrlIndexNowState({
+        storageReady: true,
+        path: "/blog/implant/post-a",
+        postSlug: "post-a",
+        updatedAt: "2026-11-23T00:00:00.000Z",
+        tracksFreshness: true,
+        byPath,
+        byPostSlug,
+      }),
+      { state: "accepted", lastAcceptedAt: newerRun.ran_at, source: "manual" },
+    );
+
+    // 수정 시각이 마지막 접수 시각보다 이후면 제출 필요로 판정한다
+    assert.deepEqual(
+      resolveUrlIndexNowState({
+        storageReady: true,
+        path: "/blog/implant/post-b",
+        postSlug: "post-b",
+        updatedAt: "2026-11-23T00:00:00.000Z",
+        tracksFreshness: true,
+        byPath,
+        byPostSlug,
+      }),
+      { state: "needs_submission", lastAcceptedAt: olderRun.ran_at, source: "post_publish" },
+    );
+
+    // 정적 페이지는 기록이 없으면 unrecorded, 있으면 accepted로 판정한다
+    assert.deepEqual(
+      resolveUrlIndexNowState({
+        storageReady: true,
+        path: "/treatments/implant",
+        postSlug: null,
+        updatedAt: null,
+        tracksFreshness: false,
+        byPath,
+        byPostSlug,
+      }),
+      { state: "unrecorded", lastAcceptedAt: null, source: null },
+    );
+    assert.deepEqual(
+      resolveUrlIndexNowState({
+        storageReady: true,
+        path: "/about",
+        postSlug: null,
+        updatedAt: null,
+        tracksFreshness: false,
+        byPath,
+        byPostSlug,
+      }),
+      { state: "accepted", lastAcceptedAt: olderRun.ran_at, source: "post_publish" },
+    );
+  });
+});
+
+describe("buildSitemapStatusData", () => {
+  test("경로 유형을 분류한다", () => {
+    assert.equal(classifySitemapUrlType("/"), "core");
+    assert.equal(classifySitemapUrlType("/about"), "core");
+    assert.equal(classifySitemapUrlType("/treatments/implant"), "treatment");
+    assert.equal(classifySitemapUrlType("/blog"), "blog-hub");
+    assert.equal(classifySitemapUrlType("/blog/implant"), "blog-hub");
+    assert.equal(classifySitemapUrlType("/blog/implant/care"), "blog-post");
+    assert.equal(classifySitemapUrlType("/research"), "research");
+    assert.equal(classifySitemapUrlType("/research/study-1"), "research");
+    assert.equal(classifySitemapUrlType("/contact"), "other");
+  });
+
+  test("라이브 사이트맵·기대 URL·색인 상태·IndexNow 상태를 통합 집계한다", () => {
+    const expectedRecords: ExpectedSitemapRecord[] = [
+      { url: BASE_URL, path: "/", slug: null, updatedAt: null, tracksFreshness: false },
+      {
+        url: `${BASE_URL}/blog/implant/care`,
+        path: "/blog/implant/care",
+        slug: "care",
+        updatedAt: "2026-11-24T01:00:00.000Z",
+        tracksFreshness: true,
+      },
+      {
+        url: `${BASE_URL}/research/study-1`,
+        path: "/research/study-1",
+        slug: "study-1",
+        updatedAt: "2026-11-22T00:00:00.000Z",
+        tracksFreshness: true,
+      },
+    ];
+
+    const acceptedRun: IndexNowRun = {
+      status: "accepted",
+      source: "manual",
+      url_count: 1,
+      http_status: 200,
+      started_at: "2026-11-20T00:00:00.000Z",
+      ran_at: "2026-11-20T00:00:01.000Z",
+    };
+
+    const result = buildSitemapStatusData({
+      checkedAt: "2026-12-06T00:00:00.000Z",
+      liveFetch: {
+        ok: true,
+        httpStatus: 200,
+        fetchedAt: "2026-12-06T00:00:00.000Z",
+        responseDate: "Sat, 05 Dec 2026 23:00:00 GMT",
+        cacheState: "HIT",
+        error: null,
+      },
+      liveEntries: [
+        { url: BASE_URL, path: "/", lastModified: null, changeFrequency: "weekly", priority: 1 },
+        {
+          url: `${BASE_URL}/blog/implant/care`,
+          path: "/blog/implant/care",
+          lastModified: "2026-11-23T00:00:00.000Z",
+          changeFrequency: "monthly",
+          priority: 0.6,
+        },
+        {
+          url: `${BASE_URL}/blog/implant/stale-extra`,
+          path: "/blog/implant/stale-extra",
+          lastModified: "2026-11-10T00:00:00.000Z",
+          changeFrequency: "monthly",
+          priority: 0.6,
+        },
+      ],
+      expectedRecords,
+      gscSitemap: {
+        status: "healthy",
+        path: `${BASE_URL}/sitemap.xml`,
+        isPending: false,
+        lastSubmitted: "2026-10-01T00:00:00.000Z",
+        lastDownloaded: "2026-12-05T00:00:00.000Z",
+        warnings: 0,
+        errors: 0,
+        submittedUrlCount: 3,
+        checkedAt: "2026-12-06T00:00:00.000Z",
+      },
+      indexingAvailable: true,
+      indexingByUrl: new Map([
+        [BASE_URL, {
+          url: BASE_URL,
+          path: "/",
+          status: "indexed",
+          verdict: "PASS",
+          coverageState: "Submitted and indexed",
+          robotsTxtState: "ALLOWED",
+          indexingState: "INDEXING_ALLOWED",
+          pageFetchState: "SUCCESSFUL",
+          lastCrawlTime: "2026-12-01T00:00:00.000Z",
+          userCanonical: BASE_URL,
+          googleCanonical: BASE_URL,
+          canonicalMismatch: false,
+          inspectedAt: "2026-12-02T00:00:00.000Z",
+          lastChangedAt: null,
+          error: null,
+        }],
+        [`${BASE_URL}/blog/implant/care`, {
+          url: `${BASE_URL}/blog/implant/care`,
+          path: "/blog/implant/care",
+          status: "unknown",
+          verdict: "NEUTRAL",
+          coverageState: "URL is unknown to Google",
+          robotsTxtState: null,
+          indexingState: null,
+          pageFetchState: null,
+          lastCrawlTime: null,
+          userCanonical: null,
+          googleCanonical: null,
+          canonicalMismatch: false,
+          inspectedAt: "2026-12-02T00:00:00.000Z",
+          lastChangedAt: null,
+          error: null,
+        }],
+      ]),
+      indexNowState: {
+        storageReady: true,
+        siteLatest: acceptedRun,
+        siteLatestAccepted: acceptedRun,
+        byPath: new Map([["/", acceptedRun]]),
+        byPostSlug: new Map([["care", acceptedRun]]),
+      },
+      robotsSummary: {
+        sitemapUrl: `${BASE_URL}/sitemap.xml`,
+        disallow: ["/admin", "/staff", "/api/", "/review"],
+      },
+    });
+
+    assert.equal(result.sync.status, "mismatch");
+    assert.equal(result.sync.missingCount, 1);
+    assert.equal(result.sync.extraCount, 1);
+    assert.equal(result.sync.latestLastModified, "2026-11-23T00:00:00.000Z");
+    assert.equal(result.indexingSummary.indexed, 1);
+    assert.equal(result.indexingSummary.attention, 1);
+    // extra URL은 제출 대상에서 제외되고, care(수정 후 미제출)와 study-1(미제출)만 포함된다
+    assert.deepEqual(result.indexNowSummary.submittableUrls, [
+      `${BASE_URL}/blog/implant/care`,
+      `${BASE_URL}/research/study-1`,
+    ]);
+    assert.equal(result.indexNowSummary.needsSubmissionCount, 2);
+    assert.equal(result.indexNowSummary.unrecordedCount, 0);
+  });
+});

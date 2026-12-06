@@ -49,6 +49,10 @@ export function revalidateResearchCaches(slug?: string) {
   }
 }
 
+export function revalidateSitemapCache() {
+  revalidatePath("/sitemap.xml");
+}
+
 export function tryRevalidateResearchCaches(
   slug?: string,
   context = "research-cache",

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminNotice } from "@/components/admin/AdminNotice";
 import { formatDateTimeKST } from "@/lib/date";
 import type { IndexNowHistory, IndexNowRun } from "@/lib/indexnow";
 import { AdminErrorState } from "./AdminErrorState";
-import { useAdminApi } from "./useAdminApi";
+import { useAdminApi, useAdminMutation } from "./useAdminApi";
 import type { AdminBlogPost } from "./blog/blog-helpers";
 
 export const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
@@ -16,11 +17,14 @@ export const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
   failed: "제출 실패",
 };
 
-const INDEXNOW_SOURCE: Record<IndexNowRun["source"], string> = {
+export const INDEXNOW_SOURCE: Record<IndexNowRun["source"], string> = {
   scheduled: "예약 발행 작업",
   post_publish: "글 발행",
   post_update: "글 수정",
   revision_apply: "리비전 적용",
+  research_update: "연구 자료 수정",
+  site_config_update: "병원 설정 변경",
+  manual: "수동 제출",
 };
 
 function IndexNowRunDetails({ run }: { run: IndexNowRun }) {
@@ -40,9 +44,23 @@ function IndexNowRunDetails({ run }: { run: IndexNowRun }) {
 
 export function IndexNowTab() {
   const [slug, setSlug] = useState("");
+  const [submitNotice, setSubmitNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
   const posts = useAdminApi<AdminBlogPost[]>("/api/admin/blog-posts?status=published");
   const endpoint = slug ? `/api/admin/indexnow-status?slug=${encodeURIComponent(slug)}` : "/api/admin/indexnow-status";
   const { data, loading, error, refetch } = useAdminApi<IndexNowHistory>(endpoint);
+  const { mutate: submitIndexNow, loading: submitting } = useAdminMutation<{ message?: string }>();
+
+  const handleManualPostSubmit = async () => {
+    if (!slug || submitting) return;
+    setSubmitNotice(null);
+    const result = await submitIndexNow("/api/admin/indexnow-submit", "POST", { mode: "post", slug });
+    if (result.error) {
+      setSubmitNotice({ tone: "error", message: result.error });
+      return;
+    }
+    setSubmitNotice({ tone: "success", message: result.data?.message ?? "IndexNow 제출을 완료했습니다." });
+    refetch();
+  };
 
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
@@ -53,7 +71,10 @@ export function IndexNowTab() {
         <select
           className="mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
           value={slug}
-          onChange={(event) => setSlug(event.target.value)}
+          onChange={(event) => {
+            setSlug(event.target.value);
+            setSubmitNotice(null);
+          }}
         >
           <option value="">사이트 전체</option>
           {posts.data?.map((post) => (
@@ -71,26 +92,40 @@ export function IndexNowTab() {
         data.storageReady ? (
           slug && !data.post ? (
             <p className="mt-3 text-sm text-slate-600">공개된 게시물을 찾을 수 없습니다.</p>
-          ) : <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl bg-slate-50 p-3">
-              <h2 className="text-sm font-medium text-slate-700">{data.post ? "게시물 제출 상태" : "최근 실행"}</h2>
-              {data.post ? <>
-                <p className="mt-1">
-                  <AdminPill tone={data.post.needsSubmission ? "warning" : "white"}>
-                    {data.post.needsSubmission ? "제출 필요" : "최신 수정본 접수 완료"}
-                  </AdminPill>
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  최근 수정 <time dateTime={data.post.updatedAt}>{formatDateTimeKST(data.post.updatedAt)}</time>
-                </p>
-              </> : data.latest ? <IndexNowRunDetails run={data.latest} />
-                : <p className="mt-1 text-sm text-slate-600">실행 기록이 없습니다.</p>}
+          ) : <>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-slate-50 p-3">
+                <h2 className="text-sm font-medium text-slate-700">{data.post ? "게시물 제출 상태" : "최근 실행"}</h2>
+                {data.post ? <>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <AdminPill tone={data.post.needsSubmission ? "warning" : "white"}>
+                      {data.post.needsSubmission ? "제출 필요" : "최신 수정본 접수 완료"}
+                    </AdminPill>
+                    <AdminActionButton
+                      type="button"
+                      tone={data.post.needsSubmission ? "primary" : "dark"}
+                      disabled={submitting}
+                      onClick={handleManualPostSubmit}
+                      className="min-h-9 px-3 py-1.5 text-xs"
+                    >
+                      {submitting ? "제출 중…" : data.post.needsSubmission ? "지금 제출" : "다시 제출"}
+                    </AdminActionButton>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-600">
+                    최근 수정 <time dateTime={data.post.updatedAt}>{formatDateTimeKST(data.post.updatedAt)}</time>
+                  </p>
+                </> : data.latest ? <IndexNowRunDetails run={data.latest} />
+                  : <p className="mt-1 text-sm text-slate-600">실행 기록이 없습니다.</p>}
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3">
+                <h2 className="text-sm font-medium text-slate-700">최근 접수</h2>
+                {data.latestAccepted ? <IndexNowRunDetails run={data.latestAccepted} /> : <p className="mt-1 text-sm text-slate-600">접수 기록이 없습니다.</p>}
+              </div>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <h2 className="text-sm font-medium text-slate-700">최근 접수</h2>
-              {data.latestAccepted ? <IndexNowRunDetails run={data.latestAccepted} /> : <p className="mt-1 text-sm text-slate-600">접수 기록이 없습니다.</p>}
-            </div>
-          </div>
+            {submitNotice && (
+              <AdminNotice tone={submitNotice.tone} className="mt-3">{submitNotice.message}</AdminNotice>
+            )}
+          </>
         ) : <p className="mt-3 text-sm text-slate-600">기록을 보려면 IndexNow 기록 테이블을 적용해야 합니다.</p>
       )}
     </AdminSurface>

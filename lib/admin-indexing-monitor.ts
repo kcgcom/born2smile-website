@@ -685,6 +685,23 @@ export async function getIndexingMonitorSummary(): Promise<IndexingMonitorSummar
   return { summary, lastRun };
 }
 
+export async function getStoredIndexingStatusMap(): Promise<{
+  available: boolean;
+  byUrl: Map<string, IndexStatusItem>;
+}> {
+  try {
+    const activeSitemap = await readActiveSitemap();
+    const byUrl = new Map<string, IndexStatusItem>();
+    for (const row of activeSitemap.items) {
+      const mapped = mapStatusRow(row);
+      byUrl.set(mapped.url, mapped);
+    }
+    return { available: true, byUrl };
+  } catch {
+    return { available: false, byUrl: new Map() };
+  }
+}
+
 export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
   const { activeSitemap, items, summary, lastRun } = await readIndexingMonitorSummary();
   const [events, currentDifferences] = await Promise.all([

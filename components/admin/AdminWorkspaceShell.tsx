@@ -297,10 +297,14 @@ function PageTabs({
 }) {
   if (!item.tabs?.length) return null;
 
+  const gridColumnsClass = item.tabs.length >= 3
+    ? "grid-cols-3 sm:min-w-96"
+    : "grid-cols-2 sm:min-w-72";
+
   return (
     <nav
       aria-label={`${item.label} 세부 화면`}
-      className="mb-4 grid w-full grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:mb-5 sm:inline-grid sm:w-auto sm:min-w-72"
+      className={`mb-4 grid w-full gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 sm:mb-5 sm:inline-grid sm:w-auto ${gridColumnsClass}`}
     >
       {item.tabs.map((tab) => {
         const active = isAdminTabActive(pathname, tab);

@@ -2,6 +2,7 @@
 
 import { ReportToolbar } from "./ReportToolbar";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSearchPageLabel } from "@/lib/search-page";
@@ -166,14 +167,22 @@ export function SearchTab() {
                 </p>
               </div>
             </div>
-            <details className="shrink-0 text-xs text-[var(--muted)]">
-              <summary className="cursor-pointer font-medium hover:text-[var(--foreground)]">상세</summary>
-              <div className="mt-2 space-y-1 rounded-xl bg-[var(--background)] p-3 lg:w-96">
-                <p className="break-all">{data.sitemap.path}</p>
-                <p>마지막 제출 {formatSitemapDate(data.sitemap.lastSubmitted)}</p>
-                <p>상태 확인 {formatSitemapDate(data.sitemap.checkedAt)}</p>
-              </div>
-            </details>
+            <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
+              <Link
+                href="/admin/system/sitemap"
+                className="font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline"
+              >
+                사이트맵 점검
+              </Link>
+              <details>
+                <summary className="cursor-pointer font-medium hover:text-[var(--foreground)]">상세</summary>
+                <div className="mt-2 space-y-1 rounded-xl bg-[var(--background)] p-3 lg:w-96">
+                  <p className="break-all">{data.sitemap.path}</p>
+                  <p>마지막 제출 {formatSitemapDate(data.sitemap.lastSubmitted)}</p>
+                  <p>상태 확인 {formatSitemapDate(data.sitemap.checkedAt)}</p>
+                </div>
+              </details>
+            </div>
           </div>
 
           <AdminSurface tone="white" className="rounded-3xl p-6">
