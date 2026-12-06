@@ -1,5 +1,6 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
+import { IMMEDIATE_REVALIDATE_PROFILE } from "@/lib/cache-tags";
 import { expireSiteConfigCache, type SiteConfigCacheType } from "@/lib/site-config-supabase";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import type { CacheRevalidationResult } from "./blog-cache";
@@ -50,6 +51,7 @@ export function revalidateResearchCaches(slug?: string) {
 }
 
 export function revalidateSitemapCache() {
+  revalidateTag("blog-posts", IMMEDIATE_REVALIDATE_PROFILE);
   revalidatePath("/sitemap.xml");
 }
 

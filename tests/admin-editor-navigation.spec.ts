@@ -81,23 +81,50 @@ for (const width of [360, 390]) {
   });
 }
 
-test("캐시 갱신은 모바일 상단에 표시하며 실패와 재시도 성공을 안내한다", async ({ page }) => {
+test("웹훅 실패 시 포스트 목록 상단에 블로그 캐시 갱신 경고를 표시하고 실패와 재시도 성공을 안내한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openEditor(page);
-  await page.getByRole("link", { name: "포스트 목록", exact: true }).click();
   let fail = true;
-  await page.route("**/api/admin/revalidate", route => route.fulfill({ status: fail ? 503 : 200, json: fail ? { message: "테스트 갱신 실패" } : { data: {} } }));
-  const refresh = page.getByRole("button", { name: "캐시 갱신", exact: true });
-  const create = page.getByRole("button", { name: "새 글 작성", exact: true });
+  let webhookFailedCount = 1;
+  await page.route("**/api/admin/revalidate", route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        json: {
+          data: {
+            webhookHealth: {
+              available: true,
+              lookbackHours: 24,
+              pgNetAvailable: true,
+              blogTriggerActive: true,
+              siteConfigTriggerActive: true,
+              triggersActive: true,
+              totalCount: 2,
+              failedCount: webhookFailedCount,
+              lastSuccessAt: "2026-12-06T00:00:00Z",
+              lastFailureAt: webhookFailedCount > 0 ? "2026-12-06T01:00:00Z" : null,
+              lastFailureStatus: webhookFailedCount > 0 ? 500 : null,
+              lastFailureTimedOut: false,
+              checkedAt: "2026-12-06T02:00:00Z",
+            },
+          },
+        },
+      });
+    }
+    if (!fail) webhookFailedCount = 0;
+    return route.fulfill({ status: fail ? 503 : 200, json: fail ? { message: "테스트 갱신 실패" } : { data: {} } });
+  });
+  await page.getByRole("link", { name: "포스트 목록", exact: true }).click();
+  const refresh = page.getByRole("button", { name: "블로그 캐시 갱신", exact: true });
+  await expect(refresh).toBeVisible();
   const refreshBox = await refresh.boundingBox();
   expect(refreshBox!.y).toBeLessThan(844);
   expect(refreshBox!.height).toBeGreaterThanOrEqual(44);
-  expect(refreshBox!.y).toBe((await create.boundingBox())!.y);
   await refresh.click();
   await expect(page.getByRole("alert").filter({ hasText: "캐시 갱신 실패" })).toBeVisible();
   fail = false;
   await refresh.click();
-  await expect(page.getByRole("status")).toContainText("캐시를 갱신했습니다");
+  await expect(page.getByRole("status").filter({ hasText: "블로그 캐시를 갱신했습니다" })).toBeVisible();
+  await expect(refresh).toHaveCount(0);
 });
 
 test("발행 확인창은 저장할 제목을 표시하고 Escape로 입력을 보존한다", async ({ page }) => {

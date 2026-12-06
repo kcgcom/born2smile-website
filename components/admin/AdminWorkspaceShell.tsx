@@ -7,6 +7,7 @@ import { Settings } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { AdminBrowserPresence } from "@/components/admin/AdminBrowserPresence";
+import { AdminSitemapAlertBanner } from "@/components/admin/AdminSitemapAlertBanner";
 import { WorkspaceScrollArea } from "@/components/admin/WorkspaceScrollArea";
 import { ADMIN_HOME } from "@/lib/admin-access";
 import {
@@ -356,6 +357,7 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
                   access?.isOwner ? "lg:mx-0 lg:max-w-none lg:px-0 lg:pl-6 xl:pl-8" : "lg:px-0"
                 }`}
               >
+                {access?.isOwner && <AdminSitemapAlertBanner />}
                 {access?.isOwner && activeItem && (
                   <PageTabs item={activeItem} pathname={pathname} tasksListQuery={tasksListQuery} />
                 )}

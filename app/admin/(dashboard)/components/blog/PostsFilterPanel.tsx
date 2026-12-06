@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { Pencil, RefreshCw, RotateCcw, Search, X } from "lucide-react";
+import { Pencil, RotateCcw, Search, X } from "lucide-react";
 import { BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
 import type { BlogCategoryFilter } from "@/lib/blog/types";
 import { getCategoryLabel } from "@/lib/blog/category-slugs";
@@ -11,8 +11,6 @@ import { UNTAGGED_FILTER, type BlogStats } from "./posts-filtering";
 
 interface PostsHeroProps {
   blogStats: BlogStats;
-  refreshing: boolean;
-  onRefresh?: () => void;
   onCreatePost?: () => void;
 }
 
@@ -41,8 +39,6 @@ interface PostsFilterPanelProps {
 
 export function PostsHero({
   blogStats,
-  refreshing,
-  onRefresh,
   onCreatePost,
 }: PostsHeroProps) {
   return (
@@ -63,26 +59,11 @@ export function PostsHero({
             초안 {blogStats.draft}건 · 예약 {blogStats.scheduled}건 · 발행 {blogStats.published}건
           </p>
         </div>
-        {(onCreatePost || onRefresh) && (
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
-            {onCreatePost && (
-              <AdminActionButton tone="primary" onClick={onCreatePost} className="min-h-11 w-full px-3 py-2 text-sm sm:w-auto">
-                <Pencil className="h-4 w-4" />
-                새 글 작성
-              </AdminActionButton>
-            )}
-            {onRefresh && (
-              <button
-                onClick={onRefresh}
-                disabled={refreshing}
-                title="캐시 새로고침 (Supabase 직접 수정 후 사용)"
-                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)] disabled:opacity-50 sm:w-auto"
-              >
-                <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-                {refreshing ? "새로고침 중..." : "캐시 갱신"}
-              </button>
-            )}
-          </div>
+        {onCreatePost && (
+          <AdminActionButton tone="primary" onClick={onCreatePost} className="min-h-11 w-full px-3 py-2 text-sm sm:w-auto">
+            <Pencil className="h-4 w-4" />
+            새 글 작성
+          </AdminActionButton>
         )}
       </div>
     </AdminSurface>

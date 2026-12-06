@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import { BASE_URL } from "../lib/constants";
 import { parseSitemapEntries } from "../lib/gsc-index-sitemap";
 import {
@@ -12,10 +15,16 @@ import {
 import {
   buildSitemapStatusData,
   classifySitemapUrlType,
+  getSitemapSyncHealth,
   resolveStaticSitemapTitle,
   type ExpectedSitemapRecord,
   type SitemapStatusItem,
 } from "../lib/admin-sitemap-status";
+import {
+  invalidateSitemapSyncHealthCache,
+  resetSitemapSyncHealthCacheForTest,
+  SITEMAP_SYNC_HEALTH_CACHE_TTL_MS,
+} from "../lib/sitemap-sync-cache";
 import {
   applyIndexNowSubmissionToSitemapData,
   buildSitemapTree,
@@ -520,5 +529,189 @@ describe("sitemap tree builder", () => {
     const aboutItem = updated.items.find((item) => item.path === "/about")!;
     assert.equal(aboutItem.indexNow.state, "accepted");
     assert.equal(aboutItem.indexNow.lastAcceptedAt, acceptedRun.ran_at);
+  });
+});
+
+describe("getSitemapSyncHealth", () => {
+  const sampleLive = [
+    { url: BASE_URL, path: "/", lastModified: null, changeFrequency: "weekly", priority: 1 },
+    { url: `${BASE_URL}/about`, path: "/about", lastModified: null, changeFrequency: "monthly", priority: 0.8 },
+  ];
+  const sampleExpected: ExpectedSitemapRecord[] = [
+    { url: BASE_URL, path: "/", slug: null, updatedAt: null, tracksFreshness: false },
+    { url: `${BASE_URL}/about`, path: "/about", slug: null, updatedAt: null, tracksFreshness: false },
+  ];
+
+  test("정상 일치, 불일치, 사이트맵 조회 실패, DB 조회 실패를 정확히 판정한다", async () => {
+    resetSitemapSyncHealthCacheForTest();
+    const healthy = await getSitemapSyncHealth({
+      forceRefresh: true,
+      fetchLive: async () => ({ entries: sampleLive }),
+      fetchExpected: async () => sampleExpected,
+      now: () => Date.parse("2026-12-06T08:00:00.000Z"),
+    });
+    assert.deepEqual(healthy, {
+      alert: false,
+      status: "healthy",
+      missingCount: 0,
+      extraCount: 0,
+      checkedAt: "2026-12-06T08:00:00.000Z",
+    });
+
+    const mismatch = await getSitemapSyncHealth({
+      forceRefresh: true,
+      fetchLive: async () => ({
+        entries: [
+          sampleLive[0],
+          { url: `${BASE_URL}/legacy`, path: "/legacy", lastModified: null, changeFrequency: null, priority: null },
+        ],
+      }),
+      fetchExpected: async () => [
+        ...sampleExpected,
+        { url: `${BASE_URL}/faq`, path: "/faq", slug: null, updatedAt: null, tracksFreshness: false },
+      ],
+      now: () => Date.parse("2026-12-06T08:01:00.000Z"),
+    });
+    assert.deepEqual(mismatch, {
+      alert: true,
+      status: "mismatch",
+      missingCount: 2,
+      extraCount: 1,
+      checkedAt: "2026-12-06T08:01:00.000Z",
+    });
+
+    const sitemapUnavailable = await getSitemapSyncHealth({
+      forceRefresh: true,
+      fetchLive: async () => ({ entries: null }),
+      fetchExpected: async () => sampleExpected,
+      now: () => Date.parse("2026-12-06T08:02:00.000Z"),
+    });
+    assert.deepEqual(sitemapUnavailable, {
+      alert: true,
+      status: "sitemap_unavailable",
+      missingCount: 0,
+      extraCount: 0,
+      checkedAt: "2026-12-06T08:02:00.000Z",
+    });
+
+    const expectedUnavailable = await getSitemapSyncHealth({
+      forceRefresh: true,
+      fetchLive: async () => ({ entries: sampleLive }),
+      fetchExpected: async () => { throw new Error("db timeout"); },
+      now: () => Date.parse("2026-12-06T08:03:00.000Z"),
+    });
+    assert.deepEqual(expectedUnavailable, {
+      alert: false,
+      status: "expected_unavailable",
+      missingCount: 0,
+      extraCount: 0,
+      checkedAt: "2026-12-06T08:03:00.000Z",
+    });
+  });
+
+  test("60초 메모리 캐시를 재사용하고 forceRefresh·만료·무효화 시 다시 조회한다", async () => {
+    resetSitemapSyncHealthCacheForTest();
+    let clock = Date.parse("2026-12-06T09:00:00.000Z");
+    let calls = 0;
+
+    const fetchLive = async () => {
+      calls += 1;
+      return { entries: sampleLive };
+    };
+    const fetchExpected = async () => sampleExpected;
+
+    await getSitemapSyncHealth({ fetchLive, fetchExpected, now: () => clock });
+    assert.equal(calls, 1);
+
+    clock += SITEMAP_SYNC_HEALTH_CACHE_TTL_MS - 1_000;
+    await getSitemapSyncHealth({ fetchLive, fetchExpected, now: () => clock });
+    assert.equal(calls, 1);
+
+    await getSitemapSyncHealth({ forceRefresh: true, fetchLive, fetchExpected, now: () => clock });
+    assert.equal(calls, 2);
+
+    invalidateSitemapSyncHealthCache();
+    await getSitemapSyncHealth({ fetchLive, fetchExpected, now: () => clock });
+    assert.equal(calls, 3);
+
+    clock += SITEMAP_SYNC_HEALTH_CACHE_TTL_MS;
+    await getSitemapSyncHealth({ fetchLive, fetchExpected, now: () => clock });
+    assert.equal(calls, 4);
+  });
+});
+
+describe("GET /api/admin/sitemap-status route", () => {
+  function loadRoute(overrides: {
+    authOk?: boolean;
+    onHealth?: (options?: { forceRefresh?: boolean }) => Promise<unknown>;
+    onFull?: () => Promise<unknown>;
+  }) {
+    const exports: { GET?: (request: Request) => Promise<Response> } = {};
+    const compiled = ts.transpileModule(readFileSync("app/api/admin/sitemap-status/route.ts", "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+
+    const mocks: Record<string, unknown> = {
+      "@sentry/nextjs": { captureException: () => {} },
+      "../_lib/auth": {
+        ADMIN_HEADERS: { "Cache-Control": "private, no-store" },
+        verifyAdminRequest: async () => (overrides.authOk === false ? { ok: false, status: 401, message: "인증 필요" } : { ok: true }),
+        unauthorizedResponse: (auth: { status: number; message: string }) => Response.json({ error: auth.message }, { status: auth.status }),
+      },
+      "@/lib/admin-sitemap-status": {
+        getSitemapSyncHealth: overrides.onHealth ?? (async () => ({ alert: false, status: "healthy", missingCount: 0, extraCount: 0, checkedAt: "2026-12-06T00:00:00.000Z" })),
+        getSitemapStatusData: overrides.onFull ?? (async () => ({ sync: { status: "healthy" } })),
+      },
+    };
+
+    runInNewContext(compiled, {
+      exports,
+      Response,
+      URL,
+      require: (id: string) => mocks[id] ?? {},
+    });
+
+    return exports.GET!;
+  }
+
+  test("비인증 요청은 401을 반환하고 view=health 및 refresh=1 옵션을 전달한다", async () => {
+    const unauthorizedGet = loadRoute({ authOk: false });
+    const unauthRes = await unauthorizedGet(new Request("https://example.invalid/api/admin/sitemap-status?view=health"));
+    assert.equal(unauthRes.status, 401);
+
+    const healthCalls: Array<{ forceRefresh?: boolean } | undefined> = [];
+    let fullCalls = 0;
+    const get = loadRoute({
+      onHealth: async (options) => {
+        healthCalls.push(options);
+        return { alert: true, status: "mismatch", missingCount: 1, extraCount: 0, checkedAt: "2026-12-06T00:00:00.000Z" };
+      },
+      onFull: async () => {
+        fullCalls += 1;
+        return { full: true };
+      },
+    });
+
+    const healthRes = await get(new Request("https://example.invalid/api/admin/sitemap-status?view=health"));
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthCalls[0]?.forceRefresh, false);
+    assert.equal((await healthRes.json() as { data: { alert: boolean } }).data.alert, true);
+
+    const refreshRes = await get(new Request("https://example.invalid/api/admin/sitemap-status?view=health&refresh=1"));
+    assert.equal(refreshRes.status, 200);
+    assert.equal(healthCalls[1]?.forceRefresh, true);
+    assert.equal(fullCalls, 0);
+
+    const fullRes = await get(new Request("https://example.invalid/api/admin/sitemap-status"));
+    assert.equal(fullRes.status, 200);
+    assert.equal(fullCalls, 1);
+
+    const errorGet = loadRoute({
+      onHealth: async () => { throw new Error("sensitive-internal-secret"); },
+    });
+    const errorRes = await errorGet(new Request("https://example.invalid/api/admin/sitemap-status?view=health"));
+    assert.equal(errorRes.status, 500);
+    const errorJson = await errorRes.json() as { message: string };
+    assert.equal(errorJson.message, "사이트맵 상태를 불러올 수 없습니다.");
   });
 });

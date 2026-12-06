@@ -5,6 +5,8 @@ import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
+import { AlertTriangle, RefreshCw } from "lucide-react";
+import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
 import { BLOG_CATEGORY_SLUGS, BLOG_TAGS, type BlogCategoryFilter } from "@/lib/blog/types";
 import { getTodayKST } from "@/lib/date";
 import { validPerformanceEnd } from "@/lib/post-performance";
@@ -35,6 +37,7 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
     refetch: refetchPosts,
   } = useAdminApi<AdminBlogPost[]>(publishedOnly ? "/api/admin/blog-posts?status=published" : "/api/admin/blog-posts");
   const { data: feedbackData, loading: feedbackLoading } = useAdminApi<BlogFeedbackData>("/api/admin/blog-feedback");
+  const cacheStatus = useAdminApi<{ webhookHealth: CacheWebhookHealth }>("/api/admin/revalidate", !publishedOnly && canPublish);
   const { mutate } = useAdminMutation();
 
   const searchQuery = searchParams.get("q") ?? "";
@@ -150,15 +153,23 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
     return null;
   };
 
+  const webhookHealth = cacheStatus.data?.webhookHealth;
+  const blogWebhookAlert = Boolean(
+    !publishedOnly
+    && canPublish
+    && webhookHealth?.available
+    && (!webhookHealth.blogTriggerActive || webhookHealth.failedCount > 0),
+  );
+
   const handleRefreshCache = async () => {
     if (refreshing) return;
     setRefreshing(true);
     setRefreshNotice(null);
     try {
-      const result = await mutate("/api/admin/revalidate", "POST");
+      const result = await mutate("/api/admin/revalidate", "POST", { target: "blog" });
       if (result.error) { setRefreshNotice({ error: true, message: `캐시 갱신 실패: ${result.error}` }); return; }
-      refetchPosts();
-      setRefreshNotice({ error: false, message: "캐시를 갱신했습니다. 포스트 목록을 새로고침합니다." });
+      await Promise.all([refetchPosts(), cacheStatus.refetch()]);
+      setRefreshNotice({ error: false, message: "블로그 캐시를 갱신했습니다. 포스트 목록을 새로고침합니다." });
     } finally { setRefreshing(false); }
   };
 
@@ -166,10 +177,35 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
     <div className="space-y-4 sm:space-y-6">
       {!publishedOnly && <PostsHero
         blogStats={blogStats}
-        refreshing={refreshing}
-        onRefresh={canPublish ? handleRefreshCache : undefined}
         onCreatePost={canPublish ? handleCreate : undefined}
       />}
+
+      {blogWebhookAlert && webhookHealth && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] leading-5 text-amber-950 sm:px-4 sm:text-sm"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 sm:mt-0" aria-hidden="true" />
+              <p className="min-w-0 break-keep font-medium">
+                {!webhookHealth.blogTriggerActive
+                  ? "블로그 DB 캐시 웹훅 트리거가 비활성 상태입니다."
+                  : `최근 ${webhookHealth.lookbackHours}시간 DB 캐시 웹훅 실패 ${webhookHealth.failedCount}건이 감지되었습니다.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={refreshing}
+              onClick={handleRefreshCache}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:opacity-60 sm:min-h-8"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
+              {refreshing ? "갱신 중…" : "블로그 캐시 갱신"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {refreshNotice && <AdminNotice tone={refreshNotice.error ? "error" : "success"}>{refreshNotice.message}</AdminNotice>}
 

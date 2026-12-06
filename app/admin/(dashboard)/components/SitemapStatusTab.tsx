@@ -569,9 +569,20 @@ export function SitemapStatusTab() {
         setNotice({ tone: "error", message: `사이트맵 캐시 갱신 실패: ${result.error}` });
         return;
       }
-      const completedAt = result.data?.timestamp ? ` (${formatDateTimeKST(result.data.timestamp)})` : "";
-      setNotice({ tone: "success", message: `사이트맵 캐시를 갱신했습니다.${completedAt}` });
-      await refetch();
+      const fresh = await refetch();
+      if (fresh?.sync.status === "healthy") {
+        setNotice({ tone: "success", message: "사이트맵 캐시를 갱신해 정상 일치를 확인했습니다." });
+      } else if (fresh) {
+        setNotice({
+          tone: "error",
+          message: "캐시를 갱신했지만 아직 불일치가 남아 있습니다. 아래 확인 필요 사항을 점검해 주세요.",
+        });
+      } else {
+        setNotice({
+          tone: "error",
+          message: "캐시를 갱신했지만 최신 사이트맵 상태를 다시 확인하지 못했습니다. 다시 확인 버튼을 눌러 주세요.",
+        });
+      }
     } finally {
       setBusyAction(null);
     }
@@ -650,17 +661,6 @@ export function SitemapStatusTab() {
               </div>
 
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-                <AdminActionButton
-                  type="button"
-                  tone="dark"
-                  disabled={busyAction !== null}
-                  onClick={handleRevalidateSitemap}
-                  className="w-full text-xs sm:w-auto sm:text-sm"
-                >
-                  <RefreshCw className={`h-4 w-4 ${busyAction === "revalidate" ? "animate-spin" : ""}`} aria-hidden="true" />
-                  {busyAction === "revalidate" ? "갱신 중…" : "사이트맵 캐시 갱신"}
-                </AdminActionButton>
-
                 <AdminActionButton
                   type="button"
                   tone="primary"
@@ -832,9 +832,20 @@ export function SitemapStatusTab() {
 
           {(!data.liveFetch.ok || missingItems.length > 0 || extraItems.length > 0) && (
             <AdminSurface tone="white" className="rounded-2xl border-amber-200 bg-amber-50/70 p-4 sm:p-5">
-              <h2 className="text-sm font-bold text-amber-950">사이트맵 확인 필요 사항</h2>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <h2 className="text-sm font-bold text-amber-950">사이트맵 확인 필요 사항</h2>
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={handleRevalidateSitemap}
+                  className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:opacity-60 sm:min-h-8"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${busyAction === "revalidate" ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
+                  {busyAction === "revalidate" ? "갱신 중…" : "사이트맵 캐시 갱신"}
+                </button>
+              </div>
               {!data.liveFetch.ok && (
-                <p className="mt-1 text-sm text-amber-900">
+                <p className="mt-2 text-sm text-amber-900">
                   {data.liveFetch.error ?? "공개 /sitemap.xml을 조회하지 못했습니다."}
                 </p>
               )}
@@ -844,7 +855,7 @@ export function SitemapStatusTab() {
                     사이트맵에 누락된 URL · {missingItems.length}개
                   </summary>
                   <p className="mt-1 break-keep text-xs text-amber-900">
-                    상단의 “사이트맵 캐시 갱신” 버튼으로 /sitemap.xml을 재생성한 뒤 다시 확인해 주세요.
+                    “사이트맵 캐시 갱신” 버튼으로 /sitemap.xml을 재생성한 뒤 다시 확인해 주세요.
                   </p>
                   <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-amber-950">
                     {missingItems.map((item) => (

@@ -2,6 +2,7 @@
 
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
+import { shouldAlertCacheWebhookHealth, type CacheWebhookHealth } from "@/lib/admin-cache-health";
 import type { SentryIssuesData } from "@/lib/admin-sentry-issues";
 import type { IndexingMonitorSummaryData } from "@/lib/admin-indexing-monitor";
 import type { ContentPlannerItem } from "@/lib/content-planner";
@@ -50,6 +51,9 @@ export function GrowthOverviewPanel() {
   const indexing = useAdminApi<IndexingMonitorSummaryData>("/api/admin/indexing-status?view=summary");
   const searchAttention = useAdminApi<SearchAttention>("/api/admin/search-attention", isOwner);
   const sentry = useAdminApi<SentryIssuesData>("/api/admin/sentry-issues", isOwner);
+  const cacheStatus = useAdminApi<{ webhookHealth?: CacheWebhookHealth }>("/api/admin/revalidate", isOwner);
+  const webhookHealth = cacheStatus.data?.webhookHealth;
+  const webhookAlert = isOwner && Boolean(webhookHealth && shouldAlertCacheWebhookHealth(webhookHealth));
   const today = getTodayKST();
   const content = overviewContent(posts.data ?? [], feedback.data?.feedback ?? {}, today);
   const indexingSummary = indexing.data?.summary;
@@ -75,7 +79,7 @@ export function GrowthOverviewPanel() {
   const issues = sources.filter(source => source.error);
   const pending = sources.some(source => source.loading);
   const noUrgentErrors = !pending && issues.length === 0 && sources.every(source => source.data)
-    && !failedChecks && !failedRun && !sentry.error && sentry.data?.configured && sentry.data.items.length === 0;
+    && !failedChecks && !failedRun && !webhookAlert && !sentry.error && sentry.data?.configured && sentry.data.items.length === 0;
   const taskStatus = tasks.loading ? "작업 상태를 확인하는 중…" : !taskAttention ? "작업 현황을 확인하지 못했습니다."
     : emptyAttention.length > 0 ? `${emptyAttention.join("·")} 없음` : "";
   const healthStatus = pending ? "운영 상태를 확인하는 중…" : noUrgentErrors ? "조회된 자료에서 즉시 처리할 오류는 없습니다." : "";
@@ -112,6 +116,15 @@ export function GrowthOverviewPanel() {
           <AdminActionLink tone="dark" href="/admin/system/indexing" className="mt-3">검사 실패 확인하기</AdminActionLink>
         </div>}
         {!indexingError && (needsAttention ?? 0) > 0 && <p className="mt-3 text-sm text-slate-600">색인 확인 필요 {needsAttention}개 · <a href="/admin/system/indexing" className="inline-flex min-h-11 items-center py-2 text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700">색인 상세 보기</a></p>}
+        {webhookAlert && webhookHealth && <div role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-900">
+            {!webhookHealth.triggersActive
+              ? "DB 캐시 웹훅 트리거가 비활성 상태입니다."
+              : `최근 ${webhookHealth.lookbackHours}시간 DB 캐시 웹훅 실패 ${webhookHealth.failedCount}건이 감지되었습니다.`}
+          </p>
+          <p className="mt-1 text-sm text-amber-900">콘텐츠 저장 뒤 공개 페이지 반영이 지연될 수 있습니다.</p>
+          <AdminActionLink tone="dark" href="/admin/system/overview" className="mt-3">시스템 상태 확인하기</AdminActionLink>
+        </div>}
         {isOwner && <SentryIssuesSummary query={sentry} />}
       </AdminSurface>
     </div>

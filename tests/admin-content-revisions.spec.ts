@@ -3,7 +3,7 @@ import { mockAdminSession } from "./helpers/admin-auth";
 
 const ID = "00000000-0000-4000-8000-000000000001";
 const CONTENT = { title: "수정 전 원본 제목", subtitle: "원본의 충분한 길이 부제입니다", excerpt: "원본 요약을 확인하기 위한 충분한 길이의 설명입니다.", category: "implant", tags: [], blocks: [{ type: "paragraph", text: "수정 전 원본에 작성된 충분한 길이의 설명입니다." }] };
-async function openRevision(page: Page, options: { conflict?: boolean; failApply?: boolean; sourceError?: boolean; applied?: boolean; hold?: Promise<void> } = {}) {
+async function openRevision(page: Page, options: { conflict?: boolean; failApply?: boolean; sourceError?: boolean; applied?: boolean; cacheRefreshPending?: boolean; hold?: Promise<void> } = {}) {
   await mockAdminSession(page, { email: "citation-test@example.invalid" });
   let applied = options.applied ?? false;
   let fail = options.failApply ?? false;
@@ -16,7 +16,7 @@ async function openRevision(page: Page, options: { conflict?: boolean; failApply
       if (options.hold) await options.hold;
       if (fail) return route.fulfill({ status: 409, json: { message: "원본이 변경됐습니다. 최신 원본으로 다시 작성하세요." } });
       applied = true;
-      return route.fulfill({ json: { data: { status: "applied" } } });
+      return route.fulfill({ json: { data: { status: "applied", ...(options.cacheRefreshPending ? { cacheRefreshPending: true } : {}) } } });
     }
     if (route.request().method() !== "GET") return route.fulfill({ status: 400, json: { message: "테스트 쓰기 차단" } });
     if (path.endsWith("/source")) {
@@ -82,4 +82,35 @@ test("반영 중 확인과 버튼을 잠가 중복 반영을 막는다", async (
   expect(writes).toHaveLength(1);
   release();
   await expect(page.getByRole("status").filter({ hasText: "수정안을 반영했습니다." })).toBeVisible();
+});
+
+test("수정안 반영 후 공개 캐시 갱신이 지연되면 조건부 재갱신 버튼으로 복구한다", async ({ page }) => {
+  await openRevision(page, { cacheRefreshPending: true });
+  let failRevalidate = true;
+  const revalidatePayloads: unknown[] = [];
+  await page.route("**/api/admin/revalidate", route => {
+    revalidatePayloads.push(route.request().postDataJSON());
+    return route.fulfill({
+      status: failRevalidate ? 503 : 200,
+      json: failRevalidate ? { message: "일시 오류" } : { data: { revalidated: true, target: "blog" } },
+    });
+  });
+
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "검토한 수정안 반영", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "수정안을 반영했습니다." })).toBeVisible();
+
+  const retryButton = page.getByRole("button", { name: "공개 캐시 다시 갱신", exact: true });
+  await expect(retryButton).toBeVisible();
+  await retryButton.click();
+  await expect(page.getByRole("alert").filter({ hasText: "공개 캐시 재갱신에 실패했습니다: 일시 오류" })).toBeVisible();
+
+  failRevalidate = false;
+  await retryButton.click();
+  await expect(page.getByRole("status").filter({ hasText: "공개 캐시를 갱신했습니다." })).toBeVisible();
+  await expect(retryButton).toHaveCount(0);
+  expect(revalidatePayloads).toEqual([
+    { target: "blog", slug: "revision-example" },
+    { target: "blog", slug: "revision-example" },
+  ]);
 });

@@ -253,12 +253,17 @@ describe("public-cache helpers", () => {
     assert.deepEqual(revalidatedPaths, ["/research", "/sitemap.xml", "/research/swallowed-dental-prosthesis"]);
   });
 
-  test("사이트맵 단독 캐시 무효화는 /sitemap.xml만 갱신한다", () => {
+  test("사이트맵 캐시 무효화는 blog-posts 태그와 /sitemap.xml 경로를 함께 갱신한다", () => {
     const revalidatedPaths: string[] = [];
+    const revalidatedTags: Array<{ tag: string; profile: unknown }> = [];
     const exports: { revalidateSitemapCache?: () => void } = {};
     const mocks: Record<string, unknown> = {
-      "next/cache": { revalidatePath: (path: string) => { revalidatedPaths.push(path); } },
+      "next/cache": {
+        revalidatePath: (path: string) => { revalidatedPaths.push(path); },
+        revalidateTag: (tag: string, profile: unknown) => { revalidatedTags.push({ tag, profile }); },
+      },
       "@sentry/nextjs": { captureException: () => {} },
+      "@/lib/cache-tags": { IMMEDIATE_REVALIDATE_PROFILE: { expire: 0 } },
       "@/lib/site-config-supabase": { expireSiteConfigCache: () => {} },
       "@/lib/site-hours-storage": { HOURS_EXCEPTIONS_TYPE: "hours-exceptions" },
     };
@@ -270,6 +275,7 @@ describe("public-cache helpers", () => {
     });
 
     exports.revalidateSitemapCache!();
+    assert.deepEqual(revalidatedTags, [{ tag: "blog-posts", profile: { expire: 0 } }]);
     assert.deepEqual(revalidatedPaths, ["/sitemap.xml"]);
   });
 });
@@ -442,5 +448,54 @@ describe("database webhook route", () => {
 
     assert.equal(res.status, 500);
     assert.equal(sentryEvents.length, 1);
+  });
+});
+
+describe("POST /api/admin/revalidate sitemap sync cache invalidation", () => {
+  test("sitemap·blog·research 캐시 무효화 시 사이트맵 정합성 캐시도 무효화한다", async () => {
+    let invalidated = 0;
+    const exports: { POST?: (request: Request) => Promise<Response> } = {};
+    const { parseRevalidateRequest } = await import("../lib/admin-revalidate");
+
+    const mocks: Record<string, unknown> = {
+      "@sentry/nextjs": { captureException: () => {} },
+      "../_lib/auth": {
+        ADMIN_HEADERS: { "Cache-Control": "private, no-store" },
+        verifyAdminRequest: async () => ({ ok: true }),
+        unauthorizedResponse: () => new Response(null, { status: 401 }),
+      },
+      "../_lib/blog-cache": { revalidateBlogCaches: () => {} },
+      "../_lib/public-cache": {
+        revalidateResearchCaches: () => {},
+        revalidateSiteConfigCaches: () => {},
+        revalidateSitemapCache: () => {},
+      },
+      "@/lib/admin-cache-health": { getCacheWebhookHealth: async () => ({}) },
+      "@/lib/admin-revalidate": { parseRevalidateRequest },
+      "@/lib/blog-supabase": { getPostBySlugFresh: async () => ({ category: "implant" }) },
+      "@/lib/sitemap-sync-cache": {
+        invalidateSitemapSyncHealthCache: () => { invalidated += 1; },
+      },
+    };
+
+    runInNewContext(compileModule("app/api/admin/revalidate/route.ts"), {
+      exports,
+      Response,
+      require: (id: string) => mocks[id] ?? {},
+    });
+
+    const send = (body: unknown) => exports.POST!(new Request("https://example.invalid/api/admin/revalidate", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }));
+
+    assert.equal((await send({ target: "sitemap" })).status, 200);
+    assert.equal(invalidated, 1);
+    assert.equal((await send({ target: "blog" })).status, 200);
+    assert.equal(invalidated, 2);
+    assert.equal((await send({ target: "research" })).status, 200);
+    assert.equal(invalidated, 3);
+    assert.equal((await send({ target: "site-config" })).status, 200);
+    assert.equal(invalidated, 3);
   });
 });

@@ -6,6 +6,7 @@ import { revalidateResearchCaches, revalidateSiteConfigCaches, revalidateSitemap
 import { getCacheWebhookHealth } from "@/lib/admin-cache-health";
 import { parseRevalidateRequest } from "@/lib/admin-revalidate";
 import { getPostBySlugFresh } from "@/lib/blog-supabase";
+import { invalidateSitemapSyncHealthCache } from "@/lib/sitemap-sync-cache";
 
 const HEADERS = ADMIN_HEADERS;
 
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
 
     if (parsed.target === "sitemap") {
       revalidateSitemapCache();
+      invalidateSitemapSyncHealthCache();
       return Response.json(
         { data: { revalidated: true, target: "sitemap", mode: "sitemap", timestamp } },
         { headers: HEADERS },
@@ -86,6 +88,7 @@ export async function POST(request: NextRequest) {
 
     if (parsed.target === "research") {
       revalidateResearchCaches(parsed.slug);
+      invalidateSitemapSyncHealthCache();
       return Response.json(
         {
           data: {
@@ -110,6 +113,7 @@ export async function POST(request: NextRequest) {
       }
 
       revalidateBlogCaches({ slug: parsed.slug, category: post.category });
+      invalidateSitemapSyncHealthCache();
 
       return Response.json(
         {
@@ -127,6 +131,7 @@ export async function POST(request: NextRequest) {
     }
 
     revalidateBlogCaches();
+    invalidateSitemapSyncHealthCache();
 
     return Response.json(
       { data: { revalidated: true, target: "blog", mode: "all", timestamp } },

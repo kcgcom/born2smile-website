@@ -3,6 +3,7 @@
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
 
 import { useState } from "react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { mutate as refreshCache } from "swr";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
@@ -24,10 +25,14 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const proposal = useAdminApi<Proposal>(`/api/admin/content-revisions/${encodeURIComponent(id)}`);
   const source = useAdminApi<{ revision: string; published: boolean; date: string }>(proposal.data ? `/api/admin/blog-posts/${encodeURIComponent(proposal.data.slug)}/source` : "", Boolean(proposal.data));
   const { mutate, loading: applying, error } = useAdminMutation<{ cacheRefreshPending?: boolean }>();
+  const { mutate: mutateCacheRevalidate } = useAdminMutation();
   const [view, setView] = useState<"original" | "candidate">("candidate");
   const [confirmed, setConfirmed] = useState(false);
   const [applied, setApplied] = useState(false);
   const [cachePending, setCachePending] = useState(false);
+  const [retryingCache, setRetryingCache] = useState(false);
+  const [cacheRetryError, setCacheRetryError] = useState<string | null>(null);
+  const [cacheRetriedOk, setCacheRetriedOk] = useState(false);
   if (proposal.loading) return <AdminLoadingSkeleton variant="full" />;
   if (proposal.error || !proposal.data) return <AdminErrorState message={proposal.error ?? "수정안을 찾을 수 없습니다."} onRetry={proposal.refetch} />;
   const item = proposal.data;
@@ -46,6 +51,22 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     proposal.refetch();
     source.refetch();
   };
+  const retryCacheRefresh = async () => {
+    if (retryingCache) return;
+    setRetryingCache(true);
+    setCacheRetryError(null);
+    try {
+      const result = await mutateCacheRevalidate("/api/admin/revalidate", "POST", { target: "blog", slug: item.slug });
+      if (result.error) {
+        setCacheRetryError(result.error);
+        return;
+      }
+      setCachePending(false);
+      setCacheRetriedOk(true);
+    } finally {
+      setRetryingCache(false);
+    }
+  };
   return <div className="space-y-5">
     <AdminSurface tone="white" className="rounded-2xl p-5">
       <h1 className="text-xl font-bold">콘텐츠 수정안 검토</h1>
@@ -58,7 +79,38 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
           : <AdminActionLink tone="dark" href={workspaceHref("/admin/content/posts")}>포스트 목록</AdminActionLink>}
       </div>
     </AdminSurface>
-    {done ? <AdminNotice tone="success">수정안을 반영했습니다.{cachePending && " 공개 캐시 갱신을 다시 확인해 주세요."}</AdminNotice>
+    {done ? (
+      <div className="space-y-3">
+        <AdminNotice tone="success">수정안을 반영했습니다.</AdminNotice>
+        {cachePending && canApply && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[13px] leading-5 text-amber-950 sm:px-4 sm:text-sm"
+          >
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-2 sm:items-center">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 sm:mt-0" aria-hidden="true" />
+                <p className="min-w-0 break-keep font-medium">
+                  {cacheRetryError
+                    ? `수정안은 반영됐지만 공개 캐시 재갱신에 실패했습니다: ${cacheRetryError}`
+                    : "수정안은 반영됐지만 공개 캐시 갱신이 지연되고 있습니다. 다시 반영할 필요는 없으며 공개 캐시를 다시 갱신해 주세요."}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={retryingCache}
+                onClick={retryCacheRefresh}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-950 shadow-2xs transition-colors hover:bg-amber-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 disabled:opacity-60 sm:min-h-8"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${retryingCache ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
+                {retryingCache ? "공개 캐시 갱신 중…" : "공개 캐시 다시 갱신"}
+              </button>
+            </div>
+          </div>
+        )}
+        {cacheRetriedOk && <AdminNotice tone="success">공개 캐시를 갱신했습니다.</AdminNotice>}
+      </div>
+    )
       : conflict ? <AdminNotice tone="warning">원본이 변경됐습니다. 최신 원본을 바탕으로 수정안을 다시 작성해 주세요.</AdminNotice>
         : source.error ? <AdminErrorState message={source.error} onRetry={source.refetch} /> : null}
     {error && <AdminNotice tone="error">{error}</AdminNotice>}

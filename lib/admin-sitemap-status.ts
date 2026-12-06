@@ -16,6 +16,11 @@ import {
 } from "./gsc-index-sitemap";
 import { getResearchSitemapUrls, getStaticSitemapUrls } from "./sitemap-urls";
 import {
+  readCachedSitemapSyncHealth,
+  writeCachedSitemapSyncHealth,
+  type SitemapSyncHealth,
+} from "./sitemap-sync-cache";
+import {
   fetchSearchConsoleSitemapStatus,
   type SearchConsoleSitemapStatus,
 } from "./admin-search-console";
@@ -503,6 +508,87 @@ function getRobotsSummary(): SitemapStatusData["robots"] {
     ? (config.sitemap[0] ?? `${BASE_URL}/sitemap.xml`)
     : (config.sitemap ?? `${BASE_URL}/sitemap.xml`);
   return { sitemapUrl, disallow };
+}
+
+export type { SitemapSyncHealth } from "./sitemap-sync-cache";
+
+export function evaluateSitemapSyncHealth(params: {
+  liveEntries: SitemapXmlEntry[] | null;
+  expectedRecords: ExpectedSitemapRecord[] | null;
+  checkedAt?: string;
+}): SitemapSyncHealth {
+  const checkedAt = params.checkedAt ?? new Date().toISOString();
+  if (!params.liveEntries) {
+    return {
+      alert: true,
+      status: "sitemap_unavailable",
+      missingCount: 0,
+      extraCount: 0,
+      checkedAt,
+    };
+  }
+  if (!params.expectedRecords) {
+    return {
+      alert: false,
+      status: "expected_unavailable",
+      missingCount: 0,
+      extraCount: 0,
+      checkedAt,
+    };
+  }
+
+  const diff = compareSitemapUrls(
+    params.liveEntries.map((entry) => entry.url),
+    params.expectedRecords.map((record) => record.url),
+  );
+  if (diff.missing.length > 0 || diff.extra.length > 0) {
+    return {
+      alert: true,
+      status: "mismatch",
+      missingCount: diff.missing.length,
+      extraCount: diff.extra.length,
+      checkedAt,
+    };
+  }
+
+  return {
+    alert: false,
+    status: "healthy",
+    missingCount: 0,
+    extraCount: 0,
+    checkedAt,
+  };
+}
+
+export async function getSitemapSyncHealth(options?: {
+  forceRefresh?: boolean;
+  fetchLive?: () => Promise<{ entries: SitemapXmlEntry[] | null }>;
+  fetchExpected?: () => Promise<ExpectedSitemapRecord[] | null>;
+  now?: () => number;
+}): Promise<SitemapSyncHealth> {
+  const nowFn = options?.now ?? Date.now;
+  const now = nowFn();
+  if (!options?.forceRefresh) {
+    const cached = readCachedSitemapSyncHealth(now);
+    if (cached) return cached;
+  }
+
+  const checkedAt = new Date(now).toISOString();
+  const fetchLive = options?.fetchLive ?? fetchLiveSitemap;
+  const fetchExpected = options?.fetchExpected ?? (() => fetchExpectedSitemapRecords());
+
+  const [liveResult, expectedResult] = await Promise.all([
+    fetchLive().catch(() => ({ entries: null })),
+    fetchExpected().catch(() => null),
+  ]);
+
+  const health = evaluateSitemapSyncHealth({
+    liveEntries: liveResult.entries,
+    expectedRecords: expectedResult,
+    checkedAt,
+  });
+
+  return writeCachedSitemapSyncHealth(health, nowFn());
 }
 
 export async function getSitemapStatusData(): Promise<SitemapStatusData> {

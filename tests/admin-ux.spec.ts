@@ -42,19 +42,40 @@ async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = O
     };
     else if (end.endsWith("/search-console")) data = search;
     else if (end.endsWith("/indexing-status")) data = indexing;
-    else if (end.endsWith("/sitemap-status")) data = {
-      checkedAt: "2026-11-12T00:00:00Z",
-      sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml",
-      liveFetch: { ok: true, httpStatus: 200, fetchedAt: "2026-11-12T00:00:00Z", responseDate: null, cacheState: "HIT", error: null },
-      sync: { status: "healthy", liveCount: 1, expectedCount: 1, missingCount: 0, extraCount: 0, latestLastModified: null },
-      typeCounts: { core: 1, treatment: 0, "blog-hub": 0, "blog-post": 0, research: 0, other: 0 },
-      gscSitemap: { status: "healthy", path: "https://www.born2smile.co.kr/sitemap.xml", isPending: false, lastSubmitted: null, lastDownloaded: null, warnings: 0, errors: 0, submittedUrlCount: 1, checkedAt: "2026-11-12T00:00:00Z" },
-      indexingSummary: { available: true, indexed: 1, attention: 0, unchecked: 0, failed: 0 },
-      indexNowSummary: { storageReady: true, latest: null, latestAccepted: null, needsSubmissionCount: 0, unrecordedCount: 0, submittableUrls: [] },
-      robots: { sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml", disallow: ["/admin"] },
-      items: [{ url: "https://www.born2smile.co.kr", path: "/", title: "홈", type: "core", syncState: "matched", lastModified: null, changeFrequency: "weekly", priority: 1, slug: null, updatedAt: null, indexing: null, indexNow: { state: "accepted", lastAcceptedAt: "2026-11-12T00:00:00Z", source: "manual" } }],
-    };
+    else if (end.endsWith("/sitemap-status")) {
+      data = url.searchParams.get("view") === "health"
+        ? { alert: false, status: "healthy", missingCount: 0, extraCount: 0, checkedAt: "2026-11-12T00:00:00Z" }
+        : {
+            checkedAt: "2026-11-12T00:00:00Z",
+            sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml",
+            liveFetch: { ok: true, httpStatus: 200, fetchedAt: "2026-11-12T00:00:00Z", responseDate: null, cacheState: "HIT", error: null },
+            sync: { status: "healthy", liveCount: 1, expectedCount: 1, missingCount: 0, extraCount: 0, latestLastModified: null },
+            typeCounts: { core: 1, treatment: 0, "blog-hub": 0, "blog-post": 0, research: 0, other: 0 },
+            gscSitemap: { status: "healthy", path: "https://www.born2smile.co.kr/sitemap.xml", isPending: false, lastSubmitted: null, lastDownloaded: null, warnings: 0, errors: 0, submittedUrlCount: 1, checkedAt: "2026-11-12T00:00:00Z" },
+            indexingSummary: { available: true, indexed: 1, attention: 0, unchecked: 0, failed: 0 },
+            indexNowSummary: { storageReady: true, latest: null, latestAccepted: null, needsSubmissionCount: 0, unrecordedCount: 0, submittableUrls: [] },
+            robots: { sitemapUrl: "https://www.born2smile.co.kr/sitemap.xml", disallow: ["/admin"] },
+            items: [{ url: "https://www.born2smile.co.kr", path: "/", title: "홈", type: "core", syncState: "matched", lastModified: null, changeFrequency: "weekly", priority: 1, slug: null, updatedAt: null, indexing: null, indexNow: { state: "accepted", lastAcceptedAt: "2026-11-12T00:00:00Z", source: "manual" } }],
+          };
+    }
     else if (end.endsWith("/sentry-issues")) data = { configured: true, items: [] };
+    else if (end.endsWith("/revalidate")) data = {
+      webhookHealth: {
+        available: true,
+        lookbackHours: 24,
+        pgNetAvailable: true,
+        blogTriggerActive: true,
+        siteConfigTriggerActive: true,
+        triggersActive: true,
+        totalCount: 0,
+        failedCount: 0,
+        lastSuccessAt: null,
+        lastFailureAt: null,
+        lastFailureStatus: null,
+        lastFailureTimedOut: false,
+        checkedAt: "2026-11-12T00:00:00Z",
+      },
+    };
     else if (end.endsWith("/conversion")) data = { ...conversion, period: url.searchParams.get("period") ?? "30d" };
     else if (end.endsWith("/health")) data = { summary: { healthy: true, events24h: 201, ctaEvents24h: 5, lastEventAt: null } };
     else if (end.endsWith("/blog-feedback")) data = { feedback: {}, totalResponses: 0 };
@@ -1110,6 +1131,10 @@ test("시스템 상태는 오류 기록과 DB 캐시 웹훅 정상 상태를 한
   await expect(page.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공개 캐시 관리", level: 2 })).toBeVisible();
   await expect(page.getByText(/DB 캐시 웹훅 정상 · 최근 24시간 오류 없음/)).toBeVisible();
+  // 정상 상태에서는 수동 캐시 갱신 버튼이 접혀 있다
+  await expect(page.getByRole("button", { name: "블로그 캐시 갱신", exact: true })).toBeHidden();
+  await page.locator("summary").filter({ hasText: "수동 캐시 갱신" }).click();
+  await expect(page.getByRole("button", { name: "블로그 캐시 갱신", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "환경변수 상태", level: 2 })).toBeVisible();
   expect(unwantedRequests).toEqual([]);
 });
@@ -1158,6 +1183,12 @@ test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐
   await page.getByRole("button", { name: "병원 설정·진료시간 갱신", exact: true }).click();
   await expect(page.getByText(/병원 설정·진료시간 갱신 요청을 완료했습니다/)).toBeVisible();
   expect(postedTargets).toEqual([{ target: "site-config" }]);
+
+  // 홈(오늘 할 일)의 운영·색인 점검 카드에도 DB 웹훅 실패 요약과 시스템 상태 링크가 표시된다
+  await page.goto("/admin/operations/overview");
+  const healthCard = page.getByRole("region", { name: "운영·색인 점검", exact: true });
+  await expect(healthCard.getByRole("alert").filter({ hasText: "최근 24시간 DB 캐시 웹훅 실패 2건이 감지되었습니다." })).toBeVisible();
+  await expect(healthCard.getByRole("link", { name: "시스템 상태 확인하기", exact: true })).toHaveAttribute("href", "/admin/system/overview");
 });
 
 test("직원은 원장 화면에 접근하면 직원 홈으로 돌아간다", async ({ page }) => {
@@ -1687,9 +1718,34 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
     ],
   };
 
-  await page.route("**/api/admin/sitemap-status", (route) => route.fulfill({ json: { data: sitemapData } }));
+  let revalidated = false;
+  await page.route("**/api/admin/sitemap-status**", (route) => {
+    const reqUrl = new URL(route.request().url());
+    if (reqUrl.searchParams.get("view") === "health") {
+      return route.fulfill({
+        json: {
+          data: {
+            alert: !revalidated,
+            status: revalidated ? "healthy" : "mismatch",
+            missingCount: revalidated ? 0 : 1,
+            extraCount: 0,
+            checkedAt: "2026-12-06T00:05:00.000Z",
+          },
+        },
+      });
+    }
+    const responseData = revalidated
+      ? {
+          ...sitemapData,
+          sync: { ...sitemapData.sync, status: "healthy", liveCount: 5, expectedCount: 5, missingCount: 0, extraCount: 0 },
+          items: sitemapData.items.map((item) => ({ ...item, syncState: "matched" })),
+        }
+      : sitemapData;
+    return route.fulfill({ json: { data: responseData } });
+  });
   await page.route("**/api/admin/revalidate", async (route) => {
     revalidateBody = route.request().postDataJSON();
+    revalidated = true;
     await route.fulfill({ json: { data: { revalidated: true, target: "sitemap", timestamp: "2026-12-06T00:05:00.000Z" } } });
   });
   await page.route("**/api/admin/indexnow-submit", async (route) => {
@@ -1732,10 +1788,14 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
   await expect(page.getByText("최근 실행: 제출 실패 (HTTP 429)")).toBeVisible();
   await expect(page.getByRole("list", { name: "사이트맵 구조 트리" })).toBeVisible();
   await expect(page.getByText("사이트맵에 누락된 URL · 1개")).toBeVisible();
+  // /admin/system/sitemap에서는 상단 공통 배너가 숨겨지고 경고 카드 안에 캐시 갱신 버튼이 표시된다
+  await expect(page.getByRole("alert").filter({ hasText: "사이트맵 불일치 감지" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
-  await expect(page.getByText(/사이트맵 캐시를 갱신했습니다/)).toBeVisible();
+  await expect(page.getByText("사이트맵 캐시를 갱신해 정상 일치를 확인했습니다.")).toBeVisible();
   expect(revalidateBody).toEqual({ target: "sitemap" });
+  // 정상 일치 후에는 경고 카드와 사이트맵 캐시 갱신 버튼이 숨겨진다
+  await expect(page.getByRole("button", { name: "사이트맵 캐시 갱신" })).toHaveCount(0);
 
   // 최상위 루트(진료 안내)에는 하위 일괄 제출 버튼이 없고, 하위 카테고리(임플란트)에만 표시된다
   await expect(page.getByRole("button", { name: "하위 1개 제출", exact: true })).toHaveCount(1);
@@ -1768,6 +1828,86 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
     page.getByRole("button", { name: "제출 확인" }).click(),
   ]);
   expect(submitBodies[2]).toEqual({ mode: "all" });
+});
+
+test("사이트맵 불일치 상단 경고 배너는 타 화면에서 노출되고 캐시 갱신 후 결과에 따라 분기한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await setup(page);
+
+  let resolvedAfterRefresh = true;
+  let healthRequests = 0;
+  let refreshRequests = 0;
+  let revalidateCalls = 0;
+
+  await page.route("**/api/admin/sitemap-status**", (route) => {
+    const reqUrl = new URL(route.request().url());
+    if (reqUrl.searchParams.get("view") === "health") {
+      healthRequests += 1;
+      const isRefresh = reqUrl.searchParams.get("refresh") === "1";
+      if (isRefresh) refreshRequests += 1;
+      const resolved = isRefresh && resolvedAfterRefresh;
+      return route.fulfill({
+        json: {
+          data: {
+            alert: !resolved,
+            status: resolved ? "healthy" : "mismatch",
+            missingCount: resolved ? 0 : 2,
+            extraCount: resolved ? 0 : 1,
+            checkedAt: "2026-12-06T08:00:00.000Z",
+          },
+        },
+      });
+    }
+    return route.fallback();
+  });
+
+  await page.route("**/api/admin/revalidate", (route) => {
+    revalidateCalls += 1;
+    return route.fulfill({ json: { data: { revalidated: true, target: "sitemap", timestamp: "2026-12-06T08:00:01.000Z" } } });
+  });
+
+  // 1) 타 화면에서 배너 노출 + 375px 모바일 터치 영역/줄바꿈 확인
+  await page.goto("/admin/system/indexing");
+  const alertBanner = page.getByRole("alert").filter({ hasText: "사이트맵 불일치 감지 (누락 2 · 초과 1)" });
+  await expect(alertBanner).toBeVisible();
+
+  const revalidateBtn = alertBanner.getByRole("button", { name: "사이트맵 캐시 갱신" });
+  const inspectLink = alertBanner.getByRole("link", { name: "사이트맵 점검 →" });
+  await expect(inspectLink).toHaveAttribute("href", "/admin/system/sitemap");
+  const btnBox = await revalidateBtn.boundingBox();
+  const linkBox = await inspectLink.boundingBox();
+  expect(btnBox!.height).toBeGreaterThanOrEqual(44);
+  expect(linkBox!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // 2) 캐시 갱신 → 재확인 alert: false → 초록색 완료 배너 노출 및 닫기 동작
+  await revalidateBtn.click();
+  const doneBanner = page.getByRole("status").filter({ hasText: "사이트맵 캐시를 갱신해 정상 일치를 확인했습니다." });
+  await expect(doneBanner).toBeVisible();
+  await expect(alertBanner).toHaveCount(0);
+  expect(revalidateCalls).toBe(1);
+  expect(refreshRequests).toBe(1);
+
+  await doneBanner.getByRole("button", { name: "완료 안내 닫기" }).click();
+  await expect(doneBanner).toHaveCount(0);
+
+  // 3) 데스크톱(1280px)에서 재확인 후에도 alert: true 유지 시 완료 배너 미표시 + 지속 불일치 안내 + 무한 요청 없음
+  resolvedAfterRefresh = false;
+  healthRequests = 0;
+  refreshRequests = 0;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/admin/system/overview");
+  await expect(alertBanner).toBeVisible();
+  await alertBanner.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
+  await expect(alertBanner.getByText("캐시를 갱신했지만 아직 불일치가 남아 있습니다. 잠시 후 다시 확인하거나 사이트맵 점검에서 확인해 주세요.")).toBeVisible();
+  await expect(doneBanner).toHaveCount(0);
+  expect(healthRequests).toBe(2);
+  expect(refreshRequests).toBe(1);
+
+  // 4) /admin/system/sitemap으로 이동하면 상단 공통 배너는 숨겨진다
+  await alertBanner.getByRole("link", { name: "사이트맵 점검 →" }).click();
+  await expect(page).toHaveURL("/admin/system/sitemap");
+  await expect(page.getByRole("alert").filter({ hasText: "사이트맵 불일치 감지" })).toHaveCount(0);
 });
 
 test("미발견 URL에서 해당 Search Console 검사 화면을 연다", async ({ page }) => {
@@ -1925,7 +2065,9 @@ for (const width of [1280, 1440, 2560]) {
       expect(sidebar!.x).toBeGreaterThan(600);
     }
     expect(heading!.y).toBeLessThan(600);
-    await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "새 글 작성", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "블로그 캐시 갱신", exact: true })).toHaveCount(0);
     await page.goto("/admin/content/tasks");
     const switcher = await page.getByRole("navigation", { name: "업무 화면 전환", exact: true }).boundingBox();
     const tools = page.getByRole("navigation", { name: "작업함 세부 화면", exact: true });

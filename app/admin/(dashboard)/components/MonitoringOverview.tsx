@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
@@ -70,6 +71,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
       }
       const completedAt = result.data?.timestamp ? ` (${formatDateTimeKST(result.data.timestamp)})` : "";
       setRevalidateNotice({ tone: "success", message: `${label} 요청을 완료했습니다.${completedAt}` });
+      await cacheStatus.refetch();
     } finally {
       setRunningTarget(null);
     }
@@ -93,26 +95,48 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
         </div>
 
         {webhookHasAlert ? (
-          <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
+          <div className="space-y-3">
+            <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
+            <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+              {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
+                <AdminActionButton
+                  key={target}
+                  tone="dark"
+                  className="w-full sm:w-auto"
+                  disabled={runningTarget !== null}
+                  onClick={() => handleManualRevalidate(target, label)}
+                >
+                  {runningTarget === target ? "갱신 중…" : label}
+                </AdminActionButton>
+              ))}
+            </div>
+          </div>
         ) : (
-          <p role="status" className="min-h-5 text-sm text-slate-700">
-            {cacheStatus.error ? "DB 웹훅 상태를 확인하지 못했습니다." : cacheStatus.loading ? "DB 웹훅 상태 확인 중…" : webhookSummaryText(webhookHealth)}
-          </p>
+          <>
+            <p role="status" className="min-h-5 text-sm text-slate-700">
+              {cacheStatus.error ? "DB 웹훅 상태를 확인하지 못했습니다." : cacheStatus.loading ? "DB 웹훅 상태 확인 중…" : webhookSummaryText(webhookHealth)}
+            </p>
+            <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-1">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+                <span>수동 캐시 갱신</span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <div className="grid grid-cols-1 gap-2 pt-1 pb-3 sm:flex sm:flex-wrap">
+                {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
+                  <AdminActionButton
+                    key={target}
+                    tone="dark"
+                    className="w-full sm:w-auto"
+                    disabled={runningTarget !== null}
+                    onClick={() => handleManualRevalidate(target, label)}
+                  >
+                    {runningTarget === target ? "갱신 중…" : label}
+                  </AdminActionButton>
+                ))}
+              </div>
+            </details>
+          </>
         )}
-
-        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-          {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
-            <AdminActionButton
-              key={target}
-              tone="dark"
-              className="w-full sm:w-auto"
-              disabled={runningTarget !== null}
-              onClick={() => handleManualRevalidate(target, label)}
-            >
-              {runningTarget === target ? "갱신 중…" : label}
-            </AdminActionButton>
-          ))}
-        </div>
 
         {revalidateNotice && <AdminNotice tone={revalidateNotice.tone}>{revalidateNotice.message}</AdminNotice>}
       </AdminSurface>
