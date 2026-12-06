@@ -27,16 +27,19 @@ async function adminFetcher<T>(endpoint: string): Promise<T> {
   return ("data" in json ? json.data : json) as T;
 }
 
-const preloadedRequests = new Map<string, Promise<unknown>>();
+const PRELOAD_TTL_MS = 30_000;
+const preloadedRequests = new Map<string, { promise: Promise<unknown>; startedAt: number }>();
 
 async function fetchWithPreload<T>(endpoint: string): Promise<T> {
   const preloaded = preloadedRequests.get(endpoint);
   if (preloaded) {
     preloadedRequests.delete(endpoint);
-    try {
-      return (await preloaded) as T;
-    } catch {
-      // The page gets a fresh request if navigation raced with a failed preload.
+    if (Date.now() - preloaded.startedAt <= PRELOAD_TTL_MS) {
+      try {
+        return (await preloaded.promise) as T;
+      } catch {
+        // The page gets a fresh request if navigation raced with a failed preload.
+      }
     }
   }
   return adminFetcher<T>(endpoint);
@@ -128,7 +131,7 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
       ...(revalidateOnVisit && { revalidateOnMount: true, dedupingInterval: 0 }),
       onSuccess: (d: T) => {
         setLastResponse({ endpoint, at: Date.now() });
-        if (slow || keepPrevious) setSessionData(endpoint, d);
+        if (slow) setSessionData(endpoint, d);
       },
     },
   );
@@ -162,7 +165,7 @@ export async function forceRefetchAdminApi<T>(endpoint: string): Promise<T> {
   // SWR 캐시 갱신 (원래 endpoint 키)
   await globalMutate(endpoint, data, false);
   // sessionStorage 갱신
-  setSessionData(endpoint, data);
+  if (isSlowEndpoint(endpoint)) setSessionData(endpoint, data);
   return data;
 }
 
@@ -171,11 +174,17 @@ export async function forceRefetchAdminApi<T>(endpoint: string): Promise<T> {
 // -------------------------------------------------------------
 
 export function preloadAdminApi(endpoint: string) {
-  if (preloadedRequests.has(endpoint)) return;
-  const request = adminFetcher<unknown>(endpoint);
-  preloadedRequests.set(endpoint, request);
-  void request.catch(() => {
-    if (preloadedRequests.get(endpoint) === request) preloadedRequests.delete(endpoint);
+  const now = Date.now();
+  const existing = preloadedRequests.get(endpoint);
+  if (existing && now - existing.startedAt <= PRELOAD_TTL_MS) return;
+
+  const entry = {
+    promise: adminFetcher<unknown>(endpoint),
+    startedAt: now,
+  };
+  preloadedRequests.set(endpoint, entry);
+  void entry.promise.catch(() => {
+    if (preloadedRequests.get(endpoint) === entry) preloadedRequests.delete(endpoint);
   });
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
@@ -48,6 +49,13 @@ function webhookSummaryText(health: CacheWebhookHealth | undefined) {
     parts.push(`최근 실패 ${formatDateTimeKST(health.lastFailureAt)}`);
   }
   return parts.join(" · ");
+}
+
+export function MonitoringOverviewRoute() {
+  const searchParams = useSearchParams();
+  const cursors = searchParams.getAll("cursor");
+  const cursor = cursors.length === 1 ? cursors[0] : undefined;
+  return <MonitoringOverview cursor={cursor} />;
 }
 
 export function MonitoringOverview({ cursor }: { cursor?: string }) {

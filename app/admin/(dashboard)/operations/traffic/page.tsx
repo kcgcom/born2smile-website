@@ -1,8 +1,11 @@
-import { TrafficTab } from "../../components/TrafficTab";
+import { Suspense } from "react";
+import { AdminLoadingSkeleton } from "../../components/AdminLoadingSkeleton";
+import { TrafficTabRoute } from "../../components/TrafficTab";
 
-export default async function AdminAnalysisTrafficPage({ searchParams }: {
-  searchParams: Promise<{ view?: string; section?: string }>;
-}) {
-  const { view, section } = await searchParams;
-  return <TrafficTab key={`${view ?? ""}:${section ?? ""}`} initialBlogView={view === "blog"} initialTreatmentSection={section === "treatments"} />;
+export default function AdminAnalysisTrafficPage() {
+  return (
+    <Suspense fallback={<AdminLoadingSkeleton variant="full" />}>
+      <TrafficTabRoute />
+    </Suspense>
+  );
 }

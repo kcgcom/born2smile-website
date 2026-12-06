@@ -1,10 +1,11 @@
-import { MonitoringOverview } from "../../components/MonitoringOverview";
+import { Suspense } from "react";
+import { AdminLoadingSkeleton } from "../../components/AdminLoadingSkeleton";
+import { MonitoringOverviewRoute } from "../../components/MonitoringOverview";
 
-export default async function AdminSystemOverviewPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ cursor?: string | string[] }>;
-}) {
-  const { cursor } = await searchParams;
-  return <MonitoringOverview cursor={typeof cursor === "string" ? cursor : undefined} />;
+export default function AdminSystemOverviewPage() {
+  return (
+    <Suspense fallback={<AdminLoadingSkeleton variant="full" />}>
+      <MonitoringOverviewRoute />
+    </Suspense>
+  );
 }

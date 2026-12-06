@@ -3,6 +3,7 @@
 import { ReportToolbar } from "./ReportToolbar";
 
 import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { DataFreshness } from "./DataFreshness";
 import { MetricCard } from "./MetricCard";
 import { PeriodSelector } from "./PeriodSelector";
@@ -30,6 +31,19 @@ import { TopPageDetailModal } from "./traffic/TopPageDetailModal";
 import { TRAFFIC_VIEWS, getTopPageDisplayTitle } from "./traffic/types";
 import type { TrafficView } from "./traffic/types";
 import { REPORT_PERIODS, useReportPeriod } from "./useReportPeriod";
+
+export function TrafficTabRoute() {
+  const searchParams = useSearchParams();
+  const view = searchParams.get("view") ?? "";
+  const section = searchParams.get("section") ?? "";
+  return (
+    <TrafficTab
+      key={`${view}:${section}`}
+      initialBlogView={view === "blog"}
+      initialTreatmentSection={section === "treatments"}
+    />
+  );
+}
 
 export function TrafficTab({ initialBlogView = false, initialTreatmentSection = false }: {
   initialBlogView?: boolean;

@@ -1,7 +1,19 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { ConversionSubTab } from "@/app/admin/(dashboard)/components/insight/ConversionSubTab";
+
+export function ConversionReportTabRoute() {
+  const searchParams = useSearchParams();
+  const location = searchParams.get("location");
+  return (
+    <ConversionReportTab
+      key={location === "mobile" ? "mobile" : "all"}
+      initialMobileLocations={location === "mobile"}
+    />
+  );
+}
 
 export function ConversionReportTab({ initialMobileLocations = false }: { initialMobileLocations?: boolean }) {
   return (

@@ -1,8 +1,11 @@
-import { ConversionReportTab } from "../../components/ConversionTab";
+import { Suspense } from "react";
+import { AdminLoadingSkeleton } from "../../components/AdminLoadingSkeleton";
+import { ConversionReportTabRoute } from "../../components/ConversionTab";
 
-export default async function AdminOperationsConversionPage({ searchParams }: {
-  searchParams: Promise<{ location?: string }>;
-}) {
-  const { location } = await searchParams;
-  return <ConversionReportTab key={location === "mobile" ? "mobile" : "all"} initialMobileLocations={location === "mobile"} />;
+export default function AdminOperationsConversionPage() {
+  return (
+    <Suspense fallback={<AdminLoadingSkeleton variant="full" />}>
+      <ConversionReportTabRoute />
+    </Suspense>
+  );
 }

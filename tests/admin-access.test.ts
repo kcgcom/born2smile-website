@@ -230,13 +230,38 @@ for (const [file, method] of [
   });
 }
 
-test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하지 않고 401을 반환하며 CLI·에이전트 키와 JWT는 유지한다", async () => {
+test("verifyAdminRequest는 읽기 GET은 getClaims 로컬 검증을, 쓰기·민감 경로는 getUser 실시간 검증을 사용한다", async () => {
   const { classifyAgentContentAccess } = await import("../lib/agent-content-access");
   const { extractBearerToken, timingSafeStringEqual } = await import("../lib/secret-compare");
   const compiled = ts.transpileModule(readFileSync("app/api/admin/_lib/auth.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   let getUserCalls = 0;
+  let getClaimsCalls = 0;
+  const claimsByToken: Record<string, Record<string, unknown>> = {
+    "hdr.owner.sig": {
+      role: "authenticated",
+      sub: "owner-sub",
+      email: "owner@example.invalid",
+    },
+    "hdr.staff.sig": {
+      role: "authenticated",
+      sub: "staff-sub",
+      email: "staff@example.invalid",
+      amr: [{ method: "password" }],
+    },
+    "hdr.staff-oauth.sig": {
+      role: "authenticated",
+      sub: "staff-sub",
+      email: "staff@example.invalid",
+      amr: [{ method: "oauth" }],
+    },
+    "hdr.anon.sig": {
+      role: "anon",
+      sub: "anon-sub",
+      email: "owner@example.invalid",
+    },
+  };
   const exports: {
     verifyAdminRequest?: (request: Request) => Promise<{ ok: boolean; status?: number; email?: string }>;
   } = {};
@@ -246,9 +271,19 @@ test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하�
         auth: {
           getUser: async (token: string) => {
             getUserCalls++;
-            return { data: { user: token === "hdr.pay.sig" ? { email: "owner@example.invalid" } : null }, error: null };
+            if (token === "hdr.owner.sig") {
+              return { data: { user: { email: "owner@example.invalid" } }, error: null };
+            }
+            if (token === "hdr.staff.sig" || token === "hdr.staff-oauth.sig") {
+              return { data: { user: { email: "staff@example.invalid" } }, error: null };
+            }
+            return { data: { user: null }, error: null };
           },
-          getClaims: async () => ({ data: { claims: { amr: [{ method: "password" }] } }, error: null }),
+          getClaims: async (token: string) => {
+            getClaimsCalls++;
+            const claims = claimsByToken[token];
+            return claims ? { data: { claims }, error: null } : { data: null, error: new Error("invalid") };
+          },
         },
       }),
     },
@@ -256,7 +291,11 @@ test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하�
     "@/lib/secret-compare": { extractBearerToken, timingSafeStringEqual },
     "@/lib/admin-access": { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS },
     "@/lib/admin-account-store": {
-      resolveAdminAccess: async (email?: string) => (email === "owner@example.invalid" ? OWNER_ACCESS : null),
+      resolveAdminAccess: async (email?: string) => {
+        if (email === "owner@example.invalid") return OWNER_ACCESS;
+        if (email === "staff@example.invalid") return STAFF_ACCESS;
+        return null;
+      },
     },
   };
   runInNewContext(compiled, {
@@ -268,8 +307,8 @@ test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하�
     require: (id: string) => mocks[id] ?? {},
   });
   const verify = exports.verifyAdminRequest!;
-  const makeRequest = (token: string, path = "/api/admin/blog-posts") =>
-    new Request(`https://example.invalid${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const makeRequest = (token: string, path = "/api/admin/blog-posts", method = "GET") =>
+    new Request(`https://example.invalid${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
 
   for (const invalidToken of ["test-only-access-token", "wrong-secret", "two.parts", "a.b.c.d", "a..c", "bad!.pay.sig"]) {
     const result = await verify(makeRequest(invalidToken, "/api/admin-presence"));
@@ -277,6 +316,7 @@ test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하�
     assert.equal(result.status, 401, invalidToken);
   }
   assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 0);
 
   const cliResult = await verify(makeRequest("cli-secret"));
   assert.equal(cliResult.ok, true);
@@ -286,9 +326,46 @@ test("verifyAdminRequest는 비-JWT 토큰에서 Supabase getUser를 호출하�
   assert.equal(agentResult.ok, true);
   assert.equal(agentResult.email, "agent:content");
   assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 0);
 
-  const jwtResult = await verify(makeRequest("hdr.pay.sig"));
-  assert.equal(jwtResult.ok, true);
-  assert.equal(jwtResult.email, "owner@example.invalid");
-  assert.equal(getUserCalls, 1);
+  // 읽기 전용 GET: getClaims 로컬 검증만 호출 (getUser 미호출)
+  const ownerGet = await verify(makeRequest("hdr.owner.sig", "/api/admin/blog-posts", "GET"));
+  assert.equal(ownerGet.ok, true);
+  assert.equal(ownerGet.email, "owner@example.invalid");
+  assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 1);
+
+  // anon/비인증 role JWT는 401로 차단
+  const anonGet = await verify(makeRequest("hdr.anon.sig", "/api/admin/blog-posts", "GET"));
+  assert.equal(anonGet.ok, false);
+  assert.equal(anonGet.status, 401);
+  assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 2);
+
+  // 직원 GET: getClaims 1회 결과의 amr을 재사용 (중복 getClaims·getUser 없음)
+  const staffGet = await verify(makeRequest("hdr.staff.sig", "/api/admin/blog-posts", "GET"));
+  assert.equal(staffGet.ok, true);
+  assert.equal(staffGet.email, "staff@example.invalid");
+  assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 3);
+
+  const staffOauthGet = await verify(makeRequest("hdr.staff-oauth.sig", "/api/admin/blog-posts", "GET"));
+  assert.equal(staffOauthGet.ok, false);
+  assert.equal(staffOauthGet.status, 403);
+  assert.equal(getUserCalls, 0);
+  assert.equal(getClaimsCalls, 4);
+
+  // 쓰기 요청 및 민감 GET 경로: getUser 실시간 세션 검증 유지
+  for (const [path, method] of [
+    ["/api/admin/blog-posts", "POST"],
+    ["/api/admin/auth-check", "GET"],
+    ["/api/admin/accounts", "GET"],
+    ["/api/admin/accounts/password", "GET"],
+    ["/api/dev/env-value?key=SITE_URL", "GET"],
+  ] as const) {
+    const previousUserCalls: number = getUserCalls;
+    const result = await verify(makeRequest("hdr.owner.sig", path, method));
+    assert.equal(result.ok, true, `${method} ${path}`);
+    assert.equal(getUserCalls, previousUserCalls + 1, `${method} ${path} should call getUser`);
+  }
 });
