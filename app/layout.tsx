@@ -62,6 +62,7 @@ export default function RootLayout({
     <html
       lang="ko"
       className={`${pretendard.variable} ${notoSerifKR.variable} ${gowunBatang.variable}`}
+      suppressHydrationWarning
     >
       <head>
         {/* Safari가 hydration 전에 본문을 자동 링크로 바꾸지 않도록 한다. */}
