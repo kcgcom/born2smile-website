@@ -500,11 +500,10 @@ export function SitemapStatusTab() {
   const [quickFilter, setQuickFilter] = useState<SitemapQuickFilter>("all");
   const [query, setQuery] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(DEFAULT_EXPANDED_IDS));
-  const [confirmAllSubmit, setConfirmAllSubmit] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; message: string } | null>(null);
 
-  const { data, loading, error, isValidating, refetch, mutate } = useAdminApi<SitemapStatusData>("/api/admin/sitemap-status");
+  const { data, loading, error, refetch, mutate } = useAdminApi<SitemapStatusData>("/api/admin/sitemap-status");
   const { mutate: runMutation } = useAdminMutation<{
     run?: IndexNowRun | null;
     submittedUrls?: string[];
@@ -580,7 +579,7 @@ export function SitemapStatusTab() {
       } else {
         setNotice({
           tone: "error",
-          message: "캐시를 갱신했지만 최신 사이트맵 상태를 다시 확인하지 못했습니다. 다시 확인 버튼을 눌러 주세요.",
+          message: "캐시를 갱신했지만 최신 사이트맵 상태를 다시 확인하지 못했습니다. 페이지를 새로고침해 주세요.",
         });
       }
     } finally {
@@ -590,11 +589,10 @@ export function SitemapStatusTab() {
 
   const handleIndexNowSubmit = async (
     actionKey: string,
-    payload: { mode: "missing" } | { mode: "all" } | { mode: "urls"; urls: string[] },
+    payload: { mode: "missing" } | { mode: "urls"; urls: string[] },
   ) => {
     if (busyAction) return;
     setBusyAction(actionKey);
-    setConfirmAllSubmit(false);
     setNotice(null);
     try {
       const result = await runMutation("/api/admin/indexnow-submit", "POST", payload);
@@ -636,7 +634,7 @@ export function SitemapStatusTab() {
       {!loading && !error && data && syncDisplay && gscDisplay && (
         <>
           <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-5">
-            <div className="space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   <h1 className="text-xl font-bold text-slate-900">사이트맵 점검</h1>
@@ -660,69 +658,21 @@ export function SitemapStatusTab() {
                 </p>
               </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              {data.indexNowSummary.storageReady && pendingSubmitCount > 0 && (
                 <AdminActionButton
                   type="button"
                   tone="primary"
-                  disabled={busyAction !== null || !data.indexNowSummary.storageReady || pendingSubmitCount === 0}
+                  disabled={busyAction !== null}
                   onClick={() => handleIndexNowSubmit("missing", { mode: "missing" })}
-                  className="w-full text-xs sm:w-auto sm:text-sm"
+                  className="w-full shrink-0 text-xs sm:w-auto sm:text-sm"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {busyAction === "missing"
                     ? "제출 중…"
                     : `미제출 URL IndexNow 제출 (${pendingSubmitCount}개)`}
                 </AdminActionButton>
-
-                <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
-                  <button
-                    type="button"
-                    disabled={busyAction !== null}
-                    onClick={() => setConfirmAllSubmit((current) => !current)}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:border-transparent"
-                  >
-                    전체 재제출
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={busyAction !== null || isValidating}
-                    onClick={refetch}
-                    className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:border-transparent sm:text-slate-500"
-                  >
-                    {isValidating ? "확인 중…" : "다시 확인"}
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
-
-            {confirmAllSubmit && (
-              <div role="region" aria-label="전체 IndexNow 재제출 확인" className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <p className="break-keep">
-                  공개 기준 URL {data.sync.expectedCount.toLocaleString("ko-KR")}개와 /sitemap.xml을 IndexNow에 일괄 제출할까요?
-                </p>
-                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-                  <AdminActionButton
-                    type="button"
-                    tone="primary"
-                    disabled={busyAction !== null}
-                    onClick={() => handleIndexNowSubmit("all", { mode: "all" })}
-                    className="min-h-11 px-3 py-1.5 text-xs sm:min-h-9"
-                  >
-                    {busyAction === "all" ? "제출 중…" : "제출 확인"}
-                  </AdminActionButton>
-                  <AdminActionButton
-                    type="button"
-                    tone="dark"
-                    disabled={busyAction !== null}
-                    onClick={() => setConfirmAllSubmit(false)}
-                    className="min-h-11 px-3 py-1.5 text-xs sm:min-h-9"
-                  >
-                    취소
-                  </AdminActionButton>
-                </div>
-              </div>
-            )}
 
             {notice && <AdminNotice tone={notice.tone}>{notice.message}</AdminNotice>}
 

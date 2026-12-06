@@ -1820,14 +1820,9 @@ test("사이트맵 점검 탭에서 정합성·색인·IndexNow 상태를 조회
   await expect(page.getByText("IndexNow에 URL 1개를 접수했습니다.")).toBeVisible();
   expect(submitBodies[1]).toEqual({ mode: "missing" });
   await expect(page.getByText("0개 URL 표시")).toBeVisible();
-  await expect(page.getByRole("button", { name: "미제출 URL IndexNow 제출 (0개)" })).toBeDisabled();
-
-  await page.getByRole("button", { name: "전체 재제출" }).click();
-  await Promise.all([
-    page.waitForResponse((response) => response.url().includes("/api/admin/indexnow-submit")),
-    page.getByRole("button", { name: "제출 확인" }).click(),
-  ]);
-  expect(submitBodies[2]).toEqual({ mode: "all" });
+  await expect(page.getByRole("button", { name: /^미제출 URL IndexNow 제출/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "전체 재제출" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "다시 확인" })).toHaveCount(0);
 });
 
 test("사이트맵 불일치 상단 경고 배너는 타 화면에서 노출되고 캐시 갱신 후 결과에 따라 분기한다", async ({ page }) => {
