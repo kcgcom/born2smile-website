@@ -349,6 +349,12 @@ export function SitemapStatusTab() {
 
             {notice && <AdminNotice tone={notice.tone}>{notice.message}</AdminNotice>}
 
+            {data.isDevelopment && (
+              <AdminNotice tone="info">
+                개발 서버에서는 자동 IndexNow 제출이 비활성화됩니다. 수동 제출 버튼은 운영 도메인(www.born2smile.co.kr) 기준으로 전송되며 운영 기록에 반영됩니다.
+              </AdminNotice>
+            )}
+
             <div className="grid gap-3 md:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
                 <div className="flex items-center justify-between gap-2">

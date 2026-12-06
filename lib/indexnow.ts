@@ -17,7 +17,7 @@ export type IndexNowSource =
   | "research_update"
   | "site_config_update"
   | "manual";
-type IndexNowStatus = "accepted" | "pending_validation" | "no_urls" | "missing_key" | "failed";
+type IndexNowStatus = "accepted" | "pending_validation" | "no_urls" | "missing_key" | "failed" | "skipped_dev";
 type IndexNowResult = { status: IndexNowStatus; url_count: number; http_status: number | null };
 export type IndexNowRun = IndexNowResult & { source: IndexNowSource; started_at: string; ran_at: string };
 export type IndexNowHistory = {
@@ -193,15 +193,32 @@ async function submitIndexNowUrls(urls: string[]): Promise<IndexNowResult> {
   }
 }
 
+export function shouldSkipAutomaticIndexNow(
+  source: IndexNowSource,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): boolean {
+  return nodeEnv !== "production" && source !== "manual";
+}
+
 export async function runIndexNowSubmission(
   source: IndexNowSource,
   urls: string[],
   postSlugs: string[] = [],
 ): Promise<IndexNowRun> {
+  const started_at = new Date().toISOString();
+  if (shouldSkipAutomaticIndexNow(source)) {
+    return {
+      source,
+      started_at,
+      ran_at: started_at,
+      status: "skipped_dev",
+      url_count: 0,
+      http_status: null,
+    };
+  }
   const uniqueUrls = [...new Set(urls)];
   const uniqueSlugs = [...new Set([...postSlugs, ...extractBlogPostSlugsFromUrls(uniqueUrls)])];
   const paths = extractIndexNowPaths(uniqueUrls);
-  const started_at = new Date().toISOString();
   const submission = await submitIndexNowUrls(uniqueUrls);
   const result = { source, started_at, ran_at: new Date().toISOString(), ...submission };
   if (result.status === "failed" || result.status === "missing_key") {

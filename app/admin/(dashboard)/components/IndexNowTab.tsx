@@ -15,6 +15,7 @@ export const INDEXNOW_STATUS: Record<IndexNowRun["status"], string> = {
   no_urls: "대상 URL 없음",
   missing_key: "키 미설정",
   failed: "제출 실패",
+  skipped_dev: "개발 환경 자동 제출 생략",
 };
 
 export const INDEXNOW_SOURCE: Record<IndexNowRun["source"], string> = {

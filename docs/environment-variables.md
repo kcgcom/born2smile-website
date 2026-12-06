@@ -70,6 +70,7 @@
 ### IndexNow
 
 - 서버 라우트(`lib/indexnow.ts`)는 `INDEXNOW_KEY`가 있을 때만 제출합니다.
+- 로컬 개발 환경(`NODE_ENV !== "production"`)에서는 자동 제출(글·연구·설정 저장, 예약 크론)을 외부 호출·DB 기록 없이 건너뛰며, 관리자 화면의 **수동 제출(`manual`)**만 허용합니다.
 - 공개 키 파일은 `public/<INDEXNOW_KEY>.txt` 형식으로 함께 존재해야 합니다.
 - 수동 제출 스크립트는 `pnpm submit-indexnow`, `pnpm submit-indexnow:all`입니다.
 - 기간을 지정하면 한국시간 기준 시작일과 종료일을 포함해 해당 기간에 발행된 글만 선택합니다. `node scripts/submit-indexnow.mjs --from 2026-01-01 --to 2026-01-31 --dry-run`으로 대상 URL을 먼저 확인할 수 있습니다. 실제 제출에는 `--dry-run`을 제거합니다.

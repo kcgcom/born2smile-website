@@ -6,6 +6,7 @@ import {
   extractBlogPostSlugsFromUrls,
   extractIndexNowPaths,
   resolveUrlIndexNowState,
+  shouldSkipAutomaticIndexNow,
   type IndexNowRun,
 } from "../lib/indexnow";
 import {
@@ -55,6 +56,19 @@ describe("parseSitemapEntries", () => {
 });
 
 describe("IndexNow URL path helpers & resolution", () => {
+  test("개발 환경에서는 자동 제출만 차단하고 수동 제출은 허용한다", () => {
+    assert.equal(shouldSkipAutomaticIndexNow("post_publish", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("post_update", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("revision_apply", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("research_update", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("site_config_update", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("scheduled", "development"), true);
+    assert.equal(shouldSkipAutomaticIndexNow("manual", "development"), false);
+
+    assert.equal(shouldSkipAutomaticIndexNow("post_publish", "production"), false);
+    assert.equal(shouldSkipAutomaticIndexNow("manual", "production"), false);
+  });
+
   test("공개 페이지 경로와 블로그 슬러그를 정확히 추출하고 sitemap.xml·외부 도메인은 제외한다", () => {
     const urls = [
       BASE_URL,

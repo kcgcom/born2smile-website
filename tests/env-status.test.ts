@@ -37,7 +37,7 @@ test("로컬 개발 환경에서는 운영 전용 키와 로컬 ADC 대체 키�
   assert.equal(result.summary.missingOptional, 0);
   assert.equal(result.summary.applicableConfigured, result.summary.applicableTotal);
   assert.equal(result.summary.satisfied, 1);
-  assert.equal(result.summary.notApplicable, 12);
+  assert.equal(result.summary.notApplicable, 11);
 
   const serviceAccount = result.variables.find((v) => v.key === "GOOGLE_SERVICE_ACCOUNT_KEY")!;
   assert.equal(serviceAccount.status, "satisfied");

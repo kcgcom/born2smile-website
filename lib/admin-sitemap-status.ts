@@ -71,6 +71,7 @@ export interface SitemapStatusItem {
 
 export interface SitemapStatusData {
   checkedAt: string;
+  isDevelopment?: boolean;
   sitemapUrl: string;
   liveFetch: {
     ok: boolean;
@@ -491,15 +492,18 @@ export async function getSitemapStatusData(): Promise<SitemapStatusData> {
     fetchSearchConsoleSitemapStatus(),
   ]);
 
-  return buildSitemapStatusData({
-    checkedAt,
-    liveFetch: liveResult.liveFetch,
-    liveEntries: liveResult.entries,
-    expectedRecords: expectedResult,
-    gscSitemap,
-    indexingAvailable: indexingResult.available,
-    indexingByUrl: indexingResult.byUrl,
-    indexNowState: indexNowResult,
-    robotsSummary: getRobotsSummary(),
-  });
+  return {
+    ...buildSitemapStatusData({
+      checkedAt,
+      liveFetch: liveResult.liveFetch,
+      liveEntries: liveResult.entries,
+      expectedRecords: expectedResult,
+      gscSitemap,
+      indexingAvailable: indexingResult.available,
+      indexingByUrl: indexingResult.byUrl,
+      indexNowState: indexNowResult,
+      robotsSummary: getRobotsSummary(),
+    }),
+    isDevelopment: process.env.NODE_ENV !== "production",
+  };
 }
