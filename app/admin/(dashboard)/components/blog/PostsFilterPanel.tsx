@@ -50,7 +50,7 @@ export function PostsHero({
               {blogStats.draft > 0 ? "초안 우선 정리 필요" : "운영 안정"}
             </AdminPill>
           </div>
-          <h2 className="text-lg font-bold text-[var(--foreground)] sm:mt-2 lg:mt-0">포스트 관리</h2>
+          <h1 className="text-xl font-bold text-[var(--foreground)] sm:mt-2 lg:mt-0">포스트 관리</h1>
           <p className="mt-1 hidden text-sm text-[var(--muted)] sm:block lg:hidden">
             작성, 발행, 일정, 성과 요약까지 한 화면에서 관리합니다.
           </p>
@@ -221,7 +221,7 @@ export function PostsFilterPanel({
             tone="dark"
             onClick={onResetFilters}
             disabled={!hasActiveFilters}
-            className="min-h-11 w-full rounded-lg px-3 py-1.5 text-xs lg:w-auto"
+            className="min-h-11 w-full rounded-lg px-3 py-1.5 text-sm lg:w-auto"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             초기화

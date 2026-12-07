@@ -261,7 +261,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
       {result && <>
         {/* Lighthouse 카테고리 점수 */}
         <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-          <h2 className="mb-4 text-sm font-semibold text-[var(--foreground)]">
+          <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">
             Lighthouse 점수
           </h2>
           <p className="mb-4 text-xs leading-5 text-slate-600">시험 환경에서 측정한 100점 만점 점수입니다. 90점 이상 양호 · 50~89점 개선 필요 · 49점 이하 낮음</p>
@@ -276,8 +276,8 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
         {result.audits.length > 0 && (
           <AdminSurface tone="white" className="rounded-2xl px-4 py-2 sm:px-6">
             <details key={currentKey} className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
-                <h2>개선 항목 ({result.audits.length}개)</h2>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+                <h2 className="text-lg font-bold">개선 항목 ({result.audits.length}개)</h2>
                 <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
               </summary>
               <div className="space-y-2 pb-4 pt-2">

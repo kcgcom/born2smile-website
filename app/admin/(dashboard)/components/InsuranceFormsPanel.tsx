@@ -187,7 +187,7 @@ export function InsuranceFormsPanel() {
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-4 text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
         onCancel={(event) => { if (saving) event.preventDefault(); }}>
         <form className="space-y-3" onSubmit={register}>
-          <h2 id="insurance-form-registration-title" className="text-lg font-semibold">양식 등록</h2>
+          <h2 id="insurance-form-registration-title" className="text-lg font-bold">양식 등록</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm font-medium">보험사명
               <input name="insurer" className={inputClass} required maxLength={INSURANCE_FORM_NAME_LENGTH} />

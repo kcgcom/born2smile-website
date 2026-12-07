@@ -21,7 +21,7 @@ export function StaffRevisionList() {
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       <section id="my-revisions" aria-labelledby="my-revisions-title" className="scroll-mt-16">
-        <h2 id="my-revisions-title" className="text-lg font-semibold">내 수정안</h2>
+        <h2 id="my-revisions-title" className="text-lg font-bold">내 수정안</h2>
         {loading && <p role="status" className="mt-2 text-sm text-slate-600">수정안을 불러오는 중…</p>}
         {error && <AdminErrorState message={error} onRetry={refetch} />}
         {!error && data?.length === 0 && <p className="mt-2 text-sm text-slate-600">보낸 수정안이 없습니다.</p>}

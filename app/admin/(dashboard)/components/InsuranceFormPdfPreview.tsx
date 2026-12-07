@@ -199,7 +199,7 @@ export function InsuranceFormPdfPreview({
     <header className="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 sm:px-4 sm:py-3">
       <div className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
         {form && <p className="truncate text-sm text-slate-600">{form.insurer}</p>}
-        <h2 className="truncate font-semibold">{form?.title ?? "양식 미리보기"}</h2>
+        <h2 className="truncate text-lg font-bold">{form?.title ?? "양식 미리보기"}</h2>
       </div>
       <div className="flex shrink-0 items-center justify-end gap-2">
         <div role="group" aria-label="미리보기 배율"

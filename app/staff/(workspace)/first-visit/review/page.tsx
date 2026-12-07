@@ -31,15 +31,15 @@ const COPY_ACTIONS = [
 
 export default function StaffReviewGuidePage() {
   return (
-    <AdminSurface tone="white" className="max-w-3xl rounded-2xl p-4 sm:p-6">
+    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       <h1 className="text-xl font-bold">리뷰 안내</h1>
       <p className="mt-2 break-keep text-sm text-slate-600">
         진료를 마친 환자에게 문자나 카카오톡으로 보낼 후기 안내입니다.
       </p>
 
       <section className="mt-5" aria-labelledby="review-guide-message">
-        <h2 id="review-guide-message" className="text-sm font-semibold">문자·카카오톡 문구</h2>
-        <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm leading-relaxed break-keep break-words whitespace-pre-wrap">
+        <h2 id="review-guide-message" className="text-base font-bold">문자·카카오톡 문구</h2>
+        <p className="mt-2 max-w-2xl rounded-xl bg-slate-50 p-3 text-sm leading-relaxed break-keep break-words whitespace-pre-wrap">
           {REVIEW_MESSAGE}
         </p>
         <CopyGuideActions

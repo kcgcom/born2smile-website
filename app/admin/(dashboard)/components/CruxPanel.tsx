@@ -44,7 +44,7 @@ export function CruxPanel() {
   return (
     <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
       <div>
-        <h2 className="text-sm font-semibold text-slate-900">실사용 성능 추세</h2>
+        <h2 className="text-lg font-bold text-slate-900">실사용 성능 추세</h2>
         <p className="mt-1 text-xs text-slate-600">전체 사이트 · 모든 기기 통합 · Chrome 실사용 데이터(CrUX)</p>
       </div>
       {loading && !data && <p role="status" className="text-sm text-slate-600">CrUX 데이터 불러오는 중…</p>}

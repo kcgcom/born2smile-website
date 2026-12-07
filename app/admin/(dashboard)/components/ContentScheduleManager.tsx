@@ -26,7 +26,7 @@ function SchedulePostCard({ post, isPublic }: { post: SchedulePostItem; isPublic
   const editorHref = workspaceHref(`/admin/content/posts/${encodeURIComponent(post.slug)}?from=schedule`);
   return (
     <article aria-label={post.title} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-      <h5 className="break-words text-sm font-semibold text-slate-900">{post.title}</h5>
+      <h4 className="break-words text-sm font-semibold text-slate-900">{post.title}</h4>
       <p className="mt-2 text-xs text-[var(--muted)]"><time dateTime={post.date}>{post.date}</time> · {isPublic ? "공개 중" : "공개 예정"}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <AdminActionLink tone="primary" href={editorHref}>{isPublic ? "내용 확인·수정" : "검토·예약일 변경"}</AdminActionLink>
@@ -107,9 +107,10 @@ export function ContentScheduleManager({
   }
 
   return (
+    <>{!embedded && <h1 className="sr-only">발행 일정</h1>}
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-        <h3 className="text-lg font-bold text-[var(--foreground)]">일정 현황</h3>
+        <h2 className="text-lg font-bold text-[var(--foreground)]">일정 현황</h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
           한국시간 기준 · 글을 눌러 예약 변경
         </p>
@@ -119,7 +120,7 @@ export function ContentScheduleManager({
           : <div className="mt-4 space-y-5">
           <section>
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h4 className="text-sm font-semibold text-[var(--foreground)]">다가오는 예약 발행</h4>
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">다가오는 예약 발행</h3>
               <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700">
                 {futureScheduledPosts.length}건
               </span>
@@ -139,7 +140,7 @@ export function ContentScheduleManager({
 
           <section className="border-t border-slate-200 pt-5">
             <div className="mb-2 flex items-center justify-between gap-3">
-              <h4 className="text-sm font-semibold text-[var(--foreground)]">오늘 공개</h4>
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">오늘 공개</h3>
               <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                 {publishedTodayPosts.length}건
               </span>
@@ -164,9 +165,9 @@ export function ContentScheduleManager({
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-[var(--color-primary)]" />
-              <h3 className="text-lg font-bold text-[var(--foreground)]">
+              <h2 className="text-lg font-bold text-[var(--foreground)]">
                 {embedded ? "발행 정책과 일정" : "발행 요일 정책"}
-              </h3>
+              </h2>
             </div>
             <p className="mt-1 text-sm text-[var(--muted)]">
               새 글의 추천 요일입니다. 기존 예약일은 바뀌지 않습니다.
@@ -217,5 +218,6 @@ export function ContentScheduleManager({
 
 
     </div>
+    </>
   );
 }

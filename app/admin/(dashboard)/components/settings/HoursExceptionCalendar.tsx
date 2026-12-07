@@ -37,7 +37,7 @@ export function HoursExceptionCalendar({ schedule, exceptions, disabled, notice,
         <AdminActionButton tone="dark" aria-label="이전 달" onClick={() => changeMonth(-1)} className="size-12 shrink-0 p-0! focus-visible:outline-2 focus-visible:outline-blue-700">
           <ChevronLeft size={24} aria-hidden="true" />
         </AdminActionButton>
-        <h2 aria-live="polite" className="text-lg font-semibold">{year}년 {monthIndex + 1}월</h2>
+        <h2 aria-live="polite" className="text-lg font-bold">{year}년 {monthIndex + 1}월</h2>
         <AdminActionButton tone="dark" aria-label="다음 달" onClick={() => changeMonth(1)} className="size-12 shrink-0 p-0! focus-visible:outline-2 focus-visible:outline-blue-700">
           <ChevronRight size={24} aria-hidden="true" />
         </AdminActionButton>

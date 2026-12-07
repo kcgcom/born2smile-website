@@ -86,7 +86,7 @@ export default function AdminAccountsPage() {
       </header>
       {loading && <p role="status" className="mt-4 text-sm">계정 목록을 불러오는 중…</p>}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
-      <h2 className="mt-5 font-semibold">계정 목록</h2>
+      <h2 className="mt-5 text-base font-bold">계정 목록</h2>
       <ul className="mt-3 divide-y divide-slate-100">
         {data?.accounts.map((account) => <li key={account.email} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
           <button type="button" aria-pressed={selected === account.email} onClick={() => setSelected(selected === account.email ? "" : account.email)}
@@ -126,7 +126,7 @@ export default function AdminAccountsPage() {
     </AdminSurface>
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-semibold">접속 목록</h2>
+        <h2 className="text-lg font-bold">접속 목록</h2>
         <AdminActionButton tone="dark" onClick={refetch}>새로고침</AdminActionButton>
       </header>
       <p className="mt-2 text-sm text-slate-600">최근 24시간 · 한국시간{selected ? ` · ${selected}` : ""}</p>

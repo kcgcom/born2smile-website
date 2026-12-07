@@ -204,14 +204,14 @@ export function PostListItem({
         </div>
         <div className={`flex shrink-0 flex-wrap items-start gap-2 border-t border-slate-200 pt-2 sm:justify-end sm:border-0 sm:pt-0${compactOnMobile ? " max-sm:gap-1" : ""}`}>
           {isPublished && (
-            <div className={`flex max-w-full flex-col ${compactOnMobile ? "w-22 sm:w-32" : "w-32"}`}>
+            <div className={`flex max-w-full flex-col ${compactOnMobile ? "w-22 sm:w-36" : "w-36"}`}>
               <AdminActionButton
                 type="button"
                 tone="dark"
                 onClick={copyPublicUrl}
                 title={copyStatus === "copied" ? publicUrl : undefined}
                 aria-label={compactOnMobile && copyStatus !== "copied" ? "환자용 링크 복사" : undefined}
-                className={`h-11 w-full whitespace-nowrap px-2 text-xs${compactOnMobile ? " max-sm:px-2" : ""}`}
+                className={`h-11 w-full whitespace-nowrap px-2.5 text-sm${compactOnMobile ? " max-sm:px-2 max-sm:text-xs" : ""}`}
               >
                 {copyStatus === "copied" ? (
                   <><Check size={14} aria-hidden="true" />복사 완료!</>
@@ -237,7 +237,7 @@ export function PostListItem({
               type="button"
               onClick={() => onShowPerformance(post.slug)}
               aria-label={`${post.title} 성과 보기`}
-              className="flex min-h-11 items-center gap-1 rounded px-2 py-1 text-xs text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700"
+              className="flex min-h-11 items-center gap-1 rounded px-2 py-1 text-sm text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-700"
             >
               <BarChart3 size={14} aria-hidden="true" />
               성과

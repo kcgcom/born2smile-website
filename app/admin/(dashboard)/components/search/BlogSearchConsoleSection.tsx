@@ -74,9 +74,9 @@ export function BlogSearchConsoleSection({
               <AdminPill tone="white">블로그 관점</AdminPill>
               <AdminPill tone="white">Search Console 전용</AdminPill>
             </div>
-            <h3 className="mt-3 text-lg font-bold text-[var(--foreground)]">
+            <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
               블로그 글이 검색에서 어떻게 노출되고 클릭되는지 따로 봅니다.
-            </h3>
+            </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
               전체 사이트 성과와 섞지 않고, 블로그 글과 블로그 유입 키워드만 분리해서 확인합니다.
             </p>
@@ -97,9 +97,9 @@ export function BlogSearchConsoleSection({
             <AdminPill tone="white">블로그 검색 상세</AdminPill>
             <AdminPill tone="white">Search Console</AdminPill>
           </div>
-          <h3 className="mt-3 text-base font-bold text-[var(--foreground)]">
+          <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
             블로그 글과 유입 키워드를 개별적으로 확인합니다.
-          </h3>
+          </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             블로그 전용 페이지와 키워드를 나눠서 검색 성과를 분석합니다.
           </p>

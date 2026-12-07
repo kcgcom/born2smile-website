@@ -246,7 +246,7 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
 
           <section className="rounded-2xl border border-slate-200/80 bg-[var(--surface)] p-3 shadow-sm sm:p-5">
             <div className="mb-3 flex items-baseline justify-between gap-2 sm:mb-4">
-              <h2 className="text-base font-bold text-[var(--foreground)]">{publishedOnly ? "발행된 블로그" : "포스트 목록"}</h2>
+              <h2 className="text-lg font-bold text-[var(--foreground)]">{publishedOnly ? "발행된 블로그" : "포스트 목록"}</h2>
               <p className="text-xs font-medium text-[var(--muted)] tabular-nums">{filteredPosts.length.toLocaleString("ko-KR")}개 표시</p>
             </div>
             {filteredPosts.length === 0 ? (

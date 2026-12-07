@@ -77,6 +77,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
 
   return (
     <div className="space-y-6">
+      <h1 className="sr-only">방문·읽기</h1>
       <ReportToolbar>
         <ApiSourceBadge
           sources={["ga4"]}

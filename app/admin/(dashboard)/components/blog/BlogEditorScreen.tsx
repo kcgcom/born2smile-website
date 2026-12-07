@@ -289,7 +289,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h1 className="text-lg font-bold text-[var(--foreground)]">
+            <h1 className="text-xl font-bold text-[var(--foreground)]">
               {mode === "create" ? "새 포스트 작성" : "포스트 편집"}
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">

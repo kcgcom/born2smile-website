@@ -200,7 +200,7 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold text-[var(--foreground)]">키워드 후보 검토</h2>
+              <h1 className="text-xl font-bold text-[var(--foreground)]">키워드 후보 검토</h1>
               <AdminPill tone={counts.pending > 0 ? "warning" : "white"}>{counts.pending}개 대기</AdminPill>
             </div>
             <p className="mt-1 text-sm text-[var(--muted)]">

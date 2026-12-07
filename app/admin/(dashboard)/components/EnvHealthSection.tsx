@@ -65,7 +65,7 @@ function EnvSectionHeader({ runtime }: { runtime?: EnvStatusData["runtime"] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="env-health-heading" className="text-base font-bold text-slate-900">
+        <h2 id="env-health-heading" className="text-lg font-bold text-slate-900">
           환경변수 상태
         </h2>
         {runtime && (

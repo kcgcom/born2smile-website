@@ -433,10 +433,10 @@ function SectionTitle({
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
       <div>
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--foreground)]">
+        <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
           <Icon className="h-4 w-4 text-[var(--color-primary)]" />
           {title}
-        </h3>
+        </h2>
         <p className="mt-1 text-xs text-[var(--muted)]">{subtitle}</p>
       </div>
       {title.includes("페이지") && (

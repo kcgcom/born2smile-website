@@ -99,6 +99,7 @@ export function SearchTab() {
 
   return (
     <div className="space-y-6">
+      <h1 className="sr-only">검색 성과</h1>
       <ReportToolbar>
         <ApiSourceBadge sources={["searchConsole"]} />
 
@@ -191,9 +192,9 @@ export function SearchTab() {
                 <AdminPill tone="white">일반 페이지 검색 성과</AdminPill>
                 <AdminPill tone="white">Search Console</AdminPill>
               </div>
-              <h3 className="mt-3 text-base font-bold text-[var(--foreground)]">
+              <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
                 홈페이지와 진료 페이지의 검색 성과입니다.
-              </h3>
+              </h2>
               <p className="mt-1 text-sm text-[var(--muted)]">
                 블로그를 제외한 주요 페이지와 전체 사이트 유입 키워드를 확인합니다.
               </p>

@@ -74,7 +74,7 @@ export function SectionShell({
             )}
           </div>
           {!open && subtitle && (
-            <p className="mt-0.5 break-words text-sm leading-5 text-[var(--muted)]">{subtitle}</p>
+            <p className="mt-1 break-words text-base font-semibold leading-5 text-clinic-emblem">{subtitle}</p>
           )}
           {open && <p className="mt-1 break-keep text-sm text-[var(--muted)]">{description}</p>}
           {summary && (

@@ -210,8 +210,8 @@ export function ImagesSubTab() {
       <AdminSurface tone="white" className="rounded-2xl p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">이미지 라이브러리</h2>
-            <p className="mt-0.5 text-xs text-[var(--muted)]">
+            <h1 className="text-xl font-bold text-[var(--foreground)]">이미지 라이브러리</h1>
+            <p className="mt-1 text-sm text-[var(--muted)]">
               JPG · PNG · WebP는 1200×1200 WebP로 자동 최적화되고 GIF는 원본으로 보관됩니다.
             </p>
           </div>

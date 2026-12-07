@@ -305,12 +305,12 @@ export function TaxonomySubTab() {
       ) : (
         <>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">키워드 택소노미</h2>
+            <h1 className="text-xl font-bold text-[var(--foreground)]">키워드 택소노미</h1>
             <button
               type="button"
               onClick={handleForceRefresh}
               disabled={taxonomyGovernance.loading || !taxonomyGovernance.data || !!taxonomyGovernance.error || forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive || overviewLoading}
-              className="flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
             >
               <RefreshCw size={14} className={forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive ? "animate-spin" : ""} />
               {taxonomyGovernance.loading
@@ -354,7 +354,7 @@ export function TaxonomySubTab() {
           {overviewError && <AdminErrorState message={overviewError} onRetry={refetchVolume} />}
 
           <section>
-            <h2 className="mb-3 text-sm font-semibold text-[var(--foreground)]">카테고리 개요</h2>
+            <h2 className="mb-3 text-lg font-bold text-[var(--foreground)]">카테고리 개요</h2>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {sortedCategories.map((cat) => (
                 <CategoryCard

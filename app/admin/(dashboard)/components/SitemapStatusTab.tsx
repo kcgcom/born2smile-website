@@ -783,7 +783,7 @@ export function SitemapStatusTab() {
           {(!data.liveFetch.ok || missingItems.length > 0 || extraItems.length > 0) && (
             <AdminSurface tone="white" className="rounded-2xl border-amber-200 bg-amber-50/70 p-4 sm:p-5">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <h2 className="text-sm font-bold text-amber-950">사이트맵 확인 필요 사항</h2>
+                <h2 className="text-base font-bold text-amber-950">사이트맵 확인 필요 사항</h2>
                 <button
                   type="button"
                   disabled={busyAction !== null}

@@ -96,10 +96,10 @@ function MenuLinks({
               onPointerEnter={() => preloadTabData(item.href)}
               onFocus={() => preloadTabData(item.href)}
               aria-current={getAdminNavItemAriaCurrent(pathname, item)}
-              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-9 lg:pl-4 ${
+              className={`relative flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] lg:min-h-10 lg:pl-4 lg:text-[15px] ${
                 active
                   ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
-                  : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
+                  : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
               }`}
             >
               <span>{item.label}</span>
@@ -249,10 +249,10 @@ function AdminNav({ pathname }: { pathname: string }) {
         <Link
           href={ADMIN_HOME_ITEM.href}
           aria-current={isHomeActive ? "page" : undefined}
-          className={`relative flex min-h-9 items-center rounded-lg pr-3 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+          className={`relative flex min-h-10 items-center rounded-lg pr-3 pl-4 text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
             isHomeActive
               ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
-              : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
+              : "font-medium text-slate-700 hover:bg-white/70 hover:text-slate-900"
           }`}
         >
           {ADMIN_HOME_ITEM.label}
@@ -260,7 +260,7 @@ function AdminNav({ pathname }: { pathname: string }) {
         </Link>
         {ADMIN_NAV_GROUPS.map((group) => (
           <div key={group.id} className="mt-4 border-t border-slate-200/80 pt-4">
-            <p className="mb-1.5 pl-2 text-[11px] font-medium tracking-wide text-slate-500">
+            <p className="mb-1.5 pl-2 text-xs font-semibold tracking-wide text-slate-500">
               {group.label}
             </p>
             <MenuLinks group={group} pathname={pathname} />
@@ -270,13 +270,13 @@ function AdminNav({ pathname }: { pathname: string }) {
           <Link
             href={ADMIN_SETTINGS_ITEM.href}
             aria-current={getAdminNavItemAriaCurrent(pathname, ADMIN_SETTINGS_ITEM)}
-            className={`relative flex min-h-9 items-center gap-2 rounded-lg pr-3 pl-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
+            className={`relative flex min-h-10 items-center gap-2 rounded-lg pr-3 pl-4 text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] ${
               isSettingsActive
                 ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-2xs ring-1 ring-blue-600/15 before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-[var(--color-primary)]"
-                : "font-medium text-slate-600 hover:bg-white/70 hover:text-slate-900"
+                : "font-medium text-slate-700 hover:bg-white/70 hover:text-slate-900"
             }`}
           >
-            <Settings size={15} className="shrink-0" aria-hidden="true" />
+            <Settings size={16} className="shrink-0" aria-hidden="true" />
             <span>{ADMIN_SETTINGS_ITEM.label}</span>
             <NavigationStatus />
           </Link>

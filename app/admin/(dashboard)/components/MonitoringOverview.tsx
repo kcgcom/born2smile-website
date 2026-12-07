@@ -97,7 +97,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-slate-900">공개 캐시 관리</h2>
+            <h2 className="text-lg font-bold text-slate-900">공개 캐시 관리</h2>
             <p className="mt-1 text-xs leading-5 text-slate-600">콘텐츠 저장 뒤 공개 페이지 반영이 지연될 때 필요한 영역만 수동으로 갱신합니다.</p>
           </div>
         </div>

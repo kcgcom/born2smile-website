@@ -39,10 +39,10 @@ export function StaffWorkspaceShell({ children }: { children: React.ReactNode })
                     key={href}
                     href={href}
                     aria-current={current}
-                    className={`relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-center text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] max-[359px]:px-1 max-[359px]:text-xs sm:px-3.5 sm:text-sm lg:flex lg:min-h-9 lg:justify-start lg:pr-3 lg:pl-4 lg:text-left ${
+                    className={`relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-center text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] max-[359px]:px-1 max-[359px]:text-xs sm:px-3.5 sm:text-sm lg:flex lg:min-h-10 lg:justify-start lg:pr-3 lg:pl-4 lg:text-left lg:text-[15px] ${
                       active
                         ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
-                        : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
+                        : "font-medium text-slate-700 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
                     }`}
                   >
                     {label}
