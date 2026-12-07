@@ -83,7 +83,7 @@ export function StrategySubTab() {
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h1 className="mt-3 text-xl font-bold text-[var(--foreground)]">
+            <h1 className="text-xl font-bold text-[var(--foreground)]">
               기회 분석
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">

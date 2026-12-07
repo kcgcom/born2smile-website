@@ -297,7 +297,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
                 title="포스트 메타 편집"
                 subtitle={`slug · ${slug}`}
                 badge={
-                  <AdminPill tone={hasMetaChanges ? "warning" : "white"} className="w-fit text-xs">
+                  <AdminPill tone={hasMetaChanges ? "warning" : "white"} className="w-fit">
                     {hasMetaChanges ? "저장 전 변경사항" : "저장된 상태"}
                   </AdminPill>
                 }

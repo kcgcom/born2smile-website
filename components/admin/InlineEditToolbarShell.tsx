@@ -82,7 +82,7 @@ export function InlineEditToolbarShell({
               </p>
               {status && (
                 <span
-                  className={`hidden shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold lg:inline-flex ${
+                  className={`hidden shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold leading-4 lg:inline-flex ${
                     status.tone === "amber"
                       ? "border-amber-300/25 bg-amber-400/10 text-amber-100"
                       : status.tone === "sky"

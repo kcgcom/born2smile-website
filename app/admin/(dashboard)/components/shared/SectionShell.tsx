@@ -68,7 +68,7 @@ export function SectionShell({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="min-w-0 break-words text-lg font-bold text-[var(--foreground)]">{title}</h2>
             {(dirty || saved) && (
-              <AdminPill tone={dirty ? "warning" : "success"} className={editing ? "text-xs max-sm:hidden" : "text-xs"}>
+              <AdminPill tone={dirty ? "warning" : "success"} className={editing ? "max-sm:hidden" : undefined}>
                 {dirty ? "수정됨" : "저장 완료"}
               </AdminPill>
             )}

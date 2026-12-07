@@ -72,11 +72,11 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
           <div className="flex min-w-0 items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <AdminPill tone="amber" className="gap-2 text-xs">
+                <AdminPill tone="amber" className="gap-1.5 py-1">
                   <FileEdit size={14} className="text-amber-200" aria-hidden="true" />
                   초안 관리
                 </AdminPill>
-                <AdminPill tone="slate" className="hidden sm:inline-flex">
+                <AdminPill tone="slate" className="hidden py-1 sm:inline-flex">
                   비공개 상태
                 </AdminPill>
               </div>
@@ -87,7 +87,7 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
                 수정 후 발행 버튼으로 즉시 공개하거나 예약 발행을 설정할 수 있습니다.
               </p>
             </div>
-            <AdminPill tone="slate" className="shrink-0 sm:hidden">
+            <AdminPill tone="slate" className="shrink-0 py-1 sm:hidden">
               비공개
             </AdminPill>
           </div>

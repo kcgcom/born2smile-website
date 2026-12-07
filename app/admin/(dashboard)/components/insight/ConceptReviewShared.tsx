@@ -80,10 +80,10 @@ export function ConceptReviewCard({
   return (
     <AdminSurface tone="white" className="rounded-3xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">{headerLeft}</div>
+        <div className="flex flex-wrap items-center gap-2">{headerLeft}</div>
         {headerRight}
       </div>
-      <h2 className="mt-5 text-lg font-bold">{title}</h2>
+      <h2 className="mt-3 text-lg font-bold">{title}</h2>
       <p className="mt-1 text-xs text-slate-500">{headingPath.join(" › ")}</p>
       <blockquote className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-7 text-slate-800">
         {excerpt}

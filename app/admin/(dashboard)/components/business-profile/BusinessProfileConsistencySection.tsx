@@ -59,7 +59,7 @@ export function BusinessProfileConsistencySection({
                     {item.note && <p className="mt-0.5 text-xs text-slate-500">{item.note}</p>}
                   </div>
                 </div>
-                <AdminPill tone={item.matched ? "success" : "warning"}>
+                <AdminPill tone={item.matched ? "success" : "warning"} className="self-start sm:self-auto">
                   {item.matched ? "일치" : "불일치"}
                 </AdminPill>
               </li>

@@ -146,7 +146,7 @@ export function WorkspaceLogin({ staff = false }: { staff?: boolean }) {
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-[var(--color-primary)]"><ShieldCheck aria-hidden="true" className="h-7 w-7" /></span>
           </div>
           <div className="flex justify-center">
-            <AdminPill tone="white" className="text-[11px]">{staff ? "직원 전용" : "관리자 전용"}</AdminPill>
+            <AdminPill tone="white">{staff ? "직원 전용" : "관리자 전용"}</AdminPill>
           </div>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-[var(--foreground)]">{CLINIC.name}</h1>
           <p className="mt-2 text-base font-medium text-slate-600">{staff ? "직원 업무 로그인" : "관리자 로그인"}</p>

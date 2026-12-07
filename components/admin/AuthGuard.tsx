@@ -52,7 +52,7 @@ export function AuthGuard({
             </span>
           </div>
           <div className="mb-3 flex justify-center">
-            <AdminPill tone="warning" className="text-[11px]">접근 제한</AdminPill>
+            <AdminPill tone="warning">접근 제한</AdminPill>
           </div>
           <h1 className="mb-2 text-2xl font-bold text-[var(--foreground)]">접근 권한 없음</h1>
           <p className="mb-2 text-base font-medium text-slate-600">관리자 계정이 아닙니다.</p>
