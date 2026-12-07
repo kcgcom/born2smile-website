@@ -80,6 +80,7 @@ export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
   { key: "GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID", label: "Google WIF 공급자 ID", required: false, scope: "private", group: "google", vercelOnly: true },
   { key: "GCP_SERVICE_ACCOUNT_EMAIL", label: "Google WIF 서비스 계정", required: false, scope: "private", group: "google", vercelOnly: true },
   { key: "GOOGLE_BUSINESS_PROFILE_LOCATION_ID", label: "병원 프로필 위치 ID", required: false, scope: "private", group: "google" },
+  { key: "GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID", label: "병원 프로필 계정 ID (리뷰용 선택)", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_CLIENT_ID", label: "병원 프로필 OAuth 클라이언트 ID", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET", label: "병원 프로필 OAuth 클라이언트 비밀키", required: false, scope: "private", group: "google" },
   { key: "GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN", label: "병원 프로필 갱신 토큰", required: false, scope: "private", group: "google" },

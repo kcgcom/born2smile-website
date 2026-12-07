@@ -31,6 +31,7 @@
 | `GA4_PROPERTY_ID` | GA4 속성 ID | `/admin/operations/traffic` 사용 시 |
 | `SEARCH_CONSOLE_SITE_URL` | Search Console 속성 URL | `/admin/operations/search` 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_LOCATION_ID` | 조회할 병원 프로필의 위치 ID | 통계의 병원 프로필 성과 사용 시 |
+| `GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID` | 조회할 병원 프로필의 계정 ID (선택, 미설정 시 Account Management API로 자동 조회) | 구글 리뷰 현황 조회 시 |
 | `GOOGLE_BUSINESS_PROFILE_CLIENT_ID` | Business Profile용 Google OAuth 클라이언트 ID | 병원 프로필 성과 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET` | Business Profile용 Google OAuth 클라이언트 비밀키 | 병원 프로필 성과 사용 시 |
 | `GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN` | Business Profile API 토큰 갱신에 쓰는 서버 비밀값 | 병원 프로필 성과 사용 시 |
@@ -111,9 +112,10 @@
 ### Google Business Profile 성과
 
 - 분석 → 검색·지도 → 지도·병원 프로필은 선택 기능이다. Google Cloud 프로젝트에서 [Business Profile API 접근 권한](https://developers.google.com/my-business/content/prereqs)을 확인하고 Business Profile Performance API를 활성화한다.
+- 병원 프로필 정보 일치 점검을 쓰려면 My Business Business Information API를, 리뷰 현황을 쓰려면 My Business Account Management API(또는 `GOOGLE_BUSINESS_PROFILE_ACCOUNT_ID` 직접 지정)와 My Business v4 리뷰 조회 권한을 함께 활성화한다. 일부 부가 API가 비활성화되어 있어도 핵심 성과 지표는 정상 표시된다.
 - 병원 프로필을 관리할 권한이 있는 Google 계정으로 [OAuth 동의](https://developers.google.com/my-business/content/implement-oauth)를 받고, `https://www.googleapis.com/auth/business.manage` 범위의 오프라인 갱신 토큰을 발급한다.
-- 서버 환경에 `GOOGLE_BUSINESS_PROFILE_CLIENT_ID`, `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET`, `GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN`을 설정한다. `GOOGLE_BUSINESS_PROFILE_LOCATION_ID`에는 API의 `locations/{locationId}`에서 숫자 부분을 입력한다.
-- 연결 후 운영 개요에서 구글 프로필 성과를 확인한다. 집계 지연을 고려해 한국시간 기준 3일 전까지 최근 28일과 직전 28일을 비교한다. 노출은 기기별 수치의 합계다.
+- 서버 환경에 `GOOGLE_BUSINESS_PROFILE_CLIENT_ID`, `GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET`, `GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN`, `GOOGLE_BUSINESS_PROFILE_LOCATION_ID`를 설정한다. `GOOGLE_BUSINESS_PROFILE_LOCATION_ID`에는 API의 `locations/{locationId}`에서 숫자 부분을 입력한다.
+- 연결 후 `분석 → 검색·지도 → 지도·병원 프로필`에서 집계 지연을 고려한 한국시간 3일 전 기준 최근 30·90·180일 성과·일별 추이·기기/채널 비중·월별 유입 검색어·리뷰 현황·사이트 설정 일치 점검을 확인한다.
 
 ### 네이버 검색광고 API
 

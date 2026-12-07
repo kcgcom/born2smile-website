@@ -32,6 +32,10 @@ const API_SOURCES: Record<string, ApiSource> = {
     name: "PostHog",
     url: "https://us.posthog.com/",
   },
+  businessProfile: {
+    name: "Google Business Profile",
+    url: "https://business.google.com/",
+  },
 };
 
 type ApiSourceKey = keyof typeof API_SOURCES;

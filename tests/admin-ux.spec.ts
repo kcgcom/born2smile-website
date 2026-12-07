@@ -871,6 +871,111 @@ test("구글 지도·병원 프로필 성과는 통계의 독립 화면에서 �
   await expect(page.getByText("직전 데이터 없음", { exact: true })).toBeVisible();
 });
 
+test("구글 지도·병원 프로필은 기간 전환·일별 추이·검색어·리뷰·일치 점검을 표시한다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await setup(page);
+  const requestedPeriods: Array<string | null> = [];
+  await page.route("**/api/admin/business-profile*", route => {
+    const period = new URL(route.request().url()).searchParams.get("period");
+    requestedPeriods.push(period);
+    const is90 = period === "90d";
+    return route.fulfill({
+      json: {
+        data: {
+          configured: true,
+          period: is90 ? "90d" : "30d",
+          start: is90 ? "2026-08-14" : "2026-10-13",
+          end: "2026-11-11",
+          previousStart: is90 ? "2026-05-16" : "2026-09-13",
+          previousEnd: is90 ? "2026-08-13" : "2026-10-12",
+          metrics: [
+            { label: "지도 노출", current: is90 ? 3600 : 1200, previous: is90 ? 3000 : 1000, changePercent: 20 },
+            { label: "검색 노출", current: 800, previous: 800, changePercent: 0 },
+            { label: "길찾기 요청", current: 90, previous: 80, changePercent: 12.5 },
+            { label: "전화 버튼 클릭", current: 45, previous: 50, changePercent: -10 },
+            { label: "웹사이트 클릭", current: 65, previous: 50, changePercent: 30 },
+          ],
+          deviceBreakdown: {
+            mapsMobile: 960,
+            mapsDesktop: 240,
+            searchMobile: 540,
+            searchDesktop: 260,
+            totalImpressions: 2000,
+            mobileShare: 75,
+            mapsShare: 60,
+          },
+          actionSummary: {
+            totalImpressions: 2000,
+            totalActions: 200,
+            actionRate: 10,
+          },
+          dailyTrend: [
+            { date: "2026-11-10", mapsImpressions: 42, searchImpressions: 30, totalImpressions: 72, directionRequests: 3, callClicks: 2, websiteClicks: 2, totalActions: 7 },
+            { date: "2026-11-11", mapsImpressions: 51, searchImpressions: 28, totalImpressions: 79, directionRequests: 4, callClicks: 1, websiteClicks: 3, totalActions: 8 },
+          ],
+          keywords: {
+            status: "ok",
+            periodLabel: "2026.10 ~ 2026.11",
+            items: [
+              { keyword: "서울본치과", impressions: 320, threshold: null },
+              { keyword: "장기동 임플란트", impressions: null, threshold: 15 },
+            ],
+          },
+          reviews: {
+            status: "ok",
+            averageRating: 4.9,
+            totalReviewCount: 54,
+            unrepliedCount: 1,
+            recentCount: 2,
+            items: [
+              { id: "r1", reviewerName: "김환자", rating: 5, comment: "설명이 꼼꼼합니다.", createTime: "2026-11-10T01:00:00Z", updateTime: "2026-11-10T01:00:00Z", hasReply: false, replyComment: null, replyUpdateTime: null },
+              { id: "r2", reviewerName: "이환자", rating: 5, comment: "진료가 편했어요.", createTime: "2026-11-08T01:00:00Z", updateTime: "2026-11-08T01:00:00Z", hasReply: true, replyComment: "감사합니다.", replyUpdateTime: "2026-11-09T01:00:00Z" },
+            ],
+          },
+          profileCheck: {
+            status: "ok",
+            title: "서울본치과의원",
+            mapsUri: "https://maps.google.com/?cid=123",
+            newReviewUri: null,
+            mismatchCount: 1,
+            checks: [
+              { field: "phone", label: "전화번호", matched: true, googleValue: "+82 1833-7552", siteValue: "1833-7552" },
+              { field: "website", label: "웹사이트 주소", matched: true, googleValue: "https://www.born2smile.co.kr", siteValue: "https://www.born2smile.co.kr" },
+              { field: "hours", label: "정기 진료시간", matched: false, googleValue: "화요일 불일치", siteValue: "사이트 기본 진료시간 기준" },
+            ],
+            hoursDiffs: [
+              { day: "월요일", googleTime: "09:30 - 18:30", siteTime: "09:30 - 18:30", matched: true },
+              { day: "화요일", googleTime: "09:30 - 18:30", siteTime: "09:30 - 20:30", matched: false },
+            ],
+          },
+        },
+      },
+    });
+  });
+
+  await page.goto("/admin/operations/business-profile");
+  await expect(page.getByRole("heading", { name: "구글 지도·병원 프로필", level: 1 })).toBeVisible();
+  await expect(page.getByText("모바일 75% · 데스크톱 25%")).toBeVisible();
+  await expect(page.getByText("200회 (10%)")).toBeVisible();
+  await expect(page.locator("ol").getByText("서울본치과", { exact: true })).toBeVisible();
+  await expect(page.getByText("15회 미만", { exact: true })).toBeVisible();
+  await expect(page.getByText("4.9", { exact: true })).toBeVisible();
+  await expect(page.getByText("확인 필요 1건", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "병원 설정 보기" })).toHaveAttribute("href", "/admin/operations/settings");
+
+  await page.getByRole("button", { name: "미답변 (1)" }).click();
+  await expect(page.getByText("김환자")).toBeVisible();
+  await expect(page.getByText("이환자")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "고객 행동", exact: true }).click();
+  await expect(page.getByRole("img", { name: "구글 프로필 일별 고객 행동 추이 차트" })).toBeVisible();
+
+  await page.getByRole("button", { name: "90일 기간 선택" }).click();
+  await expect(page.getByText("3,600", { exact: true })).toBeVisible();
+  expect(requestedPeriods).toEqual([null, "90d"]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("관리자 진입 주소는 쿠키 유무에 따라 렌더링 전에 이동한다", async ({ page }) => {
   const anonymous = await page.request.get("/admin", { maxRedirects: 0 });
   expect(anonymous.status()).toBe(307);
