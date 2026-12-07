@@ -191,7 +191,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
                     onSelect={setSelectedTopPage}
                   />
                   <p className="mt-3 text-xs text-[var(--muted)]">
-                    블로그, 치료 페이지, 리서치는 전체 섹션 단위로 먼저 묶은 뒤 비교합니다. 막대를 누르면 상세가 열립니다.
+                    막대를 누르면 상세가 열립니다.
                   </p>
                 </SectionCard>
 
@@ -202,7 +202,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
                     onSelect={setSelectedSource}
                   />
                   <p className="mt-3 text-xs text-[var(--muted)]">
-                    파이차트의 해당 조각을 누르면 유입경로 상세가 열립니다.
+                    항목을 누르면 상세가 열립니다.
                   </p>
                 </SectionCard>
 
@@ -224,16 +224,10 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
 
                 <SectionCard title="시간대별 방문 패턴" empty={td.data.hourlyPattern.length === 0}>
                   <HourlyPatternChart data={td.data.hourlyPattern} />
-                  <p className="mt-2 text-xs text-[var(--muted)]">
-                    가장 많이 방문하는 시간대가 골드 색으로 표시됩니다.
-                  </p>
                 </SectionCard>
 
                 <SectionCard title="요일별 방문 패턴" empty={td.data.dowPattern.length === 0}>
                   <DowPatternChart data={td.data.dowPattern} />
-                  <p className="mt-2 text-xs text-[var(--muted)]">
-                    가장 많이 방문하는 요일이 골드 색으로 표시됩니다.
-                  </p>
                 </SectionCard>
               </div>
             </>

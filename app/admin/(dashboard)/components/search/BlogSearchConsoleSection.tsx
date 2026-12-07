@@ -66,46 +66,23 @@ export function BlogSearchConsoleSection({
   const selectedQueryPages = selectedQuery ? data.blogQueryTopPages[selectedQuery] ?? [] : [];
 
   return (
-    <section className="space-y-4">
+    <section>
       <AdminSurface tone="white" className="rounded-3xl p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold text-blue-700">블로그 관점</p>
-            <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
-              블로그 글이 검색에서 어떻게 노출되고 클릭되는지 따로 봅니다.
-            </h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              전체 사이트 성과와 섞지 않고, 블로그 글과 블로그 유입 키워드만 분리해서 확인합니다.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 lg:min-w-[360px]">
+        <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <h2 className="text-lg font-bold text-[var(--foreground)]">블로그 검색 성과</h2>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:min-w-[440px]">
             <MetricCard label="블로그 총 노출" value={data.blogSummary.impressions.toLocaleString("ko-KR")} />
             <MetricCard label="블로그 총 클릭" value={data.blogSummary.clicks.toLocaleString("ko-KR")} />
             <MetricCard label="블로그 CTR" value={`${data.blogSummary.ctr}%`} />
             <MetricCard label="블로그 평균 순위" value={data.blogSummary.position} />
           </div>
         </div>
-      </AdminSurface>
-
-      <AdminSurface tone="white" className="rounded-3xl p-6">
-        <div className="mb-4">
-          <p className="text-xs font-semibold text-blue-700">블로그 검색 상세</p>
-          <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
-            블로그 글과 유입 키워드를 개별적으로 확인합니다.
-          </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            블로그 전용 페이지와 키워드를 나눠서 검색 성과를 분석합니다.
-          </p>
-        </div>
 
         <div className="space-y-5">
       <AdminDisclosureSection
         title="블로그 페이지별 검색 성과"
-        description="검색에서 노출되는 블로그 글 기준으로 봅니다."
         countLabel={`${data.blogPages.length}개`}
         defaultOpen={true}
-        collapsedMessage="블로그 글별 노출과 클릭을 펼쳐서 봅니다."
       >
         <DataTable mobileCards
           columns={[
@@ -166,9 +143,7 @@ export function BlogSearchConsoleSection({
 
       <AdminDisclosureSection
         title="블로그 유입 키워드"
-        description="블로그 글과 연결된 키워드를 블로그 관점으로만 확인합니다."
         countLabel={`${queryRows.length}개`}
-        collapsedMessage="블로그 키워드와 연결 페이지를 펼쳐서 봅니다."
         headerRight={
           <button
             type="button"

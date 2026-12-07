@@ -7,10 +7,10 @@ import { AdminErrorState } from "./AdminErrorState";
 import { useAdminApi } from "./useAdminApi";
 
 const METRICS = [
-  { id: "lcp", label: "LCP", unit: "ms", description: "첫 화면에서 가장 큰 이미지나 텍스트가 보일 때까지 걸린 시간입니다. 2.5초 이하면 양호합니다." },
-  { id: "inp", label: "INP", unit: "ms", description: "클릭이나 입력 후 화면이 반응하기까지 걸린 시간입니다. 200ms 이하면 양호합니다." },
-  { id: "cls", label: "CLS", unit: "", description: "페이지를 보는 동안 화면 요소가 예기치 않게 밀리는 정도입니다. 0.10 이하면 양호합니다." },
-  { id: "ttfb", label: "TTFB", unit: "ms", description: "서버에서 첫 응답을 받기까지 걸린 시간입니다. 800ms 이하면 양호합니다." },
+  { id: "lcp", label: "LCP", unit: "ms", description: "첫 화면 표시 · 2.5초 이하면 양호" },
+  { id: "inp", label: "INP", unit: "ms", description: "입력 반응 · 200ms 이하면 양호" },
+  { id: "cls", label: "CLS", unit: "", description: "화면 밀림 · 0.10 이하면 양호" },
+  { id: "ttfb", label: "TTFB", unit: "ms", description: "서버 첫 응답 · 800ms 이하면 양호" },
 ] as const;
 
 function formatMetric(value: number | null | undefined, unit: string) {
@@ -48,7 +48,7 @@ export function CruxPanel() {
         <p className="mt-1 text-xs text-slate-600">전체 사이트 · 모든 기기 통합 · Chrome 실사용 데이터(CrUX)</p>
       </div>
       {loading && !data && <p role="status" className="text-sm text-slate-600">CrUX 데이터 불러오는 중…</p>}
-      {error && <AdminErrorState message={error} onRetry={refetch} />}
+      {error && <AdminErrorState compact message={error} onRetry={refetch} />}
       {data && (
         <>
           <div>
@@ -73,8 +73,8 @@ export function CruxPanel() {
           </div>
           {historyMetrics.length ? (
             <>
-              <p className="text-xs text-slate-600">
-                각 점은 해당 날짜까지의 28일 집계입니다. 주간 집계가 겹치며, 값이 없는 기간은 비워 표시합니다.
+              <p className="text-xs text-slate-500">
+                28일 이동 집계 추이입니다.
               </p>
               <div className="grid gap-4 lg:grid-cols-2">
                 {historyMetrics.map(metric => (

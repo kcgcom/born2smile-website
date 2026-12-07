@@ -147,14 +147,14 @@ export function PostListItem({
   const isScheduled = post.published && post.date > today;
   const statusLabel = isDraft ? "초안" : isPublished ? "발행" : "예약";
   const statusClass = isDraft
-    ? "bg-amber-50 text-amber-700"
+    ? "bg-slate-100 text-slate-700"
     : isPublished
       ? "bg-green-100 text-green-700"
-      : "bg-amber-100 text-amber-700";
+      : "bg-sky-100 text-sky-700";
 
   return (
     <li
-      className={`flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm${isDraft ? " border-l-4 border-l-amber-400" : dDay !== null ? " border-l-4 border-l-blue-400" : ""}`}
+      className={`flex flex-col gap-2 rounded-lg border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm${isDraft ? " border-l-4 border-l-slate-300" : dDay !== null ? " border-l-4 border-l-blue-400" : ""}`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
@@ -168,7 +168,7 @@ export function PostListItem({
               </span>
             )}
             {draftRank !== null && (
-              <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700">
+              <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
                 추천 #{draftRank}
               </span>
             )}
@@ -178,7 +178,7 @@ export function PostListItem({
               href={getAdminPreviewUrl(post.slug, post.category)}
               target="_blank"
               rel="noopener"
-              className="mt-1 flex min-h-11 items-center py-1 break-keep break-words font-medium leading-6 text-[var(--foreground)] hover:text-amber-600 hover:underline sm:mt-2 sm:block sm:min-h-0 sm:py-0"
+              className="mt-1 flex min-h-11 items-center py-1 break-keep break-words font-medium leading-6 text-[var(--foreground)] hover:text-[var(--color-primary)] hover:underline sm:mt-2 sm:block sm:min-h-0 sm:py-0"
               title={isDraft ? "초안 미리보기" : "예약 글 미리보기"}
             >
               {post.title}
@@ -195,11 +195,13 @@ export function PostListItem({
           )}
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
             <span>{isDraft ? "미정" : post.date}</span>
-            {dDay !== null && <span className="font-medium text-amber-600">D-{dDay}</span>}
-            <span className="flex items-center gap-1 whitespace-nowrap">
-              <MessageCircle size={14} aria-hidden="true" />
-              {feedbackLoading ? "응답 조회 중…" : !feedbackData ? "피드백 조회 불가" : `해결 ${responseCounts?.solved ?? 0} · 미해결 ${responseCounts?.unresolved ?? 0}`}
-            </span>
+            {dDay !== null && <span className="font-medium text-blue-700">D-{dDay}</span>}
+            {isPublished && (
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <MessageCircle size={14} aria-hidden="true" />
+                {feedbackLoading ? "응답 조회 중…" : !feedbackData ? "피드백 조회 불가" : `해결 ${responseCounts?.solved ?? 0} · 미해결 ${responseCounts?.unresolved ?? 0}`}
+              </span>
+            )}
           </div>
         </div>
         <div className={`flex shrink-0 flex-wrap items-start gap-2 border-t border-slate-200 pt-2 sm:justify-end sm:border-0 sm:pt-0${compactOnMobile ? " max-sm:gap-1" : ""}`}>

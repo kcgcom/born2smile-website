@@ -119,14 +119,21 @@ export function ConceptReviewCard({
         </div>
       </fieldset>
       <div className="mt-7 space-y-4">
-        {showConceptDescriptions && <h3 className="text-sm font-bold">개념별 충족 판정</h3>}
+        {showConceptDescriptions && (
+          <div>
+            <h3 className="text-sm font-bold">개념별 충족 판정</h3>
+            <p className="mt-1 text-xs text-slate-500">
+              {CONCEPT_SUPPORT_OPTIONS.map((option) => `${option.label}: ${option.description}`).join(" · ")}
+            </p>
+          </div>
+        )}
         {conceptIds.map((conceptId) => {
           const concept = topic?.concepts.find((entry) => entry.id === conceptId);
           return (
             <fieldset key={conceptId} className="rounded-2xl border border-slate-200 p-4">
               <legend className="px-1 text-sm font-bold">{concept?.label ?? conceptId}</legend>
               <p className="mb-3 text-xs leading-5 text-slate-500">{concept?.description}</p>
-              <div className={showConceptDescriptions ? "grid gap-2 md:grid-cols-3" : "flex flex-wrap gap-2"}>
+              <div className="flex flex-wrap gap-2">
                 {CONCEPT_SUPPORT_OPTIONS.map((option) => {
                   const selected = draft?.conceptLabels[conceptId] === option.value;
                   return (
@@ -137,18 +144,9 @@ export function ConceptReviewCard({
                       onClick={() => onUpdateDraft({
                         conceptLabels: { ...draft?.conceptLabels, [conceptId]: option.value },
                       })}
-                      className={
-                        showConceptDescriptions
-                          ? `rounded-xl border p-3 text-left ${selected ? "border-[var(--color-primary)] bg-blue-50 ring-1 ring-[var(--color-primary)]" : "border-slate-200"}`
-                          : `rounded-xl border px-4 py-2 text-sm font-semibold ${selected ? "border-[var(--color-primary)] bg-blue-50 text-blue-900" : "border-slate-200"}`
-                      }
+                      className={`rounded-xl border px-4 py-2 text-sm font-semibold ${selected ? "border-[var(--color-primary)] bg-blue-50 text-blue-900" : "border-slate-200"}`}
                     >
-                      {showConceptDescriptions ? (
-                        <>
-                          <strong className="text-xs">{option.label}</strong>
-                          <span className="mt-1 block text-[11px] leading-4 text-slate-500">{option.description}</span>
-                        </>
-                      ) : option.label}
+                      {option.label}
                     </button>
                   );
                 })}

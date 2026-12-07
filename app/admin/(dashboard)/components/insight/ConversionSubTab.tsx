@@ -160,8 +160,9 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
 
       {!loading && !error && data && !data.configured && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm text-amber-800">
-          PostHog 관리자 조회용 환경변수가 없습니다. `POSTHOG_PROJECT_ID`,
-          `POSTHOG_API_KEY`, `POSTHOG_BASE_URL`를 설정하면 전환 리포트를 표시합니다.
+          PostHog 관리자 조회용 환경변수(<code className="font-mono text-xs">POSTHOG_PROJECT_ID</code>,{" "}
+          <code className="font-mono text-xs">POSTHOG_API_KEY</code>,{" "}
+          <code className="font-mono text-xs">POSTHOG_BASE_URL</code>)를 설정하면 전환 리포트를 표시합니다.
         </div>
       )}
 
@@ -229,12 +230,8 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
 
 
           <section>
-            <details className="mb-2 text-sm text-slate-700"><summary className="min-h-11 cursor-pointer py-3">공유 지표 정의</summary><p className="pb-3">{SHARE_YIELD_DESCRIPTION}</p></details>
-            <SectionTitle
-              icon={Route}
-              title="블로그 공유 성과"
-              subtitle={`${PERIOD_LABELS[data.period]} 기준 공유 시도와 실제 공유 유입을 함께 확인합니다`}
-            />
+            <SectionTitle icon={Route} title="블로그 공유 성과" />
+            <details className="mb-3 text-xs text-[var(--muted)]"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-slate-600 lg:min-h-7">공유 지표 정의</summary><p className="pb-2 pt-1 leading-5">{SHARE_YIELD_DESCRIPTION}</p></details>
             <div className="grid grid-cols-3 gap-3">
               <MetricCard
                 label="공유 1회당 유입"
@@ -258,11 +255,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
 
           <div className="grid items-start gap-6 lg:grid-cols-2" aria-label="문의·공유 상세 성과">
             <section>
-              <SectionTitle
-                icon={MousePointerClick}
-                title="공유 버튼 위치별 성과"
-                subtitle="어느 위치의 공유 버튼이 실제로 사용되는지 확인합니다"
-              />
+              <SectionTitle icon={MousePointerClick} title="공유 버튼 위치별 성과" />
               <DataTable mobileCards
                 columns={[
                   {
@@ -288,11 +281,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             </section>
 
             <section>
-              <SectionTitle
-                icon={MousePointerClick}
-                title="CTA 위치별 성과"
-                subtitle="문의 버튼이 표시된 위치별 클릭 분포"
-              />
+              <SectionTitle icon={MousePointerClick} title="CTA 위치별 성과" />
               <label className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm">
                 <input type="checkbox" checked={mobileLocations} onChange={event => setMobileLocations(event.target.checked)} />
                 모바일 전용 버튼만 보기
@@ -316,11 +305,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             </section>
 
             <section>
-              <SectionTitle
-                icon={Route}
-                title="전환 페이지 TOP"
-                subtitle="어떤 페이지가 CTA 클릭을 가장 많이 만들었는지 확인합니다"
-              />
+              <SectionTitle icon={Route} title="전환 페이지 TOP" />
               <DataTable mobileCards
                 columns={[
                   { key: "pagePath", label: "페이지", align: "left", className: "md:w-2/5", render: row => {
@@ -338,11 +323,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             </section>
 
             <section>
-              <SectionTitle
-                icon={ScrollText}
-                title="블로그 기여 TOP"
-                subtitle="어떤 글이 상담 CTA로 가장 잘 이어졌는지 확인합니다"
-              />
+              <SectionTitle icon={ScrollText} title="블로그 기여 TOP" />
               <DataTable mobileCards
                 columns={[
                   { key: "slug", label: "글 제목", align: "left", className: "md:w-2/5", render: row => slugToTitleMap.get(row.slug) ?? row.slug },
@@ -357,11 +338,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             </section>
 
             <section className="lg:col-span-2">
-              <SectionTitle
-                icon={ScrollText}
-                title="공유된 블로그 TOP"
-                subtitle="어떤 글이 가장 많이 공유되고 실제 유입까지 이어졌는지 확인합니다"
-              />
+              <SectionTitle icon={ScrollText} title="공유된 블로그 TOP" />
               <DataTable mobileCards
                 columns={[
                   {
@@ -428,7 +405,7 @@ function SectionTitle({
 }: {
   icon: typeof MousePointerClick;
   title: string;
-  subtitle: string;
+  subtitle?: string;
 }) {
   return (
     <div className="mb-3 flex items-start justify-between gap-3">
@@ -437,7 +414,7 @@ function SectionTitle({
           <Icon className="h-4 w-4 text-[var(--color-primary)]" />
           {title}
         </h2>
-        <p className="mt-1 text-xs text-[var(--muted)]">{subtitle}</p>
+        {subtitle && <p className="mt-1 text-xs text-[var(--muted)]">{subtitle}</p>}
       </div>
       {title.includes("페이지") && (
         <PhoneCall className="mt-0.5 h-4 w-4 text-[var(--color-gold-dark)]" />

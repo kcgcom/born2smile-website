@@ -50,7 +50,7 @@ test("CrUX는 전체 사이트 통합 실사용 지표와 추세를 표시하며
   await page.getByText("기간별 수치 보기").click();
   const missingWeek = page.getByRole("row").filter({ hasText: "2026-10-19" });
   await expect(missingWeek.getByText("데이터 없음")).toHaveCount(4);
-  await page.getByLabel("Lighthouse 검사 페이지").selectOption("implant");
+  await page.getByLabel("Lighthouse 검사 페이지").selectOption("blog");
   await page.getByRole("button", { name: "데스크톱", exact: true }).click();
   expect(cruxRequests).toBe(1);
   await expect(page.getByText("Lighthouse 조회 실패")).toBeVisible();
@@ -79,7 +79,7 @@ test("추가 Lighthouse 페이지는 선택한 기기로 수동 검사하고 다
     if (params.get("force") === "true") {
       manual.push(key);
       const payload = response(strategy, 84);
-      payload.data.result.url += "/treatments/implant";
+      payload.data.result.url += "/blog";
       measured.set(key, payload);
     }
     return route.fulfill({ json: measured.get(key) ?? { data: { result: null } } });
@@ -87,19 +87,19 @@ test("추가 Lighthouse 페이지는 선택한 기기로 수동 검사하고 다
   await page.goto("/admin/system/monitoring");
   await expect(page.getByRole("heading", { name: "Lighthouse 점수" })).toBeVisible();
   const selector = page.getByLabel("Lighthouse 검사 페이지");
-  await selector.selectOption("implant");
+  await selector.selectOption("blog");
   await expect(page.getByText("측정 결과가 없습니다. 새로 분석을 눌러 주세요.")).toBeVisible();
   expect(manual).toEqual([]);
   await page.getByRole("button", { name: "데스크톱" }).click();
   await page.getByRole("button", { name: "새로 분석" }).click();
-  await expect(page.getByText("테스트 URL: https://www.born2smile.co.kr/treatments/implant")).toBeVisible();
-  expect(manual).toEqual(["implant:desktop"]);
+  await expect(page.getByText("테스트 URL: https://www.born2smile.co.kr/blog")).toBeVisible();
+  expect(manual).toEqual(["blog:desktop"]);
   await selector.selectOption("contact");
   await expect(page.getByRole("button", { name: "데스크톱" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("측정 결과가 없습니다. 새로 분석을 눌러 주세요.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Lighthouse 점수" })).toHaveCount(0);
-  await selector.selectOption("implant");
-  await expect(page.getByText("테스트 URL: https://www.born2smile.co.kr/treatments/implant")).toBeVisible();
+  await selector.selectOption("blog");
+  await expect(page.getByText("테스트 URL: https://www.born2smile.co.kr/blog")).toBeVisible();
   await expect(page.getByRole("heading", { name: "실사용 성능 추세" })).toBeVisible();
 });
 

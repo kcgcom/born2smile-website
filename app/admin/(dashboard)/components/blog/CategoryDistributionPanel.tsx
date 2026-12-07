@@ -82,9 +82,6 @@ export function CategoryDistributionPanel({
     <section className="rounded-xl bg-[var(--surface)] p-5 shadow-sm">
       <div className="mb-4">
         <h3 className="text-base font-bold text-[var(--foreground)]">카테고리별 분포</h3>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          블로그 자산이 어떤 주제에 몰려 있는지 확인합니다.
-        </p>
       </div>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div>

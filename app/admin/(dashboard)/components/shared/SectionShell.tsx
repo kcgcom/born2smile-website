@@ -30,7 +30,7 @@ export function SectionShell({
 }: {
   title: string;
   subtitle?: string;
-  description: string;
+  description?: string;
   summary?: string;
   preview: ReactNode;
   saving: boolean;
@@ -68,7 +68,7 @@ export function SectionShell({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="min-w-0 break-words text-lg font-bold text-[var(--foreground)]">{title}</h2>
             {(dirty || saved) && (
-              <AdminPill tone={dirty ? "warning" : "success"} className={editing ? "max-sm:hidden" : undefined}>
+              <AdminPill tone={dirty ? "sky" : "success"} className={editing ? "max-sm:hidden" : undefined}>
                 {dirty ? "수정됨" : "저장 완료"}
               </AdminPill>
             )}
@@ -76,7 +76,7 @@ export function SectionShell({
           {!open && subtitle && (
             <p className="mt-1 break-words text-base font-semibold leading-5 text-clinic-emblem">{subtitle}</p>
           )}
-          {open && <p className="mt-1 break-keep text-sm text-[var(--muted)]">{description}</p>}
+          {open && description && <p className="mt-1 break-keep text-sm text-[var(--muted)]">{description}</p>}
           {summary && (
             <p className="mt-2 break-keep text-xs text-[var(--muted)]">{summary}</p>
           )}

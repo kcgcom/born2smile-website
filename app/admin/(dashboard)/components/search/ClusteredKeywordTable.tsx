@@ -14,14 +14,12 @@ const SimilarityBadge = memo(function SimilarityBadge({ score }: { score: number
   const pct = Math.round(score * 100);
   const tone =
     pct >= 75
-      ? "bg-emerald-100 text-emerald-700"
-      : pct >= 60
-        ? "bg-amber-100 text-amber-700"
-        : "bg-red-100 text-red-700";
+      ? "bg-emerald-50 text-emerald-700"
+      : "bg-slate-100 text-slate-600";
   return (
     <span
       className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}
-      title={`대표 키워드 대비 유사도 ${pct}% — 낮을수록 잘못 묶였을 가능성`}
+      title={`대표 키워드 대비 유사도 ${pct}%`}
     >
       {pct}%
     </span>
@@ -264,7 +262,7 @@ export function ClusteredKeywordTable({
               AI
             </span>
           )}
-          유사 키워드 {multiCount}그룹 발견 — 합산 지표로 실제 검색 의도를 파악합니다.
+          유사 키워드 {multiCount}그룹 합산
         </p>
       )}
       <div className="md:hidden">

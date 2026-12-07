@@ -21,9 +21,6 @@ export function BusinessProfileConsistencySection({
               </AdminPill>
             )}
           </div>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            구글 프로필에 등록된 전화번호·웹사이트·기본 진료시간을 우리 사이트 설정과 대조합니다.
-          </p>
         </div>
         <AdminActionLink tone="dark" href="/admin/operations/settings">
           병원 설정 보기

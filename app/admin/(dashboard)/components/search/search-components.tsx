@@ -33,9 +33,6 @@ export function PageQueryDrilldown({
         <div>
           <p className="text-xs font-medium text-[var(--muted)]">대표 유입 키워드</p>
           <h4 className="mt-1 break-all text-sm font-semibold text-[var(--foreground)]">{page}</h4>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            이 페이지의 주요 유입 키워드입니다.
-          </p>
         </div>
         <div className="flex items-center gap-2">
           {onEditBlog && (
@@ -129,9 +126,6 @@ export function QueryPageDrilldown({
         <div>
           <p className="text-xs font-medium text-[var(--muted)]">이 키워드가 연결된 페이지</p>
           <h4 className="mt-1 break-all text-sm font-semibold text-[var(--foreground)]">{query}</h4>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            이 키워드에 연결된 대표 페이지입니다.
-          </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span
               className={`inline-flex items-center rounded-full px-2 py-1 text-[11px] font-medium ring-1 ${
@@ -212,7 +206,7 @@ export function QueryPageDrilldown({
                       {item.position}
                     </p>
                   </div>
-                  {blogSlug ? (
+                  {blogSlug && (
                     <button
                       type="button"
                       onClick={() => onEditBlog(blogSlug)}
@@ -220,8 +214,6 @@ export function QueryPageDrilldown({
                     >
                       이 글 수정하기
                     </button>
-                  ) : (
-                    <span className="text-xs text-[var(--muted)]">페이지 분석</span>
                   )}
                 </div>
               </li>

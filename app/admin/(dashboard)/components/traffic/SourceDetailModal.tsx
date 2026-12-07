@@ -34,9 +34,6 @@ export function SourceDetailModal({ source, detail, onClose, titles }: SourceDet
             <h4 className="text-base font-semibold text-[var(--foreground)]">
               {source} 상세
             </h4>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              검색어는 직접 알 수 없지만, 어떤 페이지로 얼마나 질 좋게 유입되는지는 바로 볼 수 있습니다.
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--muted)]">
@@ -76,9 +73,6 @@ export function SourceDetailModal({ source, detail, onClose, titles }: SourceDet
             <h5 className="text-sm font-semibold text-[var(--foreground)]">
               이 유입의 랜딩 페이지 TOP
             </h5>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              어떤 페이지가 해당 유입을 실제로 받고 있는지 봅니다.
-            </p>
             <div className="mt-3">
               <TopPagesChart data={detail.topLandingPages} titles={titles} />
             </div>
@@ -88,9 +82,6 @@ export function SourceDetailModal({ source, detail, onClose, titles }: SourceDet
             <h5 className="text-sm font-semibold text-[var(--foreground)]">
               이 유입의 기간별 추이
             </h5>
-            <p className="mt-1 text-xs text-[var(--muted)]">
-              최근 들어 늘고 있는 유입인지 빠르게 확인할 수 있습니다.
-            </p>
             <div className="mt-3">
               <DailyTrendChart data={detail.dailyTrend} />
             </div>

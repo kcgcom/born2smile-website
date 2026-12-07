@@ -30,7 +30,7 @@ export const TopPagesChart = dynamic(
           titles?: Map<string, string>;
         }) {
           const [chartWidth, setChartWidth] = useState(0);
-          const labelWidth = chartWidth >= 480 ? 190 : 110;
+          const labelWidth = chartWidth >= 360 ? Math.min(190, Math.round(chartWidth * 0.38)) : 110;
           const getLabel = (path: string) => getTopPageDisplayTitle(path, titles);
           if (data.length === 0) {
             return (

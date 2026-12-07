@@ -167,13 +167,10 @@ export default function BlogEditor({
               <h2 className="text-base font-bold sm:text-lg">
                 {isPage ? "원고 내용" : mode === "create" ? "새 포스트 작성" : "포스트 수정"}
               </h2>
-              <AdminPill tone={isPage ? "white" : "amber"}>
+              <AdminPill tone={isPage ? "white" : "slate"}>
                 {mode === "create" ? "작성" : "편집"}
               </AdminPill>
             </div>
-            <p className={`mt-1 text-sm ${isPage ? "text-[var(--muted)]" : "text-slate-300"}`}>
-              블로그 메타 정보와 본문 블록을 한 번에 관리합니다.
-            </p>
           </div>
           <AdminActionButton
             onClick={handleClose}
@@ -187,9 +184,6 @@ export default function BlogEditor({
 
         {/* Scrollable body */}
         <div className={`flex-1 space-y-5 bg-[linear-gradient(180deg,#f8fafc_0%,#ffffff_100%)] px-6 py-5 ${isPage ? "" : "overflow-y-auto"}`}>
-          {dirty && (
-            <AdminNotice tone="warning">저장하지 않은 변경사항이 있습니다.</AdminNotice>
-          )}
           <DraftRecoveryNotice recovery={{ hasConflict, canRestore, recoveryNotice, restoreConflict, discardConflict }} />
           <fieldset disabled={hasConflict} className="min-w-0 space-y-5">
             {fetchingContent && (
@@ -203,7 +197,7 @@ export default function BlogEditor({
               label="슬러그 (URL)"
               required
               error={fieldErrors.slug}
-              hint={mode === "edit" && form.published ? "발행된 포스트의 슬러그는 SEO 보호를 위해 변경할 수 없습니다" : undefined}
+              hint={mode === "edit" && form.published ? "발행 후 변경 불가" : undefined}
             >
               <input
                 type="text"
@@ -275,7 +269,7 @@ export default function BlogEditor({
 
             {/* Date — 신규 작성 시 숨김 (발행 시점에 날짜 결정), 수정 모드에서 발행 포스트만 표시 */}
             {mode === "edit" && form.published && !revisionOnly && (
-              <Field label="발행일" required hint="발행 시 변경 가능">
+              <Field label="발행일" required>
                 <input
                   type="date"
                   value={form.date}
@@ -399,6 +393,11 @@ export default function BlogEditor({
               <p role="alert">확인이 필요한 입력이 {errorCount}개 있습니다.</p>
               <button type="button" onClick={focusFirstError} className="rounded px-2 py-1 font-medium underline focus-visible:outline-2">첫 오류로 이동</button>
             </div>
+          )}
+          {dirty && (
+            <p role="status" className="mr-auto text-xs font-medium text-slate-600">
+              저장하지 않은 변경사항이 있습니다.
+            </p>
           )}
           <AdminActionButton
             type="button"

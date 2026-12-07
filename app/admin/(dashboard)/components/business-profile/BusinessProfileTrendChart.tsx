@@ -154,11 +154,6 @@ export function BusinessProfileTrendChart({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-[var(--foreground)]">일별 추이</h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            {mode === "impressions"
-              ? "구글 지도·검색에서의 일별 노출 추이입니다."
-              : "길찾기·전화·웹사이트 클릭의 일별 추이입니다."}
-          </p>
         </div>
         <div role="group" aria-label="추이 지표 전환" className="inline-flex rounded-xl bg-slate-100 p-1">
           {([

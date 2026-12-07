@@ -156,7 +156,7 @@ export function CategoryCard({
         {getKeywordCategoryLabel(cat.slug)}
       </h3>
       {isAnalysisOnly && (
-        <p className="mt-0.5 text-xs font-medium text-amber-700">
+        <p className="mt-0.5 text-xs font-medium text-[var(--muted)]">
           발행 · {contentCategories.map(getKeywordCategoryLabel).join(" · ")}
         </p>
       )}
@@ -222,9 +222,6 @@ function SubGroupPanel({ sg, filter }: { sg: KeywordSubGroup; filter: string }) 
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] text-gray-400">
-          모든 핵심 키워드의 검색량을 합산해 주제 검색량을 계산합니다.
-        </p>
       </div>
     </div>
   );
@@ -291,16 +288,8 @@ function TrendView({
   return (
     <div className="space-y-4">
       {activeSummary && (
-        <div
-          className={`rounded-xl border-2 px-4 py-3 ${
-            activeSummary.weightedAvg > 0
-              ? "border-green-200 bg-green-50"
-              : activeSummary.weightedAvg < 0
-                ? "border-red-200 bg-red-50"
-                : "border-gray-200 bg-gray-50"
-          }`}
-        >
-          <div className="flex items-center gap-3">
+        <div className="rounded-xl border border-gray-200 bg-slate-50/70 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="text-sm font-medium text-gray-700">네이버 검색 트렌드</span>
             <span
               className={`text-2xl font-bold tabular-nums ${
@@ -316,8 +305,8 @@ function TrendView({
             </span>
             <span className="text-xs text-[var(--muted)]">서브그룹 {activeSummary.count}개</span>
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-gray-400">
-            네이버 DataLab 상대 트렌드 변화율을 검색광고 API 월간 검색량으로 가중평균한 추정치입니다. 검색량이 많은 키워드의 변화가 더 크게 반영됩니다.
+          <p className="mt-1 text-[11px] text-gray-500">
+            DataLab 상대 트렌드를 검색광고 API 월간 검색량으로 가중평균한 추정치입니다.
           </p>
         </div>
       )}
@@ -370,7 +359,7 @@ function TrendView({
       <div className="space-y-2 rounded-xl border border-gray-200 bg-white px-5 py-4">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h4 className="text-xs font-semibold text-[var(--muted)]">서브그룹별 트렌드</h4>
-          <span className="text-xs text-[var(--muted)]">검색량 숫자 = 핵심 키워드 전체의 주제 검색량</span>
+          <span className="text-xs text-[var(--muted)]">주제 검색량 기준</span>
         </div>
         {slicedSubGroups.map((sg, idx) => {
           const vol = volumeMap.get(sg.name);

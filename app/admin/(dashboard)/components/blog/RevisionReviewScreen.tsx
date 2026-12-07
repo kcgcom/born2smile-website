@@ -71,7 +71,6 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     <AdminSurface tone="white" className="rounded-2xl p-5">
       <h1 className="text-xl font-bold">콘텐츠 수정안 검토</h1>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{item.reason}</p>
-      <p className="mt-2 text-xs text-slate-500">제안 시점의 원본과 수정안을 비교합니다. 원본이 이후 변경되면 반영할 수 없습니다.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts/${encodeURIComponent(item.slug)}`)}>원본 글 편집</AdminActionLink>
         {canApply
@@ -127,7 +126,7 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
       </section>
     </AdminSurface>
     {!done && canApply && <AdminSurface tone="white" className="rounded-2xl p-5">
-      <p className="mb-3 text-sm text-slate-700">반영하면 원본 글의 내용이 바뀝니다. 공개 중인 글에는 즉시 반영되며, 초안·예약 상태와 발행 날짜는 유지됩니다.</p>
+      <p className="mb-3 text-sm text-slate-700">공개 중인 글에는 즉시 반영되며, 초안·예약 상태와 발행 날짜는 유지됩니다.</p>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={applying || conflict} onChange={event => setConfirmed(event.target.checked)} />수정 전후 내용을 검토했으며 원본 반영에 동의합니다.</label>
       <AdminActionButton tone="primary" onClick={apply} disabled={!confirmed || applying || conflict || !source.data || Boolean(source.error)}>{applying ? "반영 중…" : "검토한 수정안 반영"}</AdminActionButton>
     </AdminSurface>}

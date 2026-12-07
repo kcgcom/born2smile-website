@@ -110,7 +110,6 @@ export function PublishPopup({
             />
             <div>
               <span className="text-sm font-medium text-[var(--foreground)]">즉시 발행</span>
-              <p className="text-xs text-[var(--muted)]">오늘 ({today}) 바로 공개됩니다</p>
             </div>
           </label>
 

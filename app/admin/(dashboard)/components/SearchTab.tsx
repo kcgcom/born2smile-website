@@ -113,7 +113,6 @@ export function SearchTab() {
               <div className="mt-2 max-w-full rounded-2xl border border-[var(--border)] bg-white p-4 sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-80 sm:max-w-none sm:shadow-lg">
                 <p className="break-all">속성: {data.siteUrl}</p>
                 {data.configuredSiteUrl !== data.siteUrl && <p className="mt-1">설정 속성에서 자동 전환됨</p>}
-                <p className="mt-2">Search Console 데이터는 트래픽 데이터보다 2~3일 늦을 수 있습니다.</p>
               </div>
             </details>
           )}
@@ -187,22 +186,12 @@ export function SearchTab() {
           </div>
 
           <AdminSurface tone="white" className="rounded-3xl p-6">
-            <div className="mb-4">
-              <p className="text-xs font-semibold text-blue-700">일반 페이지 검색 성과</p>
-              <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
-                홈페이지와 진료 페이지의 검색 성과입니다.
-              </h2>
-              <p className="mt-1 text-sm text-[var(--muted)]">
-                블로그를 제외한 주요 페이지와 전체 사이트 유입 키워드를 확인합니다.
-              </p>
-            </div>
+            <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">일반 페이지 검색 성과</h2>
 
             <div className="space-y-5">
               <AdminDisclosureSection
                 title="일반 페이지별 검색 성과"
-                description="홈페이지와 진료 페이지 성과를 비교합니다."
                 countLabel={`${data.topPages.length}개`}
-                collapsedMessage="필요할 때만 펼쳐 봅니다."
               >
                 <DataTable mobileCards
                   columns={[
@@ -264,9 +253,7 @@ export function SearchTab() {
 
               <AdminDisclosureSection
                 title="상위 검색 키워드"
-                description="키워드와 연결 페이지를 바로 확인합니다."
                 countLabel={`${data.topQueries.length}개`}
-                collapsedMessage="필요할 때만 펼쳐 봅니다."
                 headerRight={
                   <button
                     type="button"

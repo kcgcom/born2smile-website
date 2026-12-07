@@ -23,10 +23,10 @@ export function CacheRefreshNotice({
     <>
       {pending && (
         <div className="space-y-2">
-          <AdminNotice tone="warning">
+          <AdminNotice tone={retryResult?.error ? "warning" : "info"}>
             {retryResult?.error
               ? `${label} 재갱신 실패: ${retryResult.error}`
-              : `${label} 다시 저장할 필요는 없으며 잠시 후 공개 페이지를 확인해 주세요.`}
+              : `${label} 잠시 후 공개 페이지를 확인해 주세요.`}
           </AdminNotice>
           {isOwner && (
             <AdminActionButton tone="dark" onClick={onRetry} disabled={disabled} className="min-h-11 px-3">

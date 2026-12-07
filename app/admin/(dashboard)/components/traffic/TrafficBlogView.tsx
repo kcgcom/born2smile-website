@@ -127,15 +127,18 @@ export function TrafficBlogView({
         />
       </div>
 
-      <p className="text-sm text-slate-700">{SHARE_YIELD_DESCRIPTION}</p>
+      <details className="text-xs text-[var(--muted)]">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-slate-600 lg:min-h-7">공유 지표 정의</summary>
+        <p className="pt-1 leading-5">{SHARE_YIELD_DESCRIPTION}</p>
+      </details>
 
       {blogGa4Error && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          블로그 평균 세션 시간 집계 일부를 불러오지 못했습니다. 글별 조회와 드릴다운은 계속 볼 수 있습니다.
+          블로그 평균 세션 시간 집계 일부를 불러오지 못했습니다. 글별 조회와 상세는 계속 볼 수 있습니다.
         </div>
       )}
 
-      <p className="text-xs text-[var(--muted)]">아래 GA4 시간은 평균 세션 시간으로 본문 읽기 시간이 아닙니다. 30일 선택 시 기존 블로그 GA4 조회는 28일 기준입니다.</p>
+      <p className="text-xs text-[var(--muted)]">GA4 평균 세션 시간 기준 (30일 선택 시 28일 집계)</p>
       <SectionCard title="글별 방문 성과" empty={!blogGa4Loading && !blogGa4Error && blogPerformanceRows.length === 0}>
         <>
           <div className="space-y-2 sm:hidden">

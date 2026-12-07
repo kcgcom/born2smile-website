@@ -140,10 +140,7 @@ export function StrategySubTab() {
             <BarChart3 className="h-5 w-5 text-[var(--color-primary)]" />
             <h2 className="text-lg font-bold text-[var(--foreground)]">기회 매트릭스</h2>
           </div>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            검색량이 높고 기존 콘텐츠가 적은 주제를 우선적으로 확인합니다.
-          </p>
-          <div className="mt-5">
+          <div className="mt-4">
             <OpportunityScatter data={scatterData} />
           </div>
         </AdminSurface>

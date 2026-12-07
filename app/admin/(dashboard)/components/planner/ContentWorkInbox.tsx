@@ -111,7 +111,7 @@ export function ContentWorkInbox() {
     {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
     {tasks.loading ? <AdminLoadingSkeleton variant="work-card" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>
       {ownerWorkspace && !attention && stage === "review" && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} />}
-      {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다. 기존에 저장된 작업은 아래 상태별 목록에서 확인할 수 있습니다.</AdminNotice>}
+      {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다.</AdminNotice>}
       {filtered.length ? <ul aria-label="콘텐츠 작업 목록" className="space-y-3">{filtered.map(item => {
         const anchor = `work-item-${item.id}`;
         return <li key={item.id} id={anchor}><WorkItem item={item} highlighted={item.opportunityKey === opportunity} busy={Boolean(saving)} onUpdate={status => update(item, status)} returnTo={ownerWorkspace ? `${listHref}#${anchor}` : undefined} /></li>;
@@ -130,7 +130,7 @@ function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: Conte
   return <AdminSurface tone="white" className={`rounded-2xl p-4 sm:p-5 ${highlighted ? "ring-2 ring-blue-700" : ""}`}>
     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600"><span>{TYPE_LABELS[item.itemType]}</span><span className="rounded-full bg-slate-100 px-2 py-1">{workflow?.proposalPending && item.status === "deferred" ? "승인 대기" : STATUS_LABELS[item.status]}</span>{item.dueDate && <span>기한 {item.dueDate}</span>}</div>
     <h2 className="mt-2 break-words text-lg font-bold lg:text-base">{item.title}</h2>
-    <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700">{item.rationale || "저장된 보강 이유가 없습니다. 제안 상세를 확인하세요."}</p>
+    {item.rationale && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700">{item.rationale}</p>}
     <p className="mt-2 break-all text-xs text-slate-500">대상: {item.targetPage}</p>
     {workflow?.workerId && <p className="mt-2 text-xs text-slate-600">담당: {workflow.workerId}</p>}
     {workflow?.blockedReason ? <div className="mt-3"><AdminNotice tone="warning">진행 보류: {workflow.blockedReason}</AdminNotice></div> : workflow?.message && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{workflow.message}</p>}
@@ -148,8 +148,7 @@ function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: Conte
       {target && <AdminActionLink tone="dark" href={target} target="_blank" rel="noopener noreferrer">대상 페이지 (새 창)</AdminActionLink>}
     </div>
     {submitted?.kind === "code" && <p className="mt-3 break-words text-xs text-slate-500">변경 파일: {submitted.files.join(", ")}</p>}
-    {item.status === "scheduled" && <p className="mt-3 text-sm text-slate-600">발행·반영 예정 작업입니다. 실제 공개 상태와 예약일을 확인하세요. <a href={workspaceHref("/admin/content/schedule")} className="underline">발행 일정</a></p>}
-    {(item.itemType === "page" || item.itemType === "faq") && item.status === "review" && <p className="mt-3 text-sm text-slate-600">페이지·FAQ 변경은 코드 변경안과 미리보기를 검토한 뒤 반영하세요.</p>}
+    {item.status === "scheduled" && <p className="mt-3 text-sm text-slate-600">예약·반영 예정 작업입니다. <a href={workspaceHref("/admin/content/schedule")} className="underline">발행 일정</a></p>}
     <div className="mt-3 grid gap-3 lg:mt-2 lg:grid-cols-2 lg:gap-4">
     <details className="min-w-0 text-sm"><summary className="min-h-11 cursor-pointer py-3 font-medium">제안 상세·근거</summary><StoredBrief brief={item.brief} /><details className="mt-3"><summary className="min-h-11 cursor-pointer py-3 text-xs text-slate-500">저장된 기획·분석 자료 원문</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-3 text-xs">{JSON.stringify({ brief: item.brief, evidence: item.sourceSnapshot }, null, 2)}</pre></details></details>
     {result.postSlug && <RevisionList slug={result.postSlug} compact returnTo={returnTo} />}
@@ -164,5 +163,5 @@ function StoredBrief({ brief }: { brief: Record<string, unknown> }) {
     const text = typeof value === "string" ? value : Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string").join("\n") : "";
     return text ? [{ key, label, text }] : [];
   });
-  return entries.length ? <dl className="grid gap-3 sm:grid-cols-2">{entries.map(entry => <div key={entry.key} className="rounded-xl bg-slate-50 p-3"><dt className="font-semibold">{entry.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{entry.text}</dd></div>)}</dl> : <p className="text-sm text-slate-500">구조화된 작업 범위가 없습니다. 저장된 원문을 확인하세요.</p>;
+  return entries.length ? <dl className="grid gap-3 sm:grid-cols-2">{entries.map(entry => <div key={entry.key} className="rounded-xl bg-slate-50 p-3"><dt className="font-semibold">{entry.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{entry.text}</dd></div>)}</dl> : <p className="text-sm text-slate-500">등록된 상세 내용이 없습니다.</p>;
 }

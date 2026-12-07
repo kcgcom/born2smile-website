@@ -22,9 +22,8 @@ export const DEFAULT_SORT_DIRECTION = {
 // Formatting
 // ---------------------------------------------------------------
 
-export function formatCtr(ctr: number, lowThreshold = 2) {
-  const tone = ctr < lowThreshold ? "text-amber-600" : "text-[var(--foreground)]";
-  return <span className={`font-medium tabular-nums ${tone}`}>{ctr}%</span>;
+export function formatCtr(ctr: number) {
+  return <span className="font-medium tabular-nums text-[var(--foreground)]">{ctr}%</span>;
 }
 
 // ---------------------------------------------------------------
@@ -110,7 +109,7 @@ export function getQueryActionRecommendation(
     return {
       kind: "edit",
       label: "기존 글 수정 추천",
-      description: `${editablePage.page} 글이 이미 이 키워드를 받고 있어 빠른 성과 개선이 가능합니다.`,
+      description: "이미 이 키워드로 노출 중인 글이 있어 기존 글 보완을 권장합니다.",
       slug: getEditableBlogSlug(editablePage.page) ?? undefined,
     };
   }
@@ -123,7 +122,7 @@ export function getQueryActionRecommendation(
     return {
       kind: "new",
       label: "관련 글 작성 추천",
-      description: `${categoryLabel} 카테고리에서 별도 글로 검색 의도를 분리해 공략하는 편이 좋습니다.`,
+      description: `${categoryLabel} 카테고리 새 글 작성을 검토해 보세요.`,
       category,
       suggestedTitles: buildSuggestedTitles(query, category),
     };
@@ -132,7 +131,7 @@ export function getQueryActionRecommendation(
   return {
     kind: "review",
     label: "수동 검토 필요",
-    description: "연결 페이지를 보고 수정 또는 새 글 여부를 정하세요.",
+    description: "연결 페이지를 확인한 뒤 수정 또는 새 글 여부를 결정하세요.",
     suggestedTitles: buildSuggestedTitles(query, null),
   };
 }

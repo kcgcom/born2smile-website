@@ -108,7 +108,9 @@ export function ConceptReviewPage() {
           <ConceptReviewCard
             headerLeft={<>
               <span className="text-xs font-medium text-slate-600">{selected.topicLabel} · 재정렬 {selected.rank}위</span>
-              <AdminPill tone={selected.evidenceLevel === "direct" ? "sky" : "warning"}>{selected.evidenceLevel}</AdminPill>
+              <AdminPill tone={selected.evidenceLevel === "direct" ? "sky" : "white"}>
+                {selected.evidenceLevel === "direct" ? "직접 근거" : selected.evidenceLevel === "supporting" ? "보조 근거" : "탐색용"}
+              </AdminPill>
               {isComplete(selected) && <AdminPill tone="success">검토 완료</AdminPill>}
             </>}
             headerRight={<span className="text-xs text-slate-400">재정렬 점수 {selected.rerankScore.toFixed(4)}</span>}

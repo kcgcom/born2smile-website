@@ -150,7 +150,6 @@ export function PerformanceTab() {
       <ApiSourceBadge sources={["pagespeedInsights"]} />
       <header>
         <h1 className="text-xl font-bold text-slate-900">사이트 성능</h1>
-        <p className="mt-1 text-sm text-slate-600">페이지별 Lighthouse 검사와 전체 사이트의 실사용 성능을 확인합니다.</p>
       </header>
       <PageSpeedResults page={page} onPageChange={setPage} strategy={strategy} setStrategy={setStrategy} />
       <CruxPanel />
@@ -241,20 +240,18 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-          <div className="space-y-0.5 text-xs leading-5 text-slate-600">
-            <p>{fetchedTime ? `측정 ${fetchedTime} · 한국시간` : "아직 측정 결과가 없습니다."}</p>
-            {page.id !== "home" && <p>이 페이지는 새로 분석을 눌러 측정합니다.</p>}
+          <div className="flex flex-wrap items-center gap-2 text-xs leading-5 text-slate-600">
+            {fetchedTime && <p>측정 {fetchedTime} · 한국시간</p>}
+            {isStaleResponse && <AdminPill tone="white">이전 측정 결과</AdminPill>}
           </div>
           <AdminActionButton onClick={handleRefresh} disabled={refreshingKey !== null} tone="dark" className="shrink-0 whitespace-nowrap text-sm">
             <RefreshCw size={14} aria-hidden="true" className={refreshing ? "animate-spin motion-reduce:animate-none" : ""} />
             {refreshing ? "분석 중…" : "새로 분석"}
           </AdminActionButton>
         </div>
-        {isStaleResponse && <AdminPill tone="warning">이전 측정 결과</AdminPill>}
-        {(refreshing || (currentLoading && !result)) && <p role="status" className="text-sm text-slate-600">PageSpeed 분석 중… 잠시 기다려 주세요.</p>}
-        {isStaleResponse && !refreshing && <p className="text-xs leading-5 text-slate-600">서버에서 최신 결과를 갱신합니다. 잠시 후 새로 분석하여 확인할 수 있습니다.</p>}
+        {isStaleResponse && !refreshing && <p className="text-xs leading-5 text-slate-500">최신 결과를 갱신하는 중입니다.</p>}
       </AdminSurface>
-      {(refreshError || currentError) && <AdminErrorState message={refreshError ?? currentError!} onRetry={refreshingKey === null ? handleRefresh : undefined} />}
+      {(refreshError || currentError) && <AdminErrorState compact={Boolean(result)} message={refreshError ?? currentError!} onRetry={refreshingKey === null ? handleRefresh : undefined} />}
       {result && (refreshError || currentError) && <p className="text-sm text-slate-600">분석에 실패해 이전 측정 결과를 표시합니다.</p>}
       {!result && (currentLoading || refreshing) && <AdminLoadingSkeleton variant="full" />}
       {!result && !currentLoading && !refreshing && !currentError && !refreshError && <p role="status" className="text-sm text-slate-600">측정 결과가 없습니다. 새로 분석을 눌러 주세요.</p>}
@@ -264,7 +261,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
           <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">
             Lighthouse 점수
           </h2>
-          <p className="mb-4 text-xs leading-5 text-slate-600">시험 환경에서 측정한 100점 만점 점수입니다. 90점 이상 양호 · 50~89점 개선 필요 · 49점 이하 낮음</p>
+          <p className="mb-4 text-xs leading-5 text-slate-600">기준: 90+ 양호 · 50~89 개선 필요 · 49 이하 낮음</p>
           <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             {result.categories.map((cat) => (
               <ScoreGauge key={cat.id} score={cat.score} label={CATEGORY_LABELS[cat.id] ?? cat.title} />

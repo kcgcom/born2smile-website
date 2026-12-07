@@ -293,7 +293,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
               {mode === "create" ? "새 포스트 작성" : "포스트 편집"}
             </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              {canPublish ? "내용을 확인하고 초안을 저장한 뒤 미리보기와 발행 설정을 진행하세요." : "원고를 작성하거나 수정한 뒤 원장에게 검토를 요청할 수 있습니다."}
+
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -322,7 +322,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
         </div>
 
         <section aria-label="저장된 발행 상태" className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-700">
-          <AdminPill tone={isPublic ? "success" : "warning"}>
+          <AdminPill tone={isPublic ? "success" : isScheduled ? "sky" : "white"}>
             {!savedPost ? "저장 전" : isScheduled ? "발행 예약" : isPublic ? "공개 중" : "초안"}
           </AdminPill>
           <p className="mt-2">
@@ -333,17 +333,17 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
                 : isPublic ? "변경사항을 저장하면 공개 중인 글에 바로 반영됩니다."
                   : "아직 공개되지 않은 글입니다. 본문을 검토한 뒤 하단의 저장 후 발행에서 공개 날짜를 선택하세요."}
           </p>
-          {savedPost && <p className="mt-2 text-xs text-slate-500">미리보기는 마지막으로 저장한 내용을 보여줍니다. 편집한 내용은 먼저 저장해 주세요.</p>}
+
         </section>
 
 
         {saveNotice && <AdminNotice tone="success" className="mt-4">{saveNotice}</AdminNotice>}
         {cachePendingSlug && (
           <div className="mt-3 space-y-2">
-            <AdminNotice tone="warning">
+            <AdminNotice tone={cacheRetryError ? "warning" : "info"}>
               {cacheRetryError
                 ? `글은 저장됐지만 공개 캐시 재갱신에 실패했습니다: ${cacheRetryError}`
-                : "글은 저장됐지만 공개 캐시 갱신이 지연되고 있습니다. 다시 저장할 필요는 없으며 잠시 후 확인하거나 캐시를 다시 갱신해 주세요."}
+                : "글은 저장됐지만 공개 캐시 갱신이 지연되고 있습니다. 잠시 후 확인하거나 다시 갱신해 주세요."}
             </AdminNotice>
             {canPublish && (
               <AdminActionButton

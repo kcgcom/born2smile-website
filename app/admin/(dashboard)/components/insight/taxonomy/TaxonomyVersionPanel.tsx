@@ -59,10 +59,10 @@ export function TaxonomyVersionPanel({
   return (
     <>
       {state.pending && (
-        <AdminSurface tone="white" className="rounded-2xl border border-amber-200 p-5">
+        <AdminSurface tone="white" className="rounded-2xl border border-sky-200 p-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h3 className="text-sm font-bold text-amber-800">택소노미 v{state.pending.version} 적용 대기</h3>
+              <h3 className="text-sm font-bold text-sky-900">택소노미 v{state.pending.version} 적용 대기</h3>
               <p className="mt-1 text-xs text-[var(--muted)]">
                 활성 v{state.active.version} · 핵심 키워드 {state.pending.keywords}개 · {getNextAutoSyncLabel()} 또는 수동 데이터 갱신 성공 시 적용
               </p>

@@ -14,7 +14,7 @@ interface DataFreshnessProps {
   metricHelp?: string;
 }
 
-export function DataFreshness({ dataAsOf, period, comparePeriod, updatedAt, isValidating, expectedDelayDays = 1, onRefresh, metricHelp }: DataFreshnessProps) {
+export function DataFreshness({ dataAsOf, period, comparePeriod, updatedAt, isValidating, expectedDelayDays = 2, onRefresh, metricHelp }: DataFreshnessProps) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const update = () => setNow(new Date());
@@ -35,13 +35,13 @@ export function DataFreshness({ dataAsOf, period, comparePeriod, updatedAt, isVa
           {dataAsOf && <p>데이터 기준: {dataAsOf}{ageLabel && ` (${ageLabel} 데이터)`}</p>}
         </div>
       </div>
-      {(isValidating || stale) && <p role="status" className="mt-2 text-xs lg:col-start-1 lg:row-start-2 lg:mt-0">{isValidating ? "응답 갱신 중 · 표시된 기준일을 확인하세요." : "데이터 반영 지연 · 기준일 확인 필요"}</p>}
+      {stale && <p role="status" className="mt-2 text-xs lg:col-start-1 lg:row-start-2 lg:mt-0">데이터 반영 지연 · 기준일 확인 필요</p>}
       <div className="mt-1 flex flex-wrap items-start justify-between gap-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-center">
         <details className="min-w-0 flex-1 text-xs open:basis-full lg:flex-none lg:open:basis-auto">
           <summary className="min-h-11 cursor-pointer py-3 font-medium">집계·해석 기준</summary>
           <div className="space-y-2 pb-2 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:w-96 lg:max-w-[calc(100vw-3rem)] lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:text-slate-700 lg:shadow-lg">
-            {updatedAt && <p>응답 확인: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }).format(updatedAt)} KST · 원천 데이터 기준일과 다를 수 있습니다.</p>}
-            <p>원천 서비스의 반영 지연이 있을 수 있습니다.</p>
+            {updatedAt && <p>응답 확인: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }).format(updatedAt)} KST (원천 서비스 반영 지연 가능)</p>}
+            {!updatedAt && <p>원천 서비스 반영 지연이 있을 수 있습니다.</p>}
             {comparePeriod && <p>증감률은 직전 기간 대비 상대 변화(%)입니다.</p>}
             {metricHelp && <p>{metricHelp}</p>}
           </div>

@@ -297,7 +297,7 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
                 title="포스트 메타 편집"
                 subtitle={`slug · ${slug}`}
                 badge={
-                  <AdminPill tone={hasMetaChanges ? "warning" : "white"} className="w-fit">
+                  <AdminPill tone={hasMetaChanges ? "sky" : "white"} className="w-fit">
                     {hasMetaChanges ? "저장 전 변경사항" : "저장된 상태"}
                   </AdminPill>
                 }
@@ -308,14 +308,6 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
                 resetDisabled={!hasMetaChanges || saving}
                 toggleDisabled={saving}
               />
-              <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                제목, 요약, 카테고리, 날짜와 태그를 빠르게 점검하세요.
-              </p>
-              {hasMetaChanges && (
-                <div className="mt-3">
-                  <AdminNotice tone="warning">아직 저장되지 않은 메타 변경사항이 있습니다.</AdminNotice>
-                </div>
-              )}
             </AdminSurface>
 
             {!metaCollapsed && (

@@ -27,9 +27,6 @@ export function QuickLinksSection() {
       <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
         <h2 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h2>
       </div>
-      <p className="mb-4 break-keep text-sm text-[var(--muted)]">
-        자주 여는 외부 운영 도구로 바로 이동할 수 있습니다.
-      </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {QUICK_LINKS.map((link) => (
           <a

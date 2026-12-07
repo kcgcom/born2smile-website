@@ -34,7 +34,6 @@ export function BusinessProfileCard() {
     useAdminApi<BusinessProfilePerformance>(buildEndpoint(period));
 
   const ready = data?.configured ? data : null;
-  const activePeriodLabel = REPORT_PERIODS.find((item) => item.value === period)?.label ?? "30일";
   const mapsManageUrl = ready?.profileCheck?.status === "ok"
     ? (ready.profileCheck.mapsUri ?? ready.profileCheck.newReviewUri)
     : null;
@@ -67,11 +66,6 @@ export function BusinessProfileCard() {
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="text-xl font-bold text-slate-900">구글 지도·병원 프로필</h1>
-          {ready && (
-            <p className="text-xs text-slate-600">
-              최근 {activePeriodLabel} {ready.start} ~ {ready.end} · 직전 {activePeriodLabel} {ready.previousStart} ~ {ready.previousEnd}
-            </p>
-          )}
         </div>
 
         {error ? (
@@ -156,10 +150,7 @@ export function BusinessProfileCard() {
               </div>
             )}
 
-            <p className="mt-3 text-xs text-slate-600">
-              출처 Google Business Profile · 전화 버튼을 누른 횟수이며 실제 통화·예약 완료는 별도 집계가 필요합니다.
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <AdminActionLink tone="dark" href="/admin/operations/traffic">홈페이지 방문 보기</AdminActionLink>
               <AdminActionLink tone="dark" href="/admin/operations/conversion">홈페이지 문의 시도 보기</AdminActionLink>
             </div>
@@ -167,16 +158,8 @@ export function BusinessProfileCard() {
         ) : (
           <div className="mt-3 space-y-3">
             <p className="text-sm text-slate-600">
-              연결 필요 · Google Business Profile API 접근을 승인받고 병원 계정을 연결하면 성과를 볼 수 있습니다.
+              Google Business Profile을 연결하면 지도·검색 노출, 고객 행동, 리뷰와 정보 일치 여부를 확인할 수 있습니다.
             </p>
-            <div className="rounded-xl bg-slate-50 p-3.5 text-xs leading-5 text-slate-600">
-              <p className="font-semibold text-slate-800">연결 시 표시되는 정보</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                <li>30·90·180일 지도/검색 노출, 길찾기·전화·웹사이트 클릭과 일별 추이</li>
-                <li>모바일/데스크톱 및 지도/검색 채널 비중과 월별 유입 검색어 TOP</li>
-                <li>최근 구글 리뷰·미답변 리뷰 현황 및 사이트 진료시간·전화번호 일치 점검</li>
-              </ul>
-            </div>
             <AdminActionLink tone="dark" href="/admin/system/overview">시스템 상태에서 연결 설정 확인</AdminActionLink>
           </div>
         )}

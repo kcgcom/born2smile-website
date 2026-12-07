@@ -201,10 +201,10 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-bold text-[var(--foreground)]">키워드 후보 검토</h1>
-              <AdminPill tone={counts.pending > 0 ? "warning" : "white"}>{counts.pending}개 대기</AdminPill>
+              <AdminPill tone={counts.pending > 0 ? "sky" : "white"}>{counts.pending}개 대기</AdminPill>
             </div>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              SearchAd 연관어 중 기존 주제에 추가할 가치가 있는 키워드를 검토합니다. 각 후보의 결정을 마킹한 뒤 한꺼번에 적용하세요.
+              SearchAd 연관어 후보를 검토한 뒤 일괄 적용하세요.
             </p>
           </div>
           <AdminActionButton
@@ -241,11 +241,6 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
             </button>
           ))}
         </div>
-        {status === "pending" && (
-          <p className="mt-4 border-t border-[var(--border)] pt-4 text-xs text-[var(--muted)]">
-            추천별로 묶고 각 그룹 안에서 월 검색량이 높은 순서로 표시합니다. 추천 선택 후 일괄 적용해야 저장됩니다.
-          </p>
-        )}
       </AdminSurface>
 
       {(error || candidates.error) && <AdminNotice tone="error">{error ?? candidates.error}</AdminNotice>}
@@ -277,7 +272,6 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
                   decisionCounts.defer > 0 && `보류 ${decisionCounts.defer}`,
                   decisionCounts.reject > 0 && `제외 ${decisionCounts.reject}`,
                 ].filter(Boolean).join(" · ")}
-                {" · 승인 항목은 단일 택소노미 버전으로 반영됩니다."}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -369,7 +363,7 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
                         {getKeywordCategoryLabel(candidate.suggestedCategory)} · {candidate.suggestedSubgroup}
                       </span>
                       {currentDecision && (
-                        <AdminPill tone={currentDecision === "approve" ? "sky" : "warning"}>
+                        <AdminPill tone={currentDecision === "approve" ? "sky" : "white"}>
                           {currentDecision === "approve" ? "승인" : currentDecision === "defer" ? "보류" : "제외"}
                         </AdminPill>
                       )}

@@ -135,7 +135,7 @@ function getIndexingDisplay(item: SitemapStatusItem): {
     case "unknown":
       return { label: "미발견", dotClass: "bg-amber-500", textClass: "font-medium text-amber-700" };
     case "discovered":
-      return { label: "발견됨", dotClass: "bg-amber-500", textClass: "font-medium text-amber-700" };
+      return { label: "발견됨", dotClass: "bg-slate-400", textClass: "text-slate-600" };
     case "crawled-not-indexed":
       return { label: "크롤링 미색인", dotClass: "bg-amber-500", textClass: "font-medium text-amber-700" };
     case "excluded":
@@ -172,8 +172,8 @@ function getIndexNowDisplay(item: SitemapStatusItem): {
     case "needs_submission":
       return {
         label: "제출 필요",
-        dotClass: "bg-amber-500",
-        textClass: "font-medium text-amber-700",
+        dotClass: "bg-blue-400",
+        textClass: "text-slate-700",
         title: item.indexNow.lastAcceptedAt
           ? `이전 접수 ${formatFullKST(item.indexNow.lastAcceptedAt)}`
           : "아직 접수 기록이 없습니다.",
@@ -501,7 +501,7 @@ export function SitemapStatusTab() {
   const [query, setQuery] = useState("");
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(DEFAULT_EXPANDED_IDS));
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: "success" | "error" | "info"; message: string } | null>(null);
+  const [notice, setNotice] = useState<{ tone: "success" | "error" | "info" | "warning"; message: string } | null>(null);
 
   const { data, loading, error, refetch, mutate } = useAdminApi<SitemapStatusData>("/api/admin/sitemap-status");
   const { mutate: runMutation } = useAdminMutation<{
@@ -573,8 +573,8 @@ export function SitemapStatusTab() {
         setNotice({ tone: "success", message: "사이트맵 캐시를 갱신해 정상 일치를 확인했습니다." });
       } else if (fresh) {
         setNotice({
-          tone: "error",
-          message: "캐시를 갱신했지만 아직 불일치가 남아 있습니다. 아래 확인 필요 사항을 점검해 주세요.",
+          tone: "warning",
+          message: "캐시를 갱신했지만 아직 불일치가 남아 있습니다.",
         });
       } else {
         setNotice({
@@ -678,7 +678,7 @@ export function SitemapStatusTab() {
 
             {data.isDevelopment && (
               <p role="status" className="border-l-2 border-blue-500 bg-blue-50/60 px-3 py-2 text-xs text-blue-900">
-                개발 서버에서는 자동 IndexNow 제출이 비활성화됩니다. 수동 제출은 운영 도메인(www.born2smile.co.kr) 기준으로 전송되며 운영 기록에 반영됩니다.
+                개발 환경에서는 자동 IndexNow 제출이 꺼져 있으며, 수동 제출은 운영 도메인(www.born2smile.co.kr) 기준으로 전송됩니다.
               </p>
             )}
 
@@ -738,7 +738,7 @@ export function SitemapStatusTab() {
 
               <div className="py-3 pl-3 md:pl-3 md:pr-0">
                 <dt className="text-xs font-medium text-slate-500">IndexNow</dt>
-                <dd className={`mt-1 text-base font-bold tabular-nums ${pendingSubmitCount > 0 ? "text-amber-700" : "text-slate-900"}`}>
+                <dd className="mt-1 text-base font-bold tabular-nums text-slate-900">
                   {data.indexNowSummary.storageReady
                     ? pendingSubmitCount > 0
                       ? `미제출 ${pendingSubmitCount}개`
@@ -753,7 +753,11 @@ export function SitemapStatusTab() {
                 {data.indexNowSummary.latest && data.indexNowSummary.latest.status !== "accepted" && (
                   <p
                     className={`mt-0.5 text-xs font-medium ${
-                      data.indexNowSummary.latest.status === "pending_validation" ? "text-amber-700" : "text-red-700"
+                      data.indexNowSummary.latest.status === "failed" || data.indexNowSummary.latest.status === "missing_key"
+                        ? "text-red-700"
+                        : data.indexNowSummary.latest.status === "pending_validation"
+                          ? "text-amber-700"
+                          : "text-slate-500"
                     }`}
                     title={`${formatFullKST(data.indexNowSummary.latest.ran_at)} · ${INDEXNOW_SOURCE[data.indexNowSummary.latest.source]}`}
                   >
@@ -804,9 +808,6 @@ export function SitemapStatusTab() {
                   <summary className="cursor-pointer text-sm font-semibold text-amber-950">
                     사이트맵에 누락된 URL · {missingItems.length}개
                   </summary>
-                  <p className="mt-1 break-keep text-xs text-amber-900">
-                    “사이트맵 캐시 갱신” 버튼으로 /sitemap.xml을 재생성한 뒤 다시 확인해 주세요.
-                  </p>
                   <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-amber-950">
                     {missingItems.map((item) => (
                       <li key={item.url} className="break-all">{item.path}</li>
@@ -860,9 +861,9 @@ export function SitemapStatusTab() {
                         className={`text-xs tabular-nums ${
                           active
                             ? "text-slate-200 sm:text-slate-900"
-                            : option.id !== "all" && option.count > 0
+                            : option.id === "mismatch" && option.count > 0
                               ? "font-semibold text-amber-700"
-                              : "text-slate-400"
+                              : "text-slate-500"
                         }`}
                       >
                         {option.count.toLocaleString("ko-KR")}
@@ -914,9 +915,6 @@ export function SitemapStatusTab() {
               <p role="status">
                 {filteredTree.matchedCount.toLocaleString("ko-KR")}개 URL 표시
               </p>
-              <span className="hidden md:inline">
-                {isFiltering ? "일치 항목 자동 펼침" : "카테고리를 눌러 하위 페이지 확인"}
-              </span>
             </div>
 
             {filteredTree.nodes.length === 0 ? (

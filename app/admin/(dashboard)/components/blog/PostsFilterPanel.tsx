@@ -5,7 +5,7 @@ import { Pencil, RotateCcw, Search, X } from "lucide-react";
 import { BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
 import type { BlogCategoryFilter } from "@/lib/blog/types";
 import { getCategoryLabel } from "@/lib/blog/category-slugs";
-import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import type { SortKey, StatusFilter } from "./blog-helpers";
 import { UNTAGGED_FILTER, type BlogStats } from "./posts-filtering";
 
@@ -37,26 +37,12 @@ interface PostsFilterPanelProps {
 }
 
 export function PostsHero({
-  blogStats,
   onCreatePost,
 }: PostsHeroProps) {
   return (
-    <AdminSurface tone="white" className="rounded-2xl p-3 sm:rounded-3xl sm:p-6 lg:px-4 lg:py-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <div className="hidden flex-wrap items-center gap-2 sm:flex lg:hidden">
-            <AdminPill tone={blogStats.draft > 0 ? "warning" : "success"}>
-              {blogStats.draft > 0 ? "초안 우선 정리 필요" : "운영 안정"}
-            </AdminPill>
-          </div>
-          <h1 className="text-xl font-bold text-[var(--foreground)] sm:mt-2 lg:mt-0">포스트 관리</h1>
-          <p className="mt-1 hidden text-sm text-[var(--muted)] sm:block lg:hidden">
-            작성, 발행, 일정, 성과 요약까지 한 화면에서 관리합니다.
-          </p>
-          <p className="mt-2 hidden text-xs text-[var(--muted)] sm:block lg:hidden">
-            초안 {blogStats.draft}건 · 예약 {blogStats.scheduled}건 · 발행 {blogStats.published}건
-          </p>
-        </div>
+    <AdminSurface tone="white" className="rounded-2xl p-3 sm:px-4 sm:py-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-xl font-bold text-[var(--foreground)]">포스트 관리</h1>
         {onCreatePost && (
           <AdminActionButton tone="primary" onClick={onCreatePost} className="min-h-11 w-full px-3 py-2 text-sm sm:w-auto">
             <Pencil className="h-4 w-4" />

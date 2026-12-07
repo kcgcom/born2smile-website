@@ -38,9 +38,6 @@ export function BusinessProfileReviewsSection({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-[var(--foreground)]">구글 리뷰 현황</h2>
-          <p className="mt-1 text-xs text-[var(--muted)]">
-            최근 등록·수정된 구글 리뷰와 병원 답변 여부를 확인합니다.
-          </p>
         </div>
         <a
           href={manageUrl || "https://business.google.com/"}
@@ -73,11 +70,11 @@ export function BusinessProfileReviewsSection({
                 {COUNT.format(section.totalReviewCount)}건
               </p>
             </div>
-            <div className={`rounded-xl p-3 ${section.unrepliedCount > 0 ? "bg-amber-50" : "bg-slate-50"}`}>
-              <p className={`text-xs ${section.unrepliedCount > 0 ? "text-amber-900" : "text-slate-600"}`}>
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs text-slate-600">
                 최근 {section.recentCount}건 중 미답변
               </p>
-              <p className={`mt-1 text-lg font-bold tabular-nums ${section.unrepliedCount > 0 ? "text-amber-950" : "text-slate-900"}`}>
+              <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">
                 {COUNT.format(section.unrepliedCount)}건
               </p>
             </div>
@@ -132,7 +129,7 @@ export function BusinessProfileReviewsSection({
                         {formatReviewDate(review.updateTime ?? review.createTime)}
                       </span>
                     </div>
-                    <AdminPill tone={review.hasReply ? "success" : "warning"}>
+                    <AdminPill tone={review.hasReply ? "success" : "white"}>
                       {review.hasReply ? "답변 완료" : "미답변"}
                     </AdminPill>
                   </div>

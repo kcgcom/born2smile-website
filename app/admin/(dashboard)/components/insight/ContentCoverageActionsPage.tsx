@@ -99,10 +99,9 @@ export function ContentCoverageActionsPage() {
       <AdminSurface tone="white" className="rounded-3xl p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold text-blue-700">콘텐츠 행동추천</p>
-            <h1 className="mt-1 text-xl font-bold">근거 판정을 검토하고 실행할 작업을 작업함에 등록합니다.</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-              임상·근거 검토가 필요한 추천은 먼저 판단 근거를 기록합니다. 필수 선행 검토가 남은 콘텐츠 작업은 전환할 수 없습니다.
+            <h1 className="text-xl font-bold">콘텐츠 행동추천</h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-[var(--muted)]">
+              선행 검토를 마친 추천 작업을 콘텐츠 작업함에 등록하세요.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <AdminActionLink tone="dark" href="/admin/content/strategy/concept-review"><ArrowLeft className="h-4 w-4" />개념별 근거 검토</AdminActionLink>
@@ -132,7 +131,7 @@ export function ContentCoverageActionsPage() {
       <ValueAuditPanel audit={query.data.valueAudit} />
       <TopicExpansionPanel report={query.data.topicExpansion} />
 
-      <Section icon={<ClipboardCheck className="h-5 w-5" />} title="선행 검토" description="완료 메모는 후속 콘텐츠 작업을 허용하는 감사 기록입니다." count={groups.reviews.length}>
+      <Section icon={<ClipboardCheck className="h-5 w-5" />} title="선행 검토" count={groups.reviews.length}>
         {groups.reviews.map((item) => (
           <AdminSurface key={item.actionKey} tone="white" className="rounded-2xl p-5">
             <ActionHeader item={item} />
@@ -163,19 +162,27 @@ export function ContentCoverageActionsPage() {
         ))}
       </Section>
 
-      <Section icon={<Send className="h-5 w-5" />} title="전환 가능한 작업" description="필수 선행 조건을 통과해 콘텐츠 작업함에 등록할 수 있습니다." count={groups.ready.length}>
+      <Section icon={<Send className="h-5 w-5" />} title="전환 가능한 작업" count={groups.ready.length}>
         {groups.ready.length === 0 ? <EmptyState text="현재 전환 가능한 작업이 없습니다." /> : groups.ready.map((item) => <ContentActionCard key={item.actionKey} item={item} loading={mutation.loading} onPromote={() => promote(item)} />)}
       </Section>
 
-      {groups.blocked.length > 0 && <Section icon={<LockKeyhole className="h-5 w-5" />} title="선행 검토 대기" description="표시된 검토를 완료하면 자동으로 전환 가능 여부가 다시 계산됩니다." count={groups.blocked.length}>
+      {groups.blocked.length > 0 && <Section icon={<LockKeyhole className="h-5 w-5" />} title="선행 검토 대기" count={groups.blocked.length}>
         {groups.blocked.map((item) => <ContentActionCard key={item.actionKey} item={item} loading={mutation.loading} onPromote={() => promote(item)} />)}
       </Section>}
 
-      {groups.promoted.length > 0 && <Section icon={<CheckCircle2 className="h-5 w-5" />} title="작업함 등록 완료" description="실행 상태와 일정은 콘텐츠 작업함에서 관리합니다." count={groups.promoted.length}>
+      {groups.promoted.length > 0 && <Section icon={<CheckCircle2 className="h-5 w-5" />} title="작업함 등록 완료" count={groups.promoted.length}>
         {groups.promoted.map((item) => <ContentActionCard key={item.actionKey} item={item} loading={mutation.loading} onPromote={() => promote(item)} />)}
       </Section>}
 
-      {groups.noAction.map((item) => <AdminNotice key={item.actionKey} tone="info"><strong>{item.title}</strong> — {item.why}</AdminNotice>)}
+      {groups.noAction.length > 0 && (
+        <div className="space-y-2">
+          {groups.noAction.map((item) => (
+            <AdminSurface key={item.actionKey} tone="white" className="rounded-xl px-4 py-3 text-sm text-slate-600">
+              <strong className="text-slate-900">{item.title}</strong> — {item.why}
+            </AdminSurface>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -214,7 +221,7 @@ function ValueAuditPanel({ audit }: { audit: ActionValueAudit }) {
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">검색 수요와 검토된 개념 부족도가 현재 실행 순위에 미치는 영향을 확인합니다. 민감도 순위는 두 가중치를 ±10%p 바꾼 결과입니다.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <AdminPill tone={audit.dataStatus === "ready" ? "success" : "warning"}>{dataStatusLabel(audit.dataStatus)}</AdminPill>
+          <AdminPill tone={audit.dataStatus === "ready" ? "success" : audit.dataStatus === "no-actions" ? "white" : "warning"}>{dataStatusLabel(audit.dataStatus)}</AdminPill>
           <span className="tabular-nums text-slate-500">검색량 범위 {Math.round(audit.volumeCoverage * 100)}% · 택소노미 v{audit.taxonomyVersion ?? "-"}</span>
         </div>
       </div>
@@ -268,8 +275,8 @@ function sensitivityRankLabel(item: ActionValueAudit["items"][number]) {
   return `수요 ${item.demandEmphasisRank ?? "-"}위 · 부족 ${item.conceptNeedEmphasisRank ?? "-"}위`;
 }
 
-function Section({ icon, title, description, count, children }: { icon: React.ReactNode; title: string; description: string; count: number; children: React.ReactNode }) {
-  return <section><div className="mb-3"><div><h2 className="flex items-center gap-2 text-lg font-bold">{icon}{title}<span className="text-sm font-semibold tabular-nums text-slate-500">{count}건</span></h2><p className="mt-1 text-sm text-slate-500">{description}</p></div></div><div className="grid gap-4 xl:grid-cols-2">{children}</div></section>;
+function Section({ icon, title, description, count, children }: { icon: React.ReactNode; title: string; description?: string; count: number; children: React.ReactNode }) {
+  return <section><div className="mb-3"><div><h2 className="flex items-center gap-2 text-lg font-bold">{icon}{title}<span className="text-sm font-semibold tabular-nums text-slate-500">{count}건</span></h2>{description && <p className="mt-1 text-sm text-slate-500">{description}</p>}</div></div><div className="grid gap-4 xl:grid-cols-2">{children}</div></section>;
 }
 
 function ContentActionCard({ item, loading, onPromote }: { item: ActionWorkflowItem; loading: boolean; onPromote: () => void }) {
@@ -281,7 +288,8 @@ function reevaluationLabel(status: NonNullable<ActionWorkflowItem["reevaluationS
 }
 
 function reevaluationTone(status: NonNullable<ActionWorkflowItem["reevaluationState"]>["status"]) {
-  if (status === "awaiting-content-change" || status === "failed") return "border-amber-200 bg-amber-50 text-amber-900";
+  if (status === "failed") return "border-amber-200 bg-amber-50 text-amber-900";
+  if (status === "awaiting-content-change") return "border-slate-200 bg-slate-50 text-slate-700";
   if (status === "completed") return "border-emerald-200 bg-emerald-50 text-emerald-900";
   return "border-sky-200 bg-sky-50 text-sky-900";
 }

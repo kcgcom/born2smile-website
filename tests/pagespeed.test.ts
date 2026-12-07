@@ -194,7 +194,7 @@ test("추가 페이지는 자동 측정 없이 페이지와 기기별 최신 수
   const blogResult = (await (await api.get(blog + "&force=true")).json()).data.result;
   const contactResult = (await (await api.get(contact + "&force=true")).json()).data.result;
   assert.deepEqual(api.urls, [
-    "https://www.born2smile.co.kr/blog/implant/osteoporosis-and-implant",
+    "https://www.born2smile.co.kr/blog",
     "https://www.born2smile.co.kr/contact",
   ]);
   assert.deepEqual(api.writes.map(row => row.key), ["psi-latest-blog-mobile", "psi-latest-contact-desktop"]);

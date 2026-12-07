@@ -23,7 +23,7 @@ export function StaffRevisionList() {
       <section id="my-revisions" aria-labelledby="my-revisions-title" className="scroll-mt-16">
         <h2 id="my-revisions-title" className="text-lg font-bold">내 수정안</h2>
         {loading && <p role="status" className="mt-2 text-sm text-slate-600">수정안을 불러오는 중…</p>}
-        {error && <AdminErrorState message={error} onRetry={refetch} />}
+        {error && <AdminErrorState compact message={error} onRetry={refetch} />}
         {!error && data?.length === 0 && <p className="mt-2 text-sm text-slate-600">보낸 수정안이 없습니다.</p>}
         {!error && !!data?.length && (
           <ul className="mt-3 max-h-72 divide-y divide-slate-100 overflow-y-auto" tabIndex={0} aria-label="최근 수정안">
@@ -35,7 +35,7 @@ export function StaffRevisionList() {
                     제출일 <time dateTime={revision.created_at}>{getTodayKST(new Date(revision.created_at))}</time>
                   </p>
                 </div>
-                <AdminPill tone={revision.status === "applied" ? "success" : "warning"}>
+                <AdminPill tone={revision.status === "applied" ? "success" : "sky"}>
                   {revision.status === "applied" ? "반영 완료" : "검토 대기"}
                 </AdminPill>
               </li>

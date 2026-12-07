@@ -212,7 +212,7 @@ export function ImagesSubTab() {
           <div>
             <h1 className="text-xl font-bold text-[var(--foreground)]">이미지 라이브러리</h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
-              JPG · PNG · WebP는 1200×1200 WebP로 자동 최적화되고 GIF는 원본으로 보관됩니다.
+              JPG·PNG·WebP 자동 최적화 (GIF 원본 보관)
             </p>
           </div>
           <label className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white transition-opacity focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-700 ${uploading ? "cursor-not-allowed bg-[var(--muted)]" : "bg-[var(--color-primary)] hover:opacity-90"}`}>
@@ -267,9 +267,6 @@ export function ImagesSubTab() {
                 </button>
               ))}
             </div>
-            <p className="text-xs text-[var(--muted)]">
-              사용 중 {usedCount.toLocaleString("ko-KR")}개 · 미사용 {unusedCount.toLocaleString("ko-KR")}개
-            </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -329,8 +326,7 @@ export function ImagesSubTab() {
                     <details className="mt-2 text-xs text-slate-600">
                       <summary className="min-h-11 cursor-pointer py-3 font-medium">파일 정보·사용처</summary>
                       <p className="break-all font-medium text-slate-900">{img.name}</p>
-                      <p className="mt-2 break-all">{img.path}</p>
-                      <p className="my-2 leading-5">{[formatBytes(img.size), formatImageMeta(img), formatDate(img.createdAt)].filter(Boolean).join(" · ")}</p>
+                      <p className="mt-2 mb-2 break-all">{img.path}</p>
                       <UsageLinks usages={img.usage} />
                     </details>
                   </div>

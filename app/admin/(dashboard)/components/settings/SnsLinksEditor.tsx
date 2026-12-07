@@ -6,14 +6,6 @@ import { CacheRefreshNotice } from "./CacheRefreshNotice";
 import { useSettingsEditor } from "./useSettingsEditor";
 import type { SiteLinks } from "@/lib/site-config-supabase";
 
-const SITE_LINK_FIELDS = [
-  "kakaoChannel",
-  "instagram",
-  "naverBlog",
-  "naverMap",
-  "kakaoMap",
-] as const satisfies ReadonlyArray<keyof SiteLinks>;
-
 export function SnsLinksEditor() {
   const {
     form,
@@ -49,8 +41,6 @@ export function SnsLinksEditor() {
       />
       <SectionShell
         title="SNS 링크"
-        description="외부 채널, 지도, 블로그 링크를 최신 상태로 유지합니다."
-        summary={`입력 완료 ${SITE_LINK_FIELDS.filter((key) => Boolean(form[key])).length}/${SITE_LINK_FIELDS.length}`}
         preview={(
           <PreviewList
             items={[

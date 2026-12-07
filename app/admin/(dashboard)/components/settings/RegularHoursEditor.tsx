@@ -30,7 +30,6 @@ export function RegularHoursEditor() {
       <SectionShell
         title="진료시간"
         stretch
-        description="요일별 운영 여부와 공지 문구를 함께 관리합니다."
         preview={<HoursScheduleSummary hours={form} />}
         saving={saving}
         saved={saved}

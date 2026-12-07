@@ -45,7 +45,7 @@ export function SentryIssuesSummary({ query }: { query: ReturnType<typeof useAdm
         {historyLink}
       </div>
       {loading && <p role="status" className="mt-1.5 text-sm text-slate-600">Sentry 이슈 확인 중…</p>}
-      {error && <div className="mt-2"><AdminErrorState message={error} onRetry={refetch} /></div>}
+      {error && <div className="mt-2"><AdminErrorState compact message={error} onRetry={refetch} /></div>}
       {!error && data?.configured === false && (
         <p className="mt-1.5 text-sm text-slate-600">Sentry 이슈 조회 설정이 필요합니다.</p>
       )}

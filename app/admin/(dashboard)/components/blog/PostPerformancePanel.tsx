@@ -69,7 +69,7 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
         <Link href={`/admin/content/posts/${post.slug}`} className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">본문·제목 수정</Link>
         <a href={isPublic ? getBlogPostUrl(post.slug, post.category) : getAdminPreviewUrl(post.slug, post.category)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm">{isPublic ? "실제 페이지 열기" : "미리보기 열기"}</a>
       </div>
-      {!isPublic ? <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">공개 발행 후 성과를 확인할 수 있습니다. 초안·예약 글에 조회 수 0이나 해결률 0%를 표시하지 않습니다.</p> : <>
+      {!isPublic ? <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">공개 발행 후 성과를 확인할 수 있습니다.</p> : <>
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm font-medium">조회 기간 <select aria-label="포스트 성과 조회 기간" value={period} onChange={event => setPeriod(event.target.value as PerformancePeriod)} className="ml-2 min-h-11 rounded-xl border border-slate-300 bg-white px-3"><option value="30d">30일</option><option value="90d">90일</option></select></label>
           <button type="button" onClick={refetch} disabled={updating} title="최근 서버 조회 결과를 재사용할 수 있습니다." className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm disabled:opacity-50">성과 새로고침</button>
@@ -77,7 +77,7 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
         <p role="status" className="min-h-5 text-sm text-slate-600">{updating ? "포스트 성과를 불러오는 중…" : ""}</p>
         {error && <AdminErrorState message={error} onRetry={refetch} />}
         <>
-          {range && <p className="text-sm text-slate-600">기간별 성과: {range.start} ~ {range.end}<br /><span className="text-xs">{endDate ? "운영 개요에서 확인한 집계 종료일을 사용합니다." : "검색과 방문을 같은 날짜 범위로 집계합니다."}</span></p>}
+          {range && <p className="text-sm text-slate-600">기간별 성과: {range.start} ~ {range.end}</p>}
           <Source title="누적 독자 응답 · DB" source={report?.feedback} {...sourceProps("feedback")}>{feedback => <>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <MetricCard label="총 응답" value={`${feedback.total}건`} />
@@ -85,7 +85,7 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
               <MetricCard label="미해결" value={`${feedback.unresolved}건`} />
               <MetricCard label="응답 중 해결 비율" value={feedback.total ? readingRate(feedback.solved, feedback.total) : "응답 없음"} />
             </div>
-            <p className="mt-3 text-xs text-slate-600">조회 기간과 무관한 현재 누적 최종 응답입니다. 미응답은 미해결이 아니며 전체 독자의 만족도를 뜻하지 않습니다.{feedback.total > 0 && feedback.total < 5 ? " 응답 표본이 적어 참고용으로만 보세요." : ""}</p>
+            <p className="mt-3 text-xs text-slate-500">전체 기간 누적 기준 (미응답 제외){feedback.total > 0 && feedback.total < 5 ? " · 표본 적음" : ""}</p>
           </>}</Source>
           <Source title="검색 유입 · Search Console" source={report?.search} {...sourceProps("search")}>{search => <>
             <div className="grid grid-cols-2 gap-3"><MetricCard label="검색 노출" value={`${search.impressions.toLocaleString("ko-KR")}회`} /><MetricCard label="검색 클릭" value={`${search.clicks.toLocaleString("ko-KR")}회`} /></div>
@@ -99,11 +99,11 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
             </p>}
             {report?.failed?.includes("previousSearch") && <button type="button" onClick={() => void retrySource("previousSearch")} disabled={updating} className="mt-2 min-h-11 rounded-xl border border-slate-300 px-3 text-sm disabled:opacity-50">직전 검색 클릭 다시 조회</button>}
             {!search.queriesAvailable ? <p className="mt-3 text-sm text-amber-800">유입 검색어 조회 실패</p> : search.queries.length ? <ul className="mt-3 divide-y divide-slate-100">{search.queries.map(item => <li key={item.query} className="flex justify-between gap-3 py-2 text-sm"><span className="min-w-0 break-words">{item.query}</span><span className="shrink-0 text-slate-600">클릭 {item.clicks}회</span></li>)}</ul> : <p className="mt-3 text-sm text-slate-600">표시할 유입 검색어가 없습니다.</p>}
-            <p className="mt-3 text-xs text-slate-500">정규 URL 기준 · 미국 태평양 시간(PT). 검색어는 일부만 공개되므로 검색어 클릭 합계가 전체 클릭과 다를 수 있습니다.</p>
+            <p className="mt-3 text-xs text-slate-500">정규 URL · PT 기준 (일부 검색어만 표시)</p>
           </>}</Source>
           <Source title="방문 · GA4" source={report?.traffic} {...sourceProps("traffic")}>{traffic => <>
             <div className="grid grid-cols-2 gap-3"><MetricCard label="페이지뷰" value={`${traffic.views.toLocaleString("ko-KR")}회`} /><MetricCard label="방문 세션" value={`${traffic.sessions.toLocaleString("ko-KR")}개`} /></div>
-            <p className="mt-3 text-xs text-slate-500">이 글의 경로를 직접 조회 · {traffic.timeZone} 기준{traffic.thresholded ? " · 개인정보 보호 기준으로 일부 데이터가 생략될 수 있습니다." : ""}</p>
+            <p className="mt-3 text-xs text-slate-500">{traffic.timeZone} 기준{traffic.thresholded ? " · 일부 데이터 생략 가능" : ""}</p>
           </>}</Source>
           <Source title="읽기·후속 행동 · PostHog" source={report?.reading} {...sourceProps("reading")}>{reading => {
             const firstObservedAt = firstObservation?.status === "ready"
@@ -117,12 +117,12 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
               <p role="status" className="text-sm text-amber-800">수집 시작 시각을 확인하지 못했습니다.</p>
               <button type="button" onClick={() => void retrySource("readingFirstObserved")} disabled={updating} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm disabled:opacity-50">수집 시작 시각 다시 조회</button>
             </div>}
-            {reading.counts.eligibleVisits < 30 && <p className="mt-3 text-sm text-amber-800">읽기 표본 부족 · 우열을 판단하지 않습니다.</p>}
+            {reading.counts.eligibleVisits < 30 && <p className="mt-3 text-xs text-slate-500">읽기 표본 부족 · 참고용으로만 확인하세요.</p>}
             {!firstObservation && reading.warnings?.map(warning => <p key={warning} className="mt-2 text-sm text-amber-800">{warning}</p>)}
-            <p className="mt-3 text-xs text-slate-500">KST 기준. 문의는 같은 세션에서 글 이용 이후 전화·카카오를 실행한 경우이며, 실제 상담·예약이나 글의 인과 효과가 아닙니다.</p>
+            <p className="mt-3 text-xs text-slate-500">KST 기준 · 문의는 같은 세션의 전화·카카오 실행 기준입니다.</p>
             </>;
           }}</Source>
-          <p className="text-xs text-slate-500">서비스별 시간대·수집 대상이 달라 서로 다른 출처의 수치를 나눠 전환율로 계산하지 않습니다. 카드 노출·클릭 집계는 이번 패널에 포함하지 않습니다.</p>
+          <p className="text-xs text-slate-500">출처별 시간대·수집 대상이 달라 서로 다른 출처의 수치를 나눠 전환율로 계산하지 않습니다.</p>
         </>
       </>}
     </div>

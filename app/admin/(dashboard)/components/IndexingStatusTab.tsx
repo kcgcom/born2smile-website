@@ -29,8 +29,23 @@ const WATCH_LABELS = {
   "crawled-not-indexed": "크롤링 후 미색인",
 } as const;
 
+const STATUS_LABELS: Record<IndexMonitorStatus, string> = {
+  indexed: "색인됨",
+  discovered: "발견됨",
+  "crawled-not-indexed": "크롤링 후 미색인",
+  excluded: "색인 제외",
+  unknown: "미발견",
+  unchecked: "검사 대기",
+  failed: "검사 실패",
+};
+
+function formatStatusLabel(status: string | null): string {
+  if (!status) return "초기 상태";
+  return STATUS_LABELS[status as IndexMonitorStatus] ?? status;
+}
+
 function SitemapDifferenceList({ label, urls }: { label: string; urls: string[] }) {
-  if (urls.length === 0) return <p>{label} · 0개</p>;
+  if (urls.length === 0) return null;
 
   return (
     <details>
@@ -226,7 +241,8 @@ export function IndexingStatusTab() {
                   <div className="mt-2 text-xs text-[var(--muted-light)]">
                     <p>
                       최근 작업 {formatRunStatus(data.lastRun.status)}
-                      {" · "}성공 {data.lastRun.succeeded}개 / 실패 {data.lastRun.failed}개
+                      {" · "}성공 {data.lastRun.succeeded}개
+                      {data.lastRun.failed > 0 ? ` / 실패 ${data.lastRun.failed}개` : ""}
                       {data.lastRun.completedAt ? ` · ${formatDateTimeKST(data.lastRun.completedAt)}` : ""}
                     </p>
                     {data.lastRun.error && <p className="mt-1 text-red-600">{data.lastRun.error}</p>}
@@ -346,7 +362,7 @@ export function IndexingStatusTab() {
                     <li key={event.id} className="py-3 text-sm">
                       <p className="break-all font-medium text-[var(--foreground)]">{event.url}</p>
                       <p className="mt-1 text-xs text-[var(--muted)]">
-                        {event.fromStatus ?? "초기 상태"} → {event.toStatus} · {formatDateTimeKST(event.observedAt)}
+                        {formatStatusLabel(event.fromStatus)} → {formatStatusLabel(event.toStatus)} · {formatDateTimeKST(event.observedAt)}
                       </p>
                     </li>
                   ))}

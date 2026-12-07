@@ -71,9 +71,11 @@ export function BusinessProfileKeywordsSection({
               );
             })}
           </ol>
-          <p className="mt-3 text-xs text-[var(--muted)]">
-            개인정보 보호 기준에 따라 적은 검색량은 &ldquo;N회 미만&rdquo;으로 표시될 수 있습니다.
-          </p>
+          {section.items.some((item) => item.impressions === null && item.threshold !== null) && (
+            <p className="mt-3 text-xs text-[var(--muted)]">
+              적은 검색량은 &ldquo;N회 미만&rdquo;으로 표시됩니다.
+            </p>
+          )}
         </>
       )}
     </AdminSurface>

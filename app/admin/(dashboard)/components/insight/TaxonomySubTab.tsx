@@ -270,7 +270,7 @@ export function TaxonomySubTab() {
         <AdminNotice tone="warning">활성 택소노미 v{taxonomyGovernance.data?.active.version}와 분석 스냅샷 v{searchAdSync.data?.snapshotTaxonomyVersion}가 다릅니다. 데이터 갱신을 실행하세요.</AdminNotice>
       )}
       {snapshotIsStale && (
-        <AdminNotice tone="warning">마지막 통합 수집 후 26시간 이상 지났습니다. Cron 상태를 확인하거나 데이터 갱신을 실행하세요.</AdminNotice>
+        <AdminNotice tone="info">마지막 통합 수집 후 26시간 이상 지났습니다. Cron 상태를 확인하거나 데이터 갱신을 실행하세요.</AdminNotice>
       )}
       {searchAdSync.data?.candidateAnalysisStatus === "failed" && (
         <AdminNotice tone="warning">통합 데이터는 정상 게시됐지만 키워드 후보 자동 분석에 실패했습니다. 후보 검토 탭의 ‘후보 다시 분석’을 실행하세요: {searchAdSync.data.candidateAnalysisError ?? "원인을 확인할 수 없습니다."}</AdminNotice>
@@ -280,7 +280,7 @@ export function TaxonomySubTab() {
           {taxonomyGovernance.data.pending
             ? taxonomyGovernance.data.codeMatchesPending
               ? `새 키워드 분류가 v${taxonomyGovernance.data.pending.version} 적용 대기 중입니다. 데이터 갱신 전 변경 내용을 확인할 수 있습니다.`
-              : `코드와 다른 택소노미 v${taxonomyGovernance.data.pending.version}이 적용 대기 중입니다. 데이터 갱신 전 반드시 변경 내용을 확인해 주세요.`
+              : `코드와 다른 택소노미 v${taxonomyGovernance.data.pending.version}이 적용 대기 중입니다. 적용 전 변경 내용을 확인해 주세요.`
             : "새 키워드 분류가 배포되었습니다. 데이터 갱신 한 번으로 변경 적용과 통합 수집을 진행할 수 있습니다."}
         </AdminNotice>
       )}
@@ -335,7 +335,7 @@ export function TaxonomySubTab() {
             </p>
           )}
 
-          {(stageCodeTaxonomyError || searchAdSyncMutationError || searchAdSync.data?.error) && (
+          {(stageCodeTaxonomyError || searchAdSyncMutationError || (searchAdSync.data?.status !== "failed" && searchAdSync.data?.error)) && (
             <AdminNotice tone="error">
               {stageCodeTaxonomyError ?? searchAdSyncMutationError ?? searchAdSync.data?.error}
             </AdminNotice>

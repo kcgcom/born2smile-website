@@ -67,32 +67,16 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
       <div className="fixed right-0 bottom-16 left-0 z-50 px-3 py-3 md:px-4 md:bottom-4">
         <AdminSurface
           tone="dark"
-          className="mx-auto flex max-w-5xl flex-col items-stretch gap-3 rounded-[1.35rem] border-amber-300/25 bg-[linear-gradient(135deg,rgba(15,23,42,0.96),rgba(17,24,39,0.92))] px-4 py-3"
+          className="mx-auto flex max-w-5xl flex-col items-stretch justify-between gap-3 rounded-2xl px-4 py-3 sm:flex-row sm:items-center"
         >
-          <div className="flex min-w-0 items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <AdminPill tone="amber" className="gap-1.5 py-1">
-                  <FileEdit size={14} className="text-amber-200" aria-hidden="true" />
-                  초안 관리
-                </AdminPill>
-                <AdminPill tone="slate" className="hidden py-1 sm:inline-flex">
-                  비공개 상태
-                </AdminPill>
-              </div>
-              <p className="mt-2 text-sm font-medium text-slate-100">
-                이 포스트는 아직 공개되지 않았습니다.
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                수정 후 발행 버튼으로 즉시 공개하거나 예약 발행을 설정할 수 있습니다.
-              </p>
-            </div>
-            <AdminPill tone="slate" className="shrink-0 py-1 sm:hidden">
-              비공개
+          <div className="flex min-w-0 items-center gap-2">
+            <AdminPill tone="slate" className="gap-1.5 py-1">
+              <FileEdit size={14} className="text-slate-300" aria-hidden="true" />
+              초안 · 비공개
             </AdminPill>
           </div>
 
-          <div className="grid shrink-0 grid-cols-2 gap-2">
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
             <AdminActionLink
               href={`/admin/content/posts/${slug}`}
               tone="ghost"

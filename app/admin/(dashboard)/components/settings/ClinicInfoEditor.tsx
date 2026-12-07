@@ -59,7 +59,6 @@ export function ClinicInfoEditor({ readOnly }: { readOnly: boolean }) {
         subtitle={(form.nameEn ?? "").trim() || undefined}
         canEdit={!readOnly}
         stretch
-        description="사이트 전반과 보험서류 기입에 쓰이는 병원 정보를 관리합니다."
         preview={(
           <div className="text-[var(--foreground)]">
             <dl className="space-y-1.5 text-sm leading-6">

@@ -103,12 +103,12 @@ export function EvidenceDataSection({
             <div className="mb-3">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">콘텐츠 갭 분석</h3>
               <p className="mt-1 text-xs text-[var(--muted)]">
-                공백 점수는 대표 콘텐츠의 주제 직접성·본문 깊이·개념 다양성·최신성을 평가합니다. 검색량과 검색 추이는 반영하지 않습니다.
+                기존 콘텐츠의 주제 직접성·깊이·개념 다양성·최신성 기준 공백 점수입니다.
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium">
-                <span className="rounded-full bg-red-100 px-2 py-0.5 text-red-700">HIGH ≥55 · 큰 공백</span>
-                <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-yellow-700">MED ≥25 · 부분 공백</span>
-                <span className="rounded-full bg-green-100 px-2 py-0.5 text-green-700">LOW &lt;25 · 대체로 충족</span>
+                <span className="rounded-full bg-blue-100 px-2 py-0.5 text-blue-700">높음 ≥55 · 큰 공백</span>
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">보통 ≥25 · 부분 공백</span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">낮음 &lt;25 · 대체로 충족</span>
               </div>
               <div className="mt-3 flex items-start gap-2">
                 <span className="w-14 shrink-0 pt-1 text-xs font-medium text-[var(--muted)]">카테고리</span>

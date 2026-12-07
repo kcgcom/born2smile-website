@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
-import type { KeywordCategorySlug, SearchIntent } from "@/lib/keyword-taxonomy/types";
+import { getKeywordCategoryLabel, type KeywordCategorySlug, type SearchIntent } from "@/lib/keyword-taxonomy/types";
 import { SearchIntentBadge, type ContentGapItem, type InsightActionItem } from "./shared";
 
 const CATEGORY_SCATTER_COLORS: Record<KeywordCategorySlug, string> = {
@@ -70,7 +70,7 @@ export const OpportunityScatter = dynamic(
                     return (
                       <div className="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 shadow text-xs">
                         <p className="font-semibold">{d.subGroup}</p>
-                        <p className="text-[var(--muted)]">{d.category}</p>
+                        <p className="text-[var(--muted)]">{getKeywordCategoryLabel(d.category)}</p>
                         {d.searchIntent && <SearchIntentBadge intent={d.searchIntent} />}
                         <p>검색량: {d.x.toLocaleString("ko-KR")}/월</p>
                         <p>콘텐츠 공백: {d.y.toFixed(0)}</p>
@@ -81,7 +81,7 @@ export const OpportunityScatter = dynamic(
                 {categories.map((cat) => (
                   <mod.Scatter
                     key={cat}
-                    name={cat}
+                    name={getKeywordCategoryLabel(cat)}
                     data={data.filter((d) => d.category === cat)}
                     fill={CATEGORY_SCATTER_COLORS[cat] ?? "#6B7280"}
                     fillOpacity={0.7}
@@ -105,7 +105,7 @@ export const OpportunityScatter = dynamic(
               </mod.ScatterChart>
             </mod.ResponsiveContainer>
             <p className="mt-2 text-center text-xs text-[var(--muted)]">
-              우측 상단은 검색 수요와 콘텐츠 공백이 모두 큰 영역입니다. 점 크기는 신규 글 가치를 나타냅니다.
+              오른쪽 위일수록 검색 수요와 콘텐츠 공백이 모두 큰 주제입니다.
             </p>
           </div>
         );

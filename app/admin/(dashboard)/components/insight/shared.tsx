@@ -196,9 +196,9 @@ export function CategoryBadge({ category }: { category: KeywordCategorySlug }) {
 }
 
 const LEVEL_BADGE_STYLES = {
-  high: { label: "HIGH", className: "bg-red-100 text-red-700" },
-  medium: { label: "MED", className: "bg-yellow-100 text-yellow-700" },
-  low: { label: "LOW", className: "bg-green-100 text-green-700" },
+  high: { label: "높음", className: "bg-blue-100 text-blue-700" },
+  medium: { label: "보통", className: "bg-slate-100 text-slate-700" },
+  low: { label: "낮음", className: "bg-emerald-100 text-emerald-700" },
 } as const;
 
 function LevelBadge({ level, paddingClass }: { level: "high" | "medium" | "low"; paddingClass: string }) {
