@@ -9,7 +9,7 @@ import { useHoursSettingsEditor } from "./useHoursSettingsEditor";
 import { HoursExceptionCalendar } from "./HoursExceptionCalendar";
 import { getIntervals } from "@/lib/clinic-hours";
 
-const EXCEPTION_DESCRIPTION = "특정 날짜 휴진, 단축 진료, 추가 진료 같은 예외 운영을 등록합니다";
+const EXCEPTION_DESCRIPTION = "특정 날짜의 휴진, 단축·연장 진료, 휴진일 정상 진료를 등록합니다.";
 
 function formatExceptionDateLabel(date: string) {
   if (!date) return "날짜 미설정";
@@ -121,8 +121,8 @@ export function HoursExceptionsEditor() {
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <AdminActionButton ref={addExceptionButton} tone="dark" onClick={addException} disabled={exceptionActionsDisabled} className="min-h-11 px-3 text-sm">
-            <Plus className="h-3.5 w-3.5" />
-            예외 일정 추가
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            일정 추가
           </AdminActionButton>
           {exceptionEditor !== null && (
             <AdminActionButton
@@ -134,7 +134,7 @@ export function HoursExceptionsEditor() {
               }}
               className="min-h-11 px-3 text-sm"
             >
-              예외 일정 편집 닫기
+              편집 닫기
             </AdminActionButton>
           )}
         </div>
@@ -142,7 +142,7 @@ export function HoursExceptionsEditor() {
 
       {form.exceptions.length === 0 ? (
         <div className="rounded-xl bg-[var(--background)]/72 px-4 py-3 text-sm text-[var(--muted)]">
-          등록된 예외 일정이 없습니다.
+          등록된 휴진·단축·연장 진료가 없습니다.
         </div>
       ) : (
         <div className="divide-y divide-[var(--border)]">
@@ -156,7 +156,7 @@ export function HoursExceptionsEditor() {
                 </div>
                 <AdminActionButton
                   tone="dark"
-                  aria-label={`${formatExceptionDateLabel(exception.date)} 예외 일정 편집`}
+                  aria-label={`${formatExceptionDateLabel(exception.date)} 일정 편집`}
                   disabled={exceptionActionsDisabled}
                   onClick={() => openExceptionEditor(index)}
                   className="min-h-11 shrink-0 px-3"
@@ -168,7 +168,7 @@ export function HoursExceptionsEditor() {
               <fieldset
                 key={index}
                 disabled={recovery.hasConflict}
-                aria-label={`예외 일정 ${index + 1} 편집`}
+                aria-label={`일정 ${index + 1} 편집`}
                 className="grid min-w-0 items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--background)]/72 p-4 sm:grid-cols-2"
               >
                 <input
@@ -182,7 +182,7 @@ export function HoursExceptionsEditor() {
                   value={exception.date}
                   onChange={(e) => setExceptionField(index, "date", e.target.value)}
                   className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
-                  aria-label={`예외 일정 ${index + 1} 날짜`}
+                  aria-label={`일정 ${index + 1} 날짜`}
                 />
                 <label className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[var(--muted)]">
                   <input
@@ -199,7 +199,7 @@ export function HoursExceptionsEditor() {
                   onChange={(e) => setExceptionField(index, "time", e.target.value)}
                   placeholder={exception.open ? "10:00 - 15:00" : "휴진"}
                   className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
-                  aria-label={`예외 일정 ${index + 1} 시간`}
+                  aria-label={`일정 ${index + 1} 시간`}
                 />
                 <input
                   type="text"
@@ -207,7 +207,7 @@ export function HoursExceptionsEditor() {
                   onChange={(e) => setExceptionField(index, "note", e.target.value)}
                   placeholder="예: 현충일 휴진"
                   className="min-h-11 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-light)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
-                  aria-label={`예외 일정 ${index + 1} 비고`}
+                  aria-label={`일정 ${index + 1} 비고`}
                 />
                 <AdminActionButton
                   tone="danger"
@@ -226,12 +226,12 @@ export function HoursExceptionsEditor() {
   );
 
   return (
-    <section aria-label="예외 일정 관리" className="min-w-0 space-y-4">
+    <section aria-label="휴진·단축·연장 진료 관리" className="min-w-0 space-y-4">
       <HoursSaveStatus editor={editor} />
       <HoursExceptionCalendar ref={calendarRegion} schedule={form.schedule} exceptions={form.exceptions}
         disabled={exceptionActionsDisabled || saving} notice={calendarNotice} onSelectDate={selectCalendarDate} />
       <SectionShell
-        title="예외 일정"
+        title="휴진·단축·연장 진료"
         canEdit={false}
         description={EXCEPTION_DESCRIPTION}
         summary={EXCEPTION_DESCRIPTION}

@@ -230,7 +230,7 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await page.setViewportSize({ width: 360, height: 640 });
     await expect(page.getByRole("region", { name: "긴급 공지" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "휴진일 달력" })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "예외 일정", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true })).toHaveCount(0);
     const draftKey = "born2smile-settings-recovery:/api/admin/site-config/hours:exceptions";
     const nav = page.getByRole("navigation", { name: "직원 업무 메뉴" });
     const home = nav.getByRole("link", { name: "홈", exact: true });
@@ -241,12 +241,12 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
     await openClosureSettings(page);
     await expect(clinic).toHaveCount(0);
     await expect(hoursSummary).toHaveCount(0);
-    const hours = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
-    await expect(hours.getByRole("heading", { name: "예외 일정", exact: true })).toHaveCount(1);
-    await expect(hours.getByText("특정 날짜 휴진, 단축 진료, 추가 진료 같은 예외 운영을 등록합니다", { exact: true })).toBeVisible();
+    const hours = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true }) });
+    await expect(hours.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true })).toHaveCount(1);
+    await expect(hours.getByText("특정 날짜의 휴진, 단축·연장 진료, 휴진일 정상 진료를 등록합니다.", { exact: true })).toBeVisible();
     await expect(hours.getByText(FIXTURES.hours.schedule[0].time, { exact: true })).toHaveCount(0);
     await expect(hours.getByRole("button", { name: "편집", exact: true })).toHaveCount(0);
-    await expect(hours.getByRole("button", { name: "예외 일정 추가", exact: true })).toBeEnabled();
+    await expect(hours.getByRole("button", { name: "일정 추가", exact: true })).toBeEnabled();
     await expect(page.getByRole("heading", { name: "SNS 링크", exact: true })).toHaveCount(0);
     expect(requests).not.toContain("links");
     const calendar = page.getByRole("region", { name: "휴진일 달력" });
@@ -335,12 +335,12 @@ for (const { role, isOwner } of [{ role: "스태프", isOwner: false }, { role: 
       { date: "2026-12-25", open: false, time: "휴진", note: "" },
       { date: "2026-12-02", open: true, time: FIXTURES.hours.schedule[0].time, note: "" },
     ] });
-    const editButtons = hours.getByRole("button", { name: /예외 일정 편집$/ });
+    const editButtons = hours.getByRole("button", { name: /일정 편집$/ });
     await expect(editButtons).toHaveCount(2);
     const firstEdit = editButtons.nth(0);
     const secondEdit = editButtons.nth(1);
-    await expect(firstEdit).toHaveAccessibleName("2026.12.02 예외 일정 편집");
-    await expect(secondEdit).toHaveAccessibleName("2026.12.25 예외 일정 편집");
+    await expect(firstEdit).toHaveAccessibleName("2026.12.02 일정 편집");
+    await expect(secondEdit).toHaveAccessibleName("2026.12.25 일정 편집");
     await expect(firstEdit).toHaveClass(/\btext-slate-800\b/);
     expect((await firstEdit.boundingBox())!.x).toBe((await secondEdit.boundingBox())!.x);
     const unsavedDate = calendar.getByRole("button", { name: "2026년 12월 24일", exact: true });
@@ -682,9 +682,9 @@ test("병원 설정과 휴진일 설정의 편집 필드는 카드 너비를 넘
   await checkWidths({ clinic, hours, links });
   await openClosureSettings(page);
   const notice = page.getByRole("region", { name: "긴급 공지", exact: true });
-  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
-  await exceptions.getByRole("button", { name: "예외 일정 추가", exact: true }).click();
-  await expect(exceptions.getByLabel("예외 일정 1 날짜")).toBeVisible();
+  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true }) });
+  await exceptions.getByRole("button", { name: "일정 추가", exact: true }).click();
+  await expect(exceptions.getByLabel("일정 1 날짜")).toBeVisible();
   await checkWidths({ notice, exceptions });
 });
 
@@ -692,24 +692,24 @@ test("모바일 휴진일 설정에서 예외 일정을 편집하고 저장 결�
   await page.setViewportSize({ width: 360, height: 640 });
   const mock = await openSettings(page, "hours", "success", undefined, false);
   await openClosureSettings(page);
-  const card = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
+  const card = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true }) });
   const tabs = page.getByRole("navigation", { name: "직원 업무 메뉴" }).getByRole("link");
   await expect(tabs).toHaveCount(5);
   await expect(tabs.filter({ hasText: "휴진일 설정" })).toHaveAttribute("aria-current", "page");
   const boxes = await Promise.all((await tabs.all()).map(tab => tab.boundingBox()));
   expect(new Set(boxes.map(box => box!.y)).size).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  await card.getByRole("button", { name: "예외 일정 추가", exact: true }).click();
-  const date = card.getByLabel("예외 일정 1 날짜");
+  await card.getByRole("button", { name: "일정 추가", exact: true }).click();
+  const date = card.getByLabel("일정 1 날짜");
   await expect(date).toBeFocused();
   expect((await date.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const closeEdit = card.getByRole("button", { name: "예외 일정 편집 닫기", exact: true });
+  const closeEdit = card.getByRole("button", { name: "편집 닫기", exact: true });
   const removeButton = card.getByRole("button", { name: "삭제", exact: true });
   await expect(closeEdit).not.toHaveClass(/\btext-white\b/);
   await expect(removeButton).not.toHaveClass(/\btext-white\b/);
   await expect(settingsSection(page, "hours")).toHaveCount(0);
   await date.fill("2026-12-25");
-  const note = card.getByRole("textbox", { name: "예외 일정 1 비고" });
+  const note = card.getByRole("textbox", { name: "일정 1 비고" });
   await note.fill("성탄절 휴진");
   const save = card.getByRole("button", { name: "저장", exact: true });
   await expect(save).toBeInViewport({ ratio: 1 });
@@ -717,9 +717,9 @@ test("모바일 휴진일 설정에서 예외 일정을 편집하고 저장 결�
   await expect(card.getByRole("status")).toHaveText("저장 완료");
   expect(mock.writes).toHaveLength(1);
   expect(mock.writes[0]).toEqual({ exceptions: [{ date: "2026-12-25", open: false, time: "휴진", note: "성탄절 휴진" }] });
-  await card.getByRole("button", { name: "예외 일정 편집 닫기", exact: true }).click();
+  await card.getByRole("button", { name: "편집 닫기", exact: true }).click();
   await expect(date).toHaveCount(0);
-  await card.getByRole("button", { name: "2026.12.25 예외 일정 편집", exact: true }).click();
+  await card.getByRole("button", { name: "2026.12.25 일정 편집", exact: true }).click();
   await expect(date).toBeFocused();
   await note.fill("수정한 휴진 안내");
   mock.failSave();
@@ -736,7 +736,7 @@ test("관리자는 일반 진료시간과 예외 일정을 각각 저장한다",
   const clinic = settingsSection(page, "clinic");
   const hours = settingsSection(page, "hours");
   const calendar = page.getByRole("region", { name: "휴진일 달력" });
-  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "예외 일정", exact: true }) });
+  const exceptions = page.locator("div.rounded-2xl").filter({ has: page.getByRole("heading", { name: "휴진·단축·연장 진료", exact: true }) });
   await expect(clinic).toBeVisible();
   await expect(hours).toBeVisible();
   await expect(notice).toHaveCount(0);
@@ -796,7 +796,7 @@ test("기존 진료시간 임시 입력을 나누고 기본 진료시간을 저�
   expect(writes[0]).not.toHaveProperty("exceptions");
 
   await openClosureSettings(page);
-  const closure = page.getByRole("region", { name: "예외 일정 관리" });
+  const closure = page.getByRole("region", { name: "휴진·단축·연장 진료 관리" });
   await expect(closure.getByText(/복구할 휴진 안내/)).toBeVisible();
   await expect(closure.getByRole("button", { name: "이전 입력 복구", exact: true })).toHaveCount(0);
   await closure.getByRole("button", { name: "저장", exact: true }).click();
