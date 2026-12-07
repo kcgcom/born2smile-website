@@ -365,8 +365,9 @@ export function KeywordCandidateReview({ taxonomy }: { taxonomy: CategoryKeyword
                         />
                       )}
                       <span className="text-base font-bold text-[var(--foreground)]">{candidate.keyword}</span>
-                      <AdminPill tone="white">{getKeywordCategoryLabel(candidate.suggestedCategory)}</AdminPill>
-                      <AdminPill tone="white">{candidate.suggestedSubgroup}</AdminPill>
+                      <span className="text-xs font-medium text-slate-500">
+                        {getKeywordCategoryLabel(candidate.suggestedCategory)} · {candidate.suggestedSubgroup}
+                      </span>
                       {currentDecision && (
                         <AdminPill tone={currentDecision === "approve" ? "sky" : "warning"}>
                           {currentDecision === "approve" ? "승인" : currentDecision === "defer" ? "보류" : "제외"}

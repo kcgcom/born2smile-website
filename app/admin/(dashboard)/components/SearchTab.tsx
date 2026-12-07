@@ -17,7 +17,7 @@ import { DataTable } from "./DataTable";
 import { AdminErrorState } from "./AdminErrorState";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { ApiSourceBadge } from "./insight/ApiSourceBadge";
-import { AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminDisclosureSection } from "@/components/admin/AdminDisclosureSection";
 import { BlogSearchConsoleSection } from "./search/BlogSearchConsoleSection";
 import type { SearchConsoleData } from "./search/search-types";
@@ -157,7 +157,7 @@ export function SearchTab() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-semibold text-[var(--foreground)]">Sitemap</span>
-                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SITEMAP_STATUS_COPY[data.sitemap.status].className}`}>
+                  <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold ${SITEMAP_STATUS_COPY[data.sitemap.status].className}`}>
                     {SITEMAP_STATUS_COPY[data.sitemap.status].label}
                   </span>
                 </div>
@@ -188,11 +188,8 @@ export function SearchTab() {
 
           <AdminSurface tone="white" className="rounded-3xl p-6">
             <div className="mb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <AdminPill tone="white">일반 페이지 검색 성과</AdminPill>
-                <AdminPill tone="white">Search Console</AdminPill>
-              </div>
-              <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
+              <p className="text-xs font-semibold text-blue-700">일반 페이지 검색 성과</p>
+              <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
                 홈페이지와 진료 페이지의 검색 성과입니다.
               </h2>
               <p className="mt-1 text-sm text-[var(--muted)]">

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AdminDisclosureSection } from "@/components/admin/AdminDisclosureSection";
-import { AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminSurface } from "@/components/admin/AdminChrome";
 import { DataTable } from "../DataTable";
 import { MetricCard } from "../MetricCard";
 import type { SearchConsoleData } from "./search-types";
@@ -70,11 +70,8 @@ export function BlogSearchConsoleSection({
       <AdminSurface tone="white" className="rounded-3xl p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <AdminPill tone="white">블로그 관점</AdminPill>
-              <AdminPill tone="white">Search Console 전용</AdminPill>
-            </div>
-            <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
+            <p className="text-xs font-semibold text-blue-700">블로그 관점</p>
+            <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
               블로그 글이 검색에서 어떻게 노출되고 클릭되는지 따로 봅니다.
             </h2>
             <p className="mt-1 text-sm text-[var(--muted)]">
@@ -93,11 +90,8 @@ export function BlogSearchConsoleSection({
 
       <AdminSurface tone="white" className="rounded-3xl p-6">
         <div className="mb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <AdminPill tone="white">블로그 검색 상세</AdminPill>
-            <AdminPill tone="white">Search Console</AdminPill>
-          </div>
-          <h2 className="mt-3 text-lg font-bold text-[var(--foreground)]">
+          <p className="text-xs font-semibold text-blue-700">블로그 검색 상세</p>
+          <h2 className="mt-1 text-lg font-bold text-[var(--foreground)]">
             블로그 글과 유입 키워드를 개별적으로 확인합니다.
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">

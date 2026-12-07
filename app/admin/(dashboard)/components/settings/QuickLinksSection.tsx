@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Star, type LucideIcon } from "lucide-react";
-import { AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminSurface } from "@/components/admin/AdminChrome";
 
 const QUICK_LINKS: ReadonlyArray<{ label: string; href: string; icon: LucideIcon }> = [
   {
@@ -26,7 +26,6 @@ export function QuickLinksSection() {
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
         <h2 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h2>
-        <AdminPill tone="white">외부 도구</AdminPill>
       </div>
       <p className="mb-4 break-keep text-sm text-[var(--muted)]">
         자주 여는 외부 운영 도구로 바로 이동할 수 있습니다.

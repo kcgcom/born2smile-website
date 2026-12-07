@@ -99,8 +99,8 @@ export function ContentCoverageActionsPage() {
       <AdminSurface tone="white" className="rounded-3xl p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <AdminPill tone="white">콘텐츠 행동추천</AdminPill>
-            <h1 className="mt-3 text-xl font-bold">근거 판정을 검토하고 실행할 작업을 작업함에 등록합니다.</h1>
+            <p className="text-xs font-semibold text-blue-700">콘텐츠 행동추천</p>
+            <h1 className="mt-1 text-xl font-bold">근거 판정을 검토하고 실행할 작업을 작업함에 등록합니다.</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
               임상·근거 검토가 필요한 추천은 먼저 판단 근거를 기록합니다. 필수 선행 검토가 남은 콘텐츠 작업은 전환할 수 없습니다.
             </p>
@@ -188,15 +188,15 @@ function TopicExpansionPanel({ report }: { report: TopicExpansionReport }) {
           <h2 className="flex items-center gap-2 text-lg font-bold"><ListPlus className="h-5 w-5" />다음 검증 주제</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">검색 수요·환자 가치·전략 적합도로 명세와 라벨링을 시작할 후보를 고릅니다. 이 순위는 콘텐츠 공백 판정이 아니며 자동으로 운영 엔진에 추가되지 않습니다.</p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs"><AdminPill tone="white">후보 {report.eligibleCount}개</AdminPill><AdminPill tone="white">{report.modelVersion}</AdminPill></div>
+        <p className="shrink-0 text-xs tabular-nums text-slate-500">후보 {report.eligibleCount}개 · {report.modelVersion}</p>
       </div>
 
       {report.dataStatus !== "ready" && <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">검색량 입력이 준비되지 않아 확장 후보 순위를 확정할 수 없습니다.</div>}
       <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-        {report.recommended.map((candidate, index) => <div key={candidate.topicKey} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-sky-700">{index + 1}순위</span><span className="text-xs text-slate-400">{candidate.categoryLabel}</span></div><h3 className="mt-2 font-bold text-slate-950">{candidate.subGroup}</h3><p className="mt-1 text-xs text-slate-400">{candidate.topicKey}</p><div className="mt-3 flex flex-wrap gap-1"><AdminPill tone="white">온보딩 {candidate.onboardingScore ?? "보류"}점</AdminPill><AdminPill tone="white">수요 {candidate.demandScore ?? "-"}</AdminPill></div><p className="mt-3 text-xs leading-5 text-slate-600">월 {candidate.monthlyVolume?.toLocaleString("ko-KR") ?? "-"}회 · 환자 가치 {candidate.patientBusinessValue} · 전략 {candidate.strategicFit}</p></div>)}
+        {report.recommended.map((candidate, index) => <div key={candidate.topicKey} className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-sky-700">{index + 1}순위</span><span className="text-xs text-slate-400">{candidate.categoryLabel}</span></div><h3 className="mt-2 font-bold text-slate-950">{candidate.subGroup}</h3><p className="mt-1 text-xs text-slate-400">{candidate.topicKey}</p><p className="mt-2.5 text-xs font-semibold tabular-nums text-slate-800">온보딩 {candidate.onboardingScore ?? "보류"}점 · 수요 {candidate.demandScore ?? "-"}</p><p className="mt-1.5 text-xs leading-5 text-slate-600">월 {candidate.monthlyVolume?.toLocaleString("ko-KR") ?? "-"}회 · 환자 가치 {candidate.patientBusinessValue} · 전략 {candidate.strategicFit}</p></div>)}
       </div>
 
-      {report.manualReview.length > 0 && <div className="mt-5 rounded-2xl bg-slate-50 p-4"><strong className="text-sm text-slate-900">자동 추천 제외</strong><p className="mt-1 text-xs leading-5 text-slate-500">제품·브랜드·지역 탐색, 진료 범위, 기존 개념과의 중복을 먼저 확인해야 하는 주제입니다.</p><div className="mt-3 flex flex-wrap gap-2">{report.manualReview.map((candidate) => <span key={candidate.topicKey} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700">{candidate.categoryLabel} · {candidate.subGroup} · {candidate.flags.map(expansionFlagLabel).join("/")}</span>)}</div></div>}
+      {report.manualReview.length > 0 && <div className="mt-5 rounded-2xl bg-slate-50 p-4"><strong className="text-sm text-slate-900">자동 추천 제외</strong><p className="mt-1 text-xs leading-5 text-slate-500">제품·브랜드·지역 탐색, 진료 범위, 기존 개념과의 중복을 먼저 확인해야 하는 주제입니다.</p><ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{report.manualReview.map((candidate) => <li key={candidate.topicKey} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"><p className="font-semibold text-slate-900">{candidate.categoryLabel} · {candidate.subGroup}</p><p className="mt-0.5 text-slate-500">{candidate.flags.map(expansionFlagLabel).join(" · ")}</p></li>)}</ul></div>}
     </AdminSurface>
   );
 }
@@ -213,10 +213,9 @@ function ValueAuditPanel({ audit }: { audit: ActionValueAudit }) {
           <h2 className="flex items-center gap-2 text-lg font-bold"><Activity className="h-5 w-5" />실행 가치 진단</h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">검색 수요와 검토된 개념 부족도가 현재 실행 순위에 미치는 영향을 확인합니다. 민감도 순위는 두 가중치를 ±10%p 바꾼 결과입니다.</p>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs">
-          <AdminPill tone="white">{dataStatusLabel(audit.dataStatus)}</AdminPill>
-          <AdminPill tone="white">검색량 범위 {Math.round(audit.volumeCoverage * 100)}%</AdminPill>
-          <AdminPill tone="white">택소노미 v{audit.taxonomyVersion ?? "-"}</AdminPill>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <AdminPill tone={audit.dataStatus === "ready" ? "success" : "warning"}>{dataStatusLabel(audit.dataStatus)}</AdminPill>
+          <span className="tabular-nums text-slate-500">검색량 범위 {Math.round(audit.volumeCoverage * 100)}% · 택소노미 v{audit.taxonomyVersion ?? "-"}</span>
         </div>
       </div>
 
@@ -270,7 +269,7 @@ function sensitivityRankLabel(item: ActionValueAudit["items"][number]) {
 }
 
 function Section({ icon, title, description, count, children }: { icon: React.ReactNode; title: string; description: string; count: number; children: React.ReactNode }) {
-  return <section><div className="mb-3 flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold">{icon}{title}</h2><p className="mt-1 text-sm text-slate-500">{description}</p></div><AdminPill tone="white">{count}건</AdminPill></div><div className="grid gap-4 xl:grid-cols-2">{children}</div></section>;
+  return <section><div className="mb-3"><div><h2 className="flex items-center gap-2 text-lg font-bold">{icon}{title}<span className="text-sm font-semibold tabular-nums text-slate-500">{count}건</span></h2><p className="mt-1 text-sm text-slate-500">{description}</p></div></div><div className="grid gap-4 xl:grid-cols-2">{children}</div></section>;
 }
 
 function ContentActionCard({ item, loading, onPromote }: { item: ActionWorkflowItem; loading: boolean; onPromote: () => void }) {
@@ -288,7 +287,7 @@ function reevaluationTone(status: NonNullable<ActionWorkflowItem["reevaluationSt
 }
 
 function ActionHeader({ item }: { item: ActionWorkflowItem }) {
-  return <div><div className="flex flex-wrap gap-2"><AdminPill tone="white">{ACTION_LABELS[item.actionType]}</AdminPill><AdminPill tone="white">{urgencyLabel(item.urgency)}</AdminPill>{item.valueAssessment && <AdminPill tone="white">실행 가치 {item.valueScore == null ? "보류" : `${item.valueScore}점`}</AdminPill>}<AdminPill tone="white">신뢰도 {item.confidence}</AdminPill></div><h3 className="mt-3 font-bold text-slate-950">{item.title}</h3></div>;
+  return <div><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><AdminPill tone={item.urgency === "critical" || item.urgency === "high" ? "warning" : "white"}>{urgencyLabel(item.urgency)}</AdminPill><span className="text-xs tabular-nums text-slate-600">{ACTION_LABELS[item.actionType]}{item.valueAssessment ? ` · 실행 가치 ${item.valueScore == null ? "보류" : `${item.valueScore}점`}` : ""} · 신뢰도 {item.confidence}</span></div><h3 className="mt-2 font-bold text-slate-950">{item.title}</h3></div>;
 }
 
 function compareActionPriority(a: ActionWorkflowItem, b: ActionWorkflowItem) {

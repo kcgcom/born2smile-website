@@ -45,8 +45,7 @@ export function PostsHero({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="hidden flex-wrap items-center gap-2 sm:flex lg:hidden">
-            <AdminPill tone="white">포스트 운영</AdminPill>
-            <AdminPill tone={blogStats.draft > 0 ? "warning" : "white"}>
+            <AdminPill tone={blogStats.draft > 0 ? "warning" : "success"}>
               {blogStats.draft > 0 ? "초안 우선 정리 필요" : "운영 안정"}
             </AdminPill>
           </div>

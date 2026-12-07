@@ -20,11 +20,11 @@ const surfaceToneClasses: Record<SurfaceTone, string> = {
 
 const pillToneClasses: Record<PillTone, string> = {
   amber: "border-amber-300/25 bg-amber-400/10 text-amber-100",
-  sky: "border-sky-300/25 bg-sky-400/10 text-sky-100",
+  sky: "border-sky-200 bg-sky-50 text-sky-800",
   slate: "border-white/10 bg-white/6 text-slate-200",
   success: "border-emerald-200 bg-emerald-50 text-emerald-800",
   warning: "border-amber-200 bg-amber-50 text-amber-800",
-  white: "border-slate-900/10 bg-slate-900/5 text-slate-700",
+  white: "border-slate-200 bg-slate-100/80 text-slate-700",
 };
 
 const actionToneClasses: Record<ActionTone, string> = {
@@ -63,7 +63,7 @@ export function AdminPill({
   return (
     <span
       className={cx(
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+        "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold leading-4",
         pillToneClasses[tone],
         className,
       )}

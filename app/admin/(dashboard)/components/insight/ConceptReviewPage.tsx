@@ -79,8 +79,7 @@ export function ConceptReviewPage() {
       <AdminSurface tone="white" className="rounded-3xl p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <AdminPill tone="white">개념별 근거 검토</AdminPill>
-            <h1 className="mt-3 text-xl font-bold">개념별 근거 검토</h1>
+            <h1 className="text-xl font-bold">개념별 근거 검토</h1>
             <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">본문이 각 개념을 얼마나 설명하는지 판정하세요.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <AdminActionLink tone="primary" href="/admin/content/strategy/actions">콘텐츠 행동추천</AdminActionLink>
@@ -108,10 +107,9 @@ export function ConceptReviewPage() {
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           <ConceptReviewCard
             headerLeft={<>
-              <AdminPill tone="white">{selected.topicLabel}</AdminPill>
-              <AdminPill tone="white">재정렬 {selected.rank}위</AdminPill>
+              <span className="text-xs font-medium text-slate-600">{selected.topicLabel} · 재정렬 {selected.rank}위</span>
               <AdminPill tone={selected.evidenceLevel === "direct" ? "sky" : "warning"}>{selected.evidenceLevel}</AdminPill>
-              {isComplete(selected) && <AdminPill tone="warning">검토 완료</AdminPill>}
+              {isComplete(selected) && <AdminPill tone="success">검토 완료</AdminPill>}
             </>}
             headerRight={<span className="text-xs text-slate-400">재정렬 점수 {selected.rerankScore.toFixed(4)}</span>}
             title={selected.title}

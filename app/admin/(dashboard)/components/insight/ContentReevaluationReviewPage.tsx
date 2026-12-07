@@ -77,17 +77,13 @@ export function ContentReevaluationReviewPage() {
 
   return <div className="space-y-6">
     <AdminSurface tone="white" className="rounded-3xl p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between"><div><AdminPill tone="white">콘텐츠 재평가</AdminPill><h1 className="mt-3 text-xl font-bold">변경된 콘텐츠에서 다시 찾은 개념 근거를 검토합니다.</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">임베딩 워커가 만든 후보를 사람 판정 없이 충족 근거로 승격하지 않습니다. 모든 후보의 주제 관련성과 개념 충족도를 확인하세요.</p><div className="mt-4 flex flex-wrap gap-2"><AdminActionLink tone="dark" href="/admin/content/strategy/actions"><ArrowLeft className="h-4 w-4" />행동추천으로</AdminActionLink><AdminActionLink tone="dark" href="/admin/content/tasks">콘텐츠 작업함</AdminActionLink></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><CompactMetric label="처리 대기" value={query.data.stats.pending} /><CompactMetric label="검토 필요" value={query.data.stats.needsReview} /><CompactMetric label="완료" value={query.data.stats.completed} /><CompactMetric label="실패" value={query.data.stats.failed} /></div></div>
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between"><div><p className="text-xs font-semibold text-blue-700">콘텐츠 재평가</p><h1 className="mt-1 text-xl font-bold">변경된 콘텐츠에서 다시 찾은 개념 근거를 검토합니다.</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">임베딩 워커가 만든 후보를 사람 판정 없이 충족 근거로 승격하지 않습니다. 모든 후보의 주제 관련성과 개념 충족도를 확인하세요.</p><div className="mt-4 flex flex-wrap gap-2"><AdminActionLink tone="dark" href="/admin/content/strategy/actions"><ArrowLeft className="h-4 w-4" />행동추천으로</AdminActionLink><AdminActionLink tone="dark" href="/admin/content/tasks">콘텐츠 작업함</AdminActionLink></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><CompactMetric label="처리 대기" value={query.data.stats.pending} /><CompactMetric label="검토 필요" value={query.data.stats.needsReview} /><CompactMetric label="완료" value={query.data.stats.completed} /><CompactMetric label="실패" value={query.data.stats.failed} /></div></div>
     </AdminSurface>
     {mutation.error && <AdminNotice tone="error">{mutation.error}</AdminNotice>}{message && <AdminNotice tone="success">{message}</AdminNotice>}
     {reviewable.length > 0 && <AdminSurface tone="white" className="rounded-2xl p-4"><label className="text-sm font-bold">검토할 재평가 요청<select value={state?.actionKey ?? ""} onChange={(event) => { setSelectedActionKey(event.target.value); setSelectedItemId(null); }} className="mt-2 block min-h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-normal">{reviewable.map((candidate) => <option key={candidate.actionKey} value={candidate.actionKey}>{candidate.topicSpecId} · {candidate.candidateSet?.items.length ?? 0}개 후보</option>)}</select></label></AdminSurface>}
     {!item ? <QueueOverview states={query.data.states} onRetry={retry} loading={mutation.loading} /> : (
       <ConceptReviewCard
-        headerLeft={<>
-          <AdminPill tone="white">{topic?.label ?? state?.topicSpecId}</AdminPill>
-          <AdminPill tone="white">{item.rank}위</AdminPill>
-          <AdminPill tone="white">남음 {incompleteItems.length}건</AdminPill>
-        </>}
+        headerLeft={<span className="text-xs font-medium tabular-nums text-slate-600">{topic?.label ?? state?.topicSpecId} · {item.rank}위 · 남음 {incompleteItems.length}건</span>}
         headerRight={<span className="text-xs text-slate-400">재정렬 {item.rerankScore.toFixed(4)}</span>}
         title={item.title}
         headingPath={item.headingPath}
@@ -109,7 +105,7 @@ export function ContentReevaluationReviewPage() {
 
 function QueueOverview({ states, onRetry, loading }: { states: ContentReevaluationState[]; onRetry: (actionKey: string) => void; loading: boolean }) {
   if (states.length === 0) return <AdminSurface tone="white" className="rounded-3xl p-10 text-center"><CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" /><h2 className="mt-3 font-bold">재평가 요청이 없습니다.</h2></AdminSurface>;
-  return <div className="grid gap-3 xl:grid-cols-2">{states.map((state) => <AdminSurface key={state.actionKey} tone="white" className="rounded-2xl p-5"><div className="flex flex-wrap items-center gap-2"><AdminPill tone="white">{state.topicSpecId ?? "주제 미지정"}</AdminPill><AdminPill tone="white">{statusLabel(state.status)}</AdminPill></div><p className="mt-3 text-sm text-slate-600">{state.reason}</p>{state.error && <p className="mt-2 text-xs text-red-700">{state.error}</p>}{state.status === "failed" && <AdminActionButton tone="dark" className="mt-3" disabled={loading} onClick={() => onRetry(state.actionKey)}><RefreshCw className="h-4 w-4" />다시 대기열로</AdminActionButton>}</AdminSurface>)}</div>;
+  return <div className="grid gap-3 xl:grid-cols-2">{states.map((state) => <AdminSurface key={state.actionKey} tone="white" className="rounded-2xl p-5"><div className="flex flex-wrap items-center gap-2"><AdminPill tone={state.status === "completed" ? "success" : state.status === "failed" || state.status === "needs-review" ? "warning" : "white"}>{statusLabel(state.status)}</AdminPill><span className="text-xs font-medium text-slate-600">{state.topicSpecId ?? "주제 미지정"}</span></div><p className="mt-3 text-sm text-slate-600">{state.reason}</p>{state.error && <p className="mt-2 text-xs text-red-700">{state.error}</p>}{state.status === "failed" && <AdminActionButton tone="dark" className="mt-3" disabled={loading} onClick={() => onRetry(state.actionKey)}><RefreshCw className="h-4 w-4" />다시 대기열로</AdminActionButton>}</AdminSurface>)}</div>;
 }
 
 function statusLabel(status: ContentReevaluationState["status"]) {

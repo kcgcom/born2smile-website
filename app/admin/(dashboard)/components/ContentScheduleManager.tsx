@@ -121,7 +121,7 @@ export function ContentScheduleManager({
           <section>
             <div className="mb-2 flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">다가오는 예약 발행</h3>
-              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-semibold text-sky-700">
+              <span className="rounded-md bg-sky-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-sky-700">
                 {futureScheduledPosts.length}건
               </span>
             </div>
@@ -141,7 +141,7 @@ export function ContentScheduleManager({
           <section className="border-t border-slate-200 pt-5">
             <div className="mb-2 flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold text-[var(--foreground)]">오늘 공개</h3>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-700">
                 {publishedTodayPosts.length}건
               </span>
             </div>
