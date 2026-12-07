@@ -64,9 +64,12 @@ export default function FaqPage() {
       />
 
       {/* 헤더 */}
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-14">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-14">
         <div className="mx-auto max-w-3xl px-4">
           <FadeIn>
+            <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
+              FAQ
+            </p>
             <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               자주 묻는 질문
             </h1>

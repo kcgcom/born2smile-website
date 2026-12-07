@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Instagram, MessageCircle, BookOpen, MapPin, Star, ExternalLink, Clock, Phone } from "lucide-react";
-import { GOOGLE_REVIEW, NAVER_REVIEW } from "@/lib/constants";
+import { Instagram, MessageCircle, BookOpen, MapPin, Star, ExternalLink, Clock, Phone, CalendarCheck } from "lucide-react";
+import { GOOGLE_REVIEW, NAVER_BOOKING_URL, NAVER_REVIEW } from "@/lib/constants";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { FooterLayout } from "@/components/layout/FooterLayout";
 import type { ResolvedSiteClinic, PublicSiteHours, SiteLinks } from "@/lib/site-config-supabase";
@@ -14,19 +14,31 @@ export function Footer({ clinic, hours, links }: {
     <FooterLayout>
       <div className="px-4 md:px-6">
         <div className="mx-auto max-w-7xl pt-12 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] group-data-[compact-mobile]/footer:max-md:pt-6 group-data-[compact-mobile]/footer:max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] md:pb-12">
-        {/* 병원명 + 전화번호 */}
-        <div className="mb-8 flex flex-col items-center gap-3 group-data-[compact-mobile]/footer:max-md:hidden sm:flex-row sm:justify-between">
+        {/* 병원명 + 진료예약 · 전화번호 */}
+        <div className="mb-8 flex flex-col items-center gap-4 group-data-[compact-mobile]/footer:max-md:hidden sm:flex-row sm:justify-between">
           <span className="text-xl font-bold text-white">{footerClinicName}</span>
-          <TrackedAnchor
-            href={clinic.phoneHref}
-            event="footer_phone_click"
-            properties={{ cta_location: "footer_phone", page_type: "global" }}
-            className="inline-flex min-h-11 items-center gap-2 text-lg font-medium tabular-nums text-[var(--color-gold-light)] transition-colors hover:text-[var(--color-gold)]"
-            aria-label={`전화 상담 ${clinic.phone}`}
-          >
-            <Phone size={18} aria-hidden="true" />
-            {clinic.phone}
-          </TrackedAnchor>
+          <div className="grid w-full max-w-sm grid-cols-2 gap-2.5 sm:inline-grid sm:w-auto sm:max-w-none sm:grid-flow-col sm:auto-cols-fr sm:gap-3">
+            <TrackedAnchor
+              href={NAVER_BOOKING_URL}
+              event="naver_booking_click"
+              properties={{ cta_location: "footer_booking", page_type: "global" }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-gray-700 bg-gray-800/70 px-3 py-2 text-sm font-medium text-gray-100 transition-colors hover:border-gray-600 hover:bg-gray-800 hover:text-white motion-reduce:transition-none sm:px-5 sm:text-base"
+              aria-label="네이버 진료예약"
+            >
+              <CalendarCheck size={17} aria-hidden="true" className="shrink-0 text-[var(--color-gold-light)]" />
+              네이버 예약
+            </TrackedAnchor>
+            <TrackedAnchor
+              href={clinic.phoneHref}
+              event="footer_phone_click"
+              properties={{ cta_location: "footer_phone", page_type: "global" }}
+              className="inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-gray-700 bg-gray-800/70 px-3 py-2 text-sm font-medium tabular-nums text-gray-100 transition-colors hover:border-gray-600 hover:bg-gray-800 hover:text-white motion-reduce:transition-none sm:px-5 sm:text-base"
+              aria-label={`전화 상담 ${clinic.phone}`}
+            >
+              <Phone size={17} aria-hidden="true" className="shrink-0 text-[var(--color-gold-light)]" />
+              {clinic.phone}
+            </TrackedAnchor>
+          </div>
         </div>
 
         <div className="grid gap-8 group-data-[compact-mobile]/footer:max-md:hidden sm:grid-cols-2 md:grid-cols-3 md:[&:not(:has(>[data-footer-reviews]))]:grid-cols-2">

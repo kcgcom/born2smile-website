@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FlaskConical, BookOpen, ArrowRight, EyeOff } from "lucide-react";
+import { BookOpen, ArrowRight, EyeOff } from "lucide-react";
 import { BASE_URL } from "@/lib/constants";
 import { getAllResearchPagesFresh, getAllResearchPagesAdmin } from "@/lib/research/papers";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
@@ -25,12 +25,12 @@ export const metadata: Metadata = {
 
 const CATEGORY_COLOR: Record<string, string> = {
   임플란트: "bg-blue-50 text-blue-700",
-  보존치료: "bg-teal-50 text-teal-700",
-  보철치료: "bg-cyan-50 text-cyan-700",
-  소아치료: "bg-green-50 text-green-700",
-  치아교정: "bg-indigo-50 text-indigo-700",
+  보존치료: "bg-sky-50 text-sky-700",
+  보철치료: "bg-slate-100 text-slate-700",
+  소아치료: "bg-[var(--color-gold-bg)] text-[var(--color-gold-text)]",
+  치아교정: "bg-blue-50 text-[var(--color-primary-dark)]",
   예방관리: "bg-emerald-50 text-emerald-700",
-  건강상식: "bg-purple-50 text-purple-700",
+  건강상식: "bg-slate-100 text-slate-700",
 };
 
 export default async function ResearchHubPage() {
@@ -53,17 +53,16 @@ export default async function ResearchHubPage() {
       />
 
       {/* 히어로 */}
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-16">
-        <div className="mx-auto max-w-3xl px-4 text-center">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-14">
+        <div className="mx-auto max-w-3xl px-4">
           <FadeIn>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700 mb-4">
-              <FlaskConical className="w-3.5 h-3.5" />
+            <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
+              Clinical Research
+            </p>
+            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               임상 연구 자료실
-            </span>
-            <h1 className="font-headline text-3xl font-bold text-gray-900 md:text-4xl leading-snug">
-              진료 결정의 근거가 되는 연구들
             </h1>
-            <p className="mt-4 text-gray-500 text-base leading-relaxed max-w-2xl mx-auto">
+            <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-[var(--muted)] md:text-lg">
               국제 학술지에 발표된 메타분석과 체계적 문헌고찰을 환자 눈높이에
               맞게 요약했습니다. 숫자 뒤에 있는 맥락을 함께 확인하세요.
             </p>
@@ -74,43 +73,43 @@ export default async function ResearchHubPage() {
       <ResearchDisclaimer />
 
       {/* 연구 목록 */}
-      <section className="section-padding bg-white">
+      <section className="section-padding bg-[var(--surface)]">
         <div className="mx-auto max-w-5xl px-4">
           {pages.length === 0 && (
-            <p className="text-center text-gray-400 py-16">연구 자료를 준비 중입니다.</p>
+            <p className="py-16 text-center text-[var(--muted)]">연구 자료를 준비 중입니다.</p>
           )}
           <StaggerContainer className="space-y-4">
             {pages.map(({ page, verified }) => (
               <StaggerItem key={page.slug}>
                 <Link
                   href={`/research/${page.slug}`}
-                  className={`group flex flex-col sm:flex-row sm:items-center gap-4 border rounded-2xl px-6 py-5 hover:shadow-sm transition-all ${
+                  className={`group flex flex-col gap-4 rounded-2xl border px-6 py-5 transition-all hover:shadow-sm sm:flex-row sm:items-center ${
                     verified
-                      ? "border-gray-200 hover:border-blue-300"
+                      ? "border-[var(--border)] hover:border-[var(--color-primary)]/30"
                       : "border-dashed border-amber-300 bg-amber-50/40 hover:border-amber-400"
                   }`}
                 >
                   <div className="flex-1">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <span
-                        className={`text-xs font-semibold px-2 py-0.5 rounded ${CATEGORY_COLOR[page.category] ?? "bg-gray-100 text-gray-600"}`}
+                        className={`rounded-md px-2 py-0.5 text-xs font-semibold ${CATEGORY_COLOR[page.category] ?? "bg-slate-100 text-slate-600"}`}
                       >
                         {page.category}
                       </span>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-[var(--muted)]">
                         논문 {page.paperCount}편
                       </span>
                       {!verified && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
-                          <EyeOff className="w-3 h-3" />
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
+                          <EyeOff className="h-3 w-3" />
                           검증 전 (비공개)
                         </span>
                       )}
                     </div>
-                    <h2 className="text-base font-bold text-gray-900 group-hover:text-blue-700 transition-colors leading-snug">
+                    <h2 className="text-base font-bold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--color-primary)]">
                       {page.title}
                     </h2>
-                    <p className="mt-1 text-sm text-gray-500 leading-relaxed line-clamp-2">
+                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[var(--muted)]">
                       {page.hubSummary ?? page.description}
                     </p>
                     <div className="mt-4 rounded-xl bg-blue-50/60 px-4 py-3">

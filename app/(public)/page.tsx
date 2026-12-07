@@ -16,7 +16,6 @@ import { getWebSiteJsonLd, getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/js
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { getSiteClinic } from "@/lib/site-config-supabase";
-import { CTABanner } from "@/components/ui/CTABanner";
 import { NaverBookingIcon } from "@/components/ui/NaverBookingIcon";
 import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
@@ -407,10 +406,10 @@ export default async function Home() {
       )}
 
       {/* ───────────── 이런 고민을 가진 분들께 추천 ───────────── */}
-      <section className="section-padding bg-[linear-gradient(180deg,#f8fafc_0%,#ffffff_28%,#f8fbff_100%)]">
+      <section className="section-padding bg-[var(--background)]">
         <div className="container-narrow">
           <FadeIn className="mx-auto mb-12 max-w-3xl text-center md:mb-14">
-            <p className="mb-3 text-sm font-medium tracking-[0.24em] text-[var(--color-gold-text)] uppercase">
+            <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Who We Help
             </p>
             <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
@@ -418,30 +417,30 @@ export default async function Home() {
             </h2>
           </FadeIn>
 
-          <StaggerContainer className="mx-auto grid max-w-5xl gap-5 sm:grid-cols-2">
+          <StaggerContainer className="mx-auto grid max-w-5xl gap-6 sm:grid-cols-2">
             {WHO_WE_SERVE.map((item) => (
               <StaggerItem key={item.title}>
-                <div className="group flex h-full flex-col rounded-[28px] border border-[var(--border)]/80 bg-[var(--surface)] p-7 shadow-[0_18px_50px_rgba(15,23,42,0.05)] transition-transform duration-300 hover:-translate-y-1 hover:shadow-[0_24px_60px_rgba(37,99,235,0.10)]">
-                  <div className="mb-5 flex items-start justify-between gap-4">
-                    <div className="flex min-h-12 flex-1 flex-col justify-between">
-                      <span className="inline-flex w-fit rounded-full border border-[var(--color-gold)]/25 bg-[var(--color-gold)]/10 px-3 py-1 text-[13px] font-semibold tracking-[0.06em] text-[var(--color-gold-text)]">
+                <div className="flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 transition-shadow hover:shadow-md">
+                  <div className="mb-4 flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <p className="text-xs font-semibold tracking-wider text-[var(--color-gold-text)]">
                         {item.label}
-                      </span>
-                      <h3 className="mt-2 text-xl font-bold leading-snug text-[var(--foreground)]">
+                      </p>
+                      <h3 className="mt-1.5 text-lg font-bold leading-snug text-[var(--foreground)]">
                         {item.title}
                       </h3>
                     </div>
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,rgba(37,99,235,0.10),rgba(201,150,43,0.14))] ring-1 ring-[var(--border)]/70">
-                      <item.icon size={22} className="text-[var(--color-primary)]" aria-hidden="true" />
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)]/8">
+                      <item.icon size={20} className="text-[var(--color-primary)]" aria-hidden="true" />
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col">
-                    <p className="text-[15px] leading-7 text-[var(--muted)]">
+                    <p className="text-base leading-relaxed text-[var(--muted)]">
                       {item.desc}
                     </p>
-                    <div className="mt-5 border-t border-[var(--border)] pt-4 text-sm font-medium text-[var(--color-primary)]">
+                    <p className="mt-5 border-t border-[var(--border)] pt-4 text-sm font-medium text-[var(--color-primary)]">
                       {item.note}
-                    </div>
+                    </p>
                   </div>
                 </div>
               </StaggerItem>
@@ -449,13 +448,6 @@ export default async function Home() {
           </StaggerContainer>
         </div>
       </section>
-
-      {/* ───────────── CTA 배너 ───────────── */}
-      <CTABanner
-        heading="지금 바로 상담하세요"
-        description={`건강한 미소를 위한 첫걸음, ${CLINIC.name}가 함께합니다.`}
-        pageType="home"
-      />
 
       {/* 모바일 하단 바 공간 확보 */}
       <div className="h-16 md:hidden" />

@@ -392,14 +392,14 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
               <div key={post.slug}>
                 <article {...blogCardAttributes(getBlogPostUrl(post.slug, post.category), "listing", position + 1)} className="group relative flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6 transition-all hover:border-[var(--color-primary)]/20 hover:bg-[var(--surface)] hover:shadow-lg md:p-8">
                   {/* 상단: 카테고리 + 읽기 시간 */}
-                  <div className="mb-4 flex items-center justify-between">
+                  <div className="mb-3 flex items-center justify-between gap-2">
                     <span
-                      className={`rounded-full px-3 py-1 text-sm font-medium ${categoryColors[categorySlug] ?? "bg-[var(--background)] text-[var(--muted)]"}`}
+                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${categoryColors[categorySlug] ?? "bg-[var(--background)] text-[var(--muted)]"}`}
                     >
                       {getCategoryLabel(categorySlug)}
                     </span>
-                    <span className="flex items-center gap-1 text-sm text-[var(--muted-light)]">
-                      <Clock size={14} />
+                    <span className="flex items-center gap-1 text-xs text-[var(--muted)]">
+                      <Clock size={13} aria-hidden="true" />
                       {post.readTime}
                     </span>
                   </div>

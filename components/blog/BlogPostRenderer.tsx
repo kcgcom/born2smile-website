@@ -153,14 +153,14 @@ export function renderSingleBlock(
       );
       const sectionTitle = allExternal ? "공식 참고 자료" : "함께 읽으면 좋은 글";
       const sectionClasses = allExternal
-        ? "rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 via-white to-indigo-50 p-5"
+        ? "rounded-2xl border border-blue-100 bg-blue-50/50 p-5"
         : "rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5";
 
       return (
         <div className={sectionClasses}>
           <div className="mb-4 flex items-center gap-2">
             {allExternal && (
-              <BookOpenText className="h-4 w-4 text-sky-700" aria-hidden="true" />
+              <BookOpenText className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
             )}
             <h2 className="font-headline text-lg font-bold text-[var(--foreground)] md:text-xl">
               {sectionTitle}
@@ -171,7 +171,7 @@ export function renderSingleBlock(
               const external = isExternalHref(item.href);
               const source = external ? getReferenceSource(item.href) : null;
               const cardClasses = external
-                ? "block rounded-xl border border-sky-100 bg-[var(--surface)]/90 p-4 transition-all hover:border-sky-200 hover:shadow-sm"
+                ? "block rounded-xl border border-blue-100 bg-[var(--surface)] p-4 transition-all hover:border-[var(--color-primary)]/30 hover:shadow-sm"
                 : "block rounded-xl bg-[var(--surface)] p-4 transition-shadow hover:shadow-sm";
 
               return (
@@ -252,21 +252,21 @@ export function renderSingleBlock(
       );
     case "researchCallout":
       return (
-        <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 to-white p-5">
+        <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-5">
           <div className="flex items-start gap-3">
-            <div className="shrink-0 mt-0.5 flex h-8 w-8 items-center justify-center rounded-full bg-teal-100">
-              <FlaskConical className="h-4 w-4 text-teal-700" aria-hidden="true" />
+            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary)]/10">
+              <FlaskConical className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
             </div>
-            <div className="flex-1 min-w-0">
-              <h2 className="font-headline text-lg font-bold text-[var(--foreground)] md:text-xl mb-1.5">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-headline mb-1.5 text-lg font-bold text-[var(--foreground)] md:text-xl">
                 {block.title}
               </h2>
-              <p className="text-base leading-relaxed text-[var(--muted)] mb-4">
+              <p className="mb-4 text-base leading-relaxed text-[var(--muted)]">
                 {block.description}
               </p>
               <Link
                 href={block.href}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)]"
               >
                 {block.linkText}
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

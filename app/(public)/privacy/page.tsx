@@ -75,10 +75,13 @@ export default async function PrivacyPage() {
 
       <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
         <div className="mx-auto max-w-2xl px-4">
-          <h1 className="font-headline text-4xl font-bold leading-tight text-gray-900 md:text-5xl">
+          <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
+            Privacy Policy
+          </p>
+          <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
             개인정보처리방침
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-gray-600 md:text-lg">
+          <p className="mt-4 text-base leading-relaxed text-[var(--muted)] md:text-lg">
             {clinicTopic} 이용자의 개인정보를 소중히 여기며 관련 법령을 준수합니다.
           </p>
         </div>

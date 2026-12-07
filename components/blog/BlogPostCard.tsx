@@ -31,7 +31,7 @@ export function BlogPostCard({
         className={`flex h-full flex-col rounded-2xl border border-[var(--border)] p-6 transition-all hover:shadow-lg ${articleSurfaceClass}`}
       >
         <span
-          className={`mb-3 w-fit rounded-full px-3 py-1 text-sm font-medium ${categoryColors[post.category as keyof typeof categoryColors] ?? badgeFallbackClass}`}
+          className={`mb-3 w-fit rounded-md px-2 py-0.5 text-xs font-semibold ${categoryColors[post.category as keyof typeof categoryColors] ?? badgeFallbackClass}`}
         >
           {getCategoryLabel(post.category)}
         </span>

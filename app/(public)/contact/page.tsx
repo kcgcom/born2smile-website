@@ -95,7 +95,7 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-0 text-center md:pb-16 lg:pb-0">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
         <div className="mx-auto max-w-2xl px-4">
           <EmergencyNoticeBanner />
           <FadeIn>
