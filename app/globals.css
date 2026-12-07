@@ -57,13 +57,15 @@ html, body, *, *::before, *::after {
 }
 
 @media (min-width: 64rem) {
-  [data-workspace-scroll] {
+  [data-workspace-scroll],
+  [data-workspace-header-gutter] {
     scrollbar-gutter: stable;
   }
 }
 
 @media (min-width: 85rem) {
-  [data-workspace-scroll] {
+  [data-workspace-scroll],
+  [data-workspace-header-gutter] {
     scrollbar-gutter: stable both-edges;
   }
 }

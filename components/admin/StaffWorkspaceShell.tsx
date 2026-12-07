@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { AdminBrowserPresence } from "./AdminBrowserPresence";
 import { useAdminAuthState } from "./AdminAuthProvider";
 import { DashboardHeader } from "./DashboardHeader";
-import { AdminSurface } from "./AdminChrome";
 import { WorkspaceScrollArea } from "./WorkspaceScrollArea";
 import { STAFF_CLOSURES, STAFF_HOME, STAFF_INSURANCE_FORMS, STAFF_POSTS, STAFF_REVIEW_GUIDE } from "@/lib/admin-access";
 
@@ -25,33 +24,38 @@ export function StaffWorkspaceShell({ children }: { children: React.ReactNode })
     <AdminBrowserPresence />
     <DashboardHeader staff canReturnToAdmin={access?.isOwner} />
     <WorkspaceScrollArea>
-      <div className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:static lg:border-0 lg:bg-transparent lg:px-6 lg:pt-9">
-        <div className="mx-auto max-w-7xl px-2 py-1 sm:px-6 lg:px-0 lg:py-0">
-          <AdminSurface tone="white" className="border-0 bg-transparent shadow-none lg:mb-5 lg:rounded-2xl lg:border lg:border-slate-200/80 lg:bg-white lg:p-2 lg:shadow-sm">
-            <nav
-              aria-label="직원 업무 메뉴"
-              className="no-scrollbar flex items-center justify-between gap-1 overflow-x-auto whitespace-nowrap max-[359px]:gap-0.5 sm:justify-start sm:gap-1.5 lg:w-fit lg:rounded-xl lg:bg-slate-100 lg:p-1"
-            >
+      <div className="lg:px-6">
+        <div className="lg:mx-auto lg:flex lg:max-w-7xl">
+          <nav
+            aria-label="직원 업무 메뉴"
+            className="sticky top-0 z-40 border-b border-slate-200/80 bg-white lg:top-0 lg:-ml-1 lg:h-[calc(100dvh-4.5rem)] lg:w-53 lg:shrink-0 lg:self-start lg:overflow-y-auto lg:border-b-0 lg:border-r lg:border-slate-200/70 lg:bg-transparent"
+          >
+            <div className="no-scrollbar mx-auto flex max-w-7xl items-center justify-between gap-1 overflow-x-auto whitespace-nowrap px-2 py-1 max-[359px]:gap-0.5 sm:justify-start sm:gap-1.5 sm:px-6 lg:mx-0 lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible lg:py-9 lg:pl-1 lg:pr-3">
               {STAFF_NAV.map(({ href, label }) => {
                 const current = pathname === href ? "page" : href !== STAFF_HOME && pathname.startsWith(`${href}/`) ? "location" : undefined;
+                const active = Boolean(current);
                 return (
                   <Link
                     key={href}
                     href={href}
                     aria-current={current}
-                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-center text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-100/80 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] aria-[current]:bg-blue-50 aria-[current]:font-semibold aria-[current]:text-[var(--color-primary-dark)] max-[359px]:px-1 max-[359px]:text-xs sm:px-3.5 sm:text-sm lg:px-4 lg:text-slate-700 lg:hover:bg-slate-200/70 lg:aria-[current]:bg-white lg:aria-[current]:text-blue-900 lg:aria-[current]:shadow-2xs"
+                    className={`relative inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2 text-center text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] max-[359px]:px-1 max-[359px]:text-xs sm:px-3.5 sm:text-sm lg:flex lg:min-h-9 lg:justify-start lg:pr-3 lg:pl-4 lg:text-left ${
+                      active
+                        ? "bg-blue-50 font-semibold text-[var(--color-primary-dark)] lg:bg-white lg:shadow-2xs lg:ring-1 lg:ring-blue-600/15 lg:before:absolute lg:before:inset-y-2 lg:before:left-0 lg:before:w-0.5 lg:before:rounded-full lg:before:bg-[var(--color-primary)]"
+                        : "font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 lg:hover:bg-white/70"
+                    }`}
                   >
                     {label}
                   </Link>
                 );
               })}
-            </nav>
-          </AdminSurface>
-        </div>
-      </div>
-      <div className="px-3 sm:px-6">
-        <div className="mx-auto max-w-7xl py-4 sm:py-6 lg:pt-0 lg:pb-9">
-          {children}
+            </div>
+          </nav>
+          <div className="min-w-0 flex-1">
+            <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-6 lg:mx-0 lg:max-w-none lg:px-0 lg:py-9 lg:pl-6 xl:pl-8">
+              {children}
+            </div>
+          </div>
         </div>
       </div>
     </WorkspaceScrollArea>

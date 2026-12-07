@@ -67,14 +67,14 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         data-workspace-header-bar
         className="relative z-50 shrink-0 border-x-0 border-t-0 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] lg:h-18"
       >
-        <div className="px-3 sm:px-6 lg:h-full">
+        <div data-workspace-header-gutter className="px-3 sm:px-6 lg:h-full lg:overflow-y-auto">
         <header
           data-workspace-header
           className="mx-auto flex max-w-7xl items-center justify-between gap-2 py-2 sm:gap-3 sm:py-3 md:gap-4 lg:h-full lg:py-2"
         >
         <div className="min-w-0 flex-1">
-          <div className={`flex min-w-0 items-center gap-2 sm:gap-6 ${staff ? "" : "lg:gap-0"}`}>
-            <div className={`flex min-w-0 items-center ${staff ? "" : "lg:w-58 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8"}`}>
+          <div className="flex min-w-0 items-center gap-2 sm:gap-6 lg:gap-0">
+            <div className="flex min-w-0 items-center lg:w-58 lg:shrink-0 lg:pr-6 xl:w-60 xl:pr-8">
               <Link href="/" className="flex min-h-11 min-w-0 items-center gap-1.5 transition-opacity hover:opacity-80 sm:gap-2">
                 <Image
                   src="/images/Logo_SNU.png"

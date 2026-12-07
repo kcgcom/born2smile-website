@@ -23,7 +23,6 @@ interface PostsSummaryCardsProps {
 interface PostsFilterPanelProps {
   blogStats: BlogStats;
   searchQuery: string;
-  filteredCount: number;
   categoryFilter: BlogCategoryFilter;
   tagFilter: string;
   tagOptions: string[];
@@ -102,7 +101,6 @@ export function PostsSummaryCards({ blogStats, statusFilter, onStatusFilterChang
 export function PostsFilterPanel({
   blogStats,
   searchQuery,
-  filteredCount,
   categoryFilter,
   tagFilter,
   tagOptions,
@@ -230,7 +228,6 @@ export function PostsFilterPanel({
           </AdminActionButton>
         </div>
       </div>
-      <p className="mt-2 text-xs font-medium text-[var(--muted)]">{filteredCount.toLocaleString("ko-KR")}개 표시</p>
 
       {hasActiveFilters && (
         <div className={`mt-3 flex flex-wrap items-center gap-2 text-xs ${filtersOpen ? "" : "max-lg:hidden"}`}>

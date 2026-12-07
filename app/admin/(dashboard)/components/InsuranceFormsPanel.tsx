@@ -109,15 +109,15 @@ export function InsuranceFormsPanel() {
   function selectForm(id: string) {
     setNotice("");
     setSelectedId(id);
-    if (window.matchMedia("(width < 64rem)").matches) {
+    if (window.matchMedia("(width < 80rem)").matches) {
       preview.current?.focus({ preventScroll: true });
       preview.current?.scrollIntoView({ block: "start" });
     }
   }
 
   return (
-    <AdminSurface tone="white" className="mx-auto max-w-7xl rounded-2xl p-4 sm:p-6">
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="min-w-0 space-y-4">
           <h1 className="text-xl font-bold">치과보험 진료확인서</h1>
           <div className="flex items-center gap-2">
@@ -143,11 +143,11 @@ export function InsuranceFormsPanel() {
             </AdminActionButton>}
           </div>}
 
-          {!!forms?.length && <ul aria-label="보험 양식 목록" className="grid grid-cols-2 items-start gap-2 lg:max-h-[70vh] lg:overflow-y-auto lg:p-1">
+          {!!forms?.length && <ul aria-label="보험 양식 목록" className="grid grid-cols-2 items-stretch gap-2 xl:max-h-[70vh] xl:overflow-y-auto xl:p-1">
             {forms.map((form) => (
-              <li key={form.id} className="relative min-w-0 rounded-xl border border-slate-200">
+              <li key={form.id} className="relative flex min-w-0 flex-col rounded-xl border border-slate-200">
                 <button type="button" onClick={() => selectForm(form.id)} aria-pressed={selectedId === form.id} aria-controls="insurance-form-preview"
-                  className="block min-h-24 w-full rounded-xl px-2 py-3 text-left [overflow-wrap:anywhere] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 aria-pressed:bg-blue-50 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-blue-600 sm:pr-10 sm:pl-3">
+                  className="block min-h-24 w-full flex-1 rounded-xl px-2 py-3 text-left [overflow-wrap:anywhere] hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-blue-700 aria-pressed:bg-blue-50 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-blue-600 sm:pr-10 sm:pl-3">
                   <span className="block min-h-8 break-keep pr-9 font-semibold sm:min-h-0 sm:pr-0">{form.insurer}</span>
                   <InsuranceFormCardTitle insurer={form.insurer} title={form.title} />
                 </button>

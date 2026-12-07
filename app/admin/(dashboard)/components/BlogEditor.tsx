@@ -152,29 +152,33 @@ export default function BlogEditor({
         tone="white"
         className={`relative z-10 flex w-full flex-col ${
           isPage
-            ? "mx-auto max-w-5xl overflow-visible rounded-[2rem] shadow-xl shadow-slate-950/8"
+            ? "overflow-visible rounded-2xl shadow-sm"
             : "h-full max-w-2xl overflow-hidden rounded-none border-y-0 border-r-0 shadow-2xl"
         }`}
       >
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between rounded-t-[inherit] border-b border-[var(--border)] bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] px-6 py-4 text-white">
+        <div className={`flex shrink-0 items-center justify-between rounded-t-[inherit] border-b border-[var(--border)] px-4 py-3.5 sm:px-6 sm:py-4 ${
+          isPage
+            ? "bg-white text-[var(--foreground)]"
+            : "bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(30,41,59,0.94))] text-white"
+        }`}>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold">
-                {mode === "create" ? "새 포스트 작성" : "포스트 수정"}
+              <h2 className="text-base font-bold sm:text-lg">
+                {isPage ? "원고 내용" : mode === "create" ? "새 포스트 작성" : "포스트 수정"}
               </h2>
-              <AdminPill tone="amber">
+              <AdminPill tone={isPage ? "white" : "amber"}>
                 {mode === "create" ? "작성" : "편집"}
               </AdminPill>
             </div>
-            <p className="mt-1 text-sm text-slate-300">
+            <p className={`mt-1 text-sm ${isPage ? "text-[var(--muted)]" : "text-slate-300"}`}>
               블로그 메타 정보와 본문 블록을 한 번에 관리합니다.
             </p>
           </div>
           <AdminActionButton
             onClick={handleClose}
-            tone="ghost"
-            className="rounded-full border-white/10 bg-white/6 p-2 text-white"
+            tone={isPage ? "dark" : "ghost"}
+            className={isPage ? "size-11 rounded-xl p-0!" : "rounded-full border-white/10 bg-white/6 p-2 text-white"}
             aria-label="닫기"
           >
             <X className="h-5 w-5" />

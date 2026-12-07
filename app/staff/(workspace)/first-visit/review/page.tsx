@@ -31,7 +31,7 @@ const COPY_ACTIONS = [
 
 export default function StaffReviewGuidePage() {
   return (
-    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+    <AdminSurface tone="white" className="max-w-3xl rounded-2xl p-4 sm:p-6">
       <h1 className="text-xl font-bold">리뷰 안내</h1>
       <p className="mt-2 break-keep text-sm text-slate-600">
         진료를 마친 환자에게 문자나 카카오톡으로 보낼 후기 안내입니다.

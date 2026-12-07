@@ -286,12 +286,12 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
 
   return (
     <div className="space-y-6">
-      <AdminSurface tone="white" className="rounded-3xl p-6">
+      <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-lg font-bold text-[var(--foreground)]">
+            <h1 className="text-lg font-bold text-[var(--foreground)]">
               {mode === "create" ? "새 포스트 작성" : "포스트 편집"}
-            </h2>
+            </h1>
             <p className="mt-1 text-sm text-[var(--muted)]">
               {canPublish ? "내용을 확인하고 초안을 저장한 뒤 미리보기와 발행 설정을 진행하세요." : "원고를 작성하거나 수정한 뒤 원장에게 검토를 요청할 수 있습니다."}
             </p>
@@ -313,7 +313,7 @@ export function BlogEditorScreen({ mode, slug }: BlogEditorScreenProps) {
                 공개 페이지 (새 창)
               </AdminActionLink>
             )}
-            {isPublic && savedPost && (
+            {canPublish && isPublic && savedPost && (
               <AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts?performance=${encodeURIComponent(savedPost.slug)}`)}>
                 포스트 성과
               </AdminActionLink>
