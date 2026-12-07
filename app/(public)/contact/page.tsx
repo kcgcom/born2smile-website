@@ -154,7 +154,7 @@ export default async function ContactPage() {
                 </div>
               </TrackedAnchor>
 
-              {links.kakaoChannel ? (
+              {links.kakaoChannel && (
                 <TrackedAnchor
                   href={links.kakaoChannel}
                   event="contact_kakao_click"
@@ -176,11 +176,6 @@ export default async function ContactPage() {
                     <div className="text-sm font-bold">채널 바로가기</div>
                   </div>
                 </TrackedAnchor>
-              ) : (
-                <p className="flex items-center gap-2 text-sm text-[var(--muted)]">
-                  <MessageCircle size={16} aria-hidden="true" className="shrink-0" />
-                  카카오톡 상담 채널은 준비 중입니다.
-                </p>
               )}
 
               {/* 진료시간 */}
@@ -228,13 +223,13 @@ export default async function ContactPage() {
                 )}
                 {hours.exceptions.length > 0 && (
                   <div className="mt-3 border-t border-[var(--border)] pt-3">
-                    <p className="text-sm font-medium text-[var(--foreground)]">운영 예외 / 날짜별 공지</p>
+                    <p className="text-sm font-medium text-[var(--foreground)]">임시 휴진 · 진료시간 변경 안내</p>
                     <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
                       {hours.exceptions.map((exception, index) => (
                         <li key={`${exception.date}-${index}`}>
                           <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
                           <span className="ml-2">
-                            {exception.time || (exception.open ? "운영시간 미설정" : "휴진")}
+                            {exception.time || (exception.open ? "변경 진료 (전화 문의)" : "휴진")}
                           </span>
                           {exception.note ? <span className="ml-2 text-[var(--muted)]">· {exception.note}</span> : null}
                         </li>
@@ -261,6 +256,8 @@ export default async function ContactPage() {
                 markerOffsetY={0.18}
                 showZoomControl
                 labelPlacement="right"
+                clinicName={clinic.name}
+                clinicAddress={clinic.address}
               />
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6">
                 <p className="font-medium text-[var(--foreground)]">{clinic.name}</p>

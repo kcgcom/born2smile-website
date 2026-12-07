@@ -39,12 +39,14 @@ export async function generateMetadata({
   // 스케일링 페이지는 타겟 키워드를 포함한 맞춤 메타데이터 사용
   if (slug === "scaling") {
     const scalingOgTitle = `안아픈 스케일링 | 에어플로우 스케일링 | ${CLINIC.name}`;
+    const scalingBaseDesc =
+      `에어플로우를 활용해 시림과 통증 부담을 줄이고 착색·치태를 부드럽게 제거하는 스케일링 정보를 제공합니다. 김포 한강신도시 장기동 ${CLINIC.name}에서 건강보험 적용 기준, 권장 주기, 시술 전후 주의사항과 홈케어 관리법을 안내합니다.`;
     const scalingDesc = fitMetaDescription(
-      "에어플로우를 활용해 시림과 통증 부담을 줄이고 착색·치태를 부드럽게 제거하는 스케일링 정보를 제공합니다. 김포 한강신도시 장기동 서울본치과에서 건강보험 적용 기준, 권장 주기, 시술 전후 주의사항과 홈케어 관리법까지 자세히 안내합니다. 정기 검진과 예방치료 계획 수립에 도움이 됩니다.",
-      TREATMENT_META_PAD,
+      scalingBaseDesc,
+      "정기 검진과 예방치료 계획 수립에 도움이 됩니다.",
     );
     const scalingPageDesc = fitMetaDescription(
-      `김포 스케일링 잘하는 치과, ${CLINIC.name}. ${scalingDesc}`,
+      `김포 스케일링 잘하는 치과, ${CLINIC.name}. ${scalingBaseDesc}`,
       TREATMENT_META_PAD,
     );
     return {
@@ -74,8 +76,9 @@ export async function generateMetadata({
     };
   }
 
+  const firstSentence = detail.description.split(/(?<=\.)\s+/)[0] ?? detail.description;
   const description = fitMetaDescription(
-    `김포 ${detail.name} 잘하는 치과, ${CLINIC.name}. ${detail.subtitle}. ${detail.description.slice(0, 70)} 치료 대상과 과정, 통증 관리, 내원 전후 주의사항까지 자세히 안내합니다.`,
+    `김포 ${detail.name} 잘하는 치과, ${CLINIC.name}. ${detail.subtitle}. ${firstSentence} 치료 대상과 과정, 통증 관리, 내원 전후 주의사항까지 자세히 안내합니다.`,
     TREATMENT_META_PAD,
   );
   const ogTitle = `김포 ${detail.name} | ${CLINIC.name}`;

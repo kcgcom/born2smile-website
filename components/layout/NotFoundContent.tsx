@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { CLINIC } from "@/lib/constants";
+import { getSiteClinic } from "@/lib/site-config-supabase";
 
-export function NotFoundContent() {
+export async function NotFoundContent() {
+  const clinic = await getSiteClinic();
+
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
       <h1 className="font-headline text-6xl font-bold text-gray-900">404</h1>
@@ -19,10 +21,10 @@ export function NotFoundContent() {
           홈으로 돌아가기
         </Link>
         <a
-          href={CLINIC.phoneHref}
+          href={clinic.phoneHref}
           className="rounded-full border border-gray-200 px-6 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
         >
-          전화 상담 {CLINIC.phone}
+          전화 상담 {clinic.phone}
         </a>
       </div>
     </div>

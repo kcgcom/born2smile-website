@@ -18,6 +18,7 @@ import { CLINIC, DOCTORS, STAFF, BASE_URL } from "@/lib/constants";
 import { getSiteClinic, getSiteHours } from "@/lib/site-config-supabase";
 import { getBreadcrumbJsonLd, getDoctorJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
+import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { KakaoMap } from "@/components/ui/KakaoMap";
 
 
@@ -75,6 +76,7 @@ export default async function AboutPage() {
       {/* ───────────── 히어로 ───────────── */}
       <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
         <div className="mx-auto max-w-2xl px-4">
+          <EmergencyNoticeBanner />
           <FadeIn>
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               About Us
@@ -348,7 +350,7 @@ export default async function AboutPage() {
                     <item.icon size={24} className="text-[var(--color-primary)]" />
                   </div>
                   <h3 className="text-xl font-bold text-[var(--foreground)]">{item.name}</h3>
-                  <p className="mb-3 text-sm text-[var(--color-muted)]">{item.nameEn}</p>
+                  <p className="mb-3 text-sm text-[var(--muted)]">{item.nameEn}</p>
                   <p className="mb-1 text-sm font-medium text-[var(--color-gold-text)]">
                     {item.tagline}
                   </p>
@@ -430,13 +432,13 @@ export default async function AboutPage() {
                   )}
                   {hours.exceptions.length > 0 && (
                     <div className="mt-3 border-t border-[var(--border)] pt-3">
-                      <p className="font-medium text-[var(--foreground)]">운영 예외 / 날짜별 공지</p>
+                      <p className="font-medium text-[var(--foreground)]">임시 휴진 · 진료시간 변경 안내</p>
                       <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
                         {hours.exceptions.map((exception, index) => (
                           <li key={`${exception.date}-${index}`}>
                             <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
                             <span className="ml-2">
-                              {exception.time || (exception.open ? "운영시간 미설정" : "휴진")}
+                              {exception.time || (exception.open ? "변경 진료 (전화 문의)" : "휴진")}
                             </span>
                             {exception.note ? <span className="ml-2 text-[var(--muted)]">· {exception.note}</span> : null}
                           </li>
@@ -456,7 +458,11 @@ export default async function AboutPage() {
               </h2>
 
               {/* 카카오맵 */}
-              <KakaoMap className="mb-6 aspect-[4/3]" />
+              <KakaoMap
+                className="mb-6 aspect-[4/3]"
+                clinicName={clinic.name}
+                clinicAddress={clinic.address}
+              />
 
               <div className="space-y-3 text-base">
                 <div className="flex items-start gap-3">

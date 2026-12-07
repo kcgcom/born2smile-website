@@ -127,7 +127,11 @@ export function ResearchPapersView({ page }: Props) {
           {saveError}
         </p>
       )}
-      {page.papers.map((paper, index) => {
+      {page.papers.length === 0 ? (
+        <p className="rounded-2xl border border-gray-200 bg-gray-50 px-6 py-10 text-center text-sm text-gray-600">
+          등록된 연구 자료가 아직 없습니다.
+        </p>
+      ) : page.papers.map((paper, index) => {
         const isEditing = isEditMode && editingIndex === index;
         const currentPaper = isEditing && draft ? draft : paper;
 
@@ -287,6 +291,7 @@ export function ResearchPapersView({ page }: Props) {
             </div>
 
             {/* 핵심 수치 */}
+            {(isEditing || currentPaper.keyFindings.length > 0) && (
             <div className="px-6 py-5 border-b border-gray-100">
               <div className="flex items-center justify-between mb-4">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
@@ -355,6 +360,7 @@ export function ResearchPapersView({ page }: Props) {
                 </div>
               )}
             </div>
+            )}
 
             {/* 요약 */}
             <div className="px-6 py-5 border-b border-gray-100">
@@ -376,6 +382,7 @@ export function ResearchPapersView({ page }: Props) {
             </div>
 
             {/* 임상적 시사점 */}
+            {(isEditing || currentPaper.clinicalNote) && (
             <div className="px-6 py-5 border-b border-gray-100">
               <div className="flex-1">
                 <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-1.5">
@@ -390,14 +397,13 @@ export function ResearchPapersView({ page }: Props) {
                     className={textareaCls}
                   />
                 ) : (
-                  currentPaper.clinicalNote && (
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {currentPaper.clinicalNote}
-                    </p>
-                  )
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    {currentPaper.clinicalNote}
+                  </p>
                 )}
               </div>
             </div>
+            )}
 
             {/* 원문 링크 */}
             <div className="px-6 py-4">

@@ -160,8 +160,8 @@ export default async function BlogCategoryPage({
         <div className="mx-auto max-w-6xl px-4 md:px-6 lg:px-8">
           <FadeIn>
             <div className="lg:max-w-5xl xl:max-w-6xl">
-              <p className="mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
-                Health Column Hub
+              <p className="mb-3 text-sm font-medium text-[var(--color-gold-text)]">
+                건강칼럼 · {categoryLabel}
               </p>
               <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
                 {hub.heroTitle}
@@ -186,15 +186,12 @@ export default async function BlogCategoryPage({
       </section>
 
       <section className="bg-[var(--surface)] px-4 py-5 md:px-6 md:py-6 lg:px-8">
-        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="mx-auto max-w-6xl">
           <div className="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm md:p-6">
-            <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
-              Who It Helps
-            </p>
-            <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
+            <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
               이런 분께 도움이 됩니다
             </h2>
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--foreground)] md:text-base">
+            <ul className="mt-3 grid gap-x-8 gap-y-2 text-sm leading-relaxed text-[var(--foreground)] md:grid-cols-2 md:text-base">
               {hub.audience.map((item) => (
                 <li key={item} className="flex gap-3">
                   <span className="mt-0.5 text-[var(--color-primary)]">•</span>
@@ -203,20 +200,6 @@ export default async function BlogCategoryPage({
               ))}
             </ul>
           </div>
-
-          <div className="rounded-3xl border border-blue-100 bg-blue-50/60 p-4 md:p-6">
-            <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
-              Reading Guide
-            </p>
-            <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
-              처음 읽는다면 이렇게 보세요
-            </h2>
-            <ol className="mt-3 space-y-2 text-sm leading-relaxed text-[var(--foreground)] md:text-base">
-              <li><strong className="text-[var(--foreground)]">1.</strong> 추천 질문에서 자주 묻는 질문의 핵심 답을 먼저 확인합니다.</li>
-              <li><strong className="text-[var(--foreground)]">2.</strong> 상황별 섹션에서 내 고민과 가까운 글을 고릅니다.</li>
-              <li><strong className="text-[var(--foreground)]">3.</strong> 전체 글 목록에서 더 깊은 주제를 차근차근 읽어 나갑니다.</li>
-            </ol>
-          </div>
         </div>
       </section>
 
@@ -224,10 +207,7 @@ export default async function BlogCategoryPage({
         <section id="hub-questions" className="scroll-mt-24 bg-[var(--surface)] px-4 py-8 md:px-6 md:py-10 lg:px-8">
           <div className="container-narrow">
             <div className="mb-5 md:mb-6">
-              <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
-                Common Questions
-              </p>
-              <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
+              <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                 자주 찾는 질문부터 읽어보세요
               </h2>
             </div>
@@ -270,10 +250,7 @@ export default async function BlogCategoryPage({
         <section id="hub-paths" className="scroll-mt-24 bg-[var(--background)] px-4 py-10 md:px-6 md:py-14 lg:px-8">
           <div className="container-narrow">
             <div className="mb-6 md:mb-8">
-              <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
-                Curated Paths
-              </p>
-              <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
+              <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                 상황별로 읽기
               </h2>
             </div>
@@ -317,10 +294,7 @@ export default async function BlogCategoryPage({
         <div className="mx-auto max-w-6xl rounded-3xl border border-[var(--border)] bg-gradient-to-r from-blue-50 to-[var(--surface)] p-5 md:p-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="max-w-none lg:max-w-3xl xl:max-w-4xl">
-              <p className="text-sm font-semibold tracking-wide text-[var(--color-gold-text)] uppercase">
-                Next Step
-              </p>
-              <h2 className="mt-2 font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
+              <h2 className="font-headline text-2xl font-bold leading-snug text-[var(--foreground)] md:text-3xl">
                 읽은 내용을 진료 안내와 함께 정리해 보세요
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] md:text-base">

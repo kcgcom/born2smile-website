@@ -70,9 +70,18 @@ export default function QuestionFeedback({ slug, category }: { slug: string; cat
         method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug, visitorId: visitor.current, answer: nextAnswer }),
       });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message ?? "응답을 저장하지 못했습니다. 다시 시도해 주세요.");
-      if (result.ignored) { setMessage("관리자 응답은 저장하지 않습니다."); return; }
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        setMessage(typeof result?.message === "string" && result.message.trim()
+          ? result.message
+          : "응답을 저장하지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
+      if (result?.ignored) { setMessage("관리자 응답은 저장하지 않습니다."); return; }
+      if (!result?.data?.id) {
+        setMessage("응답을 저장하지 못했습니다. 다시 시도해 주세요.");
+        return;
+      }
       setSubmittedAnswer({ key: storageKey, value: nextAnswer });
       try { localStorage.setItem(storageKey, JSON.stringify({ answer: nextAnswer })); } catch {}
       captureEvent("blog_question_feedback", {
@@ -80,7 +89,7 @@ export default function QuestionFeedback({ slug, category }: { slug: string; cat
         feedback_id: result.data.id, feedback_updated_at: result.data.updatedAt,
       }, { ga4: false });
       setMessage("응답 감사합니다. 글을 보완하는 데 참고하겠습니다.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "응답을 저장하지 못했습니다."); }
+    } catch { setMessage("일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."); }
     finally { busy.current = false; setSaving(false); }
   }
 

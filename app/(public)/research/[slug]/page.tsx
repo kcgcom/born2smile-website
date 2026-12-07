@@ -92,7 +92,7 @@ export default async function ResearchPageDetail({ params }: Props) {
         </div>
       </section>
 
-      <ResearchDisclaimer />
+      <ResearchDisclaimer maxWidth="3xl" />
 
       {/* 논문 목록 */}
       <section className="section-padding bg-[var(--surface)]">

@@ -162,22 +162,6 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
     return posts;
   }, [initialPosts, today]);
 
-  // 스크롤 시 자동으로 다음 페이지 로드
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisibleCount((prev) => prev + POSTS_PER_PAGE);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   const filteredPosts = useMemo(() => shuffledPosts.filter((post) => {
     const categoryMatch =
       activeCategory === "all" || post.category === activeCategory;
@@ -194,6 +178,23 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
   const visiblePosts = filteredPosts.slice(0, visibleCount);
   const hasMore = visibleCount < filteredPosts.length;
   const resultCountText = `${filteredPosts.length}개의 글`;
+
+  // 스크롤 시 자동으로 다음 페이지 로드 (hasMore가 false→true로 바뀔 때 센티넬 재관찰)
+  useEffect(() => {
+    if (!hasMore) return;
+    const el = sentinelRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisibleCount((prev) => prev + POSTS_PER_PAGE);
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore]);
 
   const updateCategoryScrollEdges = useCallback(() => {
     const scroller = categoryScrollRef.current;
@@ -346,7 +347,7 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
               className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 activeCategory === "all"
                   ? "bg-[var(--color-primary)] text-white"
-                  : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--surface)]"
+                  : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--border)]/60 hover:text-[var(--foreground)]"
               }`}
             >
               전체
@@ -360,7 +361,7 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
                 className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                   activeCategory === cat
                     ? "bg-[var(--color-primary)] text-white"
-                    : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--surface)]"
+                    : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--border)]/60 hover:text-[var(--foreground)]"
                 }`}
               >
                 {getCategoryLabel(cat)}
@@ -462,14 +463,14 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
         {filteredPosts.length === 0 && (
           <div className="py-20 text-center" role="status">
             <p className="text-[var(--muted)]">
-              {searchQuery.trim()
-                ? `"${searchQuery.trim()}"에 대한 검색 결과가 없습니다.`
+              {debouncedQuery.trim()
+                ? `"${debouncedQuery.trim()}"에 대한 검색 결과가 없습니다.`
                 : "해당 조건의 글이 아직 없습니다."}
             </p>
             {(activeCategory !== "all" || searchQuery.trim()) && (
               <button
                 onClick={resetFilters}
-                className="mt-4 inline-flex min-h-11 items-center rounded-full border border-[var(--border)] px-5 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface)]"
+                className="mt-4 inline-flex min-h-11 items-center rounded-full border border-[var(--border)] px-5 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--background)]"
               >
                 필터 초기화
               </button>

@@ -63,6 +63,17 @@ interface KakaoMapProps {
   markerOffsetY?: number;
   showZoomControl?: boolean;
   labelPlacement?: "above" | "right";
+  clinicName?: string;
+  clinicAddress?: string;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 // Cloud Secret Manager에서 주입된 값에 공백/줄바꿈이 포함될 수 있으므로 trim 처리
@@ -77,6 +88,8 @@ export function KakaoMap({
   markerOffsetY = 0,
   showZoomControl = false,
   labelPlacement = "above",
+  clinicName = CLINIC.name,
+  clinicAddress = CLINIC.address,
 }: KakaoMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const zoomBy = useRef<((step: number) => void) | null>(null);
@@ -115,7 +128,7 @@ export function KakaoMap({
           level: zoomLevel,
         });
 
-        const infoContent = `<div style="padding:5px 10px;font-size:15px;font-weight:600;white-space:nowrap;">${CLINIC.name}</div>`;
+        const infoContent = `<div style="padding:5px 10px;font-size:15px;font-weight:600;white-space:nowrap;">${escapeHtml(clinicName)}</div>`;
 
         const createMarker = (position: unknown) => {
           map.setCenter(position);
@@ -138,7 +151,7 @@ export function KakaoMap({
             const label = document.createElement("div");
             label.className =
               "ml-4 -translate-y-6 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-sm";
-            label.textContent = CLINIC.name;
+            label.textContent = clinicName;
 
             new kakao.maps.CustomOverlay({
               map,
@@ -159,7 +172,7 @@ export function KakaoMap({
 
         // 주소로 좌표 검색
         const geocoder = new kakao.maps.services.Geocoder();
-        geocoder.addressSearch(CLINIC.address, (result, status) => {
+        geocoder.addressSearch(clinicAddress, (result, status) => {
           if (
             status === kakao.maps.services.Status.OK &&
             result.length > 0
@@ -178,7 +191,7 @@ export function KakaoMap({
         queueMicrotask(() => setError(true));
       }
     }
-  }, [error, labelPlacement, markerOffsetY, showZoomControl, zoomLevel]);
+  }, [clinicAddress, clinicName, error, labelPlacement, markerOffsetY, showZoomControl, zoomLevel]);
 
   if (error) {
     return (
@@ -188,7 +201,7 @@ export function KakaoMap({
         <div className="text-center">
           <p className="text-sm text-gray-500">지도를 불러올 수 없습니다</p>
           <a
-            href={`https://map.kakao.com/link/search/${encodeURIComponent(CLINIC.address)}`}
+            href={`https://map.kakao.com/link/search/${encodeURIComponent(clinicAddress)}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)] underline"
@@ -203,7 +216,7 @@ export function KakaoMap({
   return (
     <div
       role={showZoomControl ? "group" : "img"}
-      aria-label={`${CLINIC.name} 위치 지도 - ${CLINIC.address}`}
+      aria-label={`${clinicName} 위치 지도 - ${clinicAddress}`}
       className={`relative rounded-2xl border border-gray-200 ${className}`}
     >
       <div ref={mapRef} className="absolute inset-0 overflow-hidden rounded-[inherit]" />

@@ -1,5 +1,5 @@
 import { ArrowRight, Phone } from "lucide-react";
-import { CLINIC } from "@/lib/constants";
+import { getSiteClinic, type ResolvedSiteClinic } from "@/lib/site-config-supabase";
 import { FadeIn } from "@/components/ui/Motion";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
@@ -9,14 +9,17 @@ interface CTABannerProps {
   description: string;
   pageType?: string;
   slug?: string;
+  clinic?: Pick<ResolvedSiteClinic, "phone" | "phoneHref">;
 }
 
-export function CTABanner({
+export async function CTABanner({
   heading,
   description,
   pageType,
   slug,
+  clinic,
 }: CTABannerProps) {
+  const resolvedClinic = clinic ?? (await getSiteClinic());
   const properties = {
     cta_location: "cta_banner",
     page_type: pageType,
@@ -43,14 +46,14 @@ export function CTABanner({
               <ArrowRight size={18} />
             </TrackedLink>
             <TrackedAnchor
-              href={CLINIC.phoneHref}
+              href={resolvedClinic.phoneHref}
               event="cta_phone_click"
               properties={properties}
               className="inline-flex items-center gap-2 rounded-full bg-white px-8 py-4 text-base font-medium text-[var(--color-primary)] transition-colors hover:bg-white/90"
-              aria-label={`전화 상담 ${CLINIC.phone}`}
+              aria-label={`전화 상담 ${resolvedClinic.phone}`}
             >
               <Phone size={18} aria-hidden="true" />
-              전화 상담 {CLINIC.phone}
+              전화 상담 {resolvedClinic.phone}
             </TrackedAnchor>
           </div>
         </div>

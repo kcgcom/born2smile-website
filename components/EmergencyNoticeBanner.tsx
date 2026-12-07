@@ -46,8 +46,8 @@ export function EmergencyNoticeBanner() {
   return (
     <div aria-live="polite">
       {notice && (
-        <aside aria-label="긴급 공지" className="mx-auto mb-5 max-w-2xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">
-          <p className="font-semibold">긴급 공지</p>
+        <aside aria-label="진료 안내" className="mx-auto mb-5 max-w-2xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">
+          <p className="font-semibold">진료 안내</p>
           <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{notice.message}</p>
         </aside>
       )}

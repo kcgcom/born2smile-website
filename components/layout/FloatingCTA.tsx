@@ -8,7 +8,7 @@ import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
-import type { PublicSiteHours } from "@/lib/site-config-supabase";
+import type { PublicSiteHours, ResolvedSiteClinic } from "@/lib/site-config-supabase";
 import { getClinicStatus, type ClinicStatusInfo } from "@/lib/date";
 
 const NAV_ICONS: Record<string, typeof Home> = {
@@ -19,7 +19,13 @@ const NAV_ICONS: Record<string, typeof Home> = {
   "/contact": MessageCircle,
 };
 
-export function FloatingCTA({ hours }: { hours: PublicSiteHours }) {
+export function FloatingCTA({
+  clinic = CLINIC,
+  hours,
+}: {
+  clinic?: Pick<ResolvedSiteClinic, "phoneHref">;
+  hours: PublicSiteHours;
+}) {
   const pathname = usePathname();
   const showDesktopPhone = !pathname.startsWith("/contact");
 
@@ -101,7 +107,7 @@ export function FloatingCTA({ hours }: { hours: PublicSiteHours }) {
           className="fixed bottom-6 right-[max(0.5rem,calc(50%-44rem))] z-40 hidden xl:block"
           data-testid="desktop-floating-cta"
         >
-          <DesktopPhoneButton hours={hours} />
+          <DesktopPhoneButton hours={hours} phoneHref={clinic.phoneHref} />
         </div>
       )}
     </>
@@ -114,7 +120,13 @@ const STATUS_STYLES: Record<ClinicStatusInfo["status"], { dot: string; text: str
   closed: { dot: "bg-[var(--muted-light)]", text: "text-[var(--muted)]" },
 };
 
-function DesktopPhoneButton({ hours }: { hours: PublicSiteHours }) {
+function DesktopPhoneButton({
+  hours,
+  phoneHref,
+}: {
+  hours: PublicSiteHours;
+  phoneHref: string;
+}) {
   const [info, setInfo] = useState<ClinicStatusInfo | null>(null);
 
   useEffect(() => {
@@ -148,7 +160,7 @@ function DesktopPhoneButton({ hours }: { hours: PublicSiteHours }) {
         </div>
       )}
       <TrackedAnchor
-        href={CLINIC.phoneHref}
+        href={phoneHref}
         event="floating_phone_click"
         properties={{ cta_location: "floating_desktop_phone", page_type: "global" }}
         className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg ring-2 ring-blue-200/60 transition-transform hover:scale-110 hover:bg-[var(--color-primary-dark)]"

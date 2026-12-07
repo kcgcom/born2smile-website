@@ -180,7 +180,7 @@ test("공개 긴급 공지는 종료 시각에 다시 로드하지 않아도 사
     json: { notice: { message: "방문 전 전화로 문의해 주세요.", expiresAt: "2026-12-01T18:00:00+09:00" } },
   }));
   await page.goto("/contact");
-  const banner = page.getByRole("complementary", { name: "긴급 공지" });
+  const banner = page.getByRole("complementary", { name: "진료 안내" });
   await expect(banner).toContainText("방문 전 전화로 문의해 주세요.");
   await page.clock.fastForward(61_000);
   await expect(banner).toHaveCount(0);

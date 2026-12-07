@@ -24,10 +24,10 @@ export default async function PublicLayout({
           __html: serializeJsonLd(getClinicJsonLd({ clinic, hours, links })),
         }}
       />
-      <Header />
+      <Header clinic={clinic} />
       <main id="main-content">{children}</main>
       <Footer clinic={clinic} hours={hours} links={links} />
-      <FloatingCTA hours={hours} />
+      <FloatingCTA clinic={clinic} hours={hours} />
       <Script
         src="https://www.googletagmanager.com/gtag/js?id=G-3ZDMMFGP6Z"
         strategy="lazyOnload"

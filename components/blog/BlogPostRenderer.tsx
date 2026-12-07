@@ -151,6 +151,7 @@ export function renderSingleBlock(
       const allExternal = items.every((item) =>
         isExternalHref(item.href),
       );
+      const hasExternal = items.some((item) => isExternalHref(item.href));
       const sectionTitle = allExternal ? "공식 참고 자료" : "함께 읽으면 좋은 글";
       const sectionClasses = allExternal
         ? "rounded-2xl border border-blue-100 bg-blue-50/50 p-5"
@@ -158,13 +159,18 @@ export function renderSingleBlock(
 
       return (
         <div className={sectionClasses}>
-          <div className="mb-4 flex items-center gap-2">
-            {allExternal && (
-              <BookOpenText className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="flex items-center gap-2">
+              {allExternal && (
+                <BookOpenText className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
+              )}
+              <h2 className="font-headline text-lg font-bold text-[var(--foreground)] md:text-xl">
+                {sectionTitle}
+              </h2>
+            </div>
+            {hasExternal && (
+              <p className="text-xs text-[var(--muted)]">외부 참고 자료는 새 창에서 열립니다.</p>
             )}
-            <h2 className="font-headline text-lg font-bold text-[var(--foreground)] md:text-xl">
-              {sectionTitle}
-            </h2>
           </div>
           <div className="space-y-3">
             {items.map((item, position) => {
@@ -199,20 +205,18 @@ export function renderSingleBlock(
                         <p className="font-semibold text-[var(--foreground)]">{item.title}</p>
                       </div>
                       {external && (
-                        <ArrowUpRight
-                          className="mt-0.5 h-4 w-4 shrink-0 text-sky-700"
-                          aria-hidden="true"
-                        />
+                        <>
+                          <ArrowUpRight
+                            className="mt-0.5 h-4 w-4 shrink-0 text-sky-700"
+                            aria-hidden="true"
+                          />
+                          <span className="sr-only">(새 창)</span>
+                        </>
                       )}
                     </div>
                     {item.description && (
                       <p className="mt-1 text-sm leading-relaxed text-[var(--muted)]">
                         {item.description}
-                      </p>
-                    )}
-                    {source?.isOfficial && (
-                      <p className="mt-2 text-xs text-[var(--muted)]">
-                        새 창에서 열리는 공식 환자 안내 자료입니다.
                       </p>
                     )}
                   </div>

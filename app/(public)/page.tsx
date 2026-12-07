@@ -80,8 +80,15 @@ export const metadata: Metadata = {
   },
 };
 
+function hasFinalConsonant(value: string) {
+  const code = value.charCodeAt(value.length - 1);
+  return code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+}
+
 export default async function Home() {
   const clinic = await getSiteClinic();
+  const clinicDisplayName = clinic.name === "서울본치과의원" ? "서울본치과" : clinic.name;
+  const subjectParticle = hasFinalConsonant(clinicDisplayName) ? "이" : "가";
   const websiteJsonLd = getWebSiteJsonLd();
   const breadcrumbJsonLd = getBreadcrumbJsonLd([{ name: "홈", href: "/" }]);
 
@@ -160,7 +167,7 @@ export default async function Home() {
               <div className="px-6 py-10 sm:px-10 md:px-14 md:py-14">
                 {/* 첫 인사 (고운바탕 포인트) */}
                 <p className="font-greeting mb-6 text-xl font-bold leading-snug text-[var(--foreground)] md:text-2xl">
-                  안녕하세요, {CLINIC.name}입니다.
+                  안녕하세요, {clinicDisplayName}입니다.
                 </p>
 
                 {/* 본문 (Pretendard — 장문 가독성·눈 편안함 확보) */}
@@ -168,7 +175,7 @@ export default async function Home() {
                   <p>
                     치과가 편한 곳이 되면 좋겠습니다. 오래 미뤄두었던 치료도
                     부담 없이 꺼내놓을 수 있고, 궁금한 것은 무엇이든 물어볼 수
-                    있는 곳. {CLINIC.name}가 그런 곳이 되고 싶습니다.
+                    있는 곳. {clinicDisplayName}{subjectParticle} 그런 곳이 되고 싶습니다.
                   </p>
                   <p>
                     눈앞의 이익보다, 환자분의 건강한 치아가 저희에게는 더
@@ -195,7 +202,7 @@ export default async function Home() {
                 <div className="mt-10 text-right">
                   <div className="inline-block text-right">
                     <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">
-                      {CLINIC.name}
+                      {clinicDisplayName}
                     </p>
                     <p className="font-greeting mt-1 text-lg font-bold text-[var(--foreground)] md:text-xl">
                       원장 {DOCTORS[0].name} 드림
@@ -219,7 +226,7 @@ export default async function Home() {
               Our Promise
             </p>
             <h2 className="font-headline text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
-              {CLINIC.name}의 6가지 약속
+              {clinicDisplayName}의 6가지 약속
             </h2>
           </FadeIn>
 
@@ -253,7 +260,7 @@ export default async function Home() {
               {
                 num: "06",
                 title: "한 번 인연, 평생 주치의",
-                desc: "치료 후에도 정기 검진과 관리로 끝까지 책임집니다. 평생 주치의가 되겠습니다.",
+                desc: "치료 후에도 정기 검진과 꾸준한 사후 관리로 함께하겠습니다.",
               },
             ].map((item) => (
               <StaggerItem key={item.num}>
@@ -313,7 +320,7 @@ export default async function Home() {
                 환자분들의 이야기
               </h2>
               <p className="mt-4 text-[var(--muted)]">
-                {CLINIC.name}에서 치료받으신 분들의 소중한 후기입니다.
+                {clinicDisplayName}에서 치료받으신 분들의 소중한 후기입니다.
               </p>
             </FadeIn>
 
