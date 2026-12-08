@@ -119,7 +119,7 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
             </div>}
             {reading.counts.eligibleVisits < 30 && <p className="mt-3 text-xs text-slate-500">읽기 표본 부족 · 참고용으로만 확인하세요.</p>}
             {!firstObservation && reading.warnings?.map(warning => <p key={warning} className="mt-2 text-sm text-amber-800">{warning}</p>)}
-            <p className="mt-3 text-xs text-slate-500">KST 기준 · 문의는 같은 세션의 전화·카카오 실행 기준입니다.</p>
+            <p className="mt-3 text-xs text-slate-500">KST 기준 · 문의는 같은 세션의 네이버 예약·전화 클릭 기준입니다.</p>
             </>;
           }}</Source>
           <p className="text-xs text-slate-500">출처별 시간대·수집 대상이 달라 서로 다른 출처의 수치를 나눠 전환율로 계산하지 않습니다.</p>

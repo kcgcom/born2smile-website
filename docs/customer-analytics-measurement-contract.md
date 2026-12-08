@@ -78,7 +78,7 @@
 | 공유 | `blog_post_shared` | `method`는 `shared` 또는 `copied`다. `surface`, `source`, `blog_slug`를 기록한다. 사용자 취소나 실패는 집계에서 제외한다. |
 | 공유 유입 | `blog_share_visit` | `share_source`는 URL의 유입 출처로 유지; 공유 버튼 위치와 같은 의미로 취급하지 않음 |
 | 전화 | `footer_phone_click` 등 전화 클릭 이벤트 | `contact_channel=phone`, 현재 페이지 종류/경로, 버튼 위치 |
-| 카카오 | `contact_kakao_click`, `footer_kakao_channel_click` | `contact_channel=kakao`, 문의 완료로 간주하지 않음 |
+| 네이버 예약 | `naver_booking_click` | `contact_channel=booking`, 실제 예약 완료로 간주하지 않음 |
 | 문의 안내 이동 | `hero_contact_click`, `cta_contact_click`, `floating_contact_nav_click` | 연락 동작과 분리해 navigation으로 집계 |
 | 지도·리뷰 | 기존 footer map/review 이벤트 | 병원 정보 확인/외부 이동으로 별도 표시 |
 
@@ -104,7 +104,7 @@
 | 깊이/시간 단계 비율 | 같은 분모 중 해당 단계에 도달한 세션+글 비율 |
 | 질문 해결 피드백 | 기간 내 세션+글별 최신 저장 응답을 해결 또는 미해결로 집계. 무응답은 분리하며 DB 누적 응답과 모집단이 다름 |
 | 상세 공유 행동률 | 상세에서 shared/copied가 발생한 세션+글 / 같은 상세 방문 세션+글 |
-| 문의 동작 세션 | 전화 또는 카카오 클릭이 하나 이상 있는 고유 세션; 안내 이동 제외 |
+| 문의 동작 세션 | 네이버 예약 또는 전화 클릭이 하나 이상 있는 고유 세션; 안내 이동 제외 |
 | 콘텐츠 이용 후 문의 | 같은 세션에서 해당 글 방문 이후 문의 동작이 있었던 세션; 인과관계 아님 |
 
 본문 반응률은 텍스트 없는 글도 별도 상세 방문 분모로 계산할 수 있지만 유효 읽기율의 eligible 분모와 섞지 않는다. 모든 리포트 응답에는 실제 분모 수를 명시한다.

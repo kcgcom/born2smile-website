@@ -76,7 +76,7 @@ export function BlogReadingPanel({ period, titles }: { period: ReadingPeriod; ti
           rows={data.rows} keyField="slug" emptyMessage="선택 기간에 표시할 글별 읽기 데이터가 없습니다."
         />}
 
-        <details className="mt-3 text-xs text-[var(--muted)]"><summary className="min-h-11 cursor-pointer py-3 font-medium">독자 반응 해석 기준</summary><p className="pb-3 leading-5">글 길이별 활성 시간·도달 깊이로 읽기를 추정하며(세션·글당 1회), 표본 30건 미만은 참고용입니다. 질문 해결은 마지막 선택 기준(미응답 제외), 문의 연관은 같은 세션의 전화·카카오 실행 기준(예약 완료와 다름)입니다.</p></details>
+        <details className="mt-3 text-xs text-[var(--muted)]"><summary className="min-h-11 cursor-pointer py-3 font-medium">독자 반응 해석 기준</summary><p className="pb-3 leading-5">글 길이별 활성 시간·도달 깊이로 읽기를 추정하며(세션·글당 1회), 표본 30건 미만은 참고용입니다. 질문 해결은 마지막 선택 기준(미응답 제외), 문의 연관은 같은 세션의 네이버 예약·전화 클릭 기준(실제 예약·통화 완료와 다름)입니다.</p></details>
         <div className="mt-4 flex items-center gap-3 text-sm">
           <button type="button" disabled={page <= 1} onClick={() => setCursors(value => value.slice(0, -1))} className="rounded-lg border px-3 py-2 disabled:opacity-40">이전 글 목록</button>
           <span>{page}{data.totalPosts !== undefined && data.pageSize ? ` / ${Math.max(1, Math.ceil(data.totalPosts / data.pageSize))}` : ""}</span>

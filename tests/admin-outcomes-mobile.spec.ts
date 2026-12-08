@@ -39,7 +39,7 @@ for (const width of [360, 390]) {
         { ctaLocation: "mobile_sticky_cta", clicks: 120, percentage: 45 },
         { ctaLocation: "header_desktop", clicks: 12, percentage: 5 },
       ],
-      topBlogPosts: [{ slug: post.slug, totalClicks: 1234, phoneClicks: 234, contactClicks: 1000 }],
+      topBlogPosts: [{ slug: post.slug, totalClicks: 1234, phoneClicks: 234, bookingClicks: 1000 }],
       topSharedBlogPosts: [{ slug: post.slug, shareActions: 25, shareVisits: 60, visitRate: 240, copiedShares: 15, nativeShares: 10 }],
     } } }));
     await page.goto("/admin/operations/conversion");

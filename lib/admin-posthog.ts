@@ -1,9 +1,9 @@
 
-import { CTA_EVENTS, PHONE_EVENTS, KAKAO_EVENTS, CONTACT_NAVIGATION_EVENTS } from "@/lib/analytics-events";
+import { CTA_EVENTS, PHONE_EVENTS, BOOKING_EVENTS, CONTACT_NAVIGATION_EVENTS } from "@/lib/analytics-events";
 
 export const POSTHOG_CTA_EVENTS = CTA_EVENTS;
 export const POSTHOG_PHONE_EVENTS = PHONE_EVENTS;
-export const POSTHOG_CONTACT_EVENTS = KAKAO_EVENTS;
+export const POSTHOG_BOOKING_EVENTS = BOOKING_EVENTS;
 
 const POSTHOG_SHARE_EVENTS = ["blog_post_shared", "blog_share_visit"] as const;
 const POSTHOG_CONVERSION_QUERY_EVENTS = [
@@ -46,7 +46,7 @@ export interface ConversionData {
   summary: {
     totalCtaClicks: number;
     totalPhoneClicks: number;
-    totalContactClicks: number;
+    totalBookingClicks: number;
     totalNavigationClicks: number;
     contactPageViews: number;
     contactToPhoneRate: number | null;
@@ -65,13 +65,13 @@ export interface ConversionData {
     pagePath: string;
     totalClicks: number;
     phoneClicks: number;
-    contactClicks: number;
+    bookingClicks: number;
   }>;
   topBlogPosts: Array<{
     slug: string;
     totalClicks: number;
     phoneClicks: number;
-    contactClicks: number;
+    bookingClicks: number;
   }>;
   topSharedBlogPosts: Array<{
     slug: string;
@@ -313,7 +313,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
       summary: {
         totalCtaClicks: 0,
         totalPhoneClicks: 0,
-        totalContactClicks: 0,
+        totalBookingClicks: 0,
         totalNavigationClicks: 0,
         contactPageViews: 0,
         contactToPhoneRate: null,
@@ -340,7 +340,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
         SELECT
           countIf(event IN ${sqlList(POSTHOG_CTA_EVENTS)}) AS total_cta_clicks,
           countIf(event IN ${sqlList(POSTHOG_PHONE_EVENTS)}) AS total_phone_clicks,
-          countIf(event IN ${sqlList(POSTHOG_CONTACT_EVENTS)}) AS total_contact_clicks,
+          countIf(event IN ${sqlList(POSTHOG_BOOKING_EVENTS)}) AS total_booking_clicks,
           countIf(event IN ${sqlList(CONTACT_NAVIGATION_EVENTS)}) AS total_navigation_clicks,
           countIf(event = '$pageview' AND properties.$pathname = '/contact') AS contact_page_views,
           countIf(event = 'contact_phone_click') AS contact_phone_clicks,
@@ -375,7 +375,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
           ifNull(properties.page_path, '(unknown)') AS page_path,
           count() AS total_clicks,
           countIf(event IN ${sqlList(POSTHOG_PHONE_EVENTS)}) AS phone_clicks,
-          countIf(event IN ${sqlList(POSTHOG_CONTACT_EVENTS)}) AS contact_clicks
+          countIf(event IN ${sqlList(POSTHOG_BOOKING_EVENTS)}) AS booking_clicks
         FROM events
         WHERE ${intervalClause}
           AND event IN ${sqlList(POSTHOG_CTA_EVENTS)}
@@ -391,7 +391,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
           ifNull(properties.blog_slug, ifNull(properties.slug, extract(properties.page_path, '^/blog/[^/]+/([^/]+)'))) AS slug,
           count() AS total_clicks,
           countIf(event IN ${sqlList(POSTHOG_PHONE_EVENTS)}) AS phone_clicks,
-          countIf(event IN ${sqlList(POSTHOG_CONTACT_EVENTS)}) AS contact_clicks
+          countIf(event IN ${sqlList(POSTHOG_BOOKING_EVENTS)}) AS booking_clicks
         FROM events
         WHERE ${intervalClause}
           AND event IN ${sqlList(POSTHOG_CTA_EVENTS)}
@@ -462,7 +462,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
   const summaryRow = summaryRows[0] ?? {};
   const totalCtaClicks = toNumber(summaryRow.total_cta_clicks);
   const totalPhoneClicks = toNumber(summaryRow.total_phone_clicks);
-  const totalContactClicks = toNumber(summaryRow.total_contact_clicks);
+  const totalBookingClicks = toNumber(summaryRow.total_booking_clicks);
   const contactPageViews = toNumber(summaryRow.contact_page_views);
 
   const totalShareActions = toNumber(summaryRow.total_share_actions);
@@ -481,7 +481,7 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
     summary: {
       totalCtaClicks,
       totalPhoneClicks,
-      totalContactClicks,
+      totalBookingClicks,
       totalNavigationClicks: toNumber(summaryRow.total_navigation_clicks),
       contactPageViews,
       // Legacy field retained for API compatibility; counts are not a conversion funnel.
@@ -510,13 +510,13 @@ export async function fetchPostHogConversion(period: PostHogPeriod): Promise<Con
       pagePath: String(row.page_path ?? "(unknown)"),
       totalClicks: toNumber(row.total_clicks),
       phoneClicks: toNumber(row.phone_clicks),
-      contactClicks: toNumber(row.contact_clicks),
+      bookingClicks: toNumber(row.booking_clicks),
     })),
     topBlogPosts: blogRows.map((row) => ({
       slug: String(row.slug ?? "(unknown)"),
       totalClicks: toNumber(row.total_clicks),
       phoneClicks: toNumber(row.phone_clicks),
-      contactClicks: toNumber(row.contact_clicks),
+      bookingClicks: toNumber(row.booking_clicks),
     })),
     topSharedBlogPosts: shareRows.map((row) => {
       const shareActions = toNumber(row.share_actions);

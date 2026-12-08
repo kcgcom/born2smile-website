@@ -29,9 +29,12 @@ for (const width of [1280, 1440]) {
     await setupOutcomes(page);
     await page.route("**/api/admin/posthog/conversion?**", route => route.fulfill({ json: { data: {
       ...conversion,
-      byLocation: [{ ctaLocation: "header_desktop", clicks: 120, percentage: 45 }],
-      topPages: [{ pagePath: path, totalClicks: 1234, phoneClicks: 234, contactClicks: 1000 }],
-      topBlogPosts: [{ slug: post.slug, totalClicks: 1234, phoneClicks: 234, contactClicks: 1000 }],
+      byLocation: [
+        { ctaLocation: "header_desktop", clicks: 120, percentage: 45 },
+        { ctaLocation: "footer_booking", clicks: 80, percentage: 30 },
+      ],
+      topPages: [{ pagePath: path, totalClicks: 1234, phoneClicks: 234, bookingClicks: 1000 }],
+      topBlogPosts: [{ slug: post.slug, totalClicks: 1234, phoneClicks: 234, bookingClicks: 1000 }],
       shareSources: [{ shareSource: "mobile_sticky_cta", shareActions: 25, shareVisits: 60, visitRate: 240 }],
       topSharedBlogPosts: [{ slug: post.slug, shareActions: 25, shareVisits: 60, visitRate: 240, copiedShares: 15, nativeShares: 10 }],
     } } }));
@@ -43,9 +46,12 @@ for (const width of [1280, 1440]) {
     expect(pagesHeading!.y).toBeGreaterThan(ctaHeading!.y + 80);
     expect(blogHeading!.y).toBeGreaterThan(pagesHeading!.y + 80);
     const conversionTables = page.getByRole("table");
+    await expect(page.getByText("30일 네이버 예약 클릭", { exact: true })).toBeVisible();
+    await expect(page.getByText("카카오", { exact: false })).toHaveCount(0);
     await expect(conversionTables.filter({ hasText: "PC 상단 문의" })).toBeVisible();
+    await expect(conversionTables.filter({ hasText: "하단 네이버 예약" })).toBeVisible();
     await expect(conversionTables.filter({ hasText: "페이지" }).locator(`[title="${path}"]`)).toHaveText(post.title);
-    await expect(conversionTables.filter({ hasText: "총 클릭" })).toHaveCount(2);
+    await expect(conversionTables.filter({ hasText: "네이버 예약" }).filter({ hasText: "총 클릭" })).toHaveCount(2);
     await expect(page.getByRole("heading", { name: "블로그 공유 성과", exact: true })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("conversion-desktop.png"), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

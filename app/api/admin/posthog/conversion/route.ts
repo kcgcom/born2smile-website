@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
   try {
     const cacheTtlSeconds = POSTHOG_CACHE_TTL[period];
     const getData = createCachedFetcher(
-      `posthog-conversion-${period}`,
+      `posthog-conversion-v2-${period}`,
       async () => {
         const result = await fetchPostHogConversion(period);
         if (result.warnings.length > 0) throw new PartialPostHogResultError(result);

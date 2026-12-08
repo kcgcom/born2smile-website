@@ -96,8 +96,8 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <MetricCard
-              label={`${PERIOD_LABELS[data.period]} 카카오 클릭`}
-              value={(data.summary.totalContactClicks ?? 0).toLocaleString("ko-KR")}
+              label={`${PERIOD_LABELS[data.period]} 네이버 예약 클릭`}
+              value={(data.summary.totalBookingClicks ?? 0).toLocaleString("ko-KR")}
               color="text-[var(--color-primary)]"
             />
             <MetricCard
@@ -180,8 +180,8 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
                     return <span title={row.pagePath}>{label}</span>;
                   } },
                   { key: "totalClicks", label: "총 클릭", align: "right" },
+                  { key: "bookingClicks", label: "네이버 예약", align: "right", render: row => row.bookingClicks ?? 0 },
                   { key: "phoneClicks", label: "전화", align: "right" },
-                  { key: "contactClicks", label: "카카오", align: "right" },
                 ]}
                 rows={data.topPages}
                 keyField="pagePath"
@@ -195,8 +195,8 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
                 columns={[
                   { key: "slug", label: "글 제목", align: "left", className: "md:w-1/2", render: row => slugToTitleMap.get(row.slug) ?? row.slug },
                   { key: "totalClicks", label: "총 클릭", align: "right" },
+                  { key: "bookingClicks", label: "네이버 예약", align: "right", render: row => row.bookingClicks ?? 0 },
                   { key: "phoneClicks", label: "전화", align: "right" },
-                  { key: "contactClicks", label: "카카오", align: "right" },
                 ]}
                 rows={data.topBlogPosts}
                 keyField="slug"

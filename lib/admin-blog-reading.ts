@@ -1,5 +1,5 @@
 import { getPostHogEnvStatus, queryPostHog } from "./admin-posthog";
-import { KAKAO_EVENTS, PHONE_EVENTS } from "./analytics-events";
+import { BOOKING_EVENTS, PHONE_EVENTS } from "./analytics-events";
 import { BLOG_SLUG_REGEX } from "./blog-validation";
 import { READING_VERSION } from "./blog/reading";
 import { BLOG_CATEGORY_SLUGS } from "./blog/types";
@@ -8,7 +8,7 @@ import { readingPeriodRange, type ReadingCounts, type ReadingPeriod, type Readin
 const PAGE_SIZE = 25;
 const HOSTS = "properties.$host IN ('www.born2smile.co.kr', 'born2smile.co.kr')";
 const READ_EVENTS = "('blog_article_viewed','blog_read_progress','blog_read_qualified','blog_feedback_prompt_viewed','blog_question_feedback','blog_post_shared')";
-const CONTACT_EVENTS = `(${[...PHONE_EVENTS, ...KAKAO_EVENTS].map(event => `'${event}'`).join(",")})`;
+const CONTACT_EVENTS = `(${[...PHONE_EVENTS, ...BOOKING_EVENTS].map(event => `'${event}'`).join(",")})`;
 const COUNT_KEYS = ["visits", "eligibleVisits", "qualified", "depth75", "time30", "feedbackPrompts", "solved", "unresolved", "shares", "inquiries"] as const;
 
 function counts(row: Record<string, unknown> = {}): ReadingCounts {

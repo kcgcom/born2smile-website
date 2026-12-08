@@ -140,12 +140,15 @@ test("기간·조회·문의 분류 계약을 지킨다", () => {
   expect(readingRate(0, 0)).toBe("—");
   expect(readingRate(2, 3)).toBe("66.7%");
   expect(getContactChannel("footer_phone_click")).toBe("phone");
-  expect(getContactChannel("footer_kakao_channel_click")).toBe("kakao");
+  expect(getContactChannel("naver_booking_click")).toBe("booking");
+  expect(getContactChannel("footer_kakao_channel_click")).toBeUndefined();
   expect(getContactChannel("hero_contact_click")).toBe("navigation");
   expect(getAnalyticsPage(PATH).page_type).toBe("blog_post");
   expect(getAnalyticsPage("/blog/redirect/test").page_type).not.toBe("blog_post");
   expect(() => buildReadingQueries("30d", "' OR 1=1")).toThrow();
   const query = buildReadingQueries("30d", "after-care");
+  expect(query.summary).toContain("'naver_booking_click'");
+  expect(query.summary).not.toContain("'contact_kakao_click'");
   expect(query.rows).not.toContain("OFFSET");
   expect(query.rows).toContain("WHERE slug > 'after-care'");
   expect(query.summary).not.toContain("LIMIT");

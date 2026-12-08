@@ -4,11 +4,11 @@ export const PHONE_EVENTS = [
   "hero_phone_click", "cta_phone_click", "contact_phone_click",
   "header_phone_click", "floating_phone_click", "footer_phone_click",
 ] as const;
-export const KAKAO_EVENTS = ["contact_kakao_click", "footer_kakao_channel_click"] as const;
+export const BOOKING_EVENTS = ["naver_booking_click"] as const;
 export const CONTACT_NAVIGATION_EVENTS = [
   "hero_contact_click", "cta_contact_click", "floating_contact_nav_click",
 ] as const;
-export const CTA_EVENTS = [...PHONE_EVENTS, ...KAKAO_EVENTS, ...CONTACT_NAVIGATION_EVENTS] as const;
+export const CTA_EVENTS = [...PHONE_EVENTS, ...BOOKING_EVENTS, ...CONTACT_NAVIGATION_EVENTS] as const;
 
 export function getAnalyticsPage(pathname: string) {
   const path = pathname.replace(/\/$/, "") || "/";
@@ -25,7 +25,7 @@ export function getAnalyticsPage(pathname: string) {
 
 export function getContactChannel(event: string) {
   if ((PHONE_EVENTS as readonly string[]).includes(event)) return "phone";
-  if ((KAKAO_EVENTS as readonly string[]).includes(event)) return "kakao";
+  if ((BOOKING_EVENTS as readonly string[]).includes(event)) return "booking";
   if ((CONTACT_NAVIGATION_EVENTS as readonly string[]).includes(event)) return "navigation";
   return undefined;
 }

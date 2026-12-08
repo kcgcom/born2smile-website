@@ -36,16 +36,15 @@ export const CTA_LOCATION_LABELS: Record<string, string> = {
   floating_mobile_nav: "모바일 고정 문의",
   floating_desktop_phone: "PC 고정 전화",
   cta_banner: "문의 안내 배너",
-  contact_main: "상담 페이지 전화",
-  contact_kakao: "상담 페이지 카카오",
+  contact_main: "상담 페이지 예약·전화",
   contact_bottom: "상담 페이지 하단",
+  footer_booking: "하단 네이버 예약",
   footer_phone: "하단 전화",
   footer_address: "하단 주소",
   footer_naver_map: "하단 네이버 지도",
   footer_kakao_map: "하단 카카오 지도",
   footer_google_review: "하단 Google 리뷰",
   footer_naver_review: "하단 네이버 리뷰",
-  footer_kakao_channel: "하단 카카오 채널",
   footer_naver_map_icon: "하단 지도 아이콘",
 };
 
