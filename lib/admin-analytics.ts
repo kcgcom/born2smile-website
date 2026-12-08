@@ -174,7 +174,8 @@ export async function fetchGA4Data(
   baseReports: Awaited<ReturnType<typeof fetchGA4BaseReports>>,
 ) {
   const { start, end, compareStart, compareEnd } = dates;
-  const parsed = parseGA4BaseReports(baseReports);
+  const periodRange = { start, end };
+  const parsed = parseGA4BaseReports(baseReports, periodRange);
   const baseResult = {
     propertyId: GA4_PROPERTY_ID,
     analyticsUrl: `https://analytics.google.com/analytics/web/#/p${GA4_PROPERTY_ID}/reports/intelligenthome`,
@@ -257,7 +258,7 @@ export async function fetchGA4Data(
             { dimension: { dimensionName: "sessionSource" }, desc: false },
             { dimension: { dimensionName: "date" }, desc: false },
           ],
-          limit: 500,
+          limit: 5000,
         }),
         client.runReport({
           property,
@@ -280,7 +281,7 @@ export async function fetchGA4Data(
         { dimension: { dimensionName: "pagePath" }, desc: false },
         { dimension: { dimensionName: "date" }, desc: false },
       ],
-      limit: 1000,
+      limit: 10000,
     }),
     client.runReport({
       property,
@@ -323,7 +324,7 @@ export async function fetchGA4Data(
     landing: sourceLandingReport ? [sourceLandingReport[0]] : null,
     daily: sourceDailyReport ? [sourceDailyReport[0]] : null,
     device: sourceDeviceReport ? [sourceDeviceReport[0]] : null,
-  });
+  }, periodRange);
 
   const sectionReports = new Map(sectionReportPairs.map((item) => [item.key, { daily: item.daily, source: item.source }]));
   const topPageDetails = buildTopPageDetails({
@@ -334,6 +335,7 @@ export async function fetchGA4Data(
     sectionReports,
     pageDailyReport: [pageDailyReport[0]],
     pageSourceReport: [pageSourceReport[0]],
+    period: periodRange,
   });
 
   return {

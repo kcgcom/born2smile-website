@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     );
     const baseReports = await loadBaseReports();
     const getData = createCachedFetcher(
-      `ga4-v2-${period}-${dates.end}-${scope}`,
+      `ga4-v3-${period}-${dates.end}-${scope}`,
       () => fetchGA4Data(dates, scope, baseReports),
       secondsUntilMidnightKST,
     );

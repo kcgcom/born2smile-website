@@ -9,11 +9,12 @@ import type { SourceDetail } from "./types";
 interface SourceDetailModalProps {
   source: string;
   detail: SourceDetail;
+  period?: { start: string; end: string };
   onClose: () => void;
   titles?: Map<string, string>;
 }
 
-export function SourceDetailModal({ source, detail, onClose, titles }: SourceDetailModalProps) {
+export function SourceDetailModal({ source, detail, period, onClose, titles }: SourceDetailModalProps) {
   const modalRef = useModalA11y(onClose);
 
   return (
@@ -79,9 +80,16 @@ export function SourceDetailModal({ source, detail, onClose, titles }: SourceDet
           </div>
 
           <div className="rounded-2xl bg-[var(--surface)] p-4">
-            <h5 className="text-sm font-semibold text-[var(--foreground)]">
-              이 유입의 기간별 추이
-            </h5>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h5 className="text-sm font-semibold text-[var(--foreground)]">
+                이 유입의 기간별 추이
+              </h5>
+              {period && (
+                <span className="text-xs tabular-nums text-[var(--muted)]">
+                  {period.start} ~ {period.end}
+                </span>
+              )}
+            </div>
             <div className="mt-3">
               <DailyTrendChart data={detail.dailyTrend} />
             </div>

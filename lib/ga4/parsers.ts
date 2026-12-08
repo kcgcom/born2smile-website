@@ -52,6 +52,35 @@ export function normalizeGaDate(raw: string): string {
     : raw;
 }
 
+export interface GA4DatePeriod {
+  start: string;
+  end: string;
+}
+
+function enumerateDates(start: string, end: string): string[] {
+  const startMs = Date.parse(`${start}T00:00:00Z`);
+  const endMs = Date.parse(`${end}T00:00:00Z`);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs > endMs) {
+    return [];
+  }
+  const dates: string[] = [];
+  for (let ms = startMs; ms <= endMs; ms += 86_400_000) {
+    dates.push(new Date(ms).toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+export function fillDailyTrend(
+  rows: Array<{ date: string; sessions: number; pageviews: number }>,
+  period?: GA4DatePeriod,
+): Array<{ date: string; sessions: number; pageviews: number }> {
+  if (!period) return rows;
+  const allDates = enumerateDates(period.start, period.end);
+  if (allDates.length === 0) return rows;
+  const byDate = new Map(rows.map((row) => [row.date, row]));
+  return allDates.map((date) => byDate.get(date) ?? { date, sessions: 0, pageviews: 0 });
+}
+
 function roundPct(part: number, total: number): number {
   return total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
 }
@@ -69,7 +98,10 @@ function createPathAggregate(pages: GA4PageRow[], aggregatePath: string): GA4Pag
   };
 }
 
-export function parseGA4BaseReports(baseReports: readonly GA4ReportTuple[]) {
+export function parseGA4BaseReports(
+  baseReports: readonly GA4ReportTuple[],
+  period?: GA4DatePeriod,
+) {
   const [
     currentReport,
     compareReport,
@@ -169,11 +201,14 @@ export function parseGA4BaseReports(baseReports: readonly GA4ReportTuple[]) {
     };
   });
 
-  const dailyTrend = (dailyReport?.[0]?.rows ?? []).map((row) => ({
-    date: normalizeGaDate(row.dimensionValues?.[0]?.value ?? ""),
-    sessions: Number(row.metricValues?.[0]?.value ?? 0),
-    pageviews: Number(row.metricValues?.[1]?.value ?? 0),
-  }));
+  const dailyTrend = fillDailyTrend(
+    (dailyReport?.[0]?.rows ?? []).map((row) => ({
+      date: normalizeGaDate(row.dimensionValues?.[0]?.value ?? ""),
+      sessions: Number(row.metricValues?.[0]?.value ?? 0),
+      pageviews: Number(row.metricValues?.[1]?.value ?? 0),
+    })),
+    period,
+  );
 
   const cities = (cityReport?.[0]?.rows ?? [])
     .map((row) => ({
@@ -244,6 +279,7 @@ export function buildSourceDetails(
     daily: GA4ReportTuple | null;
     device: GA4ReportTuple | null;
   },
+  period?: GA4DatePeriod,
 ) {
   return Object.fromEntries(
     trackedSources.map((source) => {
@@ -266,13 +302,16 @@ export function buildSourceDetails(
         }))
         .slice(0, 8);
 
-      const dailyTrend = (reports.daily?.[0]?.rows ?? [])
-        .filter((row) => row.dimensionValues?.[0]?.value === source)
-        .map((row) => ({
-          date: normalizeGaDate(row.dimensionValues?.[1]?.value ?? ""),
-          sessions: Number(row.metricValues?.[0]?.value ?? 0),
-          pageviews: 0,
-        }));
+      const dailyTrend = fillDailyTrend(
+        (reports.daily?.[0]?.rows ?? [])
+          .filter((row) => row.dimensionValues?.[0]?.value === source)
+          .map((row) => ({
+            date: normalizeGaDate(row.dimensionValues?.[1]?.value ?? ""),
+            sessions: Number(row.metricValues?.[0]?.value ?? 0),
+            pageviews: 0,
+          })),
+        period,
+      );
 
       const devices = (reports.device?.[0]?.rows ?? [])
         .filter((row) => row.dimensionValues?.[0]?.value === source)
@@ -313,6 +352,7 @@ export function buildTopPageDetails(args: {
   sectionReports: Map<GA4SectionConfig["key"], { daily: GA4ReportTuple | null; source: GA4ReportTuple | null }>;
   pageDailyReport: GA4ReportTuple;
   pageSourceReport: GA4ReportTuple;
+  period?: GA4DatePeriod;
 }) {
   const {
     topPages,
@@ -322,6 +362,7 @@ export function buildTopPageDetails(args: {
     sectionReports,
     pageDailyReport,
     pageSourceReport,
+    period,
   } = args;
 
   const aggregatePathSet = new Set(GA4_SECTIONS.map((section) => section.aggregatePath));
@@ -341,11 +382,14 @@ export function buildTopPageDetails(args: {
       const section = sectionByAggregatePath.get(page.path);
       if (section) {
         const reports = sectionReports.get(section.key);
-        const dailyTrend = (reports?.daily?.[0]?.rows ?? []).map((row) => ({
-          date: normalizeGaDate(row.dimensionValues?.[0]?.value ?? ""),
-          sessions: Number(row.metricValues?.[0]?.value ?? 0),
-          pageviews: Number(row.metricValues?.[1]?.value ?? 0),
-        }));
+        const dailyTrend = fillDailyTrend(
+          (reports?.daily?.[0]?.rows ?? []).map((row) => ({
+            date: normalizeGaDate(row.dimensionValues?.[0]?.value ?? ""),
+            sessions: Number(row.metricValues?.[0]?.value ?? 0),
+            pageviews: Number(row.metricValues?.[1]?.value ?? 0),
+          })),
+          period,
+        );
         const sources = (reports?.source?.[0]?.rows ?? []).map((row) => {
           const sessions = Number(row.metricValues?.[0]?.value ?? 0);
           return {
@@ -376,13 +420,16 @@ export function buildTopPageDetails(args: {
         ];
       }
 
-      const dailyTrend = (pageDailyReport[0]?.rows ?? [])
-        .filter((row) => row.dimensionValues?.[0]?.value === page.path)
-        .map((row) => ({
-          date: normalizeGaDate(row.dimensionValues?.[1]?.value ?? ""),
-          sessions: Number(row.metricValues?.[0]?.value ?? 0),
-          pageviews: Number(row.metricValues?.[1]?.value ?? 0),
-        }));
+      const dailyTrend = fillDailyTrend(
+        (pageDailyReport[0]?.rows ?? [])
+          .filter((row) => row.dimensionValues?.[0]?.value === page.path)
+          .map((row) => ({
+            date: normalizeGaDate(row.dimensionValues?.[1]?.value ?? ""),
+            sessions: Number(row.metricValues?.[0]?.value ?? 0),
+            pageviews: Number(row.metricValues?.[1]?.value ?? 0),
+          })),
+        period,
+      );
       const sources = (pageSourceReport[0]?.rows ?? [])
         .filter((row) => row.dimensionValues?.[0]?.value === page.path)
         .map((row) => {

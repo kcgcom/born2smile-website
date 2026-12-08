@@ -263,6 +263,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
           titles={td.blogTitleMap}
           source={activeSource}
           detail={activeSourceDetail}
+          period={td.data?.period}
           onClose={() => setSelectedSource(null)}
         />
       )}
