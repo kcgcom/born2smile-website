@@ -65,7 +65,7 @@
 
 ### Vercel Cron
 
-- `vercel.json`: KST 00:05 `/api/cron/rebuild`, 00:20 `/api/cron/indexing-monitor`, 00:35 `/api/cron/searchad-sync`. 일정은 UTC로 저장합니다.
+- `vercel.json`: 매일 KST 00:05 `/api/cron/rebuild`, 매일 KST 00:20 `/api/cron/indexing-monitor`, 매주 월요일 KST 00:35 `/api/cron/searchad-sync`. 일정은 UTC로 저장합니다.
 - 요청 헤더의 `Authorization: Bearer <CRON_SECRET>`가 일치해야 동작합니다.
 
 ### IndexNow
