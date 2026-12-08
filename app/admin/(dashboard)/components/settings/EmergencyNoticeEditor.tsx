@@ -52,7 +52,7 @@ export function EmergencyNoticeEditor() {
   return (
     <AdminSurface tone="white" role="region" aria-labelledby="emergency-notice-heading" className="min-w-0 space-y-4 rounded-2xl p-4 sm:p-6 xl:sticky xl:top-6">
       <h2 id="emergency-notice-heading" className="text-lg font-bold">긴급 공지</h2>
-      <p className="break-keep text-sm text-[var(--muted)]">홈페이지와 상담 안내 상단에 표시되며, 종료 시각에 자동으로 내려갑니다.</p>
+      <p className="break-keep text-sm text-[var(--muted)]">홈페이지와 문의·예약 상단에 표시되며, 종료 시각에 자동으로 내려갑니다.</p>
       {loading && <p role="status" className="text-sm">현재 공지를 불러오는 중…</p>}
       {error && <div className="flex flex-wrap items-center gap-2">
         <AdminNotice tone="warning">현재 공지를 불러오지 못했습니다.</AdminNotice>

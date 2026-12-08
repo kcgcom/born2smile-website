@@ -35,7 +35,7 @@ for (const viewport of [
   }
 }
 
-test("320px 모바일 하단의 문의 / 예약에서 전화와 네이버 예약에 접근한다", async ({ page }) => {
+test("320px 모바일 하단의 문의·예약에서 전화와 네이버 예약에 접근한다", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.route("https://m.booking.naver.com/**", (route) =>
     route.fulfill({ body: "네이버 예약 테스트" }),
@@ -44,7 +44,7 @@ test("320px 모바일 하단의 문의 / 예약에서 전화와 네이버 예약
 
   const menu = page.getByRole("navigation", { name: "빠른 메뉴" });
   const links = menu.getByRole("link");
-  const contact = menu.getByRole("link", { name: "문의 / 예약" });
+  const contact = menu.getByRole("link", { name: "문의·예약" });
   await expect(contact).toBeVisible();
   const contactBox = (await contact.boundingBox())!;
   for (const link of await links.all()) {

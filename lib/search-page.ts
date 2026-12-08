@@ -9,7 +9,7 @@ export function getSearchPagePath(page: string): string {
 
 export function getSearchPageLabel(page: string): string {
   const path = getSearchPagePath(page);
-  const labels: Record<string, string> = { "/": "홈페이지", "/about": "병원 소개", "/contact": "상담 안내", "/treatments": "진료 안내" };
+  const labels: Record<string, string> = { "/": "홈페이지", "/about": "병원 소개", "/contact": "문의·예약", "/treatments": "진료 안내" };
   return labels[path] ?? path;
 }
 

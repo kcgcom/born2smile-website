@@ -1462,7 +1462,7 @@ test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으�
   await expect(logout).toBeHidden();
   await account.click();
   const mobileMenu = page.getByRole("navigation", { name: "모바일 메뉴", exact: true });
-  await expect(mobileMenu.getByRole("link")).toHaveText(["홈", "병원 소개", "진료 안내", "건강칼럼", "상담 안내"]);
+  await expect(mobileMenu.getByRole("link")).toHaveText(["홈", "병원 소개", "진료 안내", "건강칼럼", "문의·예약"]);
   const panel = await mobileMenu.boundingBox();
   expect(panel?.x).toBe(0);
   expect(panel?.width).toBe(390);

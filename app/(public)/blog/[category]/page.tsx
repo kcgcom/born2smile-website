@@ -300,7 +300,7 @@ export default async function BlogCategoryPage({
               <p className="mt-3 text-sm leading-relaxed text-[var(--muted)] md:text-base">
                 {relatedTreatment
                   ? `${relatedTreatment.name} 진료 페이지에서 치료 과정과 상담 포인트를 함께 확인할 수 있습니다.`
-                  : "상담 안내 페이지에서 내원 전 준비사항과 연락 방법을 바로 확인할 수 있습니다."}
+                  : "문의·예약 페이지에서 진료시간과 예약·연락 방법을 바로 확인할 수 있습니다."}
               </p>
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
@@ -317,7 +317,7 @@ export default async function BlogCategoryPage({
                 href="/contact"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 py-3 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--background)] sm:w-auto"
               >
-                상담 안내
+                문의·예약
                 <ArrowRight size={16} />
               </Link>
             </div>

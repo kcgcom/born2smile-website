@@ -27,7 +27,7 @@ export const SHARE_SOURCE_LABELS: Record<string, string> = {
 export const CTA_LOCATION_LABELS: Record<string, string> = {
   ...SHARE_SOURCE_LABELS,
   floating_cta: "고정 문의 버튼",
-  contact_page: "상담 안내 페이지",
+  contact_page: "문의·예약 페이지",
   blog_bottom: "블로그 하단",
   hero: "첫 화면",
   header_desktop: "PC 상단 문의",

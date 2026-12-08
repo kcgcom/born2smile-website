@@ -162,7 +162,7 @@ test.describe("모바일 헤더", () => {
   });
 
   for (const width of [320, 375, 390]) {
-    test(`${width}px 상담 안내에서 헤더 전화 없이 메뉴를 표시한다`, async ({ page }) => {
+    test(`${width}px 문의·예약에서 헤더 전화 없이 메뉴를 표시한다`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/contact");
 
@@ -174,7 +174,7 @@ test.describe("모바일 헤더", () => {
       await expect(header.getByText("서울본치과", { exact: true })).toBeVisible();
       await expect(header.getByText("서울본치과의원", { exact: true })).toBeHidden();
       await expect(phone).toBeHidden();
-      await expect(page.getByRole("navigation", { name: "빠른 메뉴" }).getByRole("link", { name: "문의 / 예약" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "빠른 메뉴" }).getByRole("link", { name: "문의·예약" })).toBeVisible();
       await expect(page.getByRole("main").getByRole("link", { name: "대표전화 1833-7552" })).toHaveAttribute("href", "tel:18337552");
 
       const [headerBox, logoBox, menuBox] = await Promise.all([
