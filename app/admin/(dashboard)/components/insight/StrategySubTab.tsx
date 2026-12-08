@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, RefreshCw } from "lucide-react";
+import { BarChart3, ChevronDown, RefreshCw } from "lucide-react";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { ReportToolbar } from "../ReportToolbar";
 import { forceRefetchAdminApi, useAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { AdminErrorState } from "../AdminErrorState";
@@ -77,52 +78,64 @@ export function StrategySubTab() {
   const hasMeasuredDemand = contentGap.some((item) => item.monthlyVolume != null);
 
   return (
-    <div className="space-y-8">
-      <ApiSourceBadge sources={["naverDatalab", "naverSearchAd"]} />
+    <div className="space-y-6">
+      <ReportToolbar>
+        <ApiSourceBadge sources={["naverDatalab", "naverSearchAd"]} />
 
-      <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+          <span className="tabular-nums">
+            {strategy.data.period?.end ? `DataLab ${strategy.data.period.end} 기준` : "DataLab 기준일 확인 불가"}
+            {strategy.data.volumeCoverage != null ? ` · 커버리지 ${Math.round(strategy.data.volumeCoverage * 100)}%` : ""}
+          </span>
+          <AdminActionButton
+            tone="dark"
+            disabled={startingSync || syncIsActive}
+            className="min-h-11 bg-white! px-3! py-1.5! text-xs! lg:min-h-9"
+            onClick={async () => {
+              setRefreshError(null);
+              const result = await startSync(syncEndpoint, "POST");
+              if (result.data?.jobId) {
+                observedActiveJob.current = result.data.jobId;
+                sync.refetch();
+              }
+            }}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${startingSync || syncIsActive ? "animate-spin" : ""}`} aria-hidden="true" />
+            {startingSync ? "갱신 시작 중…" : syncIsActive ? "통합 데이터 수집 중…" : "최신 데이터 확인"}
+          </AdminActionButton>
+        </div>
+      </ReportToolbar>
+
+      <AdminSurface tone="white" className="rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h1 className="text-xl font-bold text-[var(--foreground)]">
               기회 분석
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
+            <p className="mt-1.5 max-w-2xl break-keep text-sm text-[var(--muted)]">
               검색 수요와 콘텐츠 보강 기회를 확인합니다.
             </p>
-            <p className="mt-2 text-xs text-[var(--muted)]">
-              {strategy.data.period?.end ? `DataLab ${strategy.data.period.end} 기준` : "DataLab 기준일 확인 불가"}
-              {strategy.data.volumeCoverage != null ? ` · 커버리지 ${Math.round(strategy.data.volumeCoverage * 100)}%` : ""}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <AdminActionLink tone="primary" href="/admin/content/tasks">
                 콘텐츠 작업함 열기
               </AdminActionLink>
-              <details><summary className="min-h-11 cursor-pointer rounded-lg border border-slate-200 px-3 py-3 text-sm">근거 검토 도구</summary><div className="mt-2 flex flex-wrap gap-2">
-              <AdminActionLink tone="dark" href="/admin/content/strategy/concept-review">
-                개념별 근거 검토
-              </AdminActionLink>
-              <AdminActionLink tone="dark" href="/admin/content/strategy/actions">
-                콘텐츠 행동추천
-              </AdminActionLink>
-              </div></details>
-              <AdminActionButton
-                tone="dark"
-                disabled={startingSync || syncIsActive}
-                onClick={async () => {
-                  setRefreshError(null);
-                  const result = await startSync(syncEndpoint, "POST");
-                  if (result.data?.jobId) {
-                    observedActiveJob.current = result.data.jobId;
-                    sync.refetch();
-                  }
-                }}
-              >
-                <RefreshCw className={`h-4 w-4 ${startingSync || syncIsActive ? "animate-spin" : ""}`} />
-                {startingSync ? "갱신 시작 중…" : syncIsActive ? "통합 데이터 수집 중…" : "최신 데이터 확인"}
-              </AdminActionButton>
+              <details className="group relative">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl border border-slate-900/12 bg-slate-950/5 px-3.5 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-950/8 [&::-webkit-details-marker]:hidden">
+                  근거 검토 도구
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm lg:absolute lg:left-0 lg:top-full lg:z-20 lg:w-max lg:shadow-lg">
+                  <AdminActionLink tone="dark" href="/admin/content/strategy/concept-review">
+                    개념별 근거 검토
+                  </AdminActionLink>
+                  <AdminActionLink tone="dark" href="/admin/content/strategy/actions">
+                    콘텐츠 행동추천
+                  </AdminActionLink>
+                </div>
+              </details>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 lg:min-w-[360px]">
+          <div className="grid grid-cols-3 gap-2.5 lg:min-w-[360px]">
             <Metric label="전체 검색 수요" value={formatMonthlyDemand(measuredDemand, hasMeasuredDemand)} />
             <Metric label="블로그 미충족 수요" value={formatMonthlyDemand(unmetDemand, hasMeasuredDemand)} />
             <Metric label="고우선 기회" value={`${urgentCount}개`} />
@@ -135,9 +148,9 @@ export function StrategySubTab() {
       )}
 
       {scatterData.length > 0 && (
-        <AdminSurface tone="white" className="rounded-3xl p-6">
+        <AdminSurface tone="white" className="rounded-2xl p-5 sm:p-6">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-[var(--color-primary)]" />
+            <BarChart3 className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
             <h2 className="text-lg font-bold text-[var(--foreground)]">기회 매트릭스</h2>
           </div>
           <div className="mt-4">
@@ -153,9 +166,9 @@ export function StrategySubTab() {
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-center">
+    <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-center">
       <div className="text-xs text-[var(--muted)]">{label}</div>
-      <div className="mt-1 text-xl font-bold text-[var(--foreground)]">{value}</div>
+      <div className="mt-1 text-xl font-bold tabular-nums text-[var(--foreground)]">{value}</div>
     </div>
   );
 }

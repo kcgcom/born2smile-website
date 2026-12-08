@@ -54,7 +54,7 @@ export function EvidenceDataSection({
   if (contentGap.length === 0 && crossKeywords.length === 0) return null;
 
   return (
-    <AdminSurface tone="white" className="rounded-3xl p-6">
+    <AdminSurface tone="white" className="rounded-2xl p-5 sm:p-6">
       <div className="flex flex-col gap-6">
         {crossKeywords.length > 0 && (
           <section className="order-2 space-y-3">

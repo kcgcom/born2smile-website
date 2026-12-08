@@ -5,6 +5,7 @@ import { Loader2, RefreshCw, Search } from "lucide-react";
 import { CATEGORY_KEYWORDS } from "@/lib/admin-naver-datalab-keywords";
 import type { KeywordCategorySlug } from "@/lib/keyword-taxonomy/types";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { ReportToolbar } from "../ReportToolbar";
 import { useAdminApi, forceRefetchAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
 import type { TrendOverviewCategory, TrendSummaryData } from "./shared";
@@ -217,7 +218,89 @@ export function TaxonomySubTab() {
 
   return (
     <div className="space-y-6">
-      <ApiSourceBadge sources={["naverDatalab", "naverSearchAd"]} />
+      <ReportToolbar>
+        <ApiSourceBadge sources={["naverDatalab", "naverSearchAd"]} />
+
+        <div
+          role="group"
+          aria-label="키워드 작업 구분"
+          className="flex w-fit gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1"
+        >
+          <button
+            type="button"
+            onClick={() => setWorkspace("taxonomy")}
+            aria-pressed={workspace === "taxonomy"}
+            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all lg:min-h-8 lg:px-3 lg:py-1 ${
+              workspace === "taxonomy"
+                ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-xs ring-1 ring-blue-600/15"
+                : "font-medium text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            키워드·트렌드
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkspace("candidates")}
+            aria-pressed={workspace === "candidates"}
+            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all lg:min-h-8 lg:px-3 lg:py-1 ${
+              workspace === "candidates"
+                ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-xs ring-1 ring-blue-600/15"
+                : "font-medium text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            후보 검토
+            {typeof taxonomyGovernance.data?.pendingCandidateCount === "number"
+              ? ` (${taxonomyGovernance.data.pendingCandidateCount})`
+              : ""}
+            {taxonomyGovernance.data?.pending && (
+              <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-700">
+                v{taxonomyGovernance.data.pending.version} 대기
+              </span>
+            )}
+          </button>
+        </div>
+
+        {workspace === "taxonomy" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+            <span className="tabular-nums">
+              {searchAdSync.data?.snapshotCreatedAt ? (
+                <>
+                  택소노미 {overviewData?.taxonomyMeta?.version ? `v${overviewData.taxonomyMeta.version}` : "코드 fallback"}
+                  {` · 스냅샷 ${formatSnapshotDate(searchAdSync.data.snapshotCreatedAt)}`}
+                  {searchAdSync.data.snapshotKeywordCount != null
+                    ? ` · 핵심 키워드 ${searchAdSync.data.snapshotKeywordCount.toLocaleString("ko-KR")}개`
+                    : ""}
+                </>
+              ) : (
+                "키워드 택소노미·트렌드 스냅샷"
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={handleForceRefresh}
+              disabled={taxonomyGovernance.loading || !taxonomyGovernance.data || !!taxonomyGovernance.error || forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive || overviewLoading}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 lg:min-h-9"
+            >
+              <RefreshCw
+                size={13}
+                aria-hidden="true"
+                className={forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive ? "animate-spin" : ""}
+              />
+              {taxonomyGovernance.loading
+                ? "분류 상태 확인 중"
+                : stagingCodeTaxonomy
+                  ? "변경 적용 준비 중"
+                  : startingSearchAdSync
+                    ? "갱신 시작 중"
+                    : searchAdSyncActive
+                      ? "통합 데이터 수집 중"
+                      : taxonomyGovernance.data && (taxonomyGovernance.data.pending || !taxonomyGovernance.data.codeMatchesActive)
+                        ? "변경 적용 및 데이터 갱신"
+                        : "데이터 갱신"}
+            </button>
+          </div>
+        )}
+      </ReportToolbar>
 
       {refreshConfirmation && (
         <TaxonomyRefreshModal
@@ -233,32 +316,6 @@ export function TaxonomySubTab() {
           }}
         />
       )}
-
-      <div className="flex gap-2 border-b border-[var(--border)] pb-3">
-        <button
-          type="button"
-          onClick={() => setWorkspace("taxonomy")}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            workspace === "taxonomy" ? "bg-[var(--color-primary)] text-white" : "bg-[var(--background)] text-[var(--muted)]"
-          }`}
-        >
-          키워드·트렌드
-        </button>
-        <button
-          type="button"
-          onClick={() => setWorkspace("candidates")}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            workspace === "candidates" ? "bg-[var(--color-primary)] text-white" : "bg-[var(--background)] text-[var(--muted)]"
-          }`}
-        >
-          후보 검토{taxonomyGovernance.data ? ` (${taxonomyGovernance.data.pendingCandidateCount})` : ""}
-          {taxonomyGovernance.data?.pending && (
-            <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] text-amber-700">
-              v{taxonomyGovernance.data.pending.version} 대기
-            </span>
-          )}
-        </button>
-      </div>
 
       {searchAdSync.data?.status === "failed" && (
         <AdminNotice tone="error">최근 통합 수집에 실패했습니다. 기존 활성 데이터는 유지되고 있습니다: {searchAdSync.data.error ?? "원인을 확인할 수 없습니다."}</AdminNotice>
@@ -304,36 +361,7 @@ export function TaxonomySubTab() {
         <KeywordCandidateReview taxonomy={keywordTaxonomy} />
       ) : (
         <>
-          <div className="flex items-center justify-between">
-            <h1 className="text-xl font-bold text-[var(--foreground)]">키워드 택소노미</h1>
-            <button
-              type="button"
-              onClick={handleForceRefresh}
-              disabled={taxonomyGovernance.loading || !taxonomyGovernance.data || !!taxonomyGovernance.error || forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive || overviewLoading}
-              className="flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-50"
-            >
-              <RefreshCw size={14} className={forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive ? "animate-spin" : ""} />
-              {taxonomyGovernance.loading
-                ? "분류 상태 확인 중"
-                : stagingCodeTaxonomy
-                  ? "변경 적용 준비 중"
-                  : startingSearchAdSync
-                    ? "갱신 시작 중"
-                    : searchAdSyncActive
-                      ? "통합 데이터 수집 중"
-                      : taxonomyGovernance.data && (taxonomyGovernance.data.pending || !taxonomyGovernance.data.codeMatchesActive)
-                        ? "변경 적용 및 데이터 갱신"
-                        : "데이터 갱신"}
-            </button>
-          </div>
-
-          {searchAdSync.data?.snapshotCreatedAt && (
-            <p className="-mt-4 text-right text-[11px] text-[var(--muted)]">
-              택소노미 {overviewData?.taxonomyMeta?.version ? `v${overviewData.taxonomyMeta.version}` : "코드 fallback"}
-              {` · 통합 스냅샷 ${formatSnapshotDate(searchAdSync.data.snapshotCreatedAt)} · 핵심 키워드 ${searchAdSync.data.snapshotKeywordCount?.toLocaleString("ko-KR")}개`}
-              {searchAdSync.data.candidateAnalyzedAt ? ` · 후보 분석 ${formatSnapshotDate(searchAdSync.data.candidateAnalyzedAt)}` : ""}
-            </p>
-          )}
+          <h1 className="sr-only">검색 트렌드·키워드</h1>
 
           {(stageCodeTaxonomyError || searchAdSyncMutationError || (searchAdSync.data?.status !== "failed" && searchAdSync.data?.error)) && (
             <AdminNotice tone="error">
