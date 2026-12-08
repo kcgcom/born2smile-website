@@ -95,7 +95,7 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-0 text-center">
         <div className="mx-auto max-w-2xl px-4">
           <EmergencyNoticeBanner />
           <FadeIn>
@@ -105,26 +105,23 @@ export default async function ContactPage() {
             <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               상담 안내
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] md:text-lg">
-              네이버에서 진료를 예약하거나 전화로 상담받으실 수 있습니다.
+            <p className="mx-auto mt-4 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg">
+              작은 불편함도 편하게 물어보세요.
+              <br className="sm:hidden" />
+              {" "}꼭 필요한 치료만 안내합니다.
             </p>
           </FadeIn>
         </div>
       </section>
 
-      <section className="section-padding bg-[var(--surface)]">
+      <section className="bg-[var(--surface)] px-4 pt-8 pb-16 md:px-6 md:pt-10 md:pb-20 lg:px-8 lg:pb-24">
         <div className="container-narrow">
           <div className="grid gap-10 md:grid-cols-2">
             {/* 진료 예약 및 상담 */}
             <FadeIn direction="left" className="space-y-6">
-              <h2 className="font-headline mb-2 text-2xl font-bold text-[var(--foreground)]">
+              <h2 className="font-headline text-2xl font-bold text-[var(--foreground)]">
                 진료 예약 및 상담
               </h2>
-              <p className="leading-relaxed text-[var(--foreground)]">
-                온라인 진료 예약은 네이버에서 하실 수 있습니다.
-                <br />
-                궁금하신 점이 있으시면 언제든 연락주세요.
-              </p>
 
               <TrackedAnchor
                 href={NAVER_BOOKING_URL}

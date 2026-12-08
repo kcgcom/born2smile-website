@@ -57,8 +57,10 @@ export default async function BlogPage() {
             <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               건강칼럼
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] md:text-lg">
-              올바른 구강관리법과 치과 상식을 쉽고 정확하게 알려드립니다.
+            <p className="mx-auto mt-4 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg">
+              치료 전 궁금증부터 구강관리까지,
+              <br className="sm:hidden" />
+              {" "}전문의가 쉽게 풀어드립니다.
             </p>
           </FadeIn>
         </div>
