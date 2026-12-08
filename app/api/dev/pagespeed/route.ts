@@ -43,7 +43,6 @@ export async function GET(request: Request) {
     const response = await fetchSingleStrategyPSI(
       measurementTarget(page, strategy),
       force,
-      request.signal,
       cacheOnly,
     );
     const data = cacheOnly

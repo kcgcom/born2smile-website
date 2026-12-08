@@ -1,4 +1,3 @@
-import { setTimeout as delay } from "node:timers/promises";
 import { after } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getTodayKST } from "@/lib/date";
@@ -15,9 +14,9 @@ import {
 
 const PSI_API = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed";
 const MEASUREMENT_TIMEOUT_MS = 75_000;
-const WAIT_TIMEOUT_MS = 90_000;
 const DB_TIMEOUT_MS = 10_000;
-const POLL_INTERVAL_MS = 2_000;
+const AUTO_LOCK_TTL_MS = 100_000;
+const FAILURE_COOLDOWN_MS = 5 * 60_000;
 
 export type PageSpeedErrorCode =
   | "PSI_QUOTA"
@@ -38,9 +37,18 @@ export interface SinglePSIResponse {
   stale?: boolean;
 }
 
-type MeasurementClaim =
-  | { status: "claimed" | "running"; runId: string; startedAt: string }
-  | { status: "fresh" | "cooldown" };
+interface AutoLockState {
+  day?: string;
+  claimedAt?: string;
+  retryAt?: string;
+}
+
+type AutoDayClaim =
+  | { status: "claimed" }
+  | { status: "fresh"; result: PSIResult }
+  | { status: "cooldown" | "claimed_elsewhere" };
+
+const inFlight = new Map<string, Promise<PSIResult>>();
 
 // Lazy getter — 환경변수 초기화 타이밍 보장
 export function getPageSpeedApiKey(): string | undefined {
@@ -56,6 +64,7 @@ export function measurementTarget(page: PageSpeedTarget, strategy: PSIStrategy) 
     isHome,
     url: `${BASE_URL}${page.path}`,
     cacheKey: isHome ? `psi-homepage-latest-${strategy}` : `psi-latest-${runKey}`,
+    lockKey: `psi-auto-lock-${runKey}`,
   };
 }
 
@@ -76,17 +85,96 @@ function readCachedResult(data: unknown, target: MeasurementTarget): PSIResult |
   };
 }
 
+async function readLatestResult(target: MeasurementTarget) {
+  const { data, error } = await getSupabaseAdmin()
+    .from("api_cache")
+    .select("data")
+    .eq("key", target.cacheKey)
+    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
+    .maybeSingle();
+  if (error) throw error;
+  return readCachedResult(data?.data, target);
+}
+
+async function readAutoLock(lockKey: string): Promise<AutoLockState | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("api_cache")
+    .select("data")
+    .eq("key", lockKey)
+    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
+    .maybeSingle();
+  if (error) throw error;
+  if (!data?.data || typeof data.data !== "object") return null;
+  return data.data as AutoLockState;
+}
+
+async function writeAutoLock(lockKey: string, state: AutoLockState) {
+  const { error } = await getSupabaseAdmin()
+    .from("api_cache")
+    .upsert(
+      { key: lockKey, data: state, fetched_at: new Date().toISOString() },
+      { onConflict: "key" },
+    )
+    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+  if (error) throw error;
+}
+
+async function claimAutoDay(target: MeasurementTarget): Promise<AutoDayClaim> {
+  const now = Date.now();
+  const today = getTodayKST();
+  const lock = await readAutoLock(target.lockKey);
+
+  if (lock?.retryAt && Date.parse(lock.retryAt) > now) {
+    return { status: "cooldown" };
+  }
+
+  if (
+    lock?.day === today
+    && lock.claimedAt
+    && Date.parse(lock.claimedAt) + AUTO_LOCK_TTL_MS > now
+  ) {
+    return { status: "claimed_elsewhere" };
+  }
+
+  const latest = await readLatestResult(target);
+  if (latest && getTodayKST(new Date(latest.fetchedAt)) === today) {
+    return { status: "fresh", result: latest };
+  }
+
+  await writeAutoLock(target.lockKey, {
+    day: today,
+    claimedAt: new Date(now).toISOString(),
+  });
+  return { status: "claimed" };
+}
+
+async function saveLatestResult(target: MeasurementTarget, result: PSIResult): Promise<PSIResult> {
+  const existing = await readLatestResult(target);
+  if (existing && Date.parse(existing.fetchedAt) > Date.parse(result.fetchedAt)) {
+    return existing;
+  }
+
+  const { error } = await getSupabaseAdmin()
+    .from("api_cache")
+    .upsert(
+      { key: target.cacheKey, data: result, fetched_at: result.fetchedAt },
+      { onConflict: "key" },
+    )
+    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
+  if (error) throw error;
+  return result;
+}
+
 async function fetchPSI(
   target: MeasurementTarget,
   trigger: "background" | "manual" | "cache-miss",
-  runId: string,
   cachedFetchedAt?: string,
 ): Promise<{ result: PSIResult; errorCode?: undefined } | { result: null; errorCode: PageSpeedErrorCode }> {
   const { strategy, url, runKey } = target;
   const startedAt = Date.now();
   let measured = false;
   const signal = AbortSignal.timeout(MEASUREMENT_TIMEOUT_MS);
-  console.info("PSI measurement started", { strategy, runKey, trigger, runId, cachedFetchedAt, startedAt });
+  console.info("PSI measurement started", { strategy, runKey, trigger, cachedFetchedAt, startedAt });
   try {
     const auditUrl = new URL(url);
     auditUrl.searchParams.set(PERFORMANCE_AUDIT_PARAM, "1");
@@ -134,7 +222,6 @@ async function fetchPSI(
       strategy,
       runKey,
       trigger,
-      runId,
       cachedFetchedAt,
       startedAt,
       durationMs: Date.now() - startedAt,
@@ -143,86 +230,51 @@ async function fetchPSI(
   }
 }
 
-async function readLatestResult(target: MeasurementTarget) {
-  const { data, error } = await getSupabaseAdmin()
-    .from("api_cache")
-    .select("data")
-    .eq("key", target.cacheKey)
-    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS))
-    .maybeSingle();
-  if (error) throw error;
-  return readCachedResult(data?.data, target);
-}
-
-async function claimMeasurement(runKey: string, manual: boolean) {
-  const { data, error } = await getSupabaseAdmin()
-    .rpc("claim_pagespeed_measurement", { p_strategy: runKey, p_manual: manual })
-    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
-  if (error) throw error;
-  return data as MeasurementClaim;
-}
-
 async function measureAndSave(
   target: MeasurementTarget,
   trigger: "background" | "manual" | "cache-miss",
-  runId: string,
   cachedFetchedAt?: string,
-) {
-  const outcome = await fetchPSI(target, trigger, runId, cachedFetchedAt);
-  const { data: finished, error } = await getSupabaseAdmin()
-    .rpc("finish_pagespeed_measurement", {
-      p_strategy: target.runKey,
-      p_run_id: runId,
-      p_result: outcome.result,
-    })
-    .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
-  if (error) throw error;
-  if (!finished || !outcome.result) {
+): Promise<PSIResult> {
+  const outcome = await fetchPSI(target, trigger, cachedFetchedAt);
+  if (!outcome.result) {
+    // 자동 측정 실패 시 당일 락을 해제하고 5분 쿨다운을 기록해 장애 복구 후 재시도를 허용한다.
+    if (trigger !== "manual") {
+      await writeAutoLock(target.lockKey, {
+        retryAt: new Date(Date.now() + FAILURE_COOLDOWN_MS).toISOString(),
+      }).catch(() => {});
+    }
     throw new PageSpeedError(outcome.errorCode ?? "PSI_FETCH_FAILED");
   }
-  return outcome.result;
+
+  const saved = await saveLatestResult(target, outcome.result);
+  if (trigger !== "manual") {
+    await writeAutoLock(target.lockKey, {
+      day: getTodayKST(new Date(saved.fetchedAt)),
+    }).catch(() => {});
+  }
+  return saved;
 }
 
-async function waitForMeasurement(
+function startOrJoinMeasurement(
   target: MeasurementTarget,
-  runId: string,
-  startedAt: string,
-  requestSignal: AbortSignal,
-) {
-  const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(WAIT_TIMEOUT_MS)]);
+  trigger: "background" | "manual" | "cache-miss",
+  cachedFetchedAt?: string,
+): Promise<PSIResult> {
+  const existing = inFlight.get(target.runKey);
+  if (existing) return existing;
 
-  while (Date.now() < deadline) {
-    const { data: run, error } = await getSupabaseAdmin()
-      .from("pagespeed_measurement_runs")
-      .select("run_id, expires_at, retry_at, last_success_at")
-      .eq("strategy", target.runKey)
-      .abortSignal(AbortSignal.any([signal, AbortSignal.timeout(DB_TIMEOUT_MS)]))
-      .maybeSingle();
-    if (error) throw error;
-
-    const joinedRunFinished = run?.run_id === runId && !run.expires_at && !run.retry_at;
-    const newerResultExists = run?.last_success_at && Date.parse(run.last_success_at) > Date.parse(startedAt);
-    if (joinedRunFinished || newerResultExists) {
-      const result = await readLatestResult(target);
-      if (result) return result;
-      throw new Error("PSI_FETCH_FAILED");
+  const measurement = measureAndSave(target, trigger, cachedFetchedAt).finally(() => {
+    if (inFlight.get(target.runKey) === measurement) {
+      inFlight.delete(target.runKey);
     }
-
-    if (run?.run_id !== runId || !run.expires_at || Date.parse(run.expires_at) <= Date.now()) {
-      throw new Error("PSI_FETCH_FAILED");
-    }
-
-    await delay(Math.min(POLL_INTERVAL_MS, deadline - Date.now()), undefined, { signal });
-  }
-
-  throw new Error("PSI_WAIT_TIMEOUT");
+  });
+  inFlight.set(target.runKey, measurement);
+  return measurement;
 }
 
 export async function fetchSingleStrategyPSI(
   target: MeasurementTarget,
   force: boolean,
-  requestSignal: AbortSignal,
   cacheOnly: boolean,
 ): Promise<SinglePSIResponse> {
   const { strategy, isHome, runKey } = target;
@@ -250,10 +302,11 @@ export async function fetchSingleStrategyPSI(
       if (cachedDate === getTodayKST()) return { result: cached };
       const cachedFetchedAt = cached.fetchedAt;
       after(async () => {
+        if (inFlight.has(runKey)) return;
         try {
-          const claim = await claimMeasurement(runKey, false);
+          const claim = await claimAutoDay(target);
           if (claim.status === "claimed") {
-            await measureAndSave(target, "background", claim.runId, cachedFetchedAt);
+            await startOrJoinMeasurement(target, "background", cachedFetchedAt);
           }
         } catch (error) {
           console.error(`PSI background refresh error (${strategy}):`, error);
@@ -261,25 +314,38 @@ export async function fetchSingleStrategyPSI(
       });
       return { result: cached, stale: true };
     }
+
+    const active = inFlight.get(runKey);
+    if (active) {
+      return { result: await active };
+    }
+
+    const claim = await claimAutoDay(target);
+    if (claim.status === "fresh") {
+      return { result: claim.result };
+    }
+    if (claim.status === "cooldown" || claim.status === "claimed_elsewhere") {
+      throw new Error("PSI_COOLDOWN");
+    }
+
+    const measurement = startOrJoinMeasurement(target, "cache-miss");
+    after(async () => {
+      await measurement.catch(() => {});
+    });
+    return { result: await measurement };
   }
 
-  const claim = await claimMeasurement(runKey, force);
-  switch (claim.status) {
-    case "claimed": {
-      const measurement = measureAndSave(target, force ? "manual" : "cache-miss", claim.runId);
-      after(async () => {
-        await measurement.catch(() => {});
-      });
-      return { result: await measurement };
-    }
-    case "running":
-      return { result: await waitForMeasurement(target, claim.runId, claim.startedAt, requestSignal) };
-    case "fresh": {
-      const result = await readLatestResult(target);
-      if (result) return { result };
-      throw new Error("PSI_FETCH_FAILED");
-    }
-    case "cooldown":
-      throw new Error("PSI_COOLDOWN");
+  const active = inFlight.get(runKey);
+  if (active) {
+    return { result: await active };
   }
+
+  // DB 장애 상태에서는 외부 PSI 호출 전에 차단한다.
+  await readLatestResult(target);
+
+  const measurement = startOrJoinMeasurement(target, "manual");
+  after(async () => {
+    await measurement.catch(() => {});
+  });
+  return { result: await measurement };
 }

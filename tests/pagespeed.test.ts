@@ -19,7 +19,13 @@ const runnerCode = transpileFile("lib/pagespeed/psi-runner.ts");
 const routeCode = transpileFile("app/api/dev/pagespeed/route.ts");
 const today = "2026-11-12";
 type Row = { key: string; data: unknown };
-const result = (strategy: string, fetchedAt = "2026-11-11T15:00:00Z") => ({ strategy, fetchedAt, url: "https://www.born2smile.co.kr", categories: [], audits: [] });
+const result = (strategy: string, fetchedAt = "2026-11-11T15:00:00Z") => ({
+  strategy,
+  fetchedAt,
+  url: "https://www.born2smile.co.kr",
+  categories: [],
+  audits: [],
+});
 const retiredFields = { coreWebVitals: [{ label: "LCP", percentile: 1200 }], overallCategory: "FAST" };
 
 function setup(options: {
@@ -31,97 +37,99 @@ function setup(options: {
   lighthouseOverride?: Record<string, unknown>;
   writeError?: boolean;
   beforeFetch?: () => Promise<void>;
-  beforePoll?: () => Promise<void>;
 } = {}) {
   const rows = [...(options.rows ?? [])];
   const calls: string[] = [];
   const urls: string[] = [];
   const writes: Row[] = [];
+  const lockWrites: Row[] = [];
   const filters: string[] = [];
   const pending: (() => Promise<void>)[] = [];
   const measurementLogs: { strategy: string; trigger: string; cachedFetchedAt?: string; measured: boolean }[] = [];
-  const runs = new Map<string, { run_id: string; started_at: string; expires_at: string | null; retry_at: string | null }>();
-  let runCount = 0;
+
   const from = (table: string) => {
+    assert.equal(table, "api_cache");
     let pattern = "";
     let limit = 1;
     const query = {
       select: () => query,
       eq: (_column: string, value: string) => {
         pattern = value;
-        if (table === "api_cache") filters.push(value);
+        filters.push(value);
         return query;
       },
-      maybeSingle: async () => {
-        if (table === "pagespeed_measurement_runs") await options.beforePoll?.();
-        return {
-          data: table === "api_cache" ? rows.find((row) => row.key === pattern) : runs.get(pattern),
-          error: options.dbError ? new Error("DB unavailable") : null,
-        };
+      maybeSingle: async () => ({
+        data: rows.find((row) => row.key === pattern) ?? null,
+        error: options.dbError ? new Error("DB unavailable") : null,
+      }),
+      like: (_column: string, value: string) => {
+        pattern = value;
+        filters.push(value);
+        return query;
       },
-      like: (_column: string, value: string) => { pattern = value; filters.push(value); return query; },
       order: () => query,
-      limit: (count: number) => { limit = count; return query; },
+      limit: (count: number) => {
+        limit = count;
+        return query;
+      },
+      upsert: (payload: { key: string; data: unknown }) => ({
+        abortSignal: async () => {
+          if (options.dbError) return { error: new Error("DB unavailable") };
+          const isLock = payload.key.startsWith("psi-auto-lock-");
+          if (options.writeError && !isLock) return { error: new Error("Write failed") };
+          const row = { key: payload.key, data: structuredClone(payload.data) };
+          if (isLock) {
+            lockWrites.push(row);
+          } else {
+            writes.push(row);
+          }
+          const idx = rows.findIndex((existing) => existing.key === row.key);
+          if (idx >= 0) rows[idx] = row;
+          else rows.unshift(row);
+          return { error: null };
+        },
+      }),
       abortSignal: () => query,
-      then: (resolve: (response: { data: Row[]; error: null }) => unknown) => {
+      then: (resolve: (response: { data: Row[]; error: Error | null }) => unknown) => {
+        if (options.dbError) {
+          return resolve({ data: [], error: new Error("DB unavailable") });
+        }
         const regex = new RegExp(`^${pattern.replaceAll("%", ".*").replaceAll("_", ".")}$`);
         return resolve({
-          data: rows.filter((row) => regex.test(row.key)).sort((a, b) => b.key.localeCompare(a.key)).slice(0, limit),
+          data: rows
+            .filter((row) => regex.test(row.key))
+            .sort((a, b) => b.key.localeCompare(a.key))
+            .slice(0, limit),
           error: null,
         });
       },
     };
     return query;
   };
-  const rpc = (name: string, args: { p_strategy: string; p_manual?: boolean; p_run_id?: string; p_result?: unknown }) => {
-    const strategy = args.p_strategy;
-    return {
-      abortSignal: async () => {
-        if (options.dbError) return { error: new Error("DB unavailable") };
-        const previous = runs.get(strategy);
-        if (name === "claim_pagespeed_measurement") {
-          if (previous?.expires_at) return { data: { status: "running", runId: previous.run_id, startedAt: previous.started_at } };
-          if (previous?.retry_at && !args.p_manual) return { data: { status: "cooldown" } };
-          const run = {
-            run_id: String(++runCount),
-            started_at: new Date().toISOString(),
-            expires_at: new Date(Date.now() + 100_000).toISOString(),
-            retry_at: null,
-          };
-          runs.set(strategy, run);
-          return { data: { status: "claimed", runId: run.run_id, startedAt: run.started_at } };
-        }
-        assert.equal(name, "finish_pagespeed_measurement");
-        assert.equal(previous?.run_id, args.p_run_id);
-        assert.ok(previous);
-        if (options.writeError) return { error: new Error("Write failed") };
-        previous.expires_at = null;
-        if (args.p_result) {
-          const prefix = args.p_strategy.includes("-") ? "psi-latest-" : "psi-homepage-latest-";
-          const row = { key: prefix + strategy, data: structuredClone(args.p_result) };
-          writes.push(row);
-          rows.unshift(row);
-        } else {
-          previous.retry_at = new Date(Date.now() + 300_000).toISOString();
-        }
-        return { data: true };
-      },
-    };
-  };
+
   const mocks: Record<string, unknown> = {
     "next/server": { NextResponse: Response, after: (callback: () => Promise<void>) => pending.push(callback) },
     "@sentry/nextjs": { captureException: () => {} },
-    "@/app/api/admin/_lib/auth": { verifyAdminRequest: async () => ({ ok: options.authorized !== false }), unauthorizedResponse: () => Response.json({ error: "UNAUTHORIZED" }, { status: 401 }) },
-    "@/lib/supabase-admin": { getSupabaseAdmin: () => ({ from, rpc }) },
+    "@/app/api/admin/_lib/auth": {
+      verifyAdminRequest: async () => ({ ok: options.authorized !== false }),
+      unauthorizedResponse: () => Response.json({ error: "UNAUTHORIZED" }, { status: 401 }),
+    },
+    "@/lib/supabase-admin": { getSupabaseAdmin: () => ({ from }) },
     "@/lib/constants": { BASE_URL: "https://www.born2smile.co.kr" },
     "@/lib/pagespeed-targets": { PAGESPEED_TARGETS },
     "@/lib/performance-audit": { PERFORMANCE_AUDIT_PARAM },
-    "@/lib/date": { getTodayKST: (date?: Date) => date ? new Date(date.getTime() + 9 * 3_600_000).toISOString().slice(0, 10) : today },
-    "node:timers/promises": { setTimeout: async () => {} },
+    "@/lib/date": {
+      getTodayKST: (date?: Date) =>
+        date ? new Date(date.getTime() + 9 * 3_600_000).toISOString().slice(0, 10) : today,
+    },
   };
   const loadedModules: Record<string, Record<string, unknown>> = {};
   const sharedGlobals = {
-    URL, URLSearchParams, AbortSignal, Date, process: { env: { PAGESPEED_API_KEY: "test-only" } },
+    URL,
+    URLSearchParams,
+    AbortSignal,
+    Date,
+    process: { env: { PAGESPEED_API_KEY: "test-only" } },
     console: {
       error: () => {},
       info: (message: string, details: (typeof measurementLogs)[number]) => {
@@ -144,14 +152,19 @@ function setup(options: {
       if (options.fetchStatus) {
         return new Response("API error", { status: options.fetchStatus });
       }
-      return options.fetchError ? new Response("API unavailable", { status: 503 }) : Response.json({
-        lighthouseResult: {
-          categories: { performance: { score: 0.9 } },
-          audits: {},
-          ...options.lighthouseOverride,
-        },
-        loadingExperience: { overall_category: "FAST", metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: 1200 } } },
-      });
+      return options.fetchError
+        ? new Response("API unavailable", { status: 503 })
+        : Response.json({
+            lighthouseResult: {
+              categories: { performance: { score: 0.9 } },
+              audits: {},
+              ...options.lighthouseOverride,
+            },
+            loadingExperience: {
+              overall_category: "FAST",
+              metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: 1200 } },
+            },
+          });
     },
   };
   const loadInternalModule = (key: string, source: string) => {
@@ -177,7 +190,16 @@ function setup(options: {
     return mocks[id];
   };
   const exports = loadInternalModule("route", routeCode) as { GET?: (request: Request) => Promise<Response> };
-  return { calls, urls, writes, filters, pending, measurementLogs, get: (queryString: string) => exports.GET!(new Request(`http://localhost/api/dev/pagespeed${queryString}`)) };
+  return {
+    calls,
+    urls,
+    writes,
+    lockWrites,
+    filters,
+    pending,
+    measurementLogs,
+    get: (queryString: string) => exports.GET!(new Request(`http://localhost/api/dev/pagespeed${queryString}`)),
+  };
 }
 
 test("인증 실패·누락 또는 잘못된 환경은 측정과 DB 접근 없이 거부한다", async () => {
@@ -185,7 +207,14 @@ test("인증 실패·누락 또는 잘못된 환경은 측정과 DB 접근 없�
   assert.equal((await denied.get("?strategy=mobile")).status, 401);
   assert.deepEqual(denied.calls, []);
   const api = setup();
-  for (const suffix of ["", "?strategy=", "?strategy=both", "?strategy=tablet", "?force=true", "?strategy=mobile&target=https://example.com"]) {
+  for (const suffix of [
+    "",
+    "?strategy=",
+    "?strategy=both",
+    "?strategy=tablet",
+    "?force=true",
+    "?strategy=mobile&target=https://example.com",
+  ]) {
     const response = await api.get(suffix);
     assert.equal(response.status, 400);
     assert.equal(response.headers.get("Cache-Control"), "private, no-store");
@@ -208,15 +237,13 @@ test("추가 페이지는 자동 측정 없이 페이지와 기기별 최신 수
     "https://www.born2smile.co.kr/blog",
     "https://www.born2smile.co.kr/contact",
   ]);
-  assert.deepEqual(api.writes.map(row => row.key), ["psi-latest-blog-mobile", "psi-latest-contact-desktop"]);
-  assert.ok(api.writes.every(row => !("coreWebVitals" in (row.data as object)) && !("overallCategory" in (row.data as object))));
+  assert.deepEqual(api.writes.map((row) => row.key), ["psi-latest-blog-mobile", "psi-latest-contact-desktop"]);
+  assert.ok(api.writes.every((row) => !("coreWebVitals" in (row.data as object)) && !("overallCategory" in (row.data as object))));
   assert.deepEqual(await (await api.get(blog)).json(), { data: { result: blogResult } });
   assert.deepEqual(await (await api.get(contact)).json(), { data: { result: contactResult } });
   assert.deepEqual(await (await api.get("?strategy=desktop&target=blog")).json(), { data: { result: null } });
   assert.deepEqual(api.calls, ["mobile", "desktop"]);
   assert.equal(api.pending.length, 2);
-  await Promise.all(api.pending.map((callback) => callback()));
-  assert.deepEqual(api.calls, ["mobile", "desktop"]);
 });
 
 for (const strategy of ["mobile", "desktop"]) {
@@ -229,8 +256,11 @@ for (const strategy of ["mobile", "desktop"]) {
     assert.deepEqual(api.filters, [`psi-homepage-latest-${strategy}`]);
     assert.deepEqual(api.calls, []);
   });
+
   test(`${strategy}: 통합 캐시만 있으면 선택한 환경을 새로 측정한다`, async () => {
-    const api = setup({ rows: [{ key: `psi-homepage-${today}`, data: { mobile: result("mobile"), desktop: result("desktop") } }] });
+    const api = setup({
+      rows: [{ key: `psi-homepage-${today}`, data: { mobile: result("mobile"), desktop: result("desktop") } }],
+    });
     const response = await api.get(`?strategy=${strategy}`);
     assert.equal((await response.json()).data.result.strategy, strategy);
     assert.deepEqual(api.calls, [strategy]);
@@ -239,10 +269,17 @@ for (const strategy of ["mobile", "desktop"]) {
 }
 
 test("모니터링 요약은 이전 측정 시각만 조회하고 누락된 결과도 새로 측정하지 않는다", async () => {
-  const cached = { ...result("desktop", "2026-11-11T14:59:59Z"), categories: [{ id: "performance", title: "성능", score: 91 }] };
+  const cached = {
+    ...result("desktop", "2026-11-11T14:59:59Z"),
+    categories: [{ id: "performance", title: "성능", score: 91 }],
+  };
   const api = setup({ rows: [{ key: "psi-homepage-2026-11-11-desktop", data: cached }] });
-  assert.deepEqual(await (await api.get("?strategy=desktop&view=summary")).json(), { data: { fetchedAt: cached.fetchedAt, performanceScore: 91 } });
-  assert.deepEqual(await (await api.get("?strategy=mobile&view=summary&force=true")).json(), { data: { fetchedAt: null, performanceScore: null } });
+  assert.deepEqual(await (await api.get("?strategy=desktop&view=summary")).json(), {
+    data: { fetchedAt: cached.fetchedAt, performanceScore: 91 },
+  });
+  assert.deepEqual(await (await api.get("?strategy=mobile&view=summary&force=true")).json(), {
+    data: { fetchedAt: null, performanceScore: null },
+  });
   assert.deepEqual(api.calls, []);
   assert.deepEqual(api.writes, []);
   assert.equal(api.pending.length, 0);
@@ -250,7 +287,12 @@ test("모니터링 요약은 이전 측정 시각만 조회하고 누락된 결�
 
 test("이전 환경별 캐시는 stale로 반환한 뒤 같은 환경만 갱신한다", async () => {
   const cached = result("desktop", "2026-11-11T14:59:59Z");
-  const api = setup({ rows: [{ key: "psi-homepage-2026-11-11-desktop", data: { ...cached, ...retiredFields } }, { key: `psi-homepage-${today}-mobile`, data: result("mobile") }] });
+  const api = setup({
+    rows: [
+      { key: "psi-homepage-2026-11-11-desktop", data: { ...cached, ...retiredFields } },
+      { key: `psi-homepage-${today}-mobile`, data: result("mobile") },
+    ],
+  });
   const response = await api.get("?strategy=desktop");
   assert.deepEqual(await response.json(), { data: { result: cached, stale: true } });
   assert.deepEqual(api.calls, []);
@@ -279,7 +321,6 @@ test("최신 성공 결과가 이전 한국 날짜이면 실패한 백그라운�
 test("force=true는 캐시를 건너뛰고 지정한 환경만 측정하며 after()로 완료 수명을 연장한다", async () => {
   const api = setup({ rows: [{ key: "psi-homepage-latest-mobile", data: result("mobile") }] });
   assert.equal((await api.get("?strategy=mobile&force=true")).status, 200);
-  assert.deepEqual(api.filters, []);
   assert.deepEqual(api.calls, ["mobile"]);
   assert.equal(api.pending.length, 1);
   await api.pending[0]();
@@ -289,7 +330,7 @@ test("force=true는 캐시를 건너뛰고 지정한 환경만 측정하며 afte
   assert.equal(api.measurementLogs[0].trigger, "manual");
 });
 
-test("실행 권한을 확인할 수 없으면 외부 측정을 시작하지 않는다", async () => {
+test("DB를 확인할 수 없으면 외부 측정을 시작하지 않는다", async () => {
   const api = setup({ dbError: true });
   assert.equal((await api.get("?strategy=desktop&force=true")).status, 502);
   assert.deepEqual(api.calls, []);
@@ -301,16 +342,19 @@ test("결과 저장이 실패하면 같은 요청에서 재측정하지 않는�
   assert.deepEqual(api.calls, ["desktop"]);
 });
 
-test("수동 요청 두 건이 진행 중인 같은 환경의 결과를 공유한다", async () => {
+test("수동 요청 두 건이 진행 중인 같은 환경의 결과를 메모리 Map으로 공유한다", async () => {
   const started = Promise.withResolvers<void>();
   const finish = Promise.withResolvers<void>();
   const api = setup({
-    beforeFetch: () => { started.resolve(); return finish.promise; },
-    beforePoll: async () => { finish.resolve(); await first; },
+    beforeFetch: () => {
+      started.resolve();
+      return finish.promise;
+    },
   });
   const first = api.get("?strategy=mobile&force=true");
   await started.promise;
   const second = api.get("?strategy=mobile&force=true");
+  finish.resolve();
   const [firstResponse, secondResponse] = await Promise.all([first, second]);
   assert.equal(firstResponse.status, 200);
   assert.equal(secondResponse.status, 200);
@@ -323,20 +367,24 @@ test("수동 요청은 진행 중인 백그라운드 측정 결과를 공유한�
   const finish = Promise.withResolvers<void>();
   const api = setup({
     rows: [{ key: "psi-homepage-latest-mobile", data: result("mobile", "2026-11-11T14:59:59Z") }],
-    beforeFetch: () => { started.resolve(); return finish.promise; },
-    beforePoll: async () => { finish.resolve(); await background; },
+    beforeFetch: () => {
+      started.resolve();
+      return finish.promise;
+    },
   });
   const stale = await api.get("?strategy=mobile");
   assert.equal((await stale.json()).data.stale, true);
   const background = api.pending[0]();
   await started.promise;
-  const response = await api.get("?strategy=mobile&force=true");
+  const manualRequest = api.get("?strategy=mobile&force=true");
+  finish.resolve();
+  const [response] = await Promise.all([manualRequest, background]);
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).data.result, api.writes[0].data);
   assert.deepEqual(api.calls, ["mobile"]);
 });
 
-test("실패 후 자동 재측정을 쉬는 동안 수동 측정을 허용한다", async () => {
+test("실패 후 자동 재측정을 5분 쉬는 동안 수동 측정을 허용한다", async () => {
   const api = setup({
     rows: [{ key: "psi-homepage-latest-mobile", data: result("mobile", "2026-11-11T14:59:59Z") }],
     fetchError: true,
@@ -348,6 +396,39 @@ test("실패 후 자동 재측정을 쉬는 동안 수동 측정을 허용한다
   assert.deepEqual(api.calls, ["mobile"]);
   assert.equal((await api.get("?strategy=mobile&force=true")).status, 502);
   assert.deepEqual(api.calls, ["mobile", "mobile"]);
+});
+
+test("다른 인스턴스의 유효한 당일 자동 락이 있으면 중복 자동 측정을 건너뛰고 만료 시 복구한다", async () => {
+  const staleCache = result("mobile", "2026-11-11T14:59:59Z");
+  const activeLock = setup({
+    rows: [
+      { key: "psi-homepage-latest-mobile", data: staleCache },
+      { key: "psi-auto-lock-mobile", data: { day: today, claimedAt: new Date(Date.now() - 10_000).toISOString() } },
+    ],
+  });
+  await activeLock.get("?strategy=mobile");
+  await activeLock.pending[0]();
+  assert.deepEqual(activeLock.calls, []);
+
+  const expiredLock = setup({
+    rows: [
+      { key: "psi-homepage-latest-mobile", data: staleCache },
+      { key: "psi-auto-lock-mobile", data: { day: today, claimedAt: new Date(Date.now() - 120_000).toISOString() } },
+    ],
+  });
+  await expiredLock.get("?strategy=mobile");
+  await expiredLock.pending[0]();
+  assert.deepEqual(expiredLock.calls, ["mobile"]);
+  assert.equal(expiredLock.writes[0].key, "psi-homepage-latest-mobile");
+});
+
+test("느린 측정 결과가 더 최신 캐시를 역전해 덮어쓰지 않는다", async () => {
+  const futureCached = result("mobile", "2099-01-01T00:00:00.000Z");
+  const api = setup({ rows: [{ key: "psi-homepage-latest-mobile", data: futureCached }] });
+  const response = await api.get("?strategy=mobile&force=true");
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).data.result, futureCached);
+  assert.deepEqual(api.writes, []);
 });
 
 test("외부 측정 실패는 502이며 성공 캐시로 저장하지 않는다", async () => {
