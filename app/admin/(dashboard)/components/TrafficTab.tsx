@@ -84,8 +84,8 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
           urlOverrides={td.data?.analyticsUrl ? { ga4: td.data.analyticsUrl } : undefined}
         />
 
-        {/* Period selector */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Period & view selector */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <PeriodSelector
             periods={REPORT_PERIODS}
             selected={period}
@@ -96,6 +96,42 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
             }}
           />
 
+          <div
+            aria-label="트래픽 보기"
+            role="tablist"
+            className="flex w-fit gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1"
+          >
+            {TRAFFIC_VIEWS.map((item, index) => (
+              <button
+                key={item.value}
+                type="button"
+                role="tab"
+                id={`traffic-tab-${item.value}`}
+                aria-controls={`traffic-panel-${item.value}`}
+                tabIndex={view === item.value ? 0 : -1}
+                ref={(node) => { tabRefs.current[index] = node; }}
+                onKeyDown={(event) => {
+                  const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
+                  if (!keys.includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === "Home" ? 0 : event.key === "End" ? TRAFFIC_VIEWS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + TRAFFIC_VIEWS.length) % TRAFFIC_VIEWS.length;
+                  selectView(TRAFFIC_VIEWS[next].value);
+                  tabRefs.current[next]?.focus();
+                }}
+                aria-selected={view === item.value}
+                onClick={() => {
+                  selectView(item.value);
+                }}
+                className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-8 lg:px-3 lg:py-1 ${
+                  view === item.value
+                    ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-xs ring-1 ring-blue-600/15"
+                    : "font-medium text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <DataFreshness metricHelp="검색 성과와 방문 통계는 반영 지연 기준이 달라 집계 기간이 다를 수 있습니다." dataAsOf={td.data?.dataAsOf} period={td.data?.period} comparePeriod={td.data?.comparePeriod} updatedAt={td.updatedAt} isValidating={td.isValidating} onRefresh={td.refetch} />
@@ -103,39 +139,6 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
       {selectedTopPage === "/treatments (전체)" && !activeTopPage && td.data && !td.isValidating && !td.error && (
         <p role="status" className="text-sm text-slate-600">선택 기간에 표시할 진료 페이지 상세 데이터가 없습니다.</p>
       )}
-
-      <div aria-label="트래픽 보기" role="tablist" className="flex w-fit gap-1 rounded-xl bg-[var(--background)]/80 p-1">
-        {TRAFFIC_VIEWS.map((item, index) => (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            id={`traffic-tab-${item.value}`}
-            aria-controls={`traffic-panel-${item.value}`}
-            tabIndex={view === item.value ? 0 : -1}
-            ref={(node) => { tabRefs.current[index] = node; }}
-            onKeyDown={(event) => {
-              const keys = ["ArrowRight", "ArrowLeft", "Home", "End"];
-              if (!keys.includes(event.key)) return;
-              event.preventDefault();
-              const next = event.key === "Home" ? 0 : event.key === "End" ? TRAFFIC_VIEWS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + TRAFFIC_VIEWS.length) % TRAFFIC_VIEWS.length;
-              selectView(TRAFFIC_VIEWS[next].value);
-              tabRefs.current[next]?.focus();
-            }}
-            aria-selected={view === item.value}
-            onClick={() => {
-              selectView(item.value);
-            }}
-            className={`min-h-11 rounded-lg px-4 py-1.5 text-sm transition-all focus-visible:outline-2 focus-visible:outline-blue-700 ${
-              view === item.value
-                ? "bg-[var(--surface)] font-semibold text-[var(--color-primary)] shadow-sm"
-                : "font-medium text-[var(--muted)] hover:text-[var(--foreground)]"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
 
       <div role="tabpanel" id={`traffic-panel-${view}`} aria-labelledby={`traffic-tab-${view}`} tabIndex={0} className="space-y-6 focus-visible:outline-2 focus-visible:outline-blue-700">
       {view === "blog" && <BlogReadingPanel key={period} period={period} titles={td.blogTitleMap} />}

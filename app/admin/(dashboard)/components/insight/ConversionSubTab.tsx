@@ -3,7 +3,7 @@
 import { ReportToolbar } from "../ReportToolbar";
 
 import { formatShareYield, SHARE_YIELD_DESCRIPTION } from "../analytics-display";
-import { Activity, MousePointerClick, PhoneCall, Route, ScrollText } from "lucide-react";
+import { Activity, ChevronDown, MousePointerClick, Route, ScrollText } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DataTable } from "../DataTable";
 import { AdminErrorState } from "../AdminErrorState";
@@ -30,6 +30,8 @@ const SHARE_SOURCE_LABELS: Record<string, string> = {
   header_cta: "상단 CTA",
   footer_cta: "하단 CTA",
   mobile_sticky_cta: "모바일 고정 CTA",
+  blog_bottom: "블로그 하단",
+  blog_top: "블로그 상단",
   list_card: "목록 카드",
   "(unknown)": "미확인",
 };
@@ -89,26 +91,39 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
       <ReportToolbar>
         <ApiSourceBadge sources={["posthog"]} />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <PeriodSelector
-            periods={REPORT_PERIODS}
-            selected={period}
+        <PeriodSelector
+          periods={REPORT_PERIODS}
+          selected={period}
+          disabled={isValidating || retryingDetails}
+          onChange={(value) => {
+            setRetryError(null);
+            setPeriod(value);
+          }}
+        />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {data ? (
+              <span className="tabular-nums">
+                현재 {PERIOD_LABELS[data.period]} 데이터 · {formatFetchedAt(data.meta.fetchedAt)} 조회
+              </span>
+            ) : (
+              <span className="text-[var(--muted)]">PostHog 전환 데이터</span>
+            )}
+            {isValidating && !loading && (
+              <span className="font-medium text-[var(--color-primary)]">
+                {data?.period !== period ? `${PERIOD_LABELS[period]} 데이터 불러오는 중…` : "최신 데이터 확인 중…"}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={refetch}
             disabled={isValidating || retryingDetails}
-            onChange={(value) => {
-              setRetryError(null);
-              setPeriod(value);
-            }}
-          />
-          {data && (
-            <span className="rounded-full bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--muted)]">
-              ⓘ 현재 {PERIOD_LABELS[data.period]} 데이터 · {formatFetchedAt(data.meta.fetchedAt)} 조회
-            </span>
-          )}
-          {isValidating && !loading && (
-            <span className="text-xs font-medium text-[var(--color-primary)]">
-              {data?.period !== period ? `${PERIOD_LABELS[period]} 데이터 불러오는 중…` : "최신 데이터 확인 중…"}
-            </span>
-          )}
+            className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-60 lg:min-h-9"
+          >
+            {isValidating ? "갱신 중…" : "데이터 다시 확인"}
+          </button>
         </div>
       </ReportToolbar>
 
@@ -183,7 +198,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             <MetricCard
               label={`${PERIOD_LABELS[data.period]} 상담 페이지뷰`}
               value={data.summary.contactPageViews.toLocaleString("ko-KR")}
-              color="text-[var(--color-gold-dark)]"
+              color="text-[var(--foreground)]"
             />
             <MetricCard
               label="문의 안내 이동"
@@ -198,7 +213,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             <MetricCard
               label={`${PERIOD_LABELS[data.period]} 공유 유입`}
               value={data.summary.totalShareVisits.toLocaleString("ko-KR")}
-              color="text-violet-700"
+              color="text-sky-700"
             />
           </div>
 
@@ -230,25 +245,35 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
 
 
           <section>
-            <SectionTitle icon={Route} title="블로그 공유 성과" />
-            <details className="mb-3 text-xs text-[var(--muted)]"><summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-slate-600 lg:min-h-7">공유 지표 정의</summary><p className="pb-2 pt-1 leading-5">{SHARE_YIELD_DESCRIPTION}</p></details>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <SectionTitle icon={Route} title="블로그 공유 성과" className="mb-0" />
+              <details className="group relative text-xs text-[var(--muted)]">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600 transition-colors hover:bg-slate-50 lg:min-h-8 [&::-webkit-details-marker]:hidden">
+                  공유 지표 정의
+                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <p className="mt-2 max-w-md rounded-xl border border-slate-200 bg-white p-3 leading-5 text-slate-700 shadow-xs lg:absolute lg:right-0 lg:top-full lg:z-20 lg:w-96 lg:max-w-[calc(100vw-3rem)] lg:shadow-lg">
+                  {SHARE_YIELD_DESCRIPTION}
+                </p>
+              </details>
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <MetricCard
                 label="공유 1회당 유입"
                 value={
                   formatShareYield(data.summary.totalShareVisits, data.summary.totalShareActions)
                 }
-                color="text-violet-700"
+                color="text-[var(--color-primary)]"
               />
               <MetricCard
                 label="네이티브 공유"
                 value={data.summary.nativeShareActions.toLocaleString("ko-KR")}
-                color="text-sky-700"
+                color="text-[var(--foreground)]"
               />
               <MetricCard
                 label="링크 복사"
                 value={data.summary.copyShareActions.toLocaleString("ko-KR")}
-                color="text-[var(--color-gold-dark)]"
+                color="text-[var(--foreground)]"
               />
             </div>
           </section>
@@ -281,11 +306,13 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
             </section>
 
             <section>
-              <SectionTitle icon={MousePointerClick} title="CTA 위치별 성과" />
-              <label className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm">
-                <input type="checkbox" checked={mobileLocations} onChange={event => setMobileLocations(event.target.checked)} />
-                모바일 전용 버튼만 보기
-              </label>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <SectionTitle icon={MousePointerClick} title="CTA 위치별 성과" className="mb-0" />
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 lg:min-h-7">
+                  <input type="checkbox" checked={mobileLocations} onChange={event => setMobileLocations(event.target.checked)} />
+                  모바일 전용 버튼만 보기
+                </label>
+              </div>
               <DataTable mobileCards
                 columns={[
                   { key: "ctaLocation", label: "위치", align: "left", className: "md:w-2/5", render: row => CTA_LOCATION_LABELS[row.ctaLocation] ?? "기타 위치" },
@@ -402,23 +429,22 @@ function SectionTitle({
   icon: Icon,
   title,
   subtitle,
+  className = "mb-3",
 }: {
   icon: typeof MousePointerClick;
   title: string;
   subtitle?: string;
+  className?: string;
 }) {
   return (
-    <div className="mb-3 flex items-start justify-between gap-3">
+    <div className={`flex items-start justify-between gap-3 ${className}`}>
       <div>
         <h2 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
-          <Icon className="h-4 w-4 text-[var(--color-primary)]" />
+          <Icon className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
           {title}
         </h2>
         {subtitle && <p className="mt-1 text-xs text-[var(--muted)]">{subtitle}</p>}
       </div>
-      {title.includes("페이지") && (
-        <PhoneCall className="mt-0.5 h-4 w-4 text-[var(--color-gold-dark)]" />
-      )}
     </div>
   );
 }

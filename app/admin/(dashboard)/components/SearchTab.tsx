@@ -107,7 +107,7 @@ export function SearchTab() {
           <PeriodSelector periods={REPORT_PERIODS} selected={period} onChange={handlePeriodChange} />
           {data?.siteUrl && (
             <details className="relative text-xs text-[var(--muted)]">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium lg:min-h-9">
                 데이터 정보
               </summary>
               <div className="mt-2 max-w-full rounded-2xl border border-[var(--border)] bg-white p-4 sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-80 sm:max-w-none sm:shadow-lg">
@@ -174,9 +174,9 @@ export function SearchTab() {
               >
                 사이트맵 점검
               </Link>
-              <details>
+              <details className="relative">
                 <summary className="cursor-pointer font-medium hover:text-[var(--foreground)]">상세</summary>
-                <div className="mt-2 space-y-1 rounded-xl bg-[var(--background)] p-3 lg:w-96">
+                <div className="mt-2 space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:w-96 lg:shadow-lg">
                   <p className="break-all">{data.sitemap.path}</p>
                   <p>마지막 제출 {formatSitemapDate(data.sitemap.lastSubmitted)}</p>
                   <p>상태 확인 {formatSitemapDate(data.sitemap.checkedAt)}</p>
@@ -185,8 +185,8 @@ export function SearchTab() {
             </div>
           </div>
 
-          <AdminSurface tone="white" className="rounded-3xl p-6">
-            <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">일반 페이지 검색 성과</h2>
+          <AdminSurface tone="white" className="rounded-2xl p-5 sm:p-6">
+            <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">사이트 검색 성과</h2>
 
             <div className="space-y-5">
               <AdminDisclosureSection

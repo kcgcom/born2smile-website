@@ -67,14 +67,14 @@ export function BlogSearchConsoleSection({
 
   return (
     <section>
-      <AdminSurface tone="white" className="rounded-3xl p-6">
+      <AdminSurface tone="white" className="rounded-2xl p-5 sm:p-6">
         <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <h2 className="text-lg font-bold text-[var(--foreground)]">블로그 검색 성과</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:min-w-[440px]">
-            <MetricCard label="블로그 총 노출" value={data.blogSummary.impressions.toLocaleString("ko-KR")} />
-            <MetricCard label="블로그 총 클릭" value={data.blogSummary.clicks.toLocaleString("ko-KR")} />
-            <MetricCard label="블로그 CTR" value={`${data.blogSummary.ctr}%`} />
-            <MetricCard label="블로그 평균 순위" value={data.blogSummary.position} />
+            <MetricCard variant="compact" label="블로그 총 노출" value={data.blogSummary.impressions.toLocaleString("ko-KR")} />
+            <MetricCard variant="compact" label="블로그 총 클릭" value={data.blogSummary.clicks.toLocaleString("ko-KR")} />
+            <MetricCard variant="compact" label="블로그 CTR" value={`${data.blogSummary.ctr}%`} />
+            <MetricCard variant="compact" label="블로그 평균 순위" value={data.blogSummary.position} />
           </div>
         </div>
 
