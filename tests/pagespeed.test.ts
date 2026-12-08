@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { PAGESPEED_TARGETS } from "../lib/pagespeed-targets";
+import { parsePSIResponse } from "../lib/pagespeed/psi-parser";
 import { PERFORMANCE_AUDIT_PARAM } from "../lib/performance-audit";
 
 // Execute the real route and service modules with isolated auth, DB, Google API and Next after() mocks.
@@ -26,6 +27,8 @@ function setup(options: {
   authorized?: boolean;
   dbError?: boolean;
   fetchError?: boolean;
+  fetchStatus?: number;
+  lighthouseOverride?: Record<string, unknown>;
   writeError?: boolean;
   beforeFetch?: () => Promise<void>;
   beforePoll?: () => Promise<void>;
@@ -130,6 +133,7 @@ function setup(options: {
     fetch: async (url: string) => {
       const parsed = new URL(url);
       assert.equal(parsed.hostname, "www.googleapis.com");
+      assert.equal(parsed.searchParams.get("locale"), "ko");
       assert.equal(parsed.searchParams.get("fields"), "lighthouseResult");
       calls.push(parsed.searchParams.get("strategy")!);
       const auditUrl = new URL(parsed.searchParams.get("url")!);
@@ -137,8 +141,15 @@ function setup(options: {
       auditUrl.searchParams.delete(PERFORMANCE_AUDIT_PARAM);
       urls.push(auditUrl.href);
       await options.beforeFetch?.();
+      if (options.fetchStatus) {
+        return new Response("API error", { status: options.fetchStatus });
+      }
       return options.fetchError ? new Response("API unavailable", { status: 503 }) : Response.json({
-        lighthouseResult: { categories: { performance: { score: 0.9 } }, audits: {} },
+        lighthouseResult: {
+          categories: { performance: { score: 0.9 } },
+          audits: {},
+          ...options.lighthouseOverride,
+        },
         loadingExperience: { overall_category: "FAST", metrics: { LARGEST_CONTENTFUL_PAINT_MS: { percentile: 1200 } } },
       });
     },
@@ -203,7 +214,9 @@ test("추가 페이지는 자동 측정 없이 페이지와 기기별 최신 수
   assert.deepEqual(await (await api.get(contact)).json(), { data: { result: contactResult } });
   assert.deepEqual(await (await api.get("?strategy=desktop&target=blog")).json(), { data: { result: null } });
   assert.deepEqual(api.calls, ["mobile", "desktop"]);
-  assert.equal(api.pending.length, 0);
+  assert.equal(api.pending.length, 2);
+  await Promise.all(api.pending.map((callback) => callback()));
+  assert.deepEqual(api.calls, ["mobile", "desktop"]);
 });
 
 for (const strategy of ["mobile", "desktop"]) {
@@ -263,10 +276,13 @@ test("최신 성공 결과가 이전 한국 날짜이면 실패한 백그라운�
   assert.equal(api.measurementLogs[0].measured, false);
 });
 
-test("force=true는 캐시를 건너뛰고 지정한 환경만 측정한다", async () => {
+test("force=true는 캐시를 건너뛰고 지정한 환경만 측정하며 after()로 완료 수명을 연장한다", async () => {
   const api = setup({ rows: [{ key: "psi-homepage-latest-mobile", data: result("mobile") }] });
   assert.equal((await api.get("?strategy=mobile&force=true")).status, 200);
   assert.deepEqual(api.filters, []);
+  assert.deepEqual(api.calls, ["mobile"]);
+  assert.equal(api.pending.length, 1);
+  await api.pending[0]();
   assert.deepEqual(api.calls, ["mobile"]);
   assert.equal(api.writes[0].key, "psi-homepage-latest-mobile");
   assert.equal(api.measurementLogs.length, 1);
@@ -339,4 +355,93 @@ test("외부 측정 실패는 502이며 성공 캐시로 저장하지 않는다"
   assert.equal((await api.get("?strategy=mobile")).status, 502);
   assert.deepEqual(api.calls, ["mobile"]);
   assert.deepEqual(api.writes, []);
+});
+
+test("PSI 파서는 핵심 실험실 지표를 분리하고 개선 항목을 절감 시간·용량·점수 순으로 정렬한다", () => {
+  const parsed = parsePSIResponse({
+    lighthouseResult: {
+      categories: { performance: { title: "성능", score: 0.82 } },
+      audits: {
+        "largest-contentful-paint": { id: "largest-contentful-paint", title: "최대 콘텐츠풀 페인트", score: 0.85, scoreDisplayMode: "numeric", displayValue: "2.4초" },
+        "first-contentful-paint": { id: "first-contentful-paint", title: "최초 콘텐츠풀 페인트", score: 1, scoreDisplayMode: "numeric", displayValue: "0.9초" },
+        "total-blocking-time": { id: "total-blocking-time", title: "총 차단 시간", score: 0.95, scoreDisplayMode: "numeric", displayValue: "80ms" },
+        "cumulative-layout-shift": { id: "cumulative-layout-shift", title: "누적 레이아웃 이동", score: 1, scoreDisplayMode: "numeric", displayValue: "0.01" },
+        "speed-index": { id: "speed-index", title: "속도 지수", score: 0.7, scoreDisplayMode: "numeric", displayValue: "3.1초" },
+        "low-score-no-savings": { id: "low-score-no-savings", title: "메인 스레드 작업 최소화", score: 0.1, scoreDisplayMode: "numeric" },
+        "bytes-only": { id: "bytes-only", title: "사용하지 않는 자바스크립트 줄이기", score: 0.6, scoreDisplayMode: "numeric", details: { overallSavingsBytes: 150000 } },
+        "ms-small": { id: "ms-small", title: "렌더링 차단 리소스 제거", score: 0.7, scoreDisplayMode: "numeric", details: { overallSavingsMs: 250 } },
+        "ms-from-metric-savings": {
+          id: "ms-from-metric-savings",
+          title: "이미지 전송 개선",
+          score: 0.5,
+          scoreDisplayMode: "metricSavings",
+          description: "이미지 크기를 줄이세요. 이미지 최적화에 대해 [자세히 알아보세요](https://developer.chrome.com/docs/lighthouse).",
+          metricSavings: { LCP: 640 },
+          details: {
+            items: [
+              { url: "https://example.com/small.jpg", wastedBytes: 1000 },
+              { url: "https://example.com/big-ms.jpg", wastedMs: 400, wastedBytes: 2000 },
+              { url: "https://example.com/big-bytes.jpg", wastedBytes: 50000 },
+            ],
+          },
+        },
+      },
+    },
+  }, { strategy: "mobile", url: "https://www.born2smile.co.kr" });
+
+  assert.ok(parsed);
+  assert.deepEqual(parsed.metrics, [
+    { id: "lcp", label: "LCP", displayValue: "2.4초", score: 85 },
+    { id: "fcp", label: "FCP", displayValue: "0.9초", score: 100 },
+    { id: "tbt", label: "TBT", displayValue: "80ms", score: 95 },
+    { id: "cls", label: "CLS", displayValue: "0.01", score: 100 },
+  ]);
+  assert.deepEqual(parsed.audits.map((audit) => audit.id), [
+    "ms-from-metric-savings",
+    "ms-small",
+    "bytes-only",
+    "low-score-no-savings",
+  ]);
+  assert.equal(parsed.audits[0].savingsMs, 640);
+  assert.equal(parsed.audits[0].description, "이미지 크기를 줄이세요.");
+  assert.deepEqual(parsed.audits[0].items?.map((item) => item.url), [
+    "https://example.com/big-ms.jpg",
+    "https://example.com/big-bytes.jpg",
+    "https://example.com/small.jpg",
+  ]);
+});
+
+test("PageSpeed 한도 초과(429)와 인증 오류(403)는 원인을 구분해 반환한다", async () => {
+  const quota = setup({ fetchStatus: 429 });
+  const quotaRes = await quota.get("?strategy=mobile&force=true");
+  assert.equal(quotaRes.status, 429);
+  assert.equal((await quotaRes.json()).error, "PSI_QUOTA");
+  assert.deepEqual(quota.writes, []);
+
+  const auth = setup({ fetchStatus: 403 });
+  const authRes = await auth.get("?strategy=mobile&force=true");
+  assert.equal(authRes.status, 502);
+  assert.equal((await authRes.json()).error, "PSI_AUTH");
+  assert.deepEqual(auth.writes, []);
+});
+
+test("runtimeError·URL 불일치·기기 불일치·점수 누락 응답은 거부하고 기존 캐시를 덮어쓰지 않는다", async () => {
+  const cached = result("mobile");
+  const invalidPayloads: Record<string, unknown>[] = [
+    { runtimeError: { code: "FAILED_DOCUMENT_REQUEST" } },
+    { finalDisplayedUrl: "https://example.com/" },
+    { finalUrl: "https://www.born2smile.co.kr/?tracking=1" },
+    { configSettings: { formFactor: "desktop" } },
+    { categories: { performance: { score: null } } },
+  ];
+  for (const lighthouseOverride of invalidPayloads) {
+    const api = setup({
+      rows: [{ key: "psi-homepage-latest-mobile", data: cached }],
+      lighthouseOverride,
+    });
+    const res = await api.get("?strategy=mobile&force=true");
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).error, "PSI_INVALID");
+    assert.deepEqual(api.writes, []);
+  }
 });

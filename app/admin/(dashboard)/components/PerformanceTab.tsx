@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Smartphone, Monitor, RefreshCw, ChevronDown } from "lucide-react";
 import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { forceRefetchAdminApi, useAdminApi } from "@/app/admin/(dashboard)/components/useAdminApi";
@@ -36,11 +36,19 @@ interface PSIAudit {
   items?: PSIAuditItem[];
 }
 
+interface PSIMetric {
+  id: "lcp" | "fcp" | "tbt" | "cls";
+  label: string;
+  displayValue: string;
+  score: number | null;
+}
+
 interface PSIResult {
   strategy: "mobile" | "desktop";
   fetchedAt: string;
   url: string;
   categories: PSICategory[];
+  metrics?: PSIMetric[];
   audits: PSIAudit[];
 }
 
@@ -50,6 +58,13 @@ interface SinglePSIData {
 }
 
 type Strategy = "mobile" | "desktop";
+
+type ActiveRefresh = {
+  key: string;
+  promise: Promise<{ error?: string }>;
+};
+
+let activeRefresh: ActiveRefresh | null = null;
 
 // --- Helpers ---
 
@@ -65,6 +80,13 @@ function scoreBg(score: number | null): string {
   if (score >= 90) return "bg-green-50 text-green-700";
   if (score >= 50) return "bg-orange-50 text-orange-700";
   return "bg-red-50 text-red-700";
+}
+
+function scoreDot(score: number | null): string {
+  if (score == null) return "bg-slate-300";
+  if (score >= 90) return "bg-emerald-500";
+  if (score >= 50) return "bg-amber-500";
+  return "bg-red-500";
 }
 
 function formatBytes(bytes: number): string {
@@ -163,10 +185,45 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
   strategy: Strategy;
   setStrategy: (strategy: Strategy) => void;
 }) {
-  const [refreshingKey, setRefreshingKey] = useState<string | null>(null);
-  const refreshLock = useRef(false);
+  const [initialRefresh] = useState(() => activeRefresh);
+  const [refreshingKey, setRefreshingKey] = useState<string | null>(() => initialRefresh?.key ?? null);
   const [refreshErrors, setRefreshErrors] = useState<Record<string, string | undefined>>({});
   const [expandedAudit, setExpandedAudit] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const attachedRefreshRef = useRef<ActiveRefresh | null>(null);
+  const handledInitialRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      attachedRefreshRef.current = null;
+    };
+  }, []);
+
+  const attachRefresh = useCallback((entry: ActiveRefresh) => {
+    if (attachedRefreshRef.current === entry) return;
+    attachedRefreshRef.current = entry;
+    setRefreshingKey(entry.key);
+    setRefreshErrors(previous => ({ ...previous, [entry.key]: undefined }));
+    void entry.promise.then(({ error }) => {
+      if (!mountedRef.current || attachedRefreshRef.current !== entry) return;
+      attachedRefreshRef.current = null;
+      setRefreshingKey(null);
+      if (error) {
+        setRefreshErrors(previous => ({ ...previous, [entry.key]: error }));
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const initialEntry = handledInitialRef.current ? null : initialRefresh;
+    handledInitialRef.current = true;
+    const running = activeRefresh ?? initialEntry;
+    if (running) {
+      attachRefresh(running);
+    }
+  }, [attachRefresh, initialRefresh]);
 
   const home = page.id === "home";
   const currentKey = `${page.id}:${strategy}`;
@@ -188,21 +245,29 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
 
   const refreshing = refreshingKey === currentKey;
   const refreshError = refreshErrors[currentKey];
-  const handleRefresh = useCallback(async () => {
-    if (refreshLock.current) return;
-    refreshLock.current = true;
-    const requestKey = `${page.id}:${strategy}`;
-    setRefreshingKey(requestKey);
-    setRefreshErrors(previous => ({ ...previous, [requestKey]: undefined }));
-    try {
-      await forceRefetchAdminApi<SinglePSIData>(strategy === "mobile" ? mobileEndpoint : desktopEndpoint);
-    } catch (error) {
-      setRefreshErrors(previous => ({ ...previous, [requestKey]: error instanceof Error ? error.message : "분석을 완료하지 못했습니다. 다시 시도해 주세요." }));
-    } finally {
-      refreshLock.current = false;
-      setRefreshingKey(null);
+  const handleRefresh = useCallback(() => {
+    if (activeRefresh) {
+      attachRefresh(activeRefresh);
+      return;
     }
-  }, [page.id, strategy, mobileEndpoint, desktopEndpoint]);
+    const requestKey = `${page.id}:${strategy}`;
+    const endpoint = strategy === "mobile" ? mobileEndpoint : desktopEndpoint;
+    const entry: ActiveRefresh = {
+      key: requestKey,
+      promise: forceRefetchAdminApi<SinglePSIData>(endpoint)
+        .then(() => ({}))
+        .catch((error: unknown) => ({
+          error: error instanceof Error ? error.message : "분석을 완료하지 못했습니다. 다시 시도해 주세요.",
+        }))
+        .finally(() => {
+          if (activeRefresh === entry) {
+            activeRefresh = null;
+          }
+        }),
+    };
+    activeRefresh = entry;
+    attachRefresh(entry);
+  }, [attachRefresh, page.id, strategy, mobileEndpoint, desktopEndpoint]);
 
   const fetchedTime = result ? new Intl.DateTimeFormat("ko-KR", {
     timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
@@ -249,6 +314,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
             {refreshing ? "분석 중…" : "새로 분석"}
           </AdminActionButton>
         </div>
+        {refreshing && <p role="status" className="text-xs leading-5 text-slate-500">새 결과를 측정 중입니다. 다른 페이지로 이동해도 백그라운드에서 완료됩니다.</p>}
         {isStaleResponse && !refreshing && <p className="text-xs leading-5 text-slate-500">최신 결과를 갱신하는 중입니다.</p>}
       </AdminSurface>
       {(refreshError || currentError) && <AdminErrorState compact={Boolean(result)} message={refreshError ?? currentError!} onRetry={refreshingKey === null ? handleRefresh : undefined} />}
@@ -267,6 +333,22 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
               <ScoreGauge key={cat.id} score={cat.score} label={CATEGORY_LABELS[cat.id] ?? cat.title} />
             ))}
           </div>
+          {result.metrics && result.metrics.length > 0 && (
+            <div className="mt-5 border-t border-slate-100 pt-4">
+              <h3 className="text-sm font-medium text-slate-900">핵심 실험실 지표</h3>
+              <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {result.metrics.map((metric) => (
+                  <div key={metric.id} className="rounded-lg bg-slate-50 p-2 sm:p-3">
+                    <dt className="flex items-center gap-1.5 text-xs text-slate-600">
+                      <span className={`inline-block h-2 w-2 rounded-full ${scoreDot(metric.score)}`} aria-hidden="true" />
+                      {metric.label}
+                    </dt>
+                    <dd className="mt-1 text-sm font-semibold text-slate-900">{metric.displayValue}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
         </AdminSurface>
 
         {/* 개선 기회 */}

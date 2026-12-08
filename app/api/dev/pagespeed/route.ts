@@ -6,6 +6,7 @@ import {
 } from "@/app/api/admin/_lib/auth";
 import { PAGESPEED_TARGETS } from "@/lib/pagespeed-targets";
 import {
+  PageSpeedError,
   fetchSingleStrategyPSI,
   getPageSpeedApiKey,
   measurementTarget,
@@ -62,6 +63,37 @@ export async function GET(request: Request) {
     }
     Sentry.captureException(error);
     const hasKey = !!getPageSpeedApiKey();
+    if (error instanceof PageSpeedError) {
+      if (error.code === "PSI_QUOTA") {
+        return NextResponse.json(
+          {
+            error: "PSI_QUOTA",
+            message: hasKey
+              ? "PageSpeed 요청 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."
+              : "공용 PageSpeed 요청 한도에 도달했습니다. 서버의 PAGESPEED_API_KEY 설정을 확인해 주세요.",
+          },
+          { status: 429, headers: HEADERS },
+        );
+      }
+      if (error.code === "PSI_AUTH") {
+        return NextResponse.json(
+          { error: "PSI_AUTH", message: "PageSpeed API 인증 또는 설정을 확인해 주세요." },
+          { status: 502, headers: HEADERS },
+        );
+      }
+      if (error.code === "PSI_TIMEOUT") {
+        return NextResponse.json(
+          { error: "PSI_TIMEOUT", message: "측정 시간이 75초를 초과했습니다. 잠시 후 다시 시도해 주세요." },
+          { status: 504, headers: HEADERS },
+        );
+      }
+      if (error.code === "PSI_INVALID") {
+        return NextResponse.json(
+          { error: "PSI_INVALID", message: "선택한 페이지의 정상적인 Lighthouse 결과를 받지 못했습니다." },
+          { status: 502, headers: HEADERS },
+        );
+      }
+    }
     const message = cacheOnly
       ? "저장된 PageSpeed 측정 결과를 조회하지 못했습니다."
       : hasKey

@@ -62,6 +62,12 @@ function response(strategy = "mobile", score = 62) {
   return { data: { result: {
     strategy, fetchedAt: "2026-11-15T01:30:00Z", url: "https://www.born2smile.co.kr",
     categories: ["performance", "accessibility", "seo", "best-practices"].map(id => ({ id, title: id, score })),
+    metrics: [
+      { id: "lcp", label: "LCP", displayValue: "2.1초", score: 92 },
+      { id: "fcp", label: "FCP", displayValue: "1.1초", score: 98 },
+      { id: "tbt", label: "TBT", displayValue: "90ms", score: 96 },
+      { id: "cls", label: "CLS", displayValue: "0.01", score: 100 },
+    ],
     audits: [{ id: "render-blocking", title, score: 35, savingsMs: 1250, savingsBytes: 125000, displayValue: "Est savings of 1,250 ms", description: "Resources delay the first paint.", items: [{ url: resource, totalBytes: 125000 }] }],
   } } };
 }
@@ -111,6 +117,8 @@ for (const width of [360, 390]) {
     await page.goto("/admin/system/monitoring");
     const heading = page.getByRole("heading", { name: "Lighthouse 점수", exact: true });
     await expect(heading).toBeVisible();
+    await expect(page.getByRole("heading", { name: "핵심 실험실 지표", exact: true })).toBeVisible();
+    await expect(page.getByText("2.1초", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "PageSpeed Insights 실제 방문자 경험" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /개선 항목.*보기/ })).toHaveCount(0);
     for (const name of ["모바일", "데스크톱", "새로 분석"]) {
@@ -192,4 +200,40 @@ test("최초 로딩·오류 중에도 환경을 전환하고 재시도하여 복
   await expect(page.getByRole("heading", { name: "Lighthouse 점수" })).toBeVisible();
   await expect(page.getByText("최초 조회 실패", { exact: true })).toHaveCount(0);
   release();
+});
+
+test("수동 재측정 중 다른 관리자 페이지로 이동했다 돌아와도 분석 중 상태와 완료 결과를 이어받는다", async ({ page }) => {
+  await setup(page);
+  let forceCount = 0;
+  const finishManual = Promise.withResolvers<void>();
+  await page.route("**/api/dev/pagespeed?**", async route => {
+    const url = new URL(route.request().url());
+    const strategy = url.searchParams.get("strategy")!;
+    if (url.searchParams.get("force") === "true") {
+      forceCount += 1;
+      await finishManual.promise;
+      return route.fulfill({ json: response(strategy, 94) });
+    }
+    return route.fulfill({ json: response(strategy, 62) });
+  });
+
+  await page.goto("/admin/system/monitoring");
+  await expect(page.getByRole("heading", { name: "Lighthouse 점수" })).toBeVisible();
+  await page.getByRole("button", { name: "새로 분석", exact: true }).click();
+  await expect(page.getByRole("button", { name: "분석 중…", exact: true })).toBeDisabled();
+
+  try {
+    await page.getByRole("link", { name: "시스템 상태" }).first().click();
+    await expect(page).toHaveURL(/\/admin\/system\/overview$/);
+
+    await page.getByRole("link", { name: "사이트 성능" }).first().click();
+    await expect(page).toHaveURL(/\/admin\/system\/monitoring$/);
+    await expect(page.getByRole("button", { name: "분석 중…", exact: true })).toBeDisabled();
+    expect(forceCount).toBe(1);
+  } finally {
+    finishManual.resolve();
+  }
+
+  await expect(page.getByText("점수: 94", { exact: true })).toHaveCount(4);
+  await expect(page.getByRole("button", { name: "새로 분석", exact: true })).toBeEnabled();
 });

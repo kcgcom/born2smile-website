@@ -19,6 +19,20 @@ const WAIT_TIMEOUT_MS = 90_000;
 const DB_TIMEOUT_MS = 10_000;
 const POLL_INTERVAL_MS = 2_000;
 
+export type PageSpeedErrorCode =
+  | "PSI_QUOTA"
+  | "PSI_AUTH"
+  | "PSI_TIMEOUT"
+  | "PSI_INVALID"
+  | "PSI_FETCH_FAILED";
+
+export class PageSpeedError extends Error {
+  constructor(readonly code: PageSpeedErrorCode) {
+    super(code);
+    this.name = "PageSpeedError";
+  }
+}
+
 export interface SinglePSIResponse {
   result: PSIResult | null;
   stale?: boolean;
@@ -51,8 +65,15 @@ function readCachedResult(data: unknown, target: MeasurementTarget): PSIResult |
   const result = data as PSIResult | undefined;
   if (result?.strategy !== target.strategy) return undefined;
   if (!target.isHome && result.url !== target.url) return undefined;
-  const { strategy, fetchedAt, url, categories, audits } = result;
-  return { strategy, fetchedAt, url, categories, audits };
+  const { strategy, fetchedAt, url, categories, metrics, audits } = result;
+  return {
+    strategy,
+    fetchedAt,
+    url,
+    categories,
+    ...(metrics?.length ? { metrics } : {}),
+    audits,
+  };
 }
 
 async function fetchPSI(
@@ -60,36 +81,54 @@ async function fetchPSI(
   trigger: "background" | "manual" | "cache-miss",
   runId: string,
   cachedFetchedAt?: string,
-): Promise<PSIResult | null> {
+): Promise<{ result: PSIResult; errorCode?: undefined } | { result: null; errorCode: PageSpeedErrorCode }> {
   const { strategy, url, runKey } = target;
   const startedAt = Date.now();
   let measured = false;
+  const signal = AbortSignal.timeout(MEASUREMENT_TIMEOUT_MS);
   console.info("PSI measurement started", { strategy, runKey, trigger, runId, cachedFetchedAt, startedAt });
   try {
     const auditUrl = new URL(url);
     auditUrl.searchParams.set(PERFORMANCE_AUDIT_PARAM, "1");
-    const params = new URLSearchParams({ url: auditUrl.href, strategy, fields: "lighthouseResult" });
+    const params = new URLSearchParams({
+      url: auditUrl.href,
+      strategy,
+      locale: "ko",
+      fields: "lighthouseResult",
+    });
     PSI_CATEGORIES.forEach((c) => params.append("category", c));
     const apiKey = getPageSpeedApiKey();
     if (apiKey) params.set("key", apiKey);
 
     const res = await fetch(`${PSI_API}?${params}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(MEASUREMENT_TIMEOUT_MS),
+      signal,
     });
 
+    if (res.status === 429) {
+      console.error(`PSI API quota error (${strategy}):`, res.status);
+      return { result: null, errorCode: "PSI_QUOTA" };
+    }
+    if ([400, 401, 403].includes(res.status)) {
+      console.error(`PSI API auth error (${strategy}):`, res.status);
+      return { result: null, errorCode: "PSI_AUTH" };
+    }
     if (!res.ok) {
       console.error(`PSI API error (${strategy}):`, res.status);
-      return null;
+      return { result: null, errorCode: "PSI_FETCH_FAILED" };
     }
 
     const json = (await res.json()) as LighthouseApiResponse;
     const result = parsePSIResponse(json, target);
+    if (!result) {
+      console.error(`PSI invalid response (${strategy})`);
+      return { result: null, errorCode: "PSI_INVALID" };
+    }
     measured = true;
-    return result;
+    return { result };
   } catch (e) {
     console.error(`PSI fetch error (${strategy}):`, e instanceof Error ? e.name : "UnknownError");
-    return null;
+    return { result: null, errorCode: signal.aborted ? "PSI_TIMEOUT" : "PSI_FETCH_FAILED" };
   } finally {
     console.info("PSI measurement", {
       strategy,
@@ -129,17 +168,19 @@ async function measureAndSave(
   runId: string,
   cachedFetchedAt?: string,
 ) {
-  const result = await fetchPSI(target, trigger, runId, cachedFetchedAt);
+  const outcome = await fetchPSI(target, trigger, runId, cachedFetchedAt);
   const { data: finished, error } = await getSupabaseAdmin()
     .rpc("finish_pagespeed_measurement", {
       p_strategy: target.runKey,
       p_run_id: runId,
-      p_result: result,
+      p_result: outcome.result,
     })
     .abortSignal(AbortSignal.timeout(DB_TIMEOUT_MS));
   if (error) throw error;
-  if (!finished || !result) throw new Error("PSI_FETCH_FAILED");
-  return result;
+  if (!finished || !outcome.result) {
+    throw new PageSpeedError(outcome.errorCode ?? "PSI_FETCH_FAILED");
+  }
+  return outcome.result;
 }
 
 async function waitForMeasurement(
@@ -224,8 +265,13 @@ export async function fetchSingleStrategyPSI(
 
   const claim = await claimMeasurement(runKey, force);
   switch (claim.status) {
-    case "claimed":
-      return { result: await measureAndSave(target, force ? "manual" : "cache-miss", claim.runId) };
+    case "claimed": {
+      const measurement = measureAndSave(target, force ? "manual" : "cache-miss", claim.runId);
+      after(async () => {
+        await measurement.catch(() => {});
+      });
+      return { result: await measurement };
+    }
     case "running":
       return { result: await waitForMeasurement(target, claim.runId, claim.startedAt, requestSignal) };
     case "fresh": {
