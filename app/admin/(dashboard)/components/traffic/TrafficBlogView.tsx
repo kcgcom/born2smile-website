@@ -1,21 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatShareYield, SHARE_YIELD_DESCRIPTION } from "../analytics-display";
 import { MetricCard } from "../MetricCard";
 import { DataTable } from "../DataTable";
 import { formatDuration } from "../insight/shared";
 import { SectionCard } from "./SectionCard";
 import { getBlogSlugFromPath } from "./types";
-import type { Period, BlogGA4Data, ConversionData, TopPageDetail } from "./types";
+import type { BlogGA4Data, TopPageDetail } from "./types";
 
 interface TrafficBlogViewProps {
-  period: Period;
   blogGa4Data: BlogGA4Data | null | undefined;
   blogGa4Loading: boolean;
   blogGa4Error: string | null | undefined;
-  conversionData: ConversionData | null | undefined;
-  conversionLoading: boolean;
   blogAggregateDetail: TopPageDetail | null;
   blogTitleMap: Map<string, string>;
   blogSummary: { pageViews: number; avgDuration: number; trackedPosts: number };
@@ -26,12 +22,9 @@ interface TrafficBlogViewProps {
 }
 
 export function TrafficBlogView({
-  period,
   blogGa4Data,
   blogGa4Loading,
   blogGa4Error,
-  conversionData,
-  conversionLoading,
   blogAggregateDetail,
   blogTitleMap,
   blogSummary,
@@ -91,46 +84,6 @@ export function TrafficBlogView({
           loading={blogGa4Loading && blogSummary.pageViews === 0}
         />
       </div>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <MetricCard
-          label={`${period.slice(0, -1)}일 공유 시도`}
-          value={conversionData?.configured ? conversionData.summary.totalShareActions.toLocaleString("ko-KR") : "설정 필요"}
-          color="text-sky-700"
-          loading={conversionLoading}
-        />
-        <MetricCard
-          label={`${period.slice(0, -1)}일 공유 유입`}
-          value={conversionData?.configured ? conversionData.summary.totalShareVisits.toLocaleString("ko-KR") : "설정 필요"}
-          color="text-violet-700"
-          loading={conversionLoading}
-        />
-        <MetricCard
-          label="공유 1회당 유입"
-          value={
-            conversionData?.configured
-              ? formatShareYield(conversionData.summary.totalShareVisits, conversionData.summary.totalShareActions)
-              : "설정 필요"
-          }
-          color="text-emerald-700"
-          loading={conversionLoading}
-        />
-        <MetricCard
-          label="네이티브/복사"
-          value={
-            conversionData?.configured
-              ? `${conversionData.summary.nativeShareActions}/${conversionData.summary.copyShareActions}`
-              : "설정 필요"
-          }
-          color="text-[var(--color-gold-dark)]"
-          loading={conversionLoading}
-        />
-      </div>
-
-      <details className="text-xs text-[var(--muted)]">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-slate-600 lg:min-h-7">공유 지표 정의</summary>
-        <p className="pt-1 leading-5">{SHARE_YIELD_DESCRIPTION}</p>
-      </details>
 
       {blogGa4Error && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">

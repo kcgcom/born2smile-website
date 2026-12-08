@@ -18,16 +18,16 @@ import { needsWorkAttention, WORK_ATTENTION } from "./planner/work-inbox";
 
 const ANALYSIS_LINKS = [
   { title: "검색 성과", href: "/admin/operations/search" },
-  { title: "방문·읽기", href: "/admin/operations/traffic" },
-  { title: "문의·공유", href: "/admin/operations/conversion" },
-  { title: "색인 상태", href: "/admin/system/indexing" },
+  { title: "사이트 방문", href: "/admin/operations/traffic" },
+  { title: "문의 전환", href: "/admin/operations/conversion" },
+  { title: "블로그 성과", href: "/admin/operations/blog" },
 ];
 
 const REPORT_SHORTCUTS = [
   { title: "검색 유입이 줄어든 글", href: "#search-review" },
   { title: "모바일 문의 버튼", href: "/admin/operations/conversion?location=mobile" },
   { title: "진료 페이지 방문", href: "/admin/operations/traffic?section=treatments" },
-  { title: "블로그 카드 성과", href: "/admin/operations/traffic?view=blog" },
+  { title: "블로그 카드 성과", href: "/admin/operations/blog" },
 ];
 
 function ReviewListLoading({ label }: { label: string }) {

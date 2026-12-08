@@ -47,7 +47,6 @@ for (const width of [360, 390]) {
     await expect(page.getByText("mobile_sticky_cta", { exact: true })).toHaveCount(0);
     const cards = page.getByRole("list", { name: "성과 요약" });
     await expect(cards.filter({ hasText: "1234" }).getByText(post.title, { exact: true })).toBeVisible();
-    await expect(cards.filter({ hasText: "2.4회" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath("conversion-mobile.png"), fullPage: true });
     if (width === 360) {
@@ -57,6 +56,8 @@ for (const width of [360, 390]) {
       await expect(page.getByText("PC 상단 문의", { exact: true })).toHaveCount(0);
       await filter.uncheck();
       await expect(page.getByText("PC 상단 문의", { exact: true }).filter({ visible: true })).toBeVisible();
+      await page.goto("/admin/operations/blog/sharing");
+      await expect(page.getByRole("list", { name: "성과 요약" }).filter({ hasText: "2.4회" }).first()).toBeVisible();
     }
   });
 }
@@ -73,8 +74,7 @@ test("모바일 읽기 카드는 표본·반응·문의와 페이지 이동을 �
       warnings: [], summary: counts, rows: cursor ? [] : [{ ...counts, slug: post.slug, path }], quality: { invalidEvents: 0, orphanViews: 1, duplicateStarts: 1 },
     } } });
   });
-  await page.goto("/admin/operations/traffic");
-  await page.getByRole("tab", { name: "블로그", exact: true }).click();
+  await page.goto("/admin/operations/blog");
   const cards = page.getByRole("list", { name: "성과 요약" });
   await expect(cards.getByRole("link", { name: new RegExp(post.title) })).toBeVisible();
   await expect(cards.getByText("표본 부족", { exact: true })).toBeVisible();

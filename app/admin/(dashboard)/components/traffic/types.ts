@@ -79,12 +79,6 @@ export interface ConversionData {
 }
 
 export type Period = ReportPeriod;
-export type TrafficView = "overall" | "blog";
-
-export const TRAFFIC_VIEWS: Array<{ value: TrafficView; label: string }> = [
-  { value: "overall", label: "전체" },
-  { value: "blog", label: "블로그" },
-];
 
 // ---------------------------------------------------------------
 // Helpers

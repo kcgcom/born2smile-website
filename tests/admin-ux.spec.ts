@@ -286,7 +286,8 @@ test("새 읽기 리포트는 표본·오류·기간을 구분하고 세션 시�
     return route.fulfill({ json: { data: params.has("cursor") ? { ...report, cursor: params.get("cursor"), nextCursor: null, rows: [] } : report } });
   });
   await page.goto("/admin/operations/traffic?view=blog");
-  await expect(page.getByRole("tab", { name: "블로그", exact: true })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL("/admin/operations/blog");
+  await expect(page.getByRole("navigation", { name: "블로그 성과 세부 화면", exact: true }).getByRole("link", { name: "읽기·방문", exact: true })).toHaveAttribute("aria-current", "page");
   const cards = page.getByRole("heading", { name: "블로그 카드 노출·클릭 · PostHog" }).locator("..");
   await expect(cards.getByText("24건", { exact: true })).toBeVisible();
   await expect(cards.getByText("0건", { exact: true })).toBeVisible();
@@ -333,7 +334,7 @@ test("전체 읽기 리포트는 수집 품질이 늦어도 읽기 요약과 글
       return new Response(body, { headers: { "Content-Type": "application/x-ndjson" } });
     };
   }, { meta, path, slug: post.slug });
-  await page.goto("/admin/operations/traffic?view=blog");
+  await page.goto("/admin/operations/blog");
   const reading = page.getByRole("heading", { name: "본문 읽기와 독자 반응 · PostHog" }).locator("..");
   await expect(reading.getByText("75.0%", { exact: true }).first()).toBeVisible();
   await expect(reading.getByRole("link", { name: new RegExp(post.title) }).filter({ visible: true })).toBeVisible();
@@ -462,7 +463,7 @@ test("모바일 일정은 예약을 먼저 표시하고 문의 성과는 정상 
   await expect(page.getByText("24시간 이벤트", { exact: true })).toBeVisible();
 });
 
-test("방문 분석은 기본 집계 표시 후 블로그 GA4와 카드 성과를 미리 조회하고 탭 전환 시 재사용한다", async ({ page }) => {
+test("사이트 방문은 GA4 기본→상세 순으로 불러오고 블로그 성과 이동 시 블로그 리포트를 조회한다", async ({ page }) => {
   await setup(page);
   const requests: string[] = [];
   let releaseBasic!: () => void;
@@ -492,17 +493,12 @@ test("방문 분석은 기본 집계 표시 후 블로그 GA4와 카드 성과�
   await page.goto("/admin/operations/traffic");
   await expect.poll(() => requests).toEqual(["basic"]);
   releaseBasic();
-  await expect.poll(() => [...requests].sort()).toEqual([
+  await expect.poll(() => [...requests].sort()).toEqual(["basic", "full"]);
+  await page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "블로그 성과", exact: true }).click();
+  await expect(page).toHaveURL("/admin/operations/blog");
+  await expect.poll(() => [...new Set(requests)].sort()).toEqual([
     "/api/admin/blog-analytics",
     "/api/admin/posthog/blog-cards",
-    "basic",
-    "full",
-  ]);
-  await page.getByRole("tab", { name: "블로그", exact: true }).click();
-  await expect.poll(() => [...requests].sort()).toEqual([
-    "/api/admin/blog-analytics",
-    "/api/admin/posthog/blog-cards",
-    "/api/admin/posthog/conversion",
     "/api/admin/posthog/reading",
     "basic",
     "full",
@@ -512,16 +508,9 @@ test("방문 분석은 기본 집계 표시 후 블로그 GA4와 카드 성과�
   expect(requests.filter(path => path === "/api/admin/posthog/blog-cards")).toHaveLength(1);
 });
 
-test("트래픽 탭은 방향키로 이동하고 표의 버튼으로 상세를 열고 복귀한다", async ({ page }) => {
+test("사이트 방문은 표의 버튼으로 상세 모달을 열고 Escape로 포커스를 복귀한다", async ({ page }) => {
   await setup(page);
   await page.goto("/admin/operations/traffic");
-  const overall = page.getByRole("tab", { name: "전체", exact: true });
-  await overall.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "블로그", exact: true })).toBeFocused();
-  await expect(page.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", "traffic-tab-blog");
-  await page.keyboard.press("Home");
-  await expect(overall).toBeFocused();
   await page.getByText("수치 및 상세 표 보기", { exact: true }).first().click();
   const opener = page.getByRole("button", { name: `${path} 상세 보기`, exact: true });
   await opener.focus();
@@ -532,15 +521,16 @@ test("트래픽 탭은 방향키로 이동하고 표의 버튼으로 상세를 �
   await expect(opener).toBeFocused();
 });
 
-test("검색 성과는 한글 제목과 원본 URL을 표시하고 정렬 방향을 제공한다", async ({ page }) => {
+test("검색 성과와 블로그 검색은 한글 제목·원본 URL·정렬 방향을 제공한다", async ({ page }) => {
   await setup(page);
   await page.goto("/admin/operations/search");
-  await expect(page.getByRole("button", { name: post.title, exact: true })).toBeVisible();
   await expect(page.getByText(/페이지��/)).toHaveCount(0);
   await page.getByRole("region").filter({ has: page.getByRole("heading", { name: "일반 페이지별 검색 성과", exact: true }) }).getByRole("button", { name: "상세 보기", exact: true }).click();
   await expect(page.getByRole("button", { name: "홈페이지 https://www.born2smile.co.kr/", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "홈페이지 http://born2smile.co.kr/", exact: true })).toBeVisible();
   await expect(page.getByLabel("5% 감소 · 낮을수록 좋음")).toHaveText("▼ 5%");
+  await page.goto("/admin/operations/blog/search");
+  await expect(page.getByRole("button", { name: post.title, exact: true })).toBeVisible();
 });
 
 test("개요는 검토 후보를 오류와 구분하고 초안 목록으로 연결한다", async ({ page }) => {
@@ -1007,7 +997,7 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
 
   await contentBtn.click();
   const contentList = menu.getByRole("list", { name: "콘텐츠", exact: true });
-  await expect(contentList.getByRole("link")).toHaveText(["작업함", "포스트", "발행 일정", "이미지"]);
+  await expect(contentList.getByRole("link")).toHaveText(["리서치", "작업함", "포스트", "발행 일정", "이미지"]);
   await expect(contentList.getByRole("link", { name: "포스트", exact: true })).toHaveAttribute("aria-current", "location");
   await contentList.getByRole("link", { name: "작업함", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/tasks");
@@ -1033,11 +1023,11 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("임플란트");
   await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
 
-  await analyticsBtn.click();
-  await menu.getByRole("list", { name: "분석", exact: true }).getByRole("link", { name: "리서치", exact: true }).click();
+  await contentBtn.click();
+  await menu.getByRole("list", { name: "콘텐츠", exact: true }).getByRole("link", { name: "리서치", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/strategy");
-  await expect(analyticsBtn).toHaveAttribute("aria-current", "location");
-  await expect(contentBtn).not.toHaveAttribute("aria-current", /.+/);
+  await expect(contentBtn).toHaveAttribute("aria-current", "location");
+  await expect(analyticsBtn).not.toHaveAttribute("aria-current", /.+/);
   const researchNav = page.getByRole("navigation", { name: "리서치 세부 화면", exact: true });
   await expect(researchNav.getByRole("link")).toHaveText(["기회 분석", "검색 트렌드·키워드"]);
   await expect(researchNav.getByRole("link", { name: "기회 분석", exact: true })).toHaveAttribute("aria-current", "page");
@@ -1057,7 +1047,7 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
 
   await page.goto("/admin/content/strategy/concept-review");
   await expect(researchNav.getByRole("link", { name: "기회 분석", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(analyticsBtn).toHaveAttribute("aria-current", "location");
+  await expect(contentBtn).toHaveAttribute("aria-current", "location");
 });
 
 test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글도 찾는다", async ({ page }) => {
@@ -1069,7 +1059,7 @@ test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글
   await page.goto("/admin/content/tasks");
 
   const content = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "콘텐츠", exact: true });
-  await expect(content.getByRole("link")).toHaveText(["작업함", "포스트", "발행 일정", "이미지"]);
+  await expect(content.getByRole("link")).toHaveText(["리서치", "작업함", "포스트", "발행 일정", "이미지"]);
   const postsLink = content.getByRole("link", { name: "포스트", exact: true });
   await postsLink.click();
   await expect(page).toHaveURL("/admin/content/posts?status=published");
@@ -1105,16 +1095,28 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(menu.getByRole("link", { name: "홈", exact: true })).toHaveAttribute("aria-current", "page");
 
   const analytics = menu.getByRole("list", { name: "분석", exact: true });
-  await expect(analytics.getByRole("link")).toHaveText(["방문 통계", "검색·지도", "리서치"]);
-  await analytics.getByRole("link", { name: "방문 통계", exact: true }).click();
+  await expect(analytics.getByRole("link")).toHaveText(["검색·지도", "방문·문의", "블로그 성과"]);
+  await analytics.getByRole("link", { name: "방문·문의", exact: true }).click();
   await expect(page).toHaveURL("/admin/operations/traffic");
-  const trafficTabs = page.getByRole("navigation", { name: "방문 통계 세부 화면", exact: true });
-  await expect(trafficTabs.getByRole("link")).toHaveText(["방문·읽기", "문의·공유"]);
-  await expect(trafficTabs.getByRole("link", { name: "방문·읽기", exact: true })).toHaveAttribute("aria-current", "page");
-  await trafficTabs.getByRole("link", { name: "문의·공유", exact: true }).click();
+  const trafficTabs = page.getByRole("navigation", { name: "방문·문의 세부 화면", exact: true });
+  await expect(trafficTabs.getByRole("link")).toHaveText(["사이트 방문", "문의 전환"]);
+  await expect(trafficTabs.getByRole("link", { name: "사이트 방문", exact: true })).toHaveAttribute("aria-current", "page");
+  await trafficTabs.getByRole("link", { name: "문의 전환", exact: true }).click();
   await expect(page).toHaveURL("/admin/operations/conversion");
-  await expect(trafficTabs.getByRole("link", { name: "문의·공유", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(analytics.getByRole("link", { name: "방문 통계", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(trafficTabs.getByRole("link", { name: "문의 전환", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(analytics.getByRole("link", { name: "방문·문의", exact: true })).toHaveAttribute("aria-current", "location");
+
+  await analytics.getByRole("link", { name: "블로그 성과", exact: true }).click();
+  await expect(page).toHaveURL("/admin/operations/blog");
+  const blogTabs = page.getByRole("navigation", { name: "블로그 성과 세부 화면", exact: true });
+  await expect(blogTabs.getByRole("link")).toHaveText(["읽기·방문", "공유·기여", "블로그 검색"]);
+  await expect(blogTabs.getByRole("link", { name: "읽기·방문", exact: true })).toHaveAttribute("aria-current", "page");
+  await blogTabs.getByRole("link", { name: "공유·기여", exact: true }).click();
+  await expect(page).toHaveURL("/admin/operations/blog/sharing");
+  await expect(blogTabs.getByRole("link", { name: "공유·기여", exact: true })).toHaveAttribute("aria-current", "page");
+  await blogTabs.getByRole("link", { name: "블로그 검색", exact: true }).click();
+  await expect(page).toHaveURL("/admin/operations/blog/search");
+  await expect(blogTabs.getByRole("link", { name: "블로그 검색", exact: true })).toHaveAttribute("aria-current", "page");
 
   await analytics.getByRole("link", { name: "검색·지도", exact: true }).click();
   await expect(page).toHaveURL("/admin/operations/search");
@@ -2123,7 +2125,7 @@ test("모바일 색인은 상태별로 묶고 네 카드로 필터링한다", as
 
 test("공유 성과는 퍼센트 대신 공유당 유입 횟수와 이벤트 정의를 표시한다", async ({ page }) => {
   await setup(page);
-  await page.goto("/admin/operations/conversion");
+  await page.goto("/admin/operations/blog/sharing");
   await expect(page.getByText("2.2회", { exact: true })).toBeVisible();
   await expect(page.getByText("공유 1회당 유입", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/방문자 수나 전환율이 아니며/)).toBeHidden();

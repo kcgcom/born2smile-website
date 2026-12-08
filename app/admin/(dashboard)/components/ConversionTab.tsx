@@ -17,7 +17,7 @@ export function ConversionReportTabRoute() {
 export function ConversionReportTab({ initialMobileLocations = false }: { initialMobileLocations?: boolean }) {
   return (
     <div>
-      <h1 className="sr-only">문의·공유</h1>
+      <h1 className="sr-only">문의 전환</h1>
       <ConversionSubTab initialMobileLocations={initialMobileLocations} />
     </div>
   );

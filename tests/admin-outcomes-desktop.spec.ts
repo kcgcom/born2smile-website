@@ -24,7 +24,7 @@ for (const width of [1280, 1440]) {
     await page.screenshot({ path: testInfo.outputPath("search-desktop.png"), fullPage: true });
   });
 
-  test(`${width}px 문의·공유 상세 표는 두 열로 비교하고 수치를 유지한다`, async ({ page }, testInfo) => {
+  test(`${width}px 문의 전환과 블로그 공유·기여 표는 단일 열로 정렬하고 수치를 유지한다`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await setupOutcomes(page);
     await page.route("**/api/admin/posthog/conversion?**", route => route.fulfill({ json: { data: {
@@ -36,15 +36,25 @@ for (const width of [1280, 1440]) {
       topSharedBlogPosts: [{ slug: post.slug, shareActions: 25, shareVisits: 60, visitRate: 240, copiedShares: 15, nativeShares: 10 }],
     } } }));
     await page.goto("/admin/operations/conversion");
-    const left = await page.getByRole("heading", { name: "공유 버튼 위치별 성과", exact: true }).boundingBox();
-    const right = await page.getByRole("heading", { name: "CTA 위치별 성과", exact: true }).boundingBox();
-    expect(Math.abs(left!.y - right!.y)).toBeLessThan(5);
-    expect(right!.x).toBeGreaterThan(left!.x + 200);
-    const tables = page.getByRole("table");
-    await expect(tables.filter({ hasText: "PC 상단 문의" })).toBeVisible();
-    await expect(tables.filter({ hasText: "공유 위치" })).toContainText("2.4회");
-    await expect(tables.filter({ hasText: "총 클릭" })).toHaveCount(2);
+    const ctaHeading = await page.getByRole("heading", { name: "CTA 위치별 성과", exact: true }).boundingBox();
+    const pagesHeading = await page.getByRole("heading", { name: "전환 페이지 TOP", exact: true }).boundingBox();
+    const blogHeading = await page.getByRole("heading", { name: "블로그 기여 TOP", exact: true }).boundingBox();
+    expect(Math.abs(ctaHeading!.x - pagesHeading!.x)).toBeLessThan(5);
+    expect(pagesHeading!.y).toBeGreaterThan(ctaHeading!.y + 80);
+    expect(blogHeading!.y).toBeGreaterThan(pagesHeading!.y + 80);
+    const conversionTables = page.getByRole("table");
+    await expect(conversionTables.filter({ hasText: "PC 상단 문의" })).toBeVisible();
+    await expect(conversionTables.filter({ hasText: "페이지" }).locator(`[title="${path}"]`)).toHaveText(post.title);
+    await expect(conversionTables.filter({ hasText: "총 클릭" })).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: "블로그 공유 성과", exact: true })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("conversion-desktop.png"), fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.goto("/admin/operations/blog/sharing");
+    const shareTables = page.getByRole("table");
+    await expect(shareTables.filter({ hasText: "공유 위치" })).toContainText("2.4회");
+    await expect(shareTables.filter({ hasText: "글 제목" }).first()).toContainText(post.title);
+    await expect(page.getByRole("heading", { name: "문의로 이어진 블로그 TOP", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -62,7 +72,7 @@ test("방문 차트는 한국어 페이지명과 원본 상세 연결을 유지�
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(opener).toBeFocused();
-  await page.getByRole("tab", { name: "블로그", exact: true }).click();
+  await page.goto("/admin/operations/blog");
   for (const title of ["글별 방문 성과", "유입 구조"]) {
     const card = page.getByRole("heading", { name: title, exact: true }).locator("..");
     await expect(card).toContainText("선택 기간의 데이터가 없습니다.");

@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSearchPageLabel } from "@/lib/search-page";
-import type { AdminBlogPost } from "./blog/blog-helpers";
 import { DataFreshness } from "./DataFreshness";
 import { ListTree } from "lucide-react";
 import { isBlogCategorySlug } from "@/lib/blog/category-slugs";
@@ -19,7 +18,6 @@ import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { ApiSourceBadge } from "./insight/ApiSourceBadge";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminDisclosureSection } from "@/components/admin/AdminDisclosureSection";
-import { BlogSearchConsoleSection } from "./search/BlogSearchConsoleSection";
 import type { SearchConsoleData } from "./search/search-types";
 import { formatCtr } from "./search/search-utils";
 import { REPORT_PERIODS, useReportPeriod } from "./useReportPeriod";
@@ -62,9 +60,6 @@ export function SearchTab() {
   const { data, loading, error, refetch, isValidating, updatedAt } = useAdminApi<SearchConsoleData>(
     `/api/admin/search-console?period=${period}&includeClusters=true`,
   );
-
-  const { data: posts } = useAdminApi<AdminBlogPost[]>("/api/admin/blog-posts");
-  const titleMap = new Map((posts ?? []).map(post => [post.slug, post.title]));
 
   const querySort = useSearchTableSort(data?.topQueries ?? []);
   const pageSort = useSearchTableSort(data?.topPages ?? []);
@@ -347,13 +342,6 @@ export function SearchTab() {
               </AdminDisclosureSection>
             </div>
           </AdminSurface>
-
-          <BlogSearchConsoleSection
-            data={data}
-            titleMap={titleMap}
-            onEditBlog={handleEditBlog}
-            onCreatePost={handleCreateRelatedPost}
-          />
         </>
       )}
     </div>

@@ -48,14 +48,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "분석",
     items: [
       {
-        href: "/admin/operations/traffic",
-        label: "방문 통계",
-        tabs: [
-          { href: "/admin/operations/traffic", label: "방문·읽기" },
-          { href: "/admin/operations/conversion", label: "문의·공유" },
-        ],
-      },
-      {
         href: "/admin/operations/search",
         label: "검색·지도",
         tabs: [
@@ -63,6 +55,29 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
           { href: "/admin/operations/business-profile", label: "지도·병원 프로필" },
         ],
       },
+      {
+        href: "/admin/operations/traffic",
+        label: "방문·문의",
+        tabs: [
+          { href: "/admin/operations/traffic", label: "사이트 방문" },
+          { href: "/admin/operations/conversion", label: "문의 전환" },
+        ],
+      },
+      {
+        href: "/admin/operations/blog",
+        label: "블로그 성과",
+        tabs: [
+          { href: "/admin/operations/blog", label: "읽기·방문", exact: true },
+          { href: "/admin/operations/blog/sharing", label: "공유·기여" },
+          { href: "/admin/operations/blog/search", label: "블로그 검색" },
+        ],
+      },
+    ],
+  },
+  {
+    id: "content",
+    label: "콘텐츠",
+    items: [
       {
         href: "/admin/content/strategy",
         label: "리서치",
@@ -76,12 +91,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
           { href: "/admin/content/trends", label: "검색 트렌드·키워드" },
         ],
       },
-    ],
-  },
-  {
-    id: "content",
-    label: "콘텐츠",
-    items: [
       {
         href: ADMIN_HOME.content,
         label: "작업함",
