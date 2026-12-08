@@ -54,15 +54,19 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
 
   useEffect(() => {
     let ticking = false;
+    const syncScroll = () => {
+      setIsScrolled(window.scrollY > 8);
+    };
     const handleScroll = () => {
       if (!ticking) {
         requestAnimationFrame(() => {
-          setIsScrolled(window.scrollY > 50);
+          syncScroll();
           ticking = false;
         });
         ticking = true;
       }
     };
+    syncScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -90,7 +94,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
       </a>
 
       <header
-        className={`fixed top-0 left-0 right-0 z-50 flex max-h-dvh flex-col transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 flex max-h-dvh flex-col transition-[background-color,border-color,box-shadow] duration-150 ${
           isScrolled
             ? "bg-[var(--surface)]/95 shadow-sm backdrop-blur-sm border-b border-[var(--color-gold-light)]/30"
             : "bg-transparent"

@@ -217,7 +217,7 @@ export function KakaoMap({
     <div
       role={showZoomControl ? "group" : "img"}
       aria-label={`${clinicName} 위치 지도 - ${clinicAddress}`}
-      className={`relative rounded-2xl border border-gray-200 ${className}`}
+      className={`relative isolate rounded-2xl border border-gray-200 ${className}`}
     >
       <div ref={mapRef} className="absolute inset-0 overflow-hidden rounded-[inherit]" />
       {showZoomControl && hasMarker && (

@@ -1,8 +1,8 @@
-export function NaverBookingIcon() {
+export function NaverBookingIcon({ size = 20 }: { size?: number }) {
   return (
     <svg
-      width="20"
-      height="20"
+      width={size}
+      height={size}
       viewBox="0 0 20 20"
       className="shrink-0 rounded bg-white p-0.5"
       fill="#03C75A"

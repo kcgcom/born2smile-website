@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Phone, MessageCircle, MapPin, Clock } from "lucide-react";
+import { Phone, MessageCircle, MapPin, Clock, ChevronRight } from "lucide-react";
 import { BASE_URL, NAVER_BOOKING_URL } from "@/lib/constants";
 import { getOpeningHoursJsonLd } from "@/lib/opening-hours-jsonld";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
@@ -95,10 +95,10 @@ export default async function ContactPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-0 text-center">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-22 pb-0 text-center md:pt-28">
         <div className="mx-auto max-w-2xl px-4">
           <EmergencyNoticeBanner />
-          <FadeIn>
+          <FadeIn className="sr-only md:not-sr-only">
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Contact
             </p>
@@ -114,70 +114,18 @@ export default async function ContactPage() {
         </div>
       </section>
 
-      <section className="bg-[var(--surface)] px-4 pt-8 pb-16 md:px-6 md:pt-10 md:pb-20 lg:px-8 lg:pb-24">
+      <section className="bg-[var(--surface)] px-4 pt-0 pb-16 md:px-6 md:pt-10 md:pb-20 lg:px-8 lg:pb-24">
         <div className="container-narrow">
           <div className="grid gap-10 md:grid-cols-2">
             {/* 진료 예약 및 상담 */}
-            <FadeIn direction="left" className="space-y-6">
-              <h2 className="font-headline text-2xl font-bold text-[var(--foreground)]">
+            <FadeIn direction="left" className="flex flex-col gap-3.5 md:gap-6">
+              <h2 className="sr-only font-headline text-2xl font-bold text-[var(--foreground)] md:not-sr-only">
                 진료 예약 및 상담
               </h2>
 
-              <TrackedAnchor
-                href={NAVER_BOOKING_URL}
-                event="naver_booking_click"
-                properties={{ cta_location: "contact_main", page_type: "contact" }}
-                className="naver-booking-button flex items-center gap-4 rounded-2xl p-6 font-bold"
-              >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/5">
-                  <NaverBookingIcon />
-                </span>
-                네이버 예약
-              </TrackedAnchor>
-
-              <TrackedAnchor
-                href={clinic.phoneHref}
-                event="contact_phone_click"
-                properties={{ cta_location: "contact_main", page_type: "contact" }}
-                aria-label={`대표전화 ${clinic.phone}`}
-                className="flex items-center gap-4 rounded-2xl bg-[var(--color-primary)] p-6 text-white transition-colors hover:bg-[var(--color-primary-dark)]"
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/20">
-                  <Phone size={28} aria-hidden="true" />
-                </div>
-                <div>
-                  <div className="text-sm text-blue-50">대표전화</div>
-                  <div className="text-2xl font-bold tabular-nums">{clinic.phone}</div>
-                </div>
-              </TrackedAnchor>
-
-              {links.kakaoChannel && (
-                <TrackedAnchor
-                  href={links.kakaoChannel}
-                  event="contact_kakao_click"
-                  properties={{ cta_location: "contact_kakao", page_type: "contact" }}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="카카오톡 채널로 상담하기 (새 창)"
-                  className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[#FEE500] p-6 text-[var(--foreground)] transition-colors hover:bg-[#FDD835]"
-                >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/60">
-                    <MessageCircle
-                      size={28}
-                      aria-hidden="true"
-                      className="text-[var(--foreground)]"
-                    />
-                  </div>
-                  <div>
-                    <div className="text-sm text-[var(--foreground)]">카카오톡 상담</div>
-                    <div className="text-sm font-bold">채널 바로가기</div>
-                  </div>
-                </TrackedAnchor>
-              )}
-
               {/* 진료시간 */}
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6">
-                <h3 className="mb-4 flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:p-6">
+                <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-[var(--foreground)] md:mb-4">
                   <Clock
                     size={18}
                     aria-hidden="true"
@@ -185,7 +133,7 @@ export default async function ContactPage() {
                   />
                   진료시간
                 </h3>
-                <ul className="space-y-2 text-sm">
+                <ul className="space-y-1.5 text-sm md:space-y-2">
                   {hours.schedule.map((item) => (
                     <li
                       key={item.day}
@@ -235,6 +183,76 @@ export default async function ContactPage() {
                   </div>
                 )}
               </div>
+
+              <TrackedAnchor
+                href={NAVER_BOOKING_URL}
+                event="naver_booking_click"
+                properties={{ cta_location: "contact_main", page_type: "contact" }}
+                aria-label="네이버 예약"
+                className="naver-booking-button group flex items-center gap-4 rounded-2xl p-4 shadow-xs md:p-6"
+              >
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/5 md:h-14 md:w-14">
+                  <NaverBookingIcon size={24} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-[var(--muted)] md:text-sm">
+                    24시간 온라인 간편 예약
+                  </div>
+                  <div className="text-xl font-bold text-[var(--color-primary)] md:text-2xl">
+                    네이버 예약
+                  </div>
+                </div>
+                <ChevronRight
+                  size={20}
+                  aria-hidden="true"
+                  className="shrink-0 text-[var(--color-primary)]/70 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
+              </TrackedAnchor>
+
+              <TrackedAnchor
+                href={clinic.phoneHref}
+                event="contact_phone_click"
+                properties={{ cta_location: "contact_main", page_type: "contact" }}
+                aria-label={`대표전화 ${clinic.phone}`}
+                className="group flex items-center gap-4 rounded-2xl bg-[var(--color-primary)] p-4 text-white shadow-xs transition-colors hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none md:p-6"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 md:h-14 md:w-14">
+                  <Phone className="h-6 w-6 md:h-7 md:w-7" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs text-blue-50 md:text-sm">대표전화</div>
+                  <div className="text-xl font-bold tabular-nums md:text-2xl">{clinic.phone}</div>
+                </div>
+                <ChevronRight
+                  size={20}
+                  aria-hidden="true"
+                  className="shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
+              </TrackedAnchor>
+
+              {links.kakaoChannel && (
+                <TrackedAnchor
+                  href={links.kakaoChannel}
+                  event="contact_kakao_click"
+                  properties={{ cta_location: "contact_kakao", page_type: "contact" }}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="카카오톡 채널로 상담하기 (새 창)"
+                  className="flex items-center gap-4 rounded-2xl border border-[var(--border)] bg-[#FEE500] p-6 text-[var(--foreground)] transition-colors hover:bg-[#FDD835]"
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/60">
+                    <MessageCircle
+                      size={28}
+                      aria-hidden="true"
+                      className="text-[var(--foreground)]"
+                    />
+                  </div>
+                  <div>
+                    <div className="text-sm text-[var(--foreground)]">카카오톡 상담</div>
+                    <div className="text-sm font-bold">채널 바로가기</div>
+                  </div>
+                </TrackedAnchor>
+              )}
             </FadeIn>
 
             {/* 오시는 길 + 지도 */}
