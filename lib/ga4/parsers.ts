@@ -57,6 +57,21 @@ export interface GA4DatePeriod {
   end: string;
 }
 
+export interface DailyTrendPoint {
+  date: string;
+  sessions: number;
+  pageviews: number;
+  movingAvg7?: number;
+}
+
+export const MOVING_AVG_WINDOW_DAYS = 7;
+
+export function shiftGaDate(isoDate: string, offsetDays: number): string {
+  const ms = Date.parse(`${isoDate}T00:00:00Z`);
+  if (!Number.isFinite(ms)) return isoDate;
+  return new Date(ms + offsetDays * 86_400_000).toISOString().slice(0, 10);
+}
+
 function enumerateDates(start: string, end: string): string[] {
   const startMs = Date.parse(`${start}T00:00:00Z`);
   const endMs = Date.parse(`${end}T00:00:00Z`);
@@ -73,12 +88,35 @@ function enumerateDates(start: string, end: string): string[] {
 export function fillDailyTrend(
   rows: Array<{ date: string; sessions: number; pageviews: number }>,
   period?: GA4DatePeriod,
-): Array<{ date: string; sessions: number; pageviews: number }> {
+): DailyTrendPoint[] {
   if (!period) return rows;
-  const allDates = enumerateDates(period.start, period.end);
-  if (allDates.length === 0) return rows;
+  const leadDays = MOVING_AVG_WINDOW_DAYS - 1;
+  const leadStart = shiftGaDate(period.start, -leadDays);
+  const extendedDates = enumerateDates(leadStart, period.end);
+  if (extendedDates.length <= leadDays) return rows;
+
   const byDate = new Map(rows.map((row) => [row.date, row]));
-  return allDates.map((date) => byDate.get(date) ?? { date, sessions: 0, pageviews: 0 });
+  const extended = extendedDates.map(
+    (date) => byDate.get(date) ?? { date, sessions: 0, pageviews: 0 },
+  );
+
+  let rollingSum = 0;
+  for (let i = 0; i < leadDays; i++) {
+    rollingSum += extended[i].sessions;
+  }
+
+  const result: DailyTrendPoint[] = [];
+  for (let i = leadDays; i < extended.length; i++) {
+    rollingSum += extended[i].sessions;
+    if (i >= MOVING_AVG_WINDOW_DAYS) {
+      rollingSum -= extended[i - MOVING_AVG_WINDOW_DAYS].sessions;
+    }
+    result.push({
+      ...extended[i],
+      movingAvg7: Math.round((rollingSum / MOVING_AVG_WINDOW_DAYS) * 10) / 10,
+    });
+  }
+  return result;
 }
 
 function roundPct(part: number, total: number): number {

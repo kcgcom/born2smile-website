@@ -1,6 +1,13 @@
 import type { MetricValue } from "../insight/shared";
 import type { ReportPeriod } from "../useReportPeriod";
 
+export interface DailyTrendPoint {
+  date: string;
+  sessions: number;
+  pageviews: number;
+  movingAvg7?: number;
+}
+
 export interface AnalyticsData {
   propertyId: string;
   analyticsUrl: string;
@@ -19,7 +26,7 @@ export interface AnalyticsData {
   trafficSources: Array<{ source: string; sessions: number; percentage: number }>;
   sourceDetails: Record<string, SourceDetail>;
   devices: Array<{ category: string; sessions: number; percentage: number }>;
-  dailyTrend: Array<{ date: string; sessions: number; pageviews: number }>;
+  dailyTrend: DailyTrendPoint[];
   cities: Array<{ city: string; sessions: number; percentage: number }>;
   newVsReturning: Array<{ label: string; sessions: number; percentage: number }>;
   hourlyPattern: Array<{ hour: string; sessions: number }>;
@@ -35,7 +42,7 @@ export interface TopPageDetail {
     sessions: number;
     pageviewsPerSession: number;
   };
-  dailyTrend: Array<{ date: string; sessions: number; pageviews: number }>;
+  dailyTrend: DailyTrendPoint[];
   sources: Array<{ source: string; sessions: number; percentage: number }>;
   topChildPages: Array<{ path: string; views: number; sessions: number }>;
 }
@@ -50,7 +57,7 @@ export interface SourceDetail {
     pageviewsPerSession: number;
   };
   topLandingPages: Array<{ path: string; views: number; sessions: number }>;
-  dailyTrend: Array<{ date: string; sessions: number; pageviews: number }>;
+  dailyTrend: DailyTrendPoint[];
   devices: Array<{ category: string; sessions: number; percentage: number }>;
 }
 

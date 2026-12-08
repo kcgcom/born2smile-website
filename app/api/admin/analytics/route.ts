@@ -22,13 +22,13 @@ export async function GET(request: NextRequest) {
   try {
     const dates = getGA4PeriodDates(period);
     const loadBaseReports = createCachedFetcher(
-      `ga4-base-v1-${period}-${dates.end}`,
+      `ga4-base-v2-${period}-${dates.end}`,
       () => fetchGA4BaseReports(dates),
       secondsUntilMidnightKST,
     );
     const baseReports = await loadBaseReports();
     const getData = createCachedFetcher(
-      `ga4-v3-${period}-${dates.end}-${scope}`,
+      `ga4-v4-${period}-${dates.end}-${scope}`,
       () => fetchGA4Data(dates, scope, baseReports),
       secondsUntilMidnightKST,
     );

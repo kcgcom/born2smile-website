@@ -3,9 +3,11 @@ import { getKstComparisonPeriod } from "./date";
 import { resolveGoogleCredentials } from "./google-workload-identity";
 import {
   GA4_SECTIONS,
+  MOVING_AVG_WINDOW_DAYS,
   buildSourceDetails,
   buildTopPageDetails,
   parseGA4BaseReports,
+  shiftGaDate,
   type GA4ReportTuple,
 } from "./ga4/parsers";
 
@@ -95,6 +97,7 @@ export async function fetchGA4BaseReports({ start, end, compareStart, compareEnd
   const client = getClient();
   const property = `properties/${GA4_PROPERTY_ID}`;
   const currentRange = [{ startDate: start, endDate: end }];
+  const dailyTrendRange = [{ startDate: shiftGaDate(start, -(MOVING_AVG_WINDOW_DAYS - 1)), endDate: end }];
   const summaryMetrics = [
     { name: "sessions" },
     { name: "totalUsers" },
@@ -131,7 +134,7 @@ export async function fetchGA4BaseReports({ start, end, compareStart, compareEnd
     }),
     client.runReport({
       property,
-      dateRanges: currentRange,
+      dateRanges: dailyTrendRange,
       dimensions: [{ name: "date" }],
       metrics: [{ name: "sessions" }, { name: "screenPageViews" }],
       orderBys: [{ dimension: { dimensionName: "date" }, desc: false }],
@@ -204,6 +207,7 @@ export async function fetchGA4Data(
   const client = getClient();
   const property = `properties/${GA4_PROPERTY_ID}`;
   const dateRanges = [{ startDate: start, endDate: end }];
+  const dailyDateRanges = [{ startDate: shiftGaDate(start, -(MOVING_AVG_WINDOW_DAYS - 1)), endDate: end }];
   const { trackedSources, topPages, nonAggregatePages, sectionBuckets, sectionAggregates, aggregatePages } = parsed;
 
   const trackedPagePaths = Array.from(
@@ -250,7 +254,7 @@ export async function fetchGA4Data(
         }),
         client.runReport({
           property,
-          dateRanges,
+          dateRanges: dailyDateRanges,
           dimensions: [{ name: "sessionSource" }, { name: "date" }],
           metrics: [{ name: "sessions" }],
           dimensionFilter: buildInListFilter("sessionSource", trackedSources),
@@ -273,7 +277,7 @@ export async function fetchGA4Data(
       : Promise.resolve<[null, null, null, null]>([null, null, null, null]),
     client.runReport({
       property,
-      dateRanges,
+      dateRanges: dailyDateRanges,
       dimensions: [{ name: "pagePath" }, { name: "date" }],
       metrics: [{ name: "sessions" }, { name: "screenPageViews" }],
       dimensionFilter: pagePathFilter,
@@ -298,7 +302,7 @@ export async function fetchGA4Data(
       const [daily, source] = await Promise.all([
         client.runReport({
           property,
-          dateRanges,
+          dateRanges: dailyDateRanges,
           dimensions: [{ name: "date" }],
           metrics: [{ name: "sessions" }, { name: "screenPageViews" }],
           dimensionFilter,
