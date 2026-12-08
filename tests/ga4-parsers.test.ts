@@ -4,6 +4,7 @@ import {
   buildSourceDetails,
   buildTopPageDetails,
   fillDailyTrend,
+  parseGA4BaseReports,
   shiftGaDate,
   type GA4ReportTuple,
 } from "../lib/ga4/parsers";
@@ -11,6 +12,141 @@ import {
 test("shiftGaDate shifts calendar dates accurately across month boundaries", () => {
   assert.equal(shiftGaDate("2026-11-01", -6), "2026-10-26");
   assert.equal(shiftGaDate("2026-03-02", -6), "2026-02-24");
+});
+
+test("parseGA4BaseReports converts GA4 bounceRate ratio (0..1) into percentage and %p diff", () => {
+  const emptyReport: GA4ReportTuple = [{ rows: [] }];
+  const currentReport: GA4ReportTuple = [{
+    rows: [{
+      metricValues: [
+        { value: "2768" },
+        { value: "2533" },
+        { value: "3558" },
+        { value: "107.3" },
+        { value: "0.3276734" },
+      ],
+    }],
+  }];
+  const compareReport: GA4ReportTuple = [{
+    rows: [{
+      metricValues: [
+        { value: "1633" },
+        { value: "1499" },
+        { value: "1988" },
+        { value: "86.2" },
+        { value: "0.3043478" },
+      ],
+    }],
+  }];
+
+  const parsed = parseGA4BaseReports(
+    [
+      currentReport,
+      compareReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+    ],
+    { start: "2026-11-10", end: "2026-11-12" },
+  );
+
+  assert.deepEqual(parsed.summary.bounceRate, {
+    value: 32.8,
+    change: 2.3,
+  });
+
+  const withoutCompare = parseGA4BaseReports(
+    [
+      currentReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+      emptyReport,
+    ],
+    { start: "2026-11-10", end: "2026-11-12" },
+  );
+
+  assert.deepEqual(withoutCompare.summary.bounceRate, {
+    value: 32.8,
+    change: null,
+  });
+});
+
+test("parseGA4BaseReports includes unclassified newVsReturning sessions and normalizes percentages to breakdown total", () => {
+  const emptyReport: GA4ReportTuple = [{ rows: [] }];
+  const currentReport: GA4ReportTuple = [{
+    rows: [{
+      metricValues: [
+        { value: "100" },
+        { value: "90" },
+        { value: "150" },
+        { value: "60" },
+        { value: "0.3" },
+      ],
+    }],
+  }];
+  const returningWithNotSet: GA4ReportTuple = [{
+    rows: [
+      { dimensionValues: [{ value: "new" }], metricValues: [{ value: "60" }] },
+      { dimensionValues: [{ value: "returning" }], metricValues: [{ value: "25" }] },
+      { dimensionValues: [{ value: "(not set)" }], metricValues: [{ value: "10" }] },
+      { dimensionValues: [{ value: "" }], metricValues: [{ value: "5" }] },
+    ],
+  }];
+
+  const withUnclassified = parseGA4BaseReports([
+    currentReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    returningWithNotSet,
+    emptyReport,
+    emptyReport,
+  ]);
+
+  assert.deepEqual(withUnclassified.newVsReturning, [
+    { label: "신규", sessions: 60, percentage: 60 },
+    { label: "재방문", sessions: 25, percentage: 25 },
+    { label: "미분류", sessions: 15, percentage: 15 },
+  ]);
+
+  const returningOnlyKnown: GA4ReportTuple = [{
+    rows: [
+      { dimensionValues: [{ value: "new" }], metricValues: [{ value: "75" }] },
+      { dimensionValues: [{ value: "returning" }], metricValues: [{ value: "25" }] },
+    ],
+  }];
+
+  const withoutUnclassified = parseGA4BaseReports([
+    currentReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    emptyReport,
+    returningOnlyKnown,
+    emptyReport,
+    emptyReport,
+  ]);
+
+  assert.deepEqual(withoutUnclassified.newVsReturning, [
+    { label: "신규", sessions: 75, percentage: 75 },
+    { label: "재방문", sessions: 25, percentage: 25 },
+  ]);
 });
 
 test("fillDailyTrend uses 6-day lead-in rows for 7-day moving average and trims to period", () => {

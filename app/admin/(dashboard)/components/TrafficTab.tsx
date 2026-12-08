@@ -134,7 +134,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
           </div>
         </div>
 
-        <DataFreshness metricHelp="검색 성과와 방문 통계는 반영 지연 기준이 달라 집계 기간이 다를 수 있습니다." dataAsOf={td.data?.dataAsOf} period={td.data?.period} comparePeriod={td.data?.comparePeriod} updatedAt={td.updatedAt} isValidating={td.isValidating} onRefresh={td.refetch} />
+        <DataFreshness metricHelp="이탈률 증감은 직전 기간 대비 차이(%p)이며 낮을수록 좋습니다. 검색 성과와 방문 통계는 반영 지연 기준이 달라 집계 기간이 다를 수 있습니다." dataAsOf={td.data?.dataAsOf} period={td.data?.period} comparePeriod={td.data?.comparePeriod} updatedAt={td.updatedAt} isValidating={td.isValidating} onRefresh={td.refetch} />
       </ReportToolbar>
       {selectedTopPage === "/treatments (전체)" && !activeTopPage && td.data && !td.isValidating && !td.error && (
         <p role="status" className="text-sm text-slate-600">선택 기간에 표시할 진료 페이지 상세 데이터가 없습니다.</p>
@@ -181,6 +181,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
                   label="이탈률"
                   value={`${td.data.summary.bounceRate.value.toFixed(1)}%`}
                   change={td.data.summary.bounceRate.change}
+                  changeUnit="%p"
                   invertChange={true}
                   className="col-span-2 sm:col-span-1"
                 />

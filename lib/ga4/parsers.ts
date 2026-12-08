@@ -157,10 +157,15 @@ export function parseGA4BaseReports(
   const prev = compareReport?.[0]?.rows?.[0]?.metricValues ?? [];
   const getVal = (arr: typeof cur, i: number) => Number(arr[i]?.value ?? 0);
 
+  const prevSessions = getVal(prev, 0);
+  const rawBounceDiffPp = prevSessions === 0
+    ? null
+    : Math.round((getVal(cur, 4) - getVal(prev, 4)) * 1000) / 10;
+
   const summary = {
     sessions: {
       value: Math.round(getVal(cur, 0)),
-      change: calcChange(getVal(cur, 0), getVal(prev, 0)),
+      change: calcChange(getVal(cur, 0), prevSessions),
     },
     users: {
       value: Math.round(getVal(cur, 1)),
@@ -175,8 +180,8 @@ export function parseGA4BaseReports(
       change: calcChange(getVal(cur, 3), getVal(prev, 3)),
     },
     bounceRate: {
-      value: Math.round(getVal(cur, 4) * 10) / 10,
-      change: calcChange(getVal(cur, 4), getVal(prev, 4)),
+      value: Math.round(getVal(cur, 4) * 1000) / 10,
+      change: rawBounceDiffPp === 0 ? 0 : rawBounceDiffPp,
     },
   };
 
@@ -260,15 +265,24 @@ export function parseGA4BaseReports(
     }));
 
   const returningRaw = returningReport?.[0]?.rows ?? [];
-  const newSessions = Number(
-    returningRaw.find((r) => r.dimensionValues?.[0]?.value === "new")?.metricValues?.[0]?.value ?? 0,
-  );
-  const returningSessions = Number(
-    returningRaw.find((r) => r.dimensionValues?.[0]?.value === "returning")?.metricValues?.[0]?.value ?? 0,
-  );
+  let newSessions = 0;
+  let returningSessions = 0;
+  let unclassifiedSessions = 0;
+  for (const row of returningRaw) {
+    const dim = row.dimensionValues?.[0]?.value ?? "";
+    const sessions = Number(row.metricValues?.[0]?.value ?? 0);
+    if (sessions <= 0) continue;
+    if (dim === "new") newSessions += sessions;
+    else if (dim === "returning") returningSessions += sessions;
+    else unclassifiedSessions += sessions;
+  }
+  const returningTotal = newSessions + returningSessions + unclassifiedSessions;
   const newVsReturning = [
-    { label: "신규", sessions: newSessions, percentage: roundPct(newSessions, totalSessions) },
-    { label: "재방문", sessions: returningSessions, percentage: roundPct(returningSessions, totalSessions) },
+    { label: "신규", sessions: newSessions, percentage: roundPct(newSessions, returningTotal) },
+    { label: "재방문", sessions: returningSessions, percentage: roundPct(returningSessions, returningTotal) },
+    ...(unclassifiedSessions > 0
+      ? [{ label: "미분류", sessions: unclassifiedSessions, percentage: roundPct(unclassifiedSessions, returningTotal) }]
+      : []),
   ];
 
   const hourlyMap = new Map<number, number>();

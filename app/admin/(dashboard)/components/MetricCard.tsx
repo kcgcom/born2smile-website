@@ -6,6 +6,7 @@ interface MetricCardProps {
   label: string;
   value: string | number;
   change?: number | null;
+  changeUnit?: "%" | "%p";
   color?: string;
   loading?: boolean;
   invertChange?: boolean;
@@ -17,6 +18,7 @@ export function MetricCard({
   label,
   value,
   change,
+  changeUnit = "%",
   color,
   loading = false,
   invertChange = false,
@@ -46,9 +48,9 @@ export function MetricCard({
           ) : (
             <span
               className={change === 0 ? "text-slate-600" : (invertChange ? change < 0 : change > 0) ? "text-green-700" : "text-red-700"}
-              aria-label={`${Math.abs(change)}% ${change === 0 ? "변화 없음" : change > 0 ? "증가" : "감소"}${invertChange ? " · 낮을수록 좋음" : ""}`}
+              aria-label={`${Math.abs(change)}${changeUnit} ${change === 0 ? "변화 없음" : change > 0 ? "증가" : "감소"}${invertChange ? " · 낮을수록 좋음" : ""}`}
             >
-              {change === 0 ? "—" : change > 0 ? "▲" : "▼"} {Math.abs(change)}%
+              {change === 0 ? "—" : change > 0 ? "▲" : "▼"} {Math.abs(change)}{changeUnit}
             </span>
           )}
         </p>

@@ -37,8 +37,11 @@ export const NewVsReturningChart = dynamic(
                   outerRadius={80}
                   innerRadius={44}
                 >
-                  {data.map((_, idx) => (
-                    <Cell key={idx} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                  {data.map((entry, idx) => (
+                    <Cell
+                      key={entry.label}
+                      fill={entry.label === "미분류" ? "#94A3B8" : CHART_COLORS[idx % CHART_COLORS.length]}
+                    />
                   ))}
                 </Pie>
                 <Tooltip
