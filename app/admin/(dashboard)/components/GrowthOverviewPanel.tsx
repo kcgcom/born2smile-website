@@ -17,10 +17,10 @@ import type { AdminBlogPost, BlogFeedbackData } from "./blog/blog-helpers";
 import { needsWorkAttention, WORK_ATTENTION } from "./planner/work-inbox";
 
 const ANALYSIS_LINKS = [
-  { title: "검색 성과", href: "/admin/operations/search" },
-  { title: "사이트 방문", href: "/admin/operations/traffic" },
-  { title: "문의 전환", href: "/admin/operations/conversion" },
-  { title: "블로그 성과", href: "/admin/operations/blog" },
+  { title: "검색", href: "/admin/operations/search" },
+  { title: "방문", href: "/admin/operations/traffic" },
+  { title: "전환", href: "/admin/operations/conversion" },
+  { title: "블로그", href: "/admin/operations/blog" },
 ];
 
 const REPORT_SHORTCUTS = [

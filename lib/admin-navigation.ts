@@ -49,27 +49,27 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       {
         href: "/admin/operations/search",
-        label: "검색·지도",
+        label: "검색·프로필",
         tabs: [
-          { href: "/admin/operations/search", label: "검색 성과" },
-          { href: "/admin/operations/business-profile", label: "지도·병원 프로필" },
+          { href: "/admin/operations/search", label: "검색" },
+          { href: "/admin/operations/business-profile", label: "프로필" },
         ],
       },
       {
         href: "/admin/operations/traffic",
-        label: "방문·문의",
+        label: "방문·전환",
         tabs: [
-          { href: "/admin/operations/traffic", label: "사이트 방문" },
-          { href: "/admin/operations/conversion", label: "문의 전환" },
+          { href: "/admin/operations/traffic", label: "방문" },
+          { href: "/admin/operations/conversion", label: "전환" },
         ],
       },
       {
         href: "/admin/operations/blog",
-        label: "블로그 성과",
+        label: "블로그",
         tabs: [
           { href: "/admin/operations/blog", label: "읽기·방문", exact: true },
-          { href: "/admin/operations/blog/sharing", label: "공유·기여" },
-          { href: "/admin/operations/blog/search", label: "블로그 검색" },
+          { href: "/admin/operations/blog/sharing", label: "공유" },
+          { href: "/admin/operations/blog/search", label: "검색" },
         ],
       },
     ],
@@ -80,7 +80,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       {
         href: "/admin/content/strategy",
-        label: "기획·리서치",
+        label: "기획",
         tabs: [
           {
             href: "/admin/content/strategy",
@@ -88,7 +88,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
             exact: true,
             matchPaths: ["/admin/content/strategy/concept-review"],
           },
-          { href: "/admin/content/trends", label: "검색 트렌드" },
+          { href: "/admin/content/trends", label: "트렌드" },
           {
             href: "/admin/content/strategy/actions",
             label: "추천 작업",
@@ -103,9 +103,9 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       },
       {
         href: "/admin/content/posts?status=published",
-        label: "블로그 관리",
+        label: "포스트",
         tabs: [
-          { href: "/admin/content/posts?status=published", label: "포스트" },
+          { href: "/admin/content/posts?status=published", label: "목록" },
           { href: "/admin/content/schedule", label: "발행 일정" },
           { href: "/admin/content/images", label: "이미지" },
         ],
@@ -120,17 +120,17 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         href: SITEMAP_PATH,
         label: "사이트맵·색인",
         tabs: [
-          { href: SITEMAP_PATH, label: "사이트맵 점검" },
-          { href: INDEXING_PATH, label: "색인 현황" },
+          { href: SITEMAP_PATH, label: "사이트맵" },
+          { href: INDEXING_PATH, label: "색인" },
         ],
       },
       {
         href: PERFORMANCE_PATH,
-        label: "사이트 성능",
+        label: "성능",
       },
       {
         href: ADMIN_HOME.system,
-        label: "시스템 상태",
+        label: "시스템",
       },
     ],
   },

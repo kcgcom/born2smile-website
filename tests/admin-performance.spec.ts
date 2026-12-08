@@ -223,10 +223,10 @@ test("수동 재측정 중 다른 관리자 페이지로 이동했다 돌아와�
   await expect(page.getByRole("button", { name: "분석 중…", exact: true })).toBeDisabled();
 
   try {
-    await page.getByRole("link", { name: "시스템 상태" }).first().click();
+    await page.getByRole("link", { name: "시스템", exact: true }).first().click();
     await expect(page).toHaveURL(/\/admin\/system\/overview$/);
 
-    await page.getByRole("link", { name: "사이트 성능" }).first().click();
+    await page.getByRole("link", { name: "성능", exact: true }).first().click();
     await expect(page).toHaveURL(/\/admin\/system\/monitoring$/);
     await expect(page.getByRole("button", { name: "분석 중…", exact: true })).toBeDisabled();
     expect(forceCount).toBe(1);

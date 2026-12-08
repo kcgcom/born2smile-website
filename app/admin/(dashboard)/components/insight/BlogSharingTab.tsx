@@ -59,7 +59,7 @@ export function BlogSharingTab() {
 
   return (
     <div className="space-y-6">
-      <h1 className="sr-only">공유·기여</h1>
+      <h1 className="sr-only">공유</h1>
       <ReportToolbar>
         <ApiSourceBadge sources={["posthog"]} />
 
@@ -76,7 +76,7 @@ export function BlogSharingTab() {
         <PostHogToolbarStatus
           data={data}
           period={period}
-          fallbackLabel="PostHog 블로그 공유·기여 데이터"
+          fallbackLabel="PostHog 블로그 공유 데이터"
           loading={loading}
           isValidating={isValidating}
           disabled={isValidating || retryingDetails}
@@ -217,21 +217,6 @@ export function BlogSharingTab() {
               rows={data.topSharedBlogPosts}
               keyField="slug"
               emptyMessage="블로그 공유 데이터가 없습니다"
-            />
-          </section>
-
-          <section>
-            <ConversionSectionTitle icon={ScrollText} title="문의로 이어진 블로그 TOP" />
-            <DataTable mobileCards
-              columns={[
-                { key: "slug", label: "글 제목", align: "left", className: "md:w-1/2", render: row => slugToTitleMap.get(row.slug) ?? row.slug },
-                { key: "totalClicks", label: "총 클릭", align: "right" },
-                { key: "phoneClicks", label: "전화", align: "right" },
-                { key: "contactClicks", label: "카카오", align: "right" },
-              ]}
-              rows={data.topBlogPosts}
-              keyField="slug"
-              emptyMessage="블로그 CTA 클릭 데이터가 없습니다"
             />
           </section>
         </>

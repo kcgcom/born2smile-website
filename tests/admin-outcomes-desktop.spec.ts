@@ -54,7 +54,7 @@ for (const width of [1280, 1440]) {
     const shareTables = page.getByRole("table");
     await expect(shareTables.filter({ hasText: "공유 위치" })).toContainText("2.4회");
     await expect(shareTables.filter({ hasText: "글 제목" }).first()).toContainText(post.title);
-    await expect(page.getByRole("heading", { name: "문의로 이어진 블로그 TOP", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "문의로 이어진 블로그 TOP", exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
