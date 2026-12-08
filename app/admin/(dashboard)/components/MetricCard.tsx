@@ -10,6 +10,7 @@ interface MetricCardProps {
   loading?: boolean;
   invertChange?: boolean;
   variant?: "default" | "compact" | "elevated";
+  className?: string;
 }
 
 export function MetricCard({
@@ -20,6 +21,7 @@ export function MetricCard({
   loading = false,
   invertChange = false,
   variant = "default",
+  className,
 }: MetricCardProps) {
   const surfaceClassName = variant === "compact"
     ? "rounded-xl border-[var(--border)] bg-[var(--background)]/80 p-3 text-center shadow-none"
@@ -28,7 +30,7 @@ export function MetricCard({
       : "rounded-2xl bg-[var(--background)]/85 p-4 text-center";
 
   return (
-    <AdminSurface tone="white" className={surfaceClassName}>
+    <AdminSurface tone="white" className={className ? `${surfaceClassName} ${className}` : surfaceClassName}>
       {loading ? (
         <div className="mx-auto h-8 w-16 animate-pulse rounded bg-[var(--border)]" />
       ) : (

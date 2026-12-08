@@ -77,11 +77,18 @@ export function BusinessProfileCard() {
           </div>
         ) : ready ? (
           <>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              {ready.metrics.map(({ label, current, previous, changePercent }) => (
-                <li key={label} className="min-w-0 rounded-xl bg-slate-50 p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-medium text-slate-900">{label}</p>
+            <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-5">
+              {ready.metrics.map(({ label, current, previous, changePercent }, index) => (
+                <li
+                  key={label}
+                  className={`min-w-0 rounded-xl bg-slate-50 p-3 sm:p-3.5 ${
+                    index === ready.metrics.length - 1 && ready.metrics.length % 2 === 1
+                      ? "col-span-2 xl:col-span-1"
+                      : ""
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <p className="break-keep text-xs font-medium text-slate-900 sm:text-sm">{label}</p>
                     {changePercent != null && (
                       <span
                         className={`shrink-0 rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${

@@ -182,6 +182,7 @@ export function TrafficTab({ initialBlogView = false, initialTreatmentSection = 
                   value={`${td.data.summary.bounceRate.value.toFixed(1)}%`}
                   change={td.data.summary.bounceRate.change}
                   invertChange={true}
+                  className="col-span-2 sm:col-span-1"
                 />
               </div>
 

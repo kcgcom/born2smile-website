@@ -103,8 +103,8 @@ function IntentBar({ cat }: { cat: CategoryKeywords }) {
   const segments = (Object.entries(dist) as [SearchIntent, number][]).filter(([, v]) => v > 0);
 
   return (
-    <div className="flex items-center gap-2">
-      <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
+    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-gray-100 sm:flex-1">
         {segments.map(([intent, count]) => (
           <div
             key={intent}
@@ -113,11 +113,11 @@ function IntentBar({ cat }: { cat: CategoryKeywords }) {
           />
         ))}
       </div>
-      <div className="flex gap-1">
+      <div className="flex flex-wrap gap-1 sm:shrink-0 sm:flex-nowrap">
         {segments.map(([intent, count]) => (
           <span
             key={intent}
-            className={`rounded px-1 py-0.5 text-[11px] font-medium ${INTENT_COLORS[intent]}`}
+            className={`whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${INTENT_COLORS[intent]}`}
           >
             {INTENT_LABELS[intent]} {count}
           </span>

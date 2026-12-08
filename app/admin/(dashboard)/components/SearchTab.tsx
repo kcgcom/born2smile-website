@@ -160,22 +160,28 @@ export function SearchTab() {
                     {SITEMAP_STATUS_COPY[data.sitemap.status].label}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-[var(--muted)]">
-                  {data.sitemap.submittedUrlCount == null ? "URL 수 확인 불가" : `${data.sitemap.submittedUrlCount.toLocaleString("ko-KR")}개`}
-                  {" · "}마지막 다운로드 {formatSitemapDate(data.sitemap.lastDownloaded)}
-                  {" · "}경고 {data.sitemap.warnings} · 오류 {data.sitemap.errors}
+                <p className="mt-0.5 break-keep text-xs text-[var(--muted)]">
+                  <span className="whitespace-nowrap">
+                    {data.sitemap.submittedUrlCount == null ? "URL 수 확인 불가" : `${data.sitemap.submittedUrlCount.toLocaleString("ko-KR")}개`}
+                  </span>
+                  {" · "}
+                  <span className="whitespace-nowrap">마지막 다운로드 {formatSitemapDate(data.sitemap.lastDownloaded)}</span>
+                  {" · "}
+                  <span className="whitespace-nowrap">경고 {data.sitemap.warnings}</span>
+                  {" · "}
+                  <span className="whitespace-nowrap">오류 {data.sitemap.errors}</span>
                 </p>
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-[var(--muted)] sm:gap-3">
               <Link
                 href="/admin/system/sitemap"
-                className="font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline lg:min-h-8 lg:border-0 lg:bg-transparent lg:px-0"
               >
                 사이트맵 점검
               </Link>
               <details className="relative">
-                <summary className="cursor-pointer font-medium hover:text-[var(--foreground)]">상세</summary>
+                <summary className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium hover:text-[var(--foreground)] lg:inline lg:min-h-0 lg:min-w-0 lg:border-0 lg:bg-transparent lg:px-0">상세</summary>
                 <div className="mt-2 space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:w-96 lg:shadow-lg">
                   <p className="break-all">{data.sitemap.path}</p>
                   <p>마지막 제출 {formatSitemapDate(data.sitemap.lastSubmitted)}</p>

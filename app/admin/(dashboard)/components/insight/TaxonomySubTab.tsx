@@ -261,7 +261,7 @@ export function TaxonomySubTab() {
         </div>
 
         {workspace === "taxonomy" && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:w-auto lg:flex-1">
             <span className="tabular-nums">
               {searchAdSync.data?.snapshotCreatedAt ? (
                 <>
@@ -279,7 +279,7 @@ export function TaxonomySubTab() {
               type="button"
               onClick={handleForceRefresh}
               disabled={taxonomyGovernance.loading || !taxonomyGovernance.data || !!taxonomyGovernance.error || forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive || overviewLoading}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 lg:min-h-9"
+              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 sm:w-auto lg:min-h-9"
             >
               <RefreshCw
                 size={13}

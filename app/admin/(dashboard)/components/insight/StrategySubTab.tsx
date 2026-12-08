@@ -82,7 +82,7 @@ export function StrategySubTab() {
       <ReportToolbar>
         <ApiSourceBadge sources={["naverDatalab", "naverSearchAd"]} />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:w-auto lg:flex-1">
           <span className="tabular-nums">
             {strategy.data.period?.end ? `DataLab ${strategy.data.period.end} 기준` : "DataLab 기준일 확인 불가"}
             {strategy.data.volumeCoverage != null ? ` · 커버리지 ${Math.round(strategy.data.volumeCoverage * 100)}%` : ""}
@@ -90,7 +90,7 @@ export function StrategySubTab() {
           <AdminActionButton
             tone="dark"
             disabled={startingSync || syncIsActive}
-            className="min-h-11 bg-white! px-3! py-1.5! text-xs! lg:min-h-9"
+            className="min-h-11 w-full bg-white! px-3! py-1.5! text-xs! sm:w-auto lg:min-h-9"
             onClick={async () => {
               setRefreshError(null);
               const result = await startSync(syncEndpoint, "POST");
@@ -135,10 +135,10 @@ export function StrategySubTab() {
               </details>
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2.5 lg:min-w-[360px]">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:min-w-[360px]">
             <Metric label="전체 검색 수요" value={formatMonthlyDemand(measuredDemand, hasMeasuredDemand)} />
             <Metric label="블로그 미충족 수요" value={formatMonthlyDemand(unmetDemand, hasMeasuredDemand)} />
-            <Metric label="고우선 기회" value={`${urgentCount}개`} />
+            <Metric label="고우선 기회" value={`${urgentCount}개`} className="col-span-2 sm:col-span-1" />
           </div>
         </div>
       </AdminSurface>
@@ -164,11 +164,11 @@ export function StrategySubTab() {
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value, className }: { label: string; value: string; className?: string }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-center">
-      <div className="text-xs text-[var(--muted)]">{label}</div>
-      <div className="mt-1 text-xl font-bold tabular-nums text-[var(--foreground)]">{value}</div>
+    <div className={`rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-3 text-center ${className ?? ""}`}>
+      <div className="break-keep text-xs text-[var(--muted)]">{label}</div>
+      <div className="mt-1 text-lg font-bold tabular-nums text-[var(--foreground)] sm:text-xl">{value}</div>
     </div>
   );
 }

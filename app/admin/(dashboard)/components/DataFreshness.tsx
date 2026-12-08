@@ -27,18 +27,18 @@ export function DataFreshness({ dataAsOf, period, comparePeriod, updatedAt, isVa
   const ageLabel = age === null ? "" : age === 0 ? "오늘" : age === 1 ? "1일 전" : `${age}일 전`;
 
   return (
-    <div className={`relative rounded-xl border p-3 text-sm lg:flex lg:min-w-0 lg:flex-1 lg:items-center lg:justify-between lg:gap-3 lg:px-3.5 lg:py-2 ${stale ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
+    <div className={`relative w-full rounded-xl border px-3 py-2 text-xs lg:flex lg:w-auto lg:min-w-0 lg:flex-1 lg:items-center lg:justify-between lg:gap-3 lg:px-3.5 lg:py-2 ${stale ? "border-amber-300 bg-amber-50 text-amber-950" : "border-slate-200 bg-slate-50 text-slate-700"}`}>
       <div className="min-w-0 flex-1">
-        <div className="space-y-1 lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-0.5 lg:space-y-0 lg:text-xs">
+        <div className="space-y-0.5 lg:flex lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-0.5 lg:space-y-0">
           {period && <p className="tabular-nums">집계 기간: {period.start} ~ {period.end}</p>}
           {comparePeriod && <p className={`tabular-nums ${stale ? "text-amber-900/80" : "text-slate-500"}`}>직전 기간: {comparePeriod.start} ~ {comparePeriod.end}</p>}
           {dataAsOf && <p className="tabular-nums">데이터 기준: {dataAsOf}{ageLabel && ` (${ageLabel} 데이터)`}</p>}
         </div>
-        {stale && <p role="status" className="mt-2 text-xs font-medium lg:mt-1">데이터 반영 지연 · 기준일 확인 필요</p>}
+        {stale && <p role="status" className="mt-1.5 text-xs font-medium lg:mt-1">데이터 반영 지연 · 기준일 확인 필요</p>}
       </div>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 lg:mt-0 lg:shrink-0">
         <details className="min-w-0 flex-1 text-xs open:basis-full lg:flex-none lg:open:basis-auto">
-          <summary className="min-h-11 cursor-pointer py-3 font-medium lg:min-h-9 lg:py-2">집계·해석 기준</summary>
+          <summary className="min-h-11 cursor-pointer py-2.5 font-medium lg:min-h-9 lg:py-2">집계·해석 기준</summary>
           <div className="space-y-2 pb-2 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:mt-1 lg:w-96 lg:max-w-[calc(100vw-3rem)] lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:text-slate-700 lg:shadow-lg">
             {updatedAt && <p>응답 확인: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }).format(updatedAt)} KST (원천 서비스 반영 지연 가능)</p>}
             {!updatedAt && <p>원천 서비스 반영 지연이 있을 수 있습니다.</p>}

@@ -101,7 +101,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
           }}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:flex-1">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 lg:w-auto lg:flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {data ? (
               <span className="tabular-nums">
@@ -378,23 +378,23 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
                         <div className="truncate font-medium text-[var(--foreground)]">
                           {slugToTitleMap.get(row.slug) ?? row.slug}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px]">
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs md:mt-1 md:text-[11px]">
                           {slugToCategoryMap.get(row.slug) ? (
                             <a
                               href={`/blog/${slugToCategoryMap.get(row.slug)}/${row.slug}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[var(--color-primary)] hover:underline"
+                              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium text-[var(--color-primary)] hover:underline md:min-h-0 md:min-w-0 md:border-0 md:bg-transparent md:px-0 md:font-normal"
                             >
                               글 보기
                             </a>
                           ) : (
                             <span className="text-[var(--muted)]">글 경로 없음</span>
                           )}
-                          <span className="text-[var(--border)]">·</span>
+                          <span aria-hidden="true" className="hidden text-[var(--border)] md:inline">·</span>
                           <a
                             href={`/admin/content/posts/${encodeURIComponent(row.slug)}`}
-                            className="text-[var(--color-gold-dark)] hover:underline"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium text-[var(--color-gold-dark)] hover:underline md:min-h-0 md:min-w-0 md:border-0 md:bg-transparent md:px-0 md:font-normal"
                           >
                             수정
                           </a>
