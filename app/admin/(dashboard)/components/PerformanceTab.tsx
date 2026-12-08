@@ -314,7 +314,6 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
             {refreshing ? "분석 중…" : "새로 분석"}
           </AdminActionButton>
         </div>
-        {refreshing && <p role="status" className="text-xs leading-5 text-slate-500">새 결과를 측정 중입니다. 다른 페이지로 이동해도 백그라운드에서 완료됩니다.</p>}
         {isStaleResponse && !refreshing && <p className="text-xs leading-5 text-slate-500">최신 결과를 갱신하는 중입니다.</p>}
       </AdminSurface>
       {(refreshError || currentError) && <AdminErrorState compact={Boolean(result)} message={refreshError ?? currentError!} onRetry={refreshingKey === null ? handleRefresh : undefined} />}
