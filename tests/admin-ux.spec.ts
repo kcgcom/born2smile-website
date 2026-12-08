@@ -367,7 +367,8 @@ for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await setup(page);
     for (const [path, activeGroup, tabNavName, tabCount] of [
-      ["/admin/content/posts", "콘텐츠", null, 0],
+      ["/admin/content/tasks", "콘텐츠", null, 0],
+      ["/admin/content/posts", "콘텐츠", "블로그 관리 세부 화면", 3],
       ["/admin/operations/search", "분석", "검색·지도 세부 화면", 2],
       ["/admin/system/sitemap", "점검", "사이트맵·색인 세부 화면", 2],
       ["/admin/operations/settings", null, "설정 세부 화면", 2],
@@ -992,48 +993,39 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   const contentBtn = menu.getByRole("button", { name: "콘텐츠", exact: true });
   const analyticsBtn = menu.getByRole("button", { name: "분석", exact: true });
   await expect(contentBtn).toHaveAttribute("aria-current", "location");
-  const workNav = page.getByRole("navigation", { name: "작업함 세부 화면", exact: true });
-  await expect(workNav).toHaveCount(0);
+  const blogManageNav = page.getByRole("navigation", { name: "블로그 관리 세부 화면", exact: true });
+  await expect(blogManageNav.getByRole("link")).toHaveText(["포스트", "발행 일정", "이미지"]);
+  await expect(blogManageNav.getByRole("link", { name: "포스트", exact: true })).toHaveAttribute("aria-current", "page");
 
   await contentBtn.click();
   const contentList = menu.getByRole("list", { name: "콘텐츠", exact: true });
-  await expect(contentList.getByRole("link")).toHaveText(["리서치", "작업함", "포스트", "발행 일정", "이미지"]);
-  await expect(contentList.getByRole("link", { name: "포스트", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(contentList.getByRole("link")).toHaveText(["기획·리서치", "작업함", "블로그 관리"]);
+  await expect(contentList.getByRole("link", { name: "블로그 관리", exact: true })).toHaveAttribute("aria-current", "location");
   await contentList.getByRole("link", { name: "작업함", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/tasks");
-  const list = workNav.getByRole("link", { name: "작업 목록", exact: true });
-  const action = workNav.getByRole("link", { name: "추천 작업", exact: true });
-  await expect(workNav.getByRole("link")).toHaveText(["작업 목록", "추천 작업"]);
-  await expect(list).toHaveAttribute("aria-current", "page");
-  await expect(workNav).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
+  await expect(page.getByRole("navigation", { name: "작업함 세부 화면" })).toHaveCount(0);
 
   await page.getByRole("button", { name: /^검토 필요/ }).click();
   await page.getByRole("searchbox", { name: "작업 검색" }).fill("임플란트");
   await page.getByRole("combobox", { name: "작업 유형" }).selectOption("blog");
 
-  await action.click();
-  await expect(page).toHaveURL("/admin/content/strategy/actions");
-  await expect(action).toHaveAttribute("aria-current", "page");
-  await expect(contentBtn).toHaveAttribute("aria-current", "location");
-  await expect(analyticsBtn).not.toHaveAttribute("aria-current", /.+/);
-  await expect(workNav.locator('[aria-current="page"]')).toHaveCount(1);
-
-  await list.click();
-  await expect(page.getByRole("button", { name: /^검토 필요/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("임플란트");
-  await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
-
   await contentBtn.click();
-  await menu.getByRole("list", { name: "콘텐츠", exact: true }).getByRole("link", { name: "리서치", exact: true }).click();
+  await menu.getByRole("list", { name: "콘텐츠", exact: true }).getByRole("link", { name: "기획·리서치", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/strategy");
   await expect(contentBtn).toHaveAttribute("aria-current", "location");
   await expect(analyticsBtn).not.toHaveAttribute("aria-current", /.+/);
-  const researchNav = page.getByRole("navigation", { name: "리서치 세부 화면", exact: true });
-  await expect(researchNav.getByRole("link")).toHaveText(["기회 분석", "검색 트렌드·키워드"]);
+  const researchNav = page.getByRole("navigation", { name: "기획·리서치 세부 화면", exact: true });
+  const action = researchNav.getByRole("link", { name: "추천 작업", exact: true });
+  await expect(researchNav.getByRole("link")).toHaveText(["기회 분석", "검색 트렌드", "추천 작업"]);
   await expect(researchNav.getByRole("link", { name: "기회 분석", exact: true })).toHaveAttribute("aria-current", "page");
-  await researchNav.getByRole("link", { name: "검색 트렌드·키워드", exact: true }).click();
+  await expect(researchNav).toHaveCSS("grid-template-columns", /^\S+ \S+ \S+$/);
+  await researchNav.getByRole("link", { name: "검색 트렌드", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/trends");
-  await expect(researchNav.getByRole("link", { name: "검색 트렌드·키워드", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(researchNav.getByRole("link", { name: "검색 트렌드", exact: true })).toHaveAttribute("aria-current", "page");
+  await action.click();
+  await expect(page).toHaveURL("/admin/content/strategy/actions");
+  await expect(action).toHaveAttribute("aria-current", "page");
+  await expect(researchNav.locator('[aria-current="page"]')).toHaveCount(1);
 
   await contentBtn.click();
   await menu.getByRole("list", { name: "콘텐츠", exact: true }).getByRole("link", { name: "작업함", exact: true }).click();
@@ -1059,11 +1051,16 @@ test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글
   await page.goto("/admin/content/tasks");
 
   const content = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("list", { name: "콘텐츠", exact: true });
-  await expect(content.getByRole("link")).toHaveText(["리서치", "작업함", "포스트", "발행 일정", "이미지"]);
-  const postsLink = content.getByRole("link", { name: "포스트", exact: true });
-  await postsLink.click();
+  await expect(content.getByRole("link")).toHaveText(["기획·리서치", "작업함", "블로그 관리"]);
+  const blogManageLink = content.getByRole("link", { name: "블로그 관리", exact: true });
+  await blogManageLink.click();
   await expect(page).toHaveURL("/admin/content/posts?status=published");
-  await expect(postsLink).toHaveAttribute("aria-current", "page");
+  await expect(blogManageLink).toHaveAttribute("aria-current", "page");
+
+  const blogTabs = page.getByRole("navigation", { name: "블로그 관리 세부 화면", exact: true });
+  const postsTab = blogTabs.getByRole("link", { name: "포스트", exact: true });
+  await expect(blogTabs.getByRole("link")).toHaveText(["포스트", "발행 일정", "이미지"]);
+  await expect(postsTab).toHaveAttribute("aria-current", "page");
 
   const status = page.getByRole("combobox", { name: "상태 필터", exact: true });
   await expect(status).toHaveValue("published");
@@ -1073,16 +1070,17 @@ test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글
   for (const [filter, title] of [["draft", post.title], ["scheduled", scheduled.title]]) {
     await status.selectOption(filter);
     await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
-    await expect(postsLink).toHaveAttribute("aria-current", "page");
+    await expect(postsTab).toHaveAttribute("aria-current", "page");
   }
 
   for (const [name, href] of [["발행 일정", "/admin/content/schedule"], ["이미지", "/admin/content/images"]]) {
-    const item = content.getByRole("link", { name, exact: true });
-    await item.click();
+    const tab = blogTabs.getByRole("link", { name, exact: true });
+    await tab.click();
     await expect(page).toHaveURL(href);
-    await expect(item).toHaveAttribute("aria-current", "page");
+    await expect(tab).toHaveAttribute("aria-current", "page");
+    await expect(blogManageLink).toHaveAttribute("aria-current", "location");
   }
-  await postsLink.click();
+  await postsTab.click();
   await expect(status).toHaveValue("published");
 });
 
@@ -2171,17 +2169,18 @@ for (const width of [1280, 1440, 2560]) {
     await expect(page.getByRole("button", { name: "새 글 작성", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "블로그 캐시 갱신", exact: true })).toHaveCount(0);
-    await page.goto("/admin/content/tasks");
     const switcher = await page.getByRole("navigation", { name: "업무 화면 전환", exact: true }).boundingBox();
-    const tools = page.getByRole("navigation", { name: "작업함 세부 화면", exact: true });
-    await expect(tools).toBeVisible();
-    const toolsBox = (await tools.boundingBox())!;
+    const blogTools = page.getByRole("navigation", { name: "블로그 관리 세부 화면", exact: true });
+    await expect(blogTools).toBeVisible();
+    const toolsBox = (await blogTools.boundingBox())!;
     expect(toolsBox.x).toBeGreaterThanOrEqual(sidebar!.x + sidebar!.width);
     expect(Math.abs(switcher!.x - toolsBox.x)).toBeLessThanOrEqual(2);
-    await expect(tools).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
-    await tools.getByRole("link", { name: "작업 목록", exact: true }).focus();
+    await expect(blogTools).toHaveCSS("grid-template-columns", /^\S+ \S+ \S+$/);
+    await blogTools.getByRole("link", { name: "포스트", exact: true }).focus();
     await page.keyboard.press("Tab");
-    await expect(tools.getByRole("link", { name: "추천 작업", exact: true })).toBeFocused();
+    await expect(blogTools.getByRole("link", { name: "발행 일정", exact: true })).toBeFocused();
+    await page.goto("/admin/content/tasks");
+    await expect(page.getByRole("navigation", { name: "작업함 세부 화면" })).toHaveCount(0);
     await page.goto("/admin/operations/search");
     const toolbar = page.getByRole("region", { name: "리포트 조회 도구", exact: true });
     const source = await toolbar.getByRole("link", { name: "Google Search Console" }).boundingBox();

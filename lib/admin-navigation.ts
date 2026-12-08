@@ -80,7 +80,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     items: [
       {
         href: "/admin/content/strategy",
-        label: "리서치",
+        label: "기획·리서치",
         tabs: [
           {
             href: "/admin/content/strategy",
@@ -88,20 +88,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
             exact: true,
             matchPaths: ["/admin/content/strategy/concept-review"],
           },
-          { href: "/admin/content/trends", label: "검색 트렌드·키워드" },
-        ],
-      },
-      {
-        href: ADMIN_HOME.content,
-        label: "작업함",
-        tabs: [
-          {
-            href: ADMIN_HOME.content,
-            label: "작업 목록",
-            matchPaths: [
-              "/admin/content/revisions",
-            ],
-          },
+          { href: "/admin/content/trends", label: "검색 트렌드" },
           {
             href: "/admin/content/strategy/actions",
             label: "추천 작업",
@@ -110,16 +97,18 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
         ],
       },
       {
+        href: ADMIN_HOME.content,
+        label: "작업함",
+        matchPaths: ["/admin/content/revisions"],
+      },
+      {
         href: "/admin/content/posts?status=published",
-        label: "포스트",
-      },
-      {
-        href: "/admin/content/schedule",
-        label: "발행 일정",
-      },
-      {
-        href: "/admin/content/images",
-        label: "이미지",
+        label: "블로그 관리",
+        tabs: [
+          { href: "/admin/content/posts?status=published", label: "포스트" },
+          { href: "/admin/content/schedule", label: "발행 일정" },
+          { href: "/admin/content/images", label: "이미지" },
+        ],
       },
     ],
   },
