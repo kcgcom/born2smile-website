@@ -219,7 +219,7 @@ function InspectionOpenButton({ url, savedLink }: { url: string; savedLink?: str
     }
   }
 
-  const buttonClass = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8 md:px-2";
+  const buttonClass = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-xs font-medium text-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-7 md:px-1.5";
 
   return (
     <div className="inline-flex flex-col items-end">
@@ -324,11 +324,13 @@ function TreeNodeItem({
       : `${node.label}의 미제출 하위 페이지 ${submitTarget.urls.length}개를 IndexNow에 한 번에 제출합니다.`
     : undefined;
 
+  const hasRowActions = item?.indexing?.status === "unknown" || submitTarget.urls.length > 0;
+
   const indentClass = depth === 0
-    ? (hasChildren ? "pl-1 md:pl-3" : "pl-3 md:pl-3")
+    ? (hasChildren ? "pl-1 md:pl-2.5" : "pl-2.5 md:pl-2.5")
     : depth === 1
-      ? (hasChildren ? "pl-1 md:pl-8" : "pl-3.5 md:pl-11")
-      : "pl-3.5 md:pl-16";
+      ? (hasChildren ? "pl-1 md:pl-6" : "pl-2.5 md:pl-9")
+      : "pl-2.5 md:pl-11";
 
   const folderIssueSummary = hasChildren && !isExpanded
     ? [
@@ -338,21 +340,23 @@ function TreeNodeItem({
       ].filter(Boolean).join(" · ")
     : "";
 
+  const desktopTitleHint = node.path ? `${node.label} (${node.path})` : node.label;
+
   return (
     <li className="relative">
       <div
-        className={`group grid grid-cols-1 gap-2 py-2.5 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_88px_112px_110px_168px] md:items-center md:gap-3 ${indentClass} ${
+        className={`group grid grid-cols-1 gap-1.5 py-2 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_82px_94px_88px_144px] md:items-center md:gap-2.5 md:py-1.5 ${indentClass} ${
           hasChildren && depth === 0 ? "bg-slate-50/40" : ""
         }`}
       >
-        <div className="flex min-w-0 items-start gap-1.5">
+        <div className="flex min-w-0 items-start gap-1 md:items-center md:gap-1.5">
           {hasChildren ? (
             <button
               type="button"
               aria-expanded={isExpanded}
               aria-label={`${node.label} ${isExpanded ? "접기" : "펼치기"}`}
               onClick={() => onToggle(node.id)}
-              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700 md:min-h-8 md:min-w-7"
+              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-700 md:min-h-7 md:min-w-6"
             >
               {isExpanded ? (
                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
@@ -361,17 +365,18 @@ function TreeNodeItem({
               )}
             </button>
           ) : depth === 0 ? (
-            <span aria-hidden="true" className="hidden w-7 shrink-0 md:inline-block" />
+            <span aria-hidden="true" className="hidden w-6 shrink-0 md:inline-block" />
           ) : null}
 
-          <div className="min-w-0 flex-1 py-0.5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 md:items-baseline">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 md:flex-nowrap md:items-baseline">
               {item ? (
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noreferrer"
-                  className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center break-words py-1 text-sm hover:text-blue-700 hover:underline md:my-0 md:inline md:min-h-0 md:py-0 ${
+                  title={desktopTitleHint}
+                  className={`-my-1.5 inline-flex min-h-11 min-w-0 items-center break-words py-1 text-sm leading-snug hover:text-blue-700 hover:underline md:my-0 md:inline-block md:min-h-0 md:shrink md:truncate md:py-0 ${
                     hasChildren ? "font-semibold text-slate-900" : "font-medium text-slate-800"
                   }`}
                 >
@@ -382,46 +387,58 @@ function TreeNodeItem({
                 <button
                   type="button"
                   onClick={() => onToggle(node.id)}
-                  className="-my-1.5 inline-flex min-h-11 items-center text-left text-sm font-semibold text-slate-900 hover:text-blue-700 md:my-0 md:min-h-0"
+                  className="-my-1.5 inline-flex min-h-11 shrink-0 items-center text-left text-sm font-semibold text-slate-900 hover:text-blue-700 md:my-0 md:min-h-0"
                 >
                   {node.label}
                 </button>
               )}
 
               {hasChildren && (
-                <span className="text-xs tabular-nums text-slate-500">
+                <span className="shrink-0 text-xs tabular-nums text-slate-500">
                   {node.stats.descendantCount.toLocaleString("ko-KR")}개
                 </span>
               )}
 
               {item?.syncState === "missing" && (
-                <span className="text-xs font-semibold text-amber-700">사이트맵 누락</span>
+                <span className="shrink-0 text-xs font-semibold text-amber-700">사이트맵 누락</span>
               )}
               {item?.syncState === "extra" && (
-                <span className="text-xs font-semibold text-red-700">사이트맵 초과</span>
+                <span className="shrink-0 text-xs font-semibold text-red-700">사이트맵 초과</span>
               )}
 
               {folderIssueSummary && (
-                <span className="text-xs font-medium text-amber-700">{folderIssueSummary}</span>
+                <span className="shrink-0 text-xs font-medium text-amber-700">{folderIssueSummary}</span>
+              )}
+
+              {node.path && (
+                <span
+                  title={node.path}
+                  className="hidden min-w-0 shrink-[4] truncate font-mono text-[11px] text-slate-400 md:inline"
+                >
+                  {node.path}
+                </span>
               )}
             </div>
 
             {node.path && (
-              <p className="mt-0.5 break-all font-mono text-[11px] text-slate-500">
+              <p
+                title={node.path}
+                className="mt-0.5 truncate font-mono text-[11px] text-slate-400 md:hidden"
+              >
                 {node.path}
               </p>
             )}
 
             {item && indexingDisplay && indexNowDisplay && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs md:hidden">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] md:hidden">
                 <span className="tabular-nums text-slate-500">
-                  lastmod {formatLastMod(item.lastModified)}
+                  {formatLastMod(item.lastModified)}
                 </span>
-                <span className={`inline-flex items-center gap-1.5 ${indexingDisplay.textClass}`}>
+                <span className={`inline-flex items-center gap-1 ${indexingDisplay.textClass}`}>
                   <span className={`h-1.5 w-1.5 rounded-full ${indexingDisplay.dotClass}`} aria-hidden="true" />
                   {indexingDisplay.label}
                 </span>
-                <span className={`inline-flex items-center gap-1.5 ${indexNowDisplay.textClass}`}>
+                <span className={`inline-flex items-center gap-1 ${indexNowDisplay.textClass}`}>
                   {indexNowDisplay.dotClass && (
                     <span className={`h-1.5 w-1.5 rounded-full ${indexNowDisplay.dotClass}`} aria-hidden="true" />
                   )}
@@ -460,7 +477,7 @@ function TreeNodeItem({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-1.5">
+        <div className={hasRowActions ? "flex items-center justify-end gap-1" : "hidden md:flex md:items-center md:justify-end md:gap-1"}>
           {item?.indexing?.status === "unknown" && (
             <InspectionOpenButton url={item.url} savedLink={item.indexing.inspectionResultLink} />
           )}
@@ -470,7 +487,7 @@ function TreeNodeItem({
               disabled={busyAction !== null}
               title={submitButtonTitle}
               onClick={() => onSubmitUrls(rowActionKey, submitTarget.urls)}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-blue-50 px-2.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-8"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-blue-50 px-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-7"
             >
               {busyAction === rowActionKey ? "제출 중…" : submitButtonLabel}
             </button>
@@ -479,7 +496,7 @@ function TreeNodeItem({
       </div>
 
       {hasChildren && isExpanded && (
-        <ul className="ml-[21px] divide-y divide-slate-100 border-t border-l-2 border-slate-200/80 md:ml-0 md:border-l-0 md:border-t-slate-100">
+        <ul className="ml-3 divide-y divide-slate-100 border-t border-l-2 border-slate-200/80 md:ml-0 md:border-l-0 md:border-t-slate-100">
           <SitemapTreeBranch
             nodes={node.children}
             depth={depth + 1}
@@ -873,8 +890,8 @@ export function SitemapStatusTab() {
                 })}
               </div>
 
-              <div className="flex flex-nowrap items-center gap-2 xl:shrink-0">
-                <label className="relative block min-w-0 flex-1 sm:w-64 sm:flex-none xl:w-56">
+              <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap xl:shrink-0">
+                <label className="relative block min-w-0 flex-1 sm:w-60 sm:flex-none xl:w-52">
                   <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
                   <span className="sr-only">사이트맵 URL 검색</span>
                   <input
@@ -882,7 +899,7 @@ export function SitemapStatusTab() {
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="제목 또는 경로 검색"
-                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[var(--color-primary)] md:min-h-9"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[var(--color-primary)] md:min-h-8"
                   />
                 </label>
 
@@ -890,7 +907,7 @@ export function SitemapStatusTab() {
                   <button
                     type="button"
                     onClick={handleToggleExpandAll}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8"
                   >
                     {allExpanded ? "기본 접기" : "모두 펼치기"}
                   </button>
@@ -903,29 +920,27 @@ export function SitemapStatusTab() {
                       setQuickFilter("all");
                       setQuery("");
                     }}
-                    className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 md:min-h-9"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-slate-200 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50 md:min-h-8"
                   >
                     초기화
                   </button>
                 )}
+
+                <p role="status" className="w-full text-xs tabular-nums text-slate-500 sm:ml-auto sm:w-auto xl:order-first xl:ml-0 xl:whitespace-nowrap">
+                  {filteredTree.matchedCount.toLocaleString("ko-KR")}개 URL 표시
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-xs text-slate-500 sm:px-5">
-              <p role="status">
-                {filteredTree.matchedCount.toLocaleString("ko-KR")}개 URL 표시
-              </p>
-            </div>
-
             {filteredTree.nodes.length === 0 ? (
-              <div className="px-4 py-12 text-center text-sm text-slate-500">
+              <div className="px-4 py-10 text-center text-sm text-slate-500">
                 조건에 맞는 사이트맵 URL이 없습니다.
               </div>
             ) : (
               <div>
                 <div
                   aria-hidden="true"
-                  className="hidden border-b border-slate-200 bg-slate-50/40 py-2 pl-10 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_88px_112px_110px_168px] md:gap-3"
+                  className="hidden border-b border-slate-200 bg-slate-50/40 py-1.5 pl-9 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_82px_94px_88px_144px] md:gap-2.5"
                 >
                   <span>구조 / 페이지</span>
                   <span>lastmod</span>
