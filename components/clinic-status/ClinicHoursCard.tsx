@@ -5,35 +5,59 @@ import type { PublicSiteHours } from "@/lib/site-config-supabase";
 import { useClinicStatus } from "./ClinicStatusProvider";
 import { ClinicStatusBadge } from "./ClinicStatusBadge";
 
-export function ClinicHoursCard({ hours }: { hours: PublicSiteHours }) {
+export function ClinicHoursCard({
+  hours,
+  showHeading = true,
+  id = "clinic-hours",
+  surface = "muted",
+  className = "",
+}: {
+  hours: PublicSiteHours;
+  showHeading?: boolean;
+  id?: string;
+  surface?: "muted" | "white";
+  className?: string;
+}) {
   const { status } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
+  const cardBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
+  const summaryBg = surface === "white" ? "bg-[var(--background)]" : "bg-[var(--surface)]";
 
   return (
     <div
-      id="clinic-hours"
-      className="scroll-mt-24 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:p-6"
+      id={id}
+      className={`scroll-mt-24 rounded-2xl border border-[var(--border)] ${cardBg} p-5 md:p-6 ${className}`}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 md:mb-4">
-        <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
-          <Clock size={18} aria-hidden="true" className="text-[var(--color-gold)]" />
-          진료시간
-        </h3>
-        <div className="flex min-h-7 items-center" data-testid="contact-clinic-status">
-          {visibleStatus && <ClinicStatusBadge detail={visibleStatus} size="sm" />}
+      {showHeading && (
+        <div className="mb-3 md:mb-4">
+          <h3 className="flex items-center gap-2 text-lg font-bold text-[var(--foreground)]">
+            <Clock size={18} aria-hidden="true" className="text-[var(--color-gold)]" />
+            진료시간
+          </h3>
         </div>
-      </div>
+      )}
 
       {visibleStatus && (
         <div
-          className="mb-3 rounded-xl border border-[var(--border)]/80 bg-[var(--surface)] px-3.5 py-2.5 text-sm text-[var(--foreground)]"
+          className={`mb-3.5 rounded-xl border border-[var(--border)]/80 ${summaryBg} px-3.5 py-2.5 text-sm text-[var(--foreground)]`}
           data-testid="contact-clinic-status-summary"
         >
-          <p className="font-medium break-keep">{visibleStatus.summary}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center" data-testid="contact-clinic-status">
+              <ClinicStatusBadge detail={visibleStatus} variant="inline" size="md" />
+            </span>
+            <span
+              aria-hidden="true"
+              className="hidden h-3 w-px shrink-0 bg-[var(--border)] sm:inline-block"
+            />
+            <p className="font-medium break-keep text-[var(--foreground)]">
+              {visibleStatus.summary}
+            </p>
+          </div>
           {visibleStatus.upcomingException && (
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-gold-text)]">
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--color-gold-text)]">
               <Calendar size={13} aria-hidden="true" className="shrink-0" />
-              <span>다가오는 변경 일정: {visibleStatus.upcomingException.label}</span>
+              <span className="break-keep">다가오는 변경 일정: {visibleStatus.upcomingException.label}</span>
             </p>
           )}
         </div>
@@ -62,7 +86,7 @@ export function ClinicHoursCard({ hours }: { hours: PublicSiteHours }) {
                   )}
                 </span>
                 {isToday && (
-                  <span className="rounded-full bg-[var(--color-primary)]/12 px-2 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]">
+                  <span className="rounded-md bg-[var(--color-primary)]/12 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]">
                     오늘
                   </span>
                 )}

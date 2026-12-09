@@ -3,7 +3,7 @@
 import { NAVER_BOOKING_URL } from "@/lib/constants";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { useClinicStatus } from "./ClinicStatusProvider";
-import { getStatusDotClass } from "./ClinicStatusBadge";
+import { getStatusTone } from "./ClinicStatusBadge";
 
 export function CtaBannerStatusNote({
   pageType,
@@ -18,18 +18,21 @@ export function CtaBannerStatusNote({
     return <div className="mt-5 min-h-6" aria-hidden="true" />;
   }
 
-  const dotClass = getStatusDotClass(status);
+  const tone = getStatusTone(status);
 
   return (
     <div
       data-testid="cta-banner-clinic-status"
-      className="mt-5 flex min-h-6 flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-blue-50/95"
+      className="mt-5 flex min-h-6 flex-col items-center justify-center gap-y-1 text-sm text-blue-50/95 sm:flex-row sm:flex-wrap sm:gap-x-2"
     >
-      <span className="inline-flex items-center gap-1.5 font-medium">
-        <span className={`inline-block h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 font-semibold text-white">
+        <span
+          className={`inline-block h-2 w-2 shrink-0 rounded-full ${tone.onPrimaryDot}`}
+          aria-hidden="true"
+        />
         <span>{status.badgeLabel}</span>
       </span>
-      <span aria-hidden="true" className="text-white/50">·</span>
+      <span aria-hidden="true" className="hidden text-white/50 sm:inline">·</span>
       <span className="break-keep">
         {status.isPhoneLikelyAvailable
           ? `지금 전화 상담 가능합니다 (${status.summary})`

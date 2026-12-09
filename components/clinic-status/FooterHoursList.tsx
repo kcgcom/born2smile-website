@@ -18,7 +18,7 @@ export function FooterHoursList({ hours }: { hours: PublicSiteHours }) {
         </h3>
         <div className="flex min-h-6 items-center" data-testid="footer-clinic-status">
           {visibleStatus && (
-            <ClinicStatusBadge detail={visibleStatus} variant="dark" size="sm" showIcon={false} />
+            <ClinicStatusBadge detail={visibleStatus} variant="dark" size="sm" />
           )}
         </div>
       </div>
@@ -44,7 +44,7 @@ export function FooterHoursList({ hours }: { hours: PublicSiteHours }) {
                   )}
                 </span>
                 {isToday && (
-                  <span className="rounded-full bg-[var(--color-gold)]/25 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-gold-light)]">
+                  <span className="rounded-md bg-[var(--color-gold)]/25 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-gold-light)]">
                     오늘
                   </span>
                 )}

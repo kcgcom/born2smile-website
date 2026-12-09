@@ -27,11 +27,17 @@ test.describe('데스크톱 플로팅 전화', () => {
     await expect(status).toHaveCSS('pointer-events', 'none');
   });
 
-  test('1440px에서는 상태를 항상 보여준다', async ({ page }) => {
+  test('1440px에서도 상태 툴팁은 상시 노출되지 않고 상호작용할 때만 나타난다', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
-    await expect(page.getByTestId('desktop-floating-status')).toHaveCSS('opacity', '1');
+    const floating = page.getByTestId('desktop-floating-cta');
+    const status = page.getByTestId('desktop-floating-status');
+    const button = floating.getByRole('link', { name: /전화 상담/ });
+
+    await expect(status).toHaveCSS('opacity', '0');
+    await button.hover();
+    await expect(status).toHaveCSS('opacity', '1');
   });
 
   test('2560px 고해상도에서는 1280px 프레임 우측 바깥 레일에 붙어 유지된다', async ({ page }) => {

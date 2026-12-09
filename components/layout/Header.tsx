@@ -103,9 +103,9 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
         }`}
       >
         <div className="w-full shrink-0 px-4 md:px-6">
-          <div data-header-container className="mx-auto flex h-18 w-full max-w-7xl items-center justify-between">
+          <div data-header-container className="mx-auto flex h-18 w-full max-w-7xl items-center gap-2">
           {/* 로고 + 관리자 콘솔 진입 (md+) */}
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-3">
             <Link
               href="/"
               className="flex min-h-11 min-w-0 items-center gap-2"
@@ -137,51 +137,55 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
             )}
           </div>
 
-          {/* 데스크톱 네비게이션 */}
-          <nav className="hidden items-center gap-6 lg:flex xl:gap-7" aria-label="메인 메뉴">
-            {NAV_ITEMS.map((item) => {
-              const isActive =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
-                    isActive
-                      ? "text-[var(--color-primary)]"
-                      : "text-[var(--foreground)]"
-                  }`}
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => handleNavClick(item.href)}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            <div className="flex items-center gap-2.5">
+          {/* 전역 진료상태 (모바일·태블릿: 우측 정렬 / 데스크톱 lg+: 로고 옆 배치로 nav 위치 고정) */}
+          {!isReviewPage && (
+            <div className="ml-auto shrink-0 lg:mr-auto lg:ml-1">
+              <HeaderStatusPopover />
+            </div>
+          )}
+
+          {/* 데스크톱 네비게이션 + 태블릿 전화 + 모바일 메뉴 */}
+          <div className={`flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 ${isReviewPage ? "ml-auto" : ""}`}>
+            <nav className="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="메인 메뉴">
+              {NAV_ITEMS.map((item) => {
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`whitespace-nowrap text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
+                      isActive
+                        ? "text-[var(--color-primary)]"
+                        : "text-[var(--foreground)]"
+                    }`}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => handleNavClick(item.href)}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               <TrackedAnchor
                 href={clinic.phoneHref}
                 event="header_phone_click"
                 properties={{ cta_location: "header_desktop", page_type: "global" }}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
+                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base xl:px-5"
                 aria-label={`전화 상담 ${clinic.phone}`}
               >
                 <Phone size={16} aria-hidden="true" />
                 {clinic.phone}
               </TrackedAnchor>
-              <HeaderStatusPopover />
-            </div>
-          </nav>
+            </nav>
 
-          {/* 모바일: 전화번호 + 햄버거 버튼 */}
-          <div className="flex shrink-0 items-center gap-1 min-[390px]:gap-2 lg:hidden">
+            {/* 태블릿(md~lg): 전화번호 */}
             <TrackedAnchor
               href={clinic.phoneHref}
               event="header_phone_click"
               properties={{ cta_location: "header_mobile", page_type: "global" }}
-              className={`hidden h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors md:inline-flex ${
+              className={`hidden h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors md:inline-flex lg:hidden ${
                 isReviewPage
                   ? "border border-[var(--color-primary)] bg-[var(--surface)] text-[var(--color-primary-dark)] hover:bg-[var(--color-primary)]/5"
                   : "bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-dark)]"
@@ -191,14 +195,19 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
               <Phone size={16} aria-hidden="true" />
               <span className="whitespace-nowrap">{clinic.phone}</span>
             </TrackedAnchor>
-            {!isReviewPage && <MobileMenuButton menu={mobileMenu} />}
+
+            {!isReviewPage && (
+              <div className="lg:hidden">
+                <MobileMenuButton menu={mobileMenu} />
+              </div>
+            )}
           </div>
           </div>
         </div>
 
         {!isReviewPage && (
           <MobileMenuPanel menu={mobileMenu} pathname={pathname} onNavigate={handleNavClick}>
-            <MobileMenuStatusCard />
+            <MobileMenuStatusCard onNavigate={() => mobileMenu.setOpen(false)} />
             <TrackedAnchor
               href={clinic.phoneHref}
               event="header_phone_click"

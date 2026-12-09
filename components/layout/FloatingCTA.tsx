@@ -7,11 +7,10 @@ import { Phone, Home, Building2, BookOpen, Stethoscope, MessageCircle } from "lu
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { useClinicStatus } from "@/components/clinic-status/ClinicStatusProvider";
-import { getStatusDotClass } from "@/components/clinic-status/ClinicStatusBadge";
+import { getStatusTone } from "@/components/clinic-status/ClinicStatusBadge";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 import type { PublicSiteHours, ResolvedSiteClinic } from "@/lib/site-config-supabase";
-import type { ClinicStatus } from "@/lib/clinic-status";
 
 const NAV_ICONS: Record<string, typeof Home> = {
   "/": Home,
@@ -23,14 +22,11 @@ const NAV_ICONS: Record<string, typeof Home> = {
 
 export function FloatingCTA({
   clinic = CLINIC,
-  hours,
 }: {
   clinic?: Pick<ResolvedSiteClinic, "phoneHref">;
-  hours: PublicSiteHours;
+  hours?: PublicSiteHours;
 }) {
   const pathname = usePathname();
-  const { status: rawStatus } = useClinicStatus();
-  const mobileStatus = hours.needsVisitConfirmation || !rawStatus || rawStatus.hideBadge ? null : rawStatus;
   const showDesktopPhone = !pathname.startsWith("/contact");
 
   const handleNavClick = useCallback(
@@ -83,13 +79,6 @@ export function FloatingCTA({
                 onClick={() => handleNavClick(item.href)}
                 className={className}
               >
-                {mobileStatus && (
-                  <span
-                    aria-hidden="true"
-                    data-testid="mobile-nav-status-dot"
-                    className={`pointer-events-none absolute top-2.5 right-3 h-2 w-2 rounded-full ring-2 ring-[var(--color-primary)] ${getStatusDotClass(mobileStatus)}`}
-                  />
-                )}
                 <Icon size={22} aria-hidden="true" />
                 {item.shortLabel}
               </TrackedLink>
@@ -112,54 +101,40 @@ export function FloatingCTA({
         })}
       </nav>
 
-      {/* 데스크톱 플로팅 전화 버튼 + 진료 상태 */}
+      {/* 데스크톱 플로팅 전화 버튼 + hover/focus 상태 툴팁 */}
       {showDesktopPhone && (
         <div
           className="fixed bottom-6 right-[max(0.5rem,calc(50%-44rem))] z-40 hidden xl:block"
           data-testid="desktop-floating-cta"
         >
-          <DesktopPhoneButton hours={hours} phoneHref={clinic.phoneHref} />
+          <DesktopPhoneButton phoneHref={clinic.phoneHref} />
         </div>
       )}
     </>
   );
 }
 
-const STATUS_STYLES: Record<ClinicStatus, { dot: string; text: string }> = {
-  open: { dot: "bg-emerald-400", text: "text-emerald-700" },
-  closing_soon: { dot: "bg-amber-400", text: "text-amber-700" },
-  lunch: { dot: "bg-amber-400", text: "text-amber-700" },
-  closed: { dot: "bg-[var(--muted-light)]", text: "text-[var(--muted)]" },
-  unknown: { dot: "bg-[var(--muted-light)]", text: "text-[var(--muted)]" },
-};
-
-function DesktopPhoneButton({
-  hours,
-  phoneHref,
-}: {
-  hours: PublicSiteHours;
-  phoneHref: string;
-}) {
+function DesktopPhoneButton({ phoneHref }: { phoneHref: string }) {
   const { status: rawStatus } = useClinicStatus();
-  const status = hours.needsVisitConfirmation || !rawStatus || rawStatus.hideBadge ? null : rawStatus;
-  const style = status ? STATUS_STYLES[status.status] : STATUS_STYLES.closed;
+  const status = rawStatus && !rawStatus.hideBadge ? rawStatus : null;
+  const tone = status ? getStatusTone(status) : null;
 
   return (
     <div className="group relative flex flex-col items-end">
-      {status && (
+      {status && tone && (
         <div
-          className="pointer-events-none absolute right-0 bottom-[calc(100%+0.5rem)] flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)]/70 bg-[var(--surface)]/95 px-3 py-1.5 text-xs font-medium opacity-0 shadow-md backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 min-[1440px]:opacity-100"
+          className="pointer-events-none absolute right-0 bottom-[calc(100%+0.5rem)] flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface)]/95 px-3 py-1.5 text-xs font-medium opacity-0 shadow-md backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
           data-testid="desktop-floating-status"
         >
-          <span className={`inline-block h-2 w-2 rounded-full ${style.dot}`} aria-hidden="true" />
-          <span className={style.text}>{status.message}</span>
+          <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
+          <span className={tone.text}>{status.message}</span>
         </div>
       )}
       <TrackedAnchor
         href={phoneHref}
         event="floating_phone_click"
         properties={{ cta_location: "floating_desktop_phone", page_type: "global" }}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg ring-2 ring-blue-200/60 transition-transform hover:scale-110 hover:bg-[var(--color-primary-dark)]"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-primary)] text-white shadow-lg ring-2 ring-blue-200/60 transition-transform hover:scale-110 hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none"
         aria-label={`전화 상담${status ? ` — ${status.message}` : ""}`}
       >
         <Phone size={24} aria-hidden="true" />

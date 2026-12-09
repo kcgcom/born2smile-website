@@ -43,14 +43,14 @@ export function ContactCtaCards({
           <NaverBookingIcon size={24} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--muted)] md:text-sm">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--muted)] md:gap-2 md:text-sm">
             <span>24시간 온라인 간편 예약</span>
             {isAfterHours && (
               <span
                 data-testid="contact-booking-priority-badge"
-                className="rounded-full bg-[var(--color-primary)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]"
+                className="rounded-md bg-[var(--color-primary)]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]"
               >
-                지금 바로 예약 가능
+                지금 예약 가능
               </span>
             )}
           </div>

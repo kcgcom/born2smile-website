@@ -1,119 +1,96 @@
 "use client";
 
-import { CalendarOff, Clock, Coffee, Phone } from "lucide-react";
 import type { ClinicStatusDetail } from "@/lib/clinic-status";
 
-type BadgeVariant = "pill" | "inline" | "dark";
+type BadgeVariant = "inline" | "subtle" | "dark";
 type BadgeSize = "sm" | "md";
 
-interface StatusTone {
-  badge: string;
+export interface StatusTone {
   dot: string;
   ping?: string;
-  icon: typeof Clock;
+  onPrimaryDot: string;
+  text: string;
+  subtle: string;
+  dark: string;
 }
 
-function getTone(detail: ClinicStatusDetail, dark: boolean): StatusTone {
-  const isEmergencyOrExceptionClosed =
-    detail.reason === "exception_closed" || detail.reason === "emergency_closed";
-
-  if (detail.status === "open") {
-    return dark
-      ? {
-          badge: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
-          dot: "bg-emerald-400",
-          ping: "bg-emerald-400",
-          icon: Clock,
-        }
-      : {
-          badge: "border-emerald-200/80 bg-emerald-50 text-emerald-800",
-          dot: "bg-emerald-500",
-          ping: "bg-emerald-400",
-          icon: Clock,
-        };
-  }
-
-  if (detail.status === "closing_soon" || detail.status === "lunch" || isEmergencyOrExceptionClosed) {
-    const icon = detail.status === "lunch"
-      ? Coffee
-      : isEmergencyOrExceptionClosed
-        ? CalendarOff
-        : Clock;
-    return dark
-      ? {
-          badge: "border-amber-500/30 bg-amber-500/15 text-amber-200",
-          dot: "bg-amber-400",
-          icon,
-        }
-      : {
-          badge: "border-amber-200/90 bg-amber-50 text-amber-900",
-          dot: "bg-amber-500",
-          icon,
-        };
-  }
-
-  if (detail.status === "unknown") {
-    return dark
-      ? {
-          badge: "border-gray-700 bg-gray-800 text-gray-300",
-          dot: "bg-gray-400",
-          icon: Phone,
-        }
-      : {
-          badge: "border-slate-200 bg-slate-100 text-slate-700",
-          dot: "bg-slate-400",
-          icon: Phone,
-        };
-  }
-
-  return dark
-    ? {
-        badge: "border-gray-700 bg-gray-800 text-gray-300",
-        dot: "bg-gray-400",
-        icon: CalendarOff,
-      }
-    : {
-        badge: "border-slate-200 bg-slate-100 text-slate-700",
-        dot: "bg-slate-400",
-        icon: detail.reason === "before_open" || detail.reason === "after_close" ? Clock : CalendarOff,
-      };
-}
-
-export function getStatusDotClass(detail: ClinicStatusDetail): string {
-  if (detail.status === "open") return "bg-emerald-500";
-  if (
+export function getStatusTone(detail: ClinicStatusDetail): StatusTone {
+  const isAmber =
     detail.status === "closing_soon"
     || detail.status === "lunch"
     || detail.reason === "exception_closed"
-    || detail.reason === "emergency_closed"
-  ) {
-    return "bg-amber-400";
+    || detail.reason === "emergency_closed";
+
+  if (detail.status === "open") {
+    return {
+      dot: "bg-emerald-500",
+      ping: "bg-emerald-400",
+      onPrimaryDot: "bg-emerald-300",
+      text: "text-emerald-700",
+      subtle: "border-emerald-200/80 bg-emerald-50/90 text-emerald-800",
+      dark: "border-emerald-500/30 bg-emerald-500/15 text-emerald-300",
+    };
   }
-  return "bg-slate-400";
+
+  if (isAmber) {
+    return {
+      dot: "bg-amber-500",
+      onPrimaryDot: "bg-amber-300",
+      text: "text-amber-800",
+      subtle: "border-amber-200/90 bg-amber-50/90 text-amber-900",
+      dark: "border-amber-500/30 bg-amber-500/15 text-amber-200",
+    };
+  }
+
+  return {
+    dot: "bg-slate-400",
+    onPrimaryDot: "bg-white/75",
+    text: "text-[var(--muted)]",
+    subtle: "border-slate-200 bg-slate-100/90 text-slate-700",
+    dark: "border-gray-700 bg-gray-800 text-gray-300",
+  };
 }
 
 export function ClinicStatusBadge({
   detail,
-  variant = "pill",
+  variant = "subtle",
   size = "sm",
-  showIcon = true,
   className = "",
 }: {
   detail: ClinicStatusDetail;
   variant?: BadgeVariant;
   size?: BadgeSize;
-  showIcon?: boolean;
   className?: string;
 }) {
-  const tone = getTone(detail, variant === "dark");
-  const Icon = tone.icon;
+  const tone = getStatusTone(detail);
+
+  if (variant === "inline") {
+    const textSize = size === "md" ? "text-sm" : "text-xs";
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold ${tone.text} ${textSize} ${className}`}
+      >
+        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+          {tone.ping && (
+            <span
+              className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${tone.ping}`}
+            />
+          )}
+          <span className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`} />
+        </span>
+        <span>{detail.badgeLabel}</span>
+      </span>
+    );
+  }
+
+  const boxTone = variant === "dark" ? tone.dark : tone.subtle;
   const sizeClass = size === "md"
-    ? "gap-1.5 px-3 py-1 text-sm font-semibold"
-    : "gap-1.5 px-2.5 py-0.5 text-xs font-semibold";
+    ? "gap-1.5 px-2.5 py-1 text-sm font-semibold"
+    : "gap-1.5 px-2 py-0.5 text-xs font-semibold";
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border ${tone.badge} ${sizeClass} ${className}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border ${boxTone} ${sizeClass} ${className}`}
     >
       <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
         {tone.ping && (
@@ -123,7 +100,6 @@ export function ClinicStatusBadge({
         )}
         <span className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`} />
       </span>
-      {showIcon && <Icon size={size === "md" ? 14 : 12} aria-hidden="true" className="shrink-0" />}
       <span>{detail.badgeLabel}</span>
     </span>
   );

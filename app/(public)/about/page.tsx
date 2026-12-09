@@ -19,6 +19,7 @@ import { getSiteClinic, getSiteHours } from "@/lib/site-config-supabase";
 import { getBreadcrumbJsonLd, getDoctorJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
+import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
 import { KakaoMap } from "@/components/ui/KakaoMap";
 
 
@@ -385,69 +386,7 @@ export default async function AboutPage() {
                 <Clock size={24} className="text-[var(--color-gold)]" />
                 진료시간
               </h2>
-              <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
-                <table className="w-full text-base">
-                  <caption className="sr-only">요일별 진료시간표</caption>
-                  <thead className="sr-only">
-                    <tr>
-                      <th scope="col">요일</th>
-                      <th scope="col">진료시간</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {hours.schedule.map((item) => (
-                      <tr
-                        key={item.day}
-                        className="border-b border-[var(--background)] last:border-0"
-                      >
-                        <td className="px-5 py-3 font-medium text-[var(--foreground)]">
-                          {item.day}
-                          {"note" in item && item.note && (
-                            <span className="ml-2 rounded-full bg-[var(--color-gold-bg)] px-2 py-0.5 text-sm text-[var(--color-gold-text)]">
-                              {item.note}
-                            </span>
-                          )}
-                        </td>
-                        <td
-                          className={`px-5 py-3 text-right ${item.open ? "text-[var(--foreground)]" : "text-[var(--muted)]"}`}
-                        >
-                          {item.time}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <div className="border-t border-[var(--border)] bg-[var(--background)] px-5 py-3 text-sm text-[var(--muted)]">
-                  점심시간: {hours.lunchTime} | {hours.closedDays}
-                  {hours.notice && (
-                    <>
-                      <br />
-                      {hours.notice}
-                    </>
-                  )}
-                  {hours.needsVisitConfirmation && (
-                    <p className="mt-2 font-medium text-[var(--foreground)]">
-                      최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.
-                    </p>
-                  )}
-                  {hours.exceptions.length > 0 && (
-                    <div className="mt-3 border-t border-[var(--border)] pt-3">
-                      <p className="font-medium text-[var(--foreground)]">임시 휴진 · 진료시간 변경 안내</p>
-                      <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
-                        {hours.exceptions.map((exception, index) => (
-                          <li key={`${exception.date}-${index}`}>
-                            <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
-                            <span className="ml-2">
-                              {exception.time || (exception.open ? "변경 진료 (전화 문의)" : "휴진")}
-                            </span>
-                            {exception.note ? <span className="ml-2 text-[var(--muted)]">· {exception.note}</span> : null}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              </div>
+              <ClinicHoursCard hours={hours} showHeading={false} surface="white" />
             </div>
 
             {/* 오시는 길 */}

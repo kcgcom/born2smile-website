@@ -50,6 +50,8 @@ export interface ClinicStatusDetail {
   todayYmd: string;
   todayWeekdayKo: string;
   todayTimeLabel: string | null;
+  todayIsOpen: boolean;
+  todayHasLunch: boolean;
   holidayName: string | null;
   nextOpenLabel: string | null;
   upcomingException: UpcomingClinicNotice | null;
@@ -238,6 +240,8 @@ export function resolveClinicStatus(
     todayYmd: ymd,
     todayWeekdayKo: weekdayKo,
     todayTimeLabel: null,
+    todayIsOpen: false,
+    todayHasLunch: false,
     holidayName: null,
     nextOpenLabel: null,
     upcomingException,
@@ -267,6 +271,8 @@ export function resolveClinicStatus(
   }
 
   const todayEval = evaluateDay(hours, ymd);
+  const todayIsOpen = Boolean(todayEval.intervals && todayEval.intervals.length > 0);
+  const todayHasLunch = Boolean(todayEval.intervals && todayEval.intervals.length > 1);
 
   if (override === "closed") {
     const nextOpenLabel = findNextOpenLabel(hours, ymd);
@@ -282,6 +288,8 @@ export function resolveClinicStatus(
       todayYmd: ymd,
       todayWeekdayKo: weekdayKo,
       todayTimeLabel: "임시 휴진",
+      todayIsOpen: false,
+      todayHasLunch: false,
       holidayName: todayEval.holidayName,
       nextOpenLabel,
       upcomingException,
@@ -320,6 +328,8 @@ export function resolveClinicStatus(
         todayYmd: ymd,
         todayWeekdayKo: weekdayKo,
         todayTimeLabel: todayEval.timeLabel,
+        todayIsOpen,
+        todayHasLunch,
         holidayName: null,
         nextOpenLabel: null,
         upcomingException,
@@ -340,6 +350,8 @@ export function resolveClinicStatus(
         todayYmd: ymd,
         todayWeekdayKo: weekdayKo,
         todayTimeLabel: todayEval.timeLabel,
+        todayIsOpen,
+        todayHasLunch,
         holidayName: null,
         nextOpenLabel: null,
         upcomingException,
@@ -358,6 +370,8 @@ export function resolveClinicStatus(
       todayYmd: ymd,
       todayWeekdayKo: weekdayKo,
       todayTimeLabel: todayEval.timeLabel,
+      todayIsOpen,
+      todayHasLunch,
       holidayName: null,
       nextOpenLabel: null,
       upcomingException,
@@ -380,6 +394,8 @@ export function resolveClinicStatus(
         todayYmd: ymd,
         todayWeekdayKo: weekdayKo,
         todayTimeLabel: todayEval.timeLabel,
+        todayIsOpen,
+        todayHasLunch,
         holidayName: null,
         nextOpenLabel: `오늘 ${resumeText}`,
         upcomingException,
@@ -398,6 +414,8 @@ export function resolveClinicStatus(
       todayYmd: ymd,
       todayWeekdayKo: weekdayKo,
       todayTimeLabel: todayEval.timeLabel,
+      todayIsOpen,
+      todayHasLunch,
       holidayName: null,
       nextOpenLabel: startText,
       upcomingException,
@@ -411,6 +429,8 @@ export function resolveClinicStatus(
     return {
       ...baseUnknown,
       todayTimeLabel: todayEval.timeLabel,
+      todayIsOpen,
+      todayHasLunch,
     };
   }
 
@@ -426,6 +446,8 @@ export function resolveClinicStatus(
         todayYmd: ymd,
         todayWeekdayKo: weekdayKo,
         todayTimeLabel: todayEval.timeLabel,
+        todayIsOpen: false,
+        todayHasLunch: false,
         holidayName: todayEval.holidayName,
         nextOpenLabel,
         upcomingException,
@@ -439,11 +461,13 @@ export function resolveClinicStatus(
         status: "closed",
         reason: "holiday",
         badgeLabel: "공휴일 휴진",
-        summary: `${todayEval.holidayName} 휴진 · ${nextOpenLabel}`,
+        summary: `${todayEval.holidayName} · ${nextOpenLabel}`,
         message: `${todayEval.holidayName} 휴진 · ${nextOpenLabel}`,
         todayYmd: ymd,
         todayWeekdayKo: weekdayKo,
         todayTimeLabel: todayEval.timeLabel,
+        todayIsOpen: false,
+        todayHasLunch: false,
         holidayName: todayEval.holidayName,
         nextOpenLabel,
         upcomingException,
@@ -456,11 +480,13 @@ export function resolveClinicStatus(
       status: "closed",
       reason: "regular_closed",
       badgeLabel: "정기 휴진",
-      summary: `${weekdayKo} 휴진 · ${nextOpenLabel}`,
+      summary: `${weekdayKo} · ${nextOpenLabel}`,
       message: nextOpenLabel,
       todayYmd: ymd,
       todayWeekdayKo: weekdayKo,
       todayTimeLabel: todayEval.timeLabel,
+      todayIsOpen: false,
+      todayHasLunch: false,
       holidayName: null,
       nextOpenLabel,
       upcomingException,
@@ -478,6 +504,8 @@ export function resolveClinicStatus(
     todayYmd: ymd,
     todayWeekdayKo: weekdayKo,
     todayTimeLabel: todayEval.timeLabel,
+    todayIsOpen,
+    todayHasLunch,
     holidayName: null,
     nextOpenLabel,
     upcomingException,

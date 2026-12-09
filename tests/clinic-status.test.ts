@@ -96,11 +96,15 @@ test("수요일 정기 휴진과 토요일 점심 없는 연속 진료를 판정
   assert.equal(wednesday.status, "closed");
   assert.equal(wednesday.reason, "regular_closed");
   assert.equal(wednesday.badgeLabel, "정기 휴진");
-  assert.equal(wednesday.summary, "수요일 휴진 · 내일 오전 9:30 진료 시작");
+  assert.equal(wednesday.summary, "수요일 · 내일 오전 9:30 진료 시작");
+  assert.equal(wednesday.todayIsOpen, false);
+  assert.equal(wednesday.todayHasLunch, false);
 
   const saturdayNoLunch = resolveClinicStatus(hours, kstDate("2026-12-12T12:50:00")); // 토요일 12:50
   assert.equal(saturdayNoLunch.status, "open");
   assert.equal(saturdayNoLunch.isPhoneLikelyAvailable, true);
+  assert.equal(saturdayNoLunch.todayIsOpen, true);
+  assert.equal(saturdayNoLunch.todayHasLunch, false);
 });
 
 test("임시 휴진 예외와 향후 7일 이내 변경 일정 예고를 반영한다", () => {
@@ -139,7 +143,9 @@ test("법정 공휴일은 자동 휴진으로 판정하고 exceptions 정상진�
   assert.equal(christmas.reason, "holiday");
   assert.equal(christmas.badgeLabel, "공휴일 휴진");
   assert.equal(christmas.holidayName, "성탄절");
-  assert.match(christmas.summary, /성탄절 휴진/);
+  assert.equal(christmas.summary, "성탄절 · 내일 오전 9:30 진료 시작");
+  assert.equal(christmas.todayIsOpen, false);
+  assert.equal(christmas.todayHasLunch, false);
 
   // 2026-03-02 (월요일, 삼일절 대체공휴일)
   const subHoliday = resolveClinicStatus(hours, kstDate("2026-03-02T11:00:00"));
