@@ -1,13 +1,15 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AdminActionButton } from "@/components/admin/AdminChrome";
 import { SectionShell, LoadingPlaceholder } from "../shared";
 import { HoursSaveStatus } from "./HoursSaveStatus";
 import { useHoursSettingsEditor } from "./useHoursSettingsEditor";
 import { HoursExceptionCalendar } from "./HoursExceptionCalendar";
 import { getIntervals } from "@/lib/clinic-hours";
+import type { SyncedHolidaysResult } from "@/lib/korean-holidays-sync";
+import { adminFetch } from "@/lib/admin-fetch";
 
 const EXCEPTION_DESCRIPTION = "특정 날짜의 휴진, 단축·연장 진료, 휴진일 정상 진료를 등록합니다.";
 
@@ -23,9 +25,56 @@ export function HoursExceptionsEditor() {
   const { form, data, loading, loadError, saving, saved, dirty, recovery, saveError, handleSave, updateForm } = editor;
   const [exceptionEditor, setExceptionEditor] = useState<number | "list" | null>(null);
   const [calendarNotice, setCalendarNotice] = useState<string | null>(null);
+  const [syncedHolidays, setSyncedHolidays] = useState<SyncedHolidaysResult | null>(null);
+  const [refreshingHolidays, setRefreshingHolidays] = useState(false);
+  const [holidayRefreshMessage, setHolidayRefreshMessage] = useState<string | null>(null);
   const addExceptionButton = useRef<HTMLButtonElement>(null);
   const calendarRegion = useRef<HTMLDivElement>(null);
   const pendingDateFocus = useRef<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void adminFetch("/api/admin/holidays", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as { data?: SyncedHolidaysResult };
+        if (!cancelled && json.data) setSyncedHolidays(json.data);
+      })
+      .catch(() => {
+        // 동기화 API 미응답 시 내장 정적 공휴일 테이블로 조용히 폴백한다.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRefreshHolidays = async () => {
+    if (refreshingHolidays) return;
+    setRefreshingHolidays(true);
+    setHolidayRefreshMessage(null);
+    try {
+      const res = await adminFetch("/api/admin/holidays", { method: "POST" });
+      if (!res.ok) {
+        setHolidayRefreshMessage("공휴일 새로고침에 실패했습니다. 기본 내장 공휴일을 유지합니다.");
+        return;
+      }
+      const json = (await res.json()) as { data?: SyncedHolidaysResult };
+      if (json.data) {
+        setSyncedHolidays(json.data);
+        setHolidayRefreshMessage(
+          json.data.source === "kasi"
+            ? "한국천문연구원 공식 공휴일 정보를 최신화했습니다."
+            : json.data.source === "google-ics"
+              ? "Google 공식 공휴일 정보를 최신화했습니다."
+              : "기본 내장 공휴일(근로자의 날 포함)을 사용 중입니다.",
+        );
+      }
+    } catch {
+      setHolidayRefreshMessage("공휴일 새로고침에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setRefreshingHolidays(false);
+    }
+  };
   const setExceptionField = (
     index: number,
     key: "date" | "time" | "open" | "note",
@@ -230,6 +279,11 @@ export function HoursExceptionsEditor() {
       <HoursSaveStatus editor={editor} />
       <HoursExceptionCalendar ref={calendarRegion} schedule={form.schedule} exceptions={form.exceptions}
         closedDays={form.closedDays}
+        dynamicHolidays={syncedHolidays?.holidays}
+        holidaySyncSource={syncedHolidays?.source}
+        refreshingHolidays={refreshingHolidays}
+        holidayRefreshMessage={holidayRefreshMessage}
+        onRefreshHolidays={handleRefreshHolidays}
         disabled={exceptionActionsDisabled || saving} notice={calendarNotice} onSelectDate={selectCalendarDate} />
       <SectionShell
         title="휴진·단축·연장 진료"

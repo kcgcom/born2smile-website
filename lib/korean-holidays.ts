@@ -3,10 +3,14 @@ import type { SiteHours } from "./site-config-supabase";
 /** 연도별 음력·대체공휴일 테이블 지원 마지막 연도 */
 export const HOLIDAY_COVERAGE_END_YEAR = 2030;
 
-/** 매년 반복되는 양력 법정 공휴일 (MM-DD) */
+/** 동적으로 동기화된 공휴일 맵 (YYYY-MM-DD → 공휴일명) */
+export type DynamicHolidayMap = Record<string, string>;
+
+/** 매년 반복되는 양력 고정 휴일 (법정 공휴일 8일 + 근로자의 날 5월 1일) */
 const FIXED_SOLAR_HOLIDAYS: Record<string, string> = {
   "01-01": "신정",
   "03-01": "삼일절",
+  "05-01": "근로자의 날",
   "05-05": "어린이날",
   "06-06": "현충일",
   "08-15": "광복절",
@@ -16,8 +20,9 @@ const FIXED_SOLAR_HOLIDAYS: Record<string, string> = {
 };
 
 /**
- * 음력 기반 공휴일(설날·부처님오신날·추석), 대체공휴일, 법정 선거일 (2026~2030).
- * 정부 지정 임시공휴일은 관리자 휴진일 예외(exceptions) 또는 긴급 공지로 즉시 반영한다.
+ * 음력 기반 공휴일(설날·부처님오신날·추석), 대체공휴일, 확정된 법정 선거일 (2026~2030).
+ * 갑작스러운 정부 지정 임시공휴일은 동적 공휴일 동기화(천문연구원 API / Google 공식 공휴일) 또는
+ * 관리자 휴진일 예외(exceptions)·긴급 공지로 반영한다.
  */
 const YEARLY_HOLIDAYS: Record<string, string> = {
   // 2026년
@@ -83,11 +88,58 @@ const YEARLY_HOLIDAYS: Record<string, string> = {
   "2030-09-13": "추석 연휴",
 };
 
-/** KST 달력 날짜(YYYY-MM-DD)가 대한민국 법정 공휴일이면 공휴일명을 반환한다. */
-export function getKoreanHoliday(ymd: string): string | null {
+/** 내장 정적 테이블 기준으로 공휴일·근로자의 날 여부를 조회한다. */
+export function getStaticKoreanHoliday(ymd: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
   if (YEARLY_HOLIDAYS[ymd]) return YEARLY_HOLIDAYS[ymd];
   return FIXED_SOLAR_HOLIDAYS[ymd.slice(5)] ?? null;
+}
+
+/**
+ * KST 달력 날짜(YYYY-MM-DD)가 공휴일(법정·임시·근로자의 날)이면 휴일명을 반환한다.
+ * 기존 법정 공휴일은 내장 테이블의 친숙한 명칭(신정·성탄절·근로자의 날 등)을 유지하고,
+ * 임시공휴일 및 2031년 이후 공휴일은 동적 동기화 맵(dynamicHolidays)에서 보완한다.
+ */
+export function getKoreanHoliday(
+  ymd: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const staticName = getStaticKoreanHoliday(ymd);
+  if (staticName) return staticName;
+  const dynamic = dynamicHolidays?.[ymd]?.trim();
+  return dynamic || null;
+}
+
+/** 정적 테이블에는 없으나 동적 동기화로 새로 감지된 임시공휴일인지 판별한다. */
+export function isNewlyDetectedTemporaryHoliday(
+  ymd: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): boolean {
+  if (!dynamicHolidays?.[ymd]?.trim()) return false;
+  return getStaticKoreanHoliday(ymd) === null;
+}
+
+/** 오늘부터 지정 일수 이내에 새로 감지된 임시공휴일 목록을 날짜순으로 반환한다. */
+export function listUpcomingTemporaryHolidays(
+  todayYmd: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+  withinDays = 90,
+): Array<{ date: string; name: string }> {
+  if (!dynamicHolidays || !/^\d{4}-\d{2}-\d{2}$/.test(todayYmd)) return [];
+  const start = new Date(`${todayYmd}T00:00:00Z`);
+  const end = new Date(start.getTime() + withinDays * 86_400_000).toISOString().slice(0, 10);
+
+  return Object.entries(dynamicHolidays)
+    .filter(([date, name]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(date)
+      && Boolean(name.trim())
+      && date >= todayYmd
+      && date <= end
+      && getStaticKoreanHoliday(date) === null,
+    )
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, name]) => ({ date, name: name.trim() }));
 }
 
 /** 병원 설정에 공휴일 휴진 정책이 활성화되어 있는지 판별한다. */

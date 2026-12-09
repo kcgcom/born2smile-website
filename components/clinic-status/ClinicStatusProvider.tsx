@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { EmergencyNotice } from "@/lib/emergency-notice";
+import type { DynamicHolidayMap } from "@/lib/korean-holidays";
 import { registerClinicStatusAnalytics } from "@/lib/posthog";
 import type { PublicSiteHours } from "@/lib/site-config-supabase";
 import { resolveClinicStatus, type ClinicStatusDetail } from "@/lib/clinic-status";
@@ -20,9 +21,11 @@ const ClinicStatusContext = createContext<ClinicStatusContextValue>({
 
 export function ClinicStatusProvider({
   hours,
+  dynamicHolidays,
   children,
 }: {
   hours: PublicSiteHours;
+  dynamicHolidays?: DynamicHolidayMap;
   children: ReactNode;
 }) {
   const [now, setNow] = useState<Date | null>(null);
@@ -102,8 +105,8 @@ export function ClinicStatusProvider({
   }, []);
 
   const status = useMemo(
-    () => (now ? resolveClinicStatus(hours, now, { emergencyNotice }) : null),
-    [hours, now, emergencyNotice],
+    () => (now ? resolveClinicStatus(hours, now, { emergencyNotice, dynamicHolidays }) : null),
+    [hours, now, emergencyNotice, dynamicHolidays],
   );
 
   const statusRef = useRef<ClinicStatusDetail | null>(status);

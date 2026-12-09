@@ -68,6 +68,7 @@ export const ENV_VALUE_VARIABLES: EnvVariable[] = [
   // ── 인프라 ──
   { key: "CRON_SECRET", label: "운영 Vercel Cron 인증 토큰", required: false, scope: "private", group: "infra" },
   { key: "INDEXNOW_KEY", label: "IndexNow API Key", required: false, scope: "private", group: "infra" },
+  { key: "DATA_GO_KR_SERVICE_KEY", label: "한국천문연구원 특일 정보 API 키 (임시공휴일 자동화)", required: false, scope: "private", group: "infra" },
 ];
 
 // 상태에만 표시하며 실제 값 조회 권한은 부여하지 않는다.

@@ -1,5 +1,9 @@
 import type { EmergencyNotice } from "./emergency-notice";
-import { getKoreanHoliday, isPublicHolidayAutoCloseEnabled } from "./korean-holidays";
+import {
+  getKoreanHoliday,
+  isPublicHolidayAutoCloseEnabled,
+  type DynamicHolidayMap,
+} from "./korean-holidays";
 import type { PublicSiteHours, SiteHours } from "./site-config-supabase";
 import { DAY_NAMES, DAYS, getIntervals } from "./clinic-hours";
 
@@ -61,6 +65,7 @@ export interface ClinicStatusDetail {
 
 export interface ResolveClinicStatusOptions {
   emergencyNotice?: EmergencyNotice | null;
+  dynamicHolidays?: DynamicHolidayMap | null;
 }
 
 function getKstParts(now: Date) {
@@ -96,9 +101,15 @@ interface DayEvaluation {
   open: boolean;
 }
 
-function evaluateDay(hours: SiteHours, date: string): DayEvaluation {
+function evaluateDay(
+  hours: SiteHours,
+  date: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): DayEvaluation {
   const dayEn = DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
-  const holidayName = isPublicHolidayAutoCloseEnabled(hours) ? getKoreanHoliday(date) : null;
+  const holidayName = isPublicHolidayAutoCloseEnabled(hours)
+    ? getKoreanHoliday(date, dynamicHolidays)
+    : null;
   const exception = hours.exceptions.find((item) => item.date === date);
   if (exception) {
     if (!exception.open) {
@@ -169,12 +180,16 @@ function evaluateDay(hours: SiteHours, date: string): DayEvaluation {
   };
 }
 
-function findNextOpenLabel(hours: SiteHours, fromDate: string): string | null {
+function findNextOpenLabel(
+  hours: SiteHours,
+  fromDate: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): string | null {
   const cursor = new Date(`${fromDate}T00:00:00Z`);
   for (let i = 1; i <= 14; i += 1) {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
     const nextDate = cursor.toISOString().slice(0, 10);
-    const evaluated = evaluateDay(hours, nextDate);
+    const evaluated = evaluateDay(hours, nextDate, dynamicHolidays);
     if (evaluated.intervals === null) return null;
     if (evaluated.intervals.length > 0) {
       const dayLabel = i === 1 ? "내일" : `${cursor.getUTCMonth() + 1}월 ${cursor.getUTCDate()}일`;
@@ -184,7 +199,11 @@ function findNextOpenLabel(hours: SiteHours, fromDate: string): string | null {
   return null;
 }
 
-function findUpcomingException(hours: SiteHours, todayYmd: string): UpcomingClinicNotice | null {
+function findUpcomingException(
+  hours: SiteHours,
+  todayYmd: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): UpcomingClinicNotice | null {
   const cursor = new Date(`${todayYmd}T00:00:00Z`);
   const autoHoliday = isPublicHolidayAutoCloseEnabled(hours);
   const exceptionsByDate = new Map(
@@ -208,7 +227,7 @@ function findUpcomingException(hours: SiteHours, todayYmd: string): UpcomingClin
     }
 
     if (autoHoliday && offset > 0) {
-      const holidayName = getKoreanHoliday(checkDate);
+      const holidayName = getKoreanHoliday(checkDate, dynamicHolidays);
       if (holidayName) {
         return {
           date: checkDate,
@@ -229,7 +248,8 @@ export function resolveClinicStatus(
   options?: ResolveClinicStatusOptions,
 ): ClinicStatusDetail {
   const { ymd, time, weekdayKo } = getKstParts(now);
-  const upcomingException = findUpcomingException(hours, ymd);
+  const dynamicHolidays = options?.dynamicHolidays ?? null;
+  const upcomingException = findUpcomingException(hours, ymd, dynamicHolidays);
 
   const baseUnknown: ClinicStatusDetail = {
     status: "unknown",
@@ -270,12 +290,12 @@ export function resolveClinicStatus(
     };
   }
 
-  const todayEval = evaluateDay(hours, ymd);
+  const todayEval = evaluateDay(hours, ymd, dynamicHolidays);
   const todayIsOpen = Boolean(todayEval.intervals && todayEval.intervals.length > 0);
   const todayHasLunch = Boolean(todayEval.intervals && todayEval.intervals.length > 1);
 
   if (override === "closed") {
-    const nextOpenLabel = findNextOpenLabel(hours, ymd);
+    const nextOpenLabel = findNextOpenLabel(hours, ymd, dynamicHolidays);
     const summary = nextOpenLabel
       ? `긴급 안내 · ${nextOpenLabel}`
       : "상단 진료 안내를 확인해 주세요";
@@ -424,7 +444,7 @@ export function resolveClinicStatus(
     };
   }
 
-  const nextOpenLabel = findNextOpenLabel(hours, ymd);
+  const nextOpenLabel = findNextOpenLabel(hours, ymd, dynamicHolidays);
   if (nextOpenLabel === null) {
     return {
       ...baseUnknown,

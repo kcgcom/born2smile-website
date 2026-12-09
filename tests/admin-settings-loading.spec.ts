@@ -832,9 +832,25 @@ test("공휴일 휴진 정책이 켜져 있으면 휴진일 달력에 법정 공
     ...FIXTURES.hours,
     closedDays: "공휴일 휴진",
   });
+  await page.route("**/api/admin/holidays", (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          holidays: { "2026-12-14": "임시공휴일" },
+          source: "kasi",
+          syncedAt: "2026-12-01T00:00:00.000Z",
+          years: [2026, 2027],
+        },
+      },
+    }),
+  );
   await openClosureSettings(page);
 
   const calendar = page.getByRole("region", { name: "휴진일 달력" });
+  await expect(calendar.getByTestId("hours-calendar-legend")).toContainText("공휴일·근로자의 날(자동)");
+  await expect(calendar.getByTestId("temporary-holiday-alert")).toContainText("2026-12-14 임시공휴일");
+  await expect(calendar.getByRole("button", { name: "2026년 12월 14일 임시공휴일 휴진", exact: true })).toHaveClass(/\btext-red-700\b/);
+
   const christmas = calendar.getByRole("button", { name: "2026년 12월 25일 성탄절 휴진", exact: true });
   await expect(christmas).toBeVisible();
   await expect(christmas).toHaveClass(/\btext-red-700\b/);

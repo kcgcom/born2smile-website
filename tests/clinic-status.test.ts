@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { HOURS } from "../lib/constants";
 import { resolveClinicStatus } from "../lib/clinic-status";
 import { getClinicStatus } from "../lib/date";
+import { listUpcomingTemporaryHolidays } from "../lib/korean-holidays";
+import { parseKasiHolidayResponse, parseKoreanHolidayIcs } from "../lib/korean-holidays-sync";
 import type { PublicSiteHours } from "../lib/site-config-supabase";
 
 function baseHours(overrides?: Partial<PublicSiteHours>): PublicSiteHours {
@@ -147,11 +149,28 @@ test("법정 공휴일은 자동 휴진으로 판정하고 exceptions 정상진�
   assert.equal(christmas.todayIsOpen, false);
   assert.equal(christmas.todayHasLunch, false);
 
+  // 2026-05-01 (금요일, 근로자의 날)
+  const laborDay = resolveClinicStatus(hours, kstDate("2026-05-01T11:00:00"));
+  assert.equal(laborDay.status, "closed");
+  assert.equal(laborDay.reason, "holiday");
+  assert.equal(laborDay.holidayName, "근로자의 날");
+  assert.match(laborDay.summary, /근로자의 날/);
+
   // 2026-03-02 (월요일, 삼일절 대체공휴일)
   const subHoliday = resolveClinicStatus(hours, kstDate("2026-03-02T11:00:00"));
   assert.equal(subHoliday.status, "closed");
   assert.equal(subHoliday.reason, "holiday");
   assert.equal(subHoliday.holidayName, "삼일절 대체공휴일");
+
+  // 동적 동기화로 감지된 임시공휴일(2026-10-02) 자동 휴진 반영
+  const dynamicHolidays = { "2026-10-02": "임시공휴일" };
+  const tempHoliday = resolveClinicStatus(hours, kstDate("2026-10-02T11:00:00"), { dynamicHolidays });
+  assert.equal(tempHoliday.status, "closed");
+  assert.equal(tempHoliday.reason, "holiday");
+  assert.equal(tempHoliday.holidayName, "임시공휴일");
+  assert.deepEqual(listUpcomingTemporaryHolidays("2026-09-20", dynamicHolidays, 30), [
+    { date: "2026-10-02", name: "임시공휴일" },
+  ]);
 
   // 공휴일 전날(12/24)에는 다가오는 일정으로 성탄절 예고
   const eve = resolveClinicStatus(hours, kstDate("2026-12-24T10:00:00"));
@@ -210,6 +229,46 @@ test("KST 새벽(UTC 전날) 경계에서도 KST 기준 날짜와 요일로 판�
   assert.equal(kstEarlyWednesday.todayYmd, "2026-12-09");
   assert.equal(kstEarlyWednesday.todayWeekdayKo, "수요일");
   assert.equal(kstEarlyWednesday.reason, "regular_closed");
+});
+
+test("천문연구원 API 응답과 Google 공휴일 ICS에서 공휴일·임시공휴일만 정확히 파싱한다", () => {
+  const kasi = parseKasiHolidayResponse({
+    response: {
+      body: {
+        items: {
+          item: [
+            { locdate: 20261001, dateName: "국군의 날 임시공휴일", isHoliday: "Y" },
+            { locdate: 20260717, dateName: "제헌절", isHoliday: "N" },
+          ],
+        },
+      },
+    },
+  });
+  assert.deepEqual(kasi, { "2026-10-01": "국군의 날 임시공휴일" });
+
+  // 단일 객체 응답도 처리
+  const kasiSingle = parseKasiHolidayResponse({
+    response: { body: { items: { item: { locdate: 20261225, dateName: "기독탄신일", isHoliday: "Y" } } } },
+  });
+  assert.deepEqual(kasiSingle, { "2026-12-25": "기독탄신일" });
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "DTSTART;VALUE=DATE:20261002",
+    "DTEND;VALUE=DATE:20261003",
+    "SUMMARY:임시공휴일",
+    "DESCRIPTION:공휴일",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "DTSTART;VALUE=DATE:20260717",
+    "DTEND;VALUE=DATE:20260718",
+    "SUMMARY:제헌절",
+    "DESCRIPTION:기념일",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+  assert.deepEqual(parseKoreanHolidayIcs(ics, [2026]), { "2026-10-02": "임시공휴일" });
 });
 
 test("기존 getClinicStatus 헬퍼는 하위 호환 형식을 유지한다", () => {

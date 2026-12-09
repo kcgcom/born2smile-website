@@ -58,6 +58,7 @@
 | `CRON_SECRET` | rebuild/searchad-sync/indexing-monitor cron 인증 토큰 | 운영 자동화 시 필수 |
 | `DATABASE_WEBHOOK_SECRET` | Supabase 변경 알림 수신용 서버 비밀키 | DB 변경에 따른 캐시 갱신 사용 시 필수 |
 | `INDEXNOW_KEY` | IndexNow 제출 키 | 자동/수동 IndexNow 제출 시 권장 |
+| `DATA_GO_KR_SERVICE_KEY` | 공공데이터포털 한국천문연구원 특일 정보 API 키 | 임시공휴일 공식 API 자동 동기화 시 권장(미설정 시 Google 공식 공휴일·내장 테이블 폴백) |
 
 통합 에이전트 키 `AGENT_CONTENT_SECRET`과 원장용 `ADMIN_CLI_SECRET`에는 각각 다른 값을 사용한다. 에이전트 키는 허용된 경로와 메서드에만 사용한다. `/api/admin/content-revisions/{id}/apply`는 관리자 Supabase 로그인 토큰으로 인증한다.
 

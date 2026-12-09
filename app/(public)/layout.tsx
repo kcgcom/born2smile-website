@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { getClinicJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { PERFORMANCE_AUDIT_PARAM } from "@/lib/performance-audit";
 import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-supabase";
+import { getSyncedKoreanHolidays } from "@/lib/korean-holidays-sync";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingCTA } from "@/components/layout/FloatingCTA";
@@ -13,8 +14,11 @@ export default async function PublicLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [clinic, hours, links] = await Promise.all([
-    getSiteClinic(), getSiteHours(), getSiteLinks(),
+  const [clinic, hours, links, syncedHolidays] = await Promise.all([
+    getSiteClinic(),
+    getSiteHours(),
+    getSiteLinks(),
+    getSyncedKoreanHolidays(),
   ]);
 
   return (
@@ -25,7 +29,7 @@ export default async function PublicLayout({
           __html: serializeJsonLd(getClinicJsonLd({ clinic, hours, links })),
         }}
       />
-      <ClinicStatusProvider hours={hours}>
+      <ClinicStatusProvider hours={hours} dynamicHolidays={syncedHolidays.holidays}>
         <Header clinic={clinic} />
         <main id="main-content">{children}</main>
         <Footer clinic={clinic} hours={hours} links={links} />
