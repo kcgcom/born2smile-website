@@ -1,9 +1,6 @@
 import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
-import { buildPageUpdateOpportunities, deriveInsightActions, generateFaqSuggestions } from "@/lib/trend-insights";
-import { generateBlogBriefSuggestions, generatePageImprovementBriefs } from "@/lib/trend-briefs";
-import { evaluateOpportunities, OPPORTUNITY_MODEL_VERSION } from "@/lib/opportunity-scoring";
 import {
   getTrendOverviewWithGapData,
   VALID_PERIODS,
@@ -18,14 +15,13 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return unauthorizedResponse(auth);
 
   const requestedMode = request.nextUrl.searchParams.get("mode") ?? "volume";
-  const validModes = ["volume", "trend", "strategy"] as const;
+  const validModes = ["volume", "trend"] as const;
   if (!validModes.includes(requestedMode as (typeof validModes)[number])) {
     return Response.json(
-      { error: "BAD_REQUEST", message: "유효하지 않은 모드입니다 (volume, trend, strategy)" },
+      { error: "BAD_REQUEST", message: "유효하지 않은 모드입니다 (volume, trend)" },
       { status: 400, headers: { "Cache-Control": "private, no-store" } },
     );
   }
-  const strategyMode = requestedMode === "strategy";
   const mode = requestedMode as TrendOverviewMode;
   const period = request.nextUrl.searchParams.get("period") ?? "3m";
   const force = request.nextUrl.searchParams.get("force") === "true";
@@ -46,44 +42,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if ((mode === "strategy" || mode === "trend") && (!process.env.NAVER_DATALAB_CLIENT_ID || !process.env.NAVER_DATALAB_CLIENT_SECRET)) {
+  if (mode === "trend" && (!process.env.NAVER_DATALAB_CLIENT_ID || !process.env.NAVER_DATALAB_CLIENT_SECRET)) {
     return Response.json({ data: null }, { headers: { "Cache-Control": "private, no-store" } });
   }
 
   try {
     const data = await getTrendOverviewWithGapData(mode, force, detail);
-
-    if (strategyMode) {
-      const opportunityEvaluations = evaluateOpportunities(data.contentGap);
-      const insightActions = deriveInsightActions(opportunityEvaluations);
-      const faqSuggestions = generateFaqSuggestions(data.contentGap, opportunityEvaluations);
-      const pageOpportunities = buildPageUpdateOpportunities(data.contentGap, opportunityEvaluations);
-
-      return Response.json(
-        {
-          data: {
-            mode: "strategy",
-            period: data.period,
-            meta: {
-              fetchedAt: new Date().toISOString(),
-              taxonomyVersion: data.taxonomyMeta.version,
-              taxonomySource: data.taxonomyMeta.source,
-              scoringModelVersion: OPPORTUNITY_MODEL_VERSION,
-            },
-            contentGap: data.contentGap,
-            opportunityEvaluations,
-            insightActions,
-            faqSuggestions,
-            pageOpportunities,
-            blogBriefs: generateBlogBriefSuggestions(data.contentGap, opportunityEvaluations),
-            pageBriefs: generatePageImprovementBriefs(pageOpportunities, faqSuggestions),
-            volumeSource: data.volumeSource,
-            volumeCoverage: data.volumeCoverage,
-          },
-        },
-        { headers: { "Cache-Control": "private, no-store" } },
-      );
-    }
 
     return Response.json(
       {

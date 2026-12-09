@@ -167,15 +167,14 @@ export function TaxonomySubTab() {
 
   const selectedVolumeMap = useMemo(() => {
     const map = new Map<string, number>();
-    if (overviewData && selectedCategory) {
-      for (const gap of overviewData.contentGap) {
-        if (gap.slug === selectedCategory && gap.monthlyVolume != null) {
-          map.set(gap.subGroup, gap.monthlyVolume);
-        }
+    const subGroupVolumes = selectedCategory ? trendInfoMap.get(selectedCategory)?.subGroupVolumes : null;
+    if (subGroupVolumes) {
+      for (const [subGroup, volume] of Object.entries(subGroupVolumes)) {
+        map.set(subGroup, volume);
       }
     }
     return map;
-  }, [overviewData, selectedCategory]);
+  }, [trendInfoMap, selectedCategory]);
 
   const sortedCategories = useMemo(() => {
     if (trendInfoMap.size === 0) return keywordTaxonomy;

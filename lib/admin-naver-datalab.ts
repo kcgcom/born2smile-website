@@ -40,7 +40,7 @@ const DATALAB_MIN_DATE = "2016-01-01";
 /**
  * 기간 문자열로부터 DataLab API 요청에 필요한 startDate, endDate, timeUnit을 계산한다.
  *
- * @param period - "7d" | "28d" | "90d" (SearchTab 호환) | "1m" | "3m" | "1y" | "3y" | "10y" (StrategySubTab)
+ * @param period - "7d" | "28d" | "90d" (SearchTab 호환) | "1m" | "3m" | "1y" | "3y" | "10y" (트렌드 요약)
  */
 function getPeriodDates(period: string) {
   const PERIOD_MAP: Record<string, { days: number; timeUnit: string }> = {

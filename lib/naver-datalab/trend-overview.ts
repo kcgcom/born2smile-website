@@ -4,19 +4,17 @@ import type { CategoryKeywords, KeywordCategorySlug } from "@/lib/keyword-taxono
 import { getActiveKeywordTaxonomy } from "@/lib/admin-keyword-taxonomy";
 import {
   analyzeTrend,
-  analyzeContentGap,
   buildSyntheticCategoryData,
   type CategoryTrendData,
   type VolumeDataEntry,
 } from "@/lib/trend-analysis";
-import { getAllPublishedPosts } from "@/lib/blog-supabase";
 import { buildSubGroupVolumes, fetchVolumeOverviewData } from "./volume-overview";
 import { getActiveDatalabSnapshot, type TrendDetailScope } from "./datalab-snapshot";
 
 export type { TrendDetailScope };
 
 export const VALID_PERIODS = ["1m", "3m", "1y", "3y", "10y"] as const;
-export type TrendOverviewMode = "volume" | "trend" | "strategy";
+export type TrendOverviewMode = "volume" | "trend";
 
 const SHORT_TERM_PERIOD = "6m";
 const LONG_TERM_PERIOD = "3y";
@@ -54,7 +52,7 @@ export interface TrendOverviewBaseData {
 }
 
 export interface TrendOverviewWithGapData extends TrendOverviewBaseData {
-  contentGap: ReturnType<typeof analyzeContentGap>;
+  contentGap: [];
 }
 
 function createRateLimiter(delayMs: number) {
@@ -130,8 +128,8 @@ export async function getTrendOverviewBaseData(
 ): Promise<TrendOverviewBaseData> {
   const activeTaxonomy = await getActiveKeywordTaxonomy();
   const keywordTaxonomy = activeTaxonomy.taxonomy;
-  const fetchDatalab = mode === "strategy" || mode === "trend";
-  const fetchVolume = mode === "strategy" || mode === "volume";
+  const fetchDatalab = mode === "trend";
+  const fetchVolume = mode === "volume";
 
   const scheduleApiCall = createRateLimiter(RATE_LIMIT_DELAY_MS);
 
@@ -290,24 +288,10 @@ export async function getTrendOverviewWithGapData(
   force = false,
   detail: TrendDetailScope = "both",
 ): Promise<TrendOverviewWithGapData> {
-  const isStrategyMode = mode === "strategy";
-
-  const [baseData, publishedPosts] = await Promise.all([
-    getTrendOverviewBaseData(mode, force, detail),
-    isStrategyMode ? getAllPublishedPosts() : Promise.resolve([]),
-  ]);
-
-  const contentGap = isStrategyMode
-    ? analyzeContentGap(
-      baseData.successfulCategoryData,
-      publishedPosts,
-      baseData.keywordTaxonomy,
-      baseData.volumeData,
-    )
-    : [];
+  const baseData = await getTrendOverviewBaseData(mode, force, detail);
 
   return {
     ...baseData,
-    contentGap,
+    contentGap: [],
   };
 }

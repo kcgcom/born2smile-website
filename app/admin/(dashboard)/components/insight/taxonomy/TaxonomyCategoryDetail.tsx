@@ -399,24 +399,17 @@ function TrendView({
         })}
       </div>
 
-      <div className="flex gap-2">
-        <AdminActionButton
-          tone="primary"
-          onClick={() => router.push("/admin/content/strategy")}
-          className="min-h-8 px-3 py-1 text-xs"
-        >
-          콘텐츠 전략
-        </AdminActionButton>
-        {isBlogCategorySlug(slug) && (
+      {isBlogCategorySlug(slug) && (
+        <div className="flex gap-2">
           <AdminActionButton
-            tone="dark"
+            tone="primary"
             onClick={() => router.push(`/admin/content/posts/new?category=${slug}`)}
             className="min-h-8 px-3 py-1 text-xs"
           >
             포스트 작성
           </AdminActionButton>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

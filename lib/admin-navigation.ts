@@ -79,16 +79,8 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     label: "콘텐츠",
     items: [
       {
-        href: "/admin/content/strategy",
-        label: "기획",
-        tabs: [
-          {
-            href: "/admin/content/strategy",
-            label: "기회 분석",
-            exact: true,
-          },
-          { href: "/admin/content/trends", label: "트렌드" },
-        ],
+        href: "/admin/content/trends",
+        label: "트렌드",
       },
       {
         href: ADMIN_HOME.content,

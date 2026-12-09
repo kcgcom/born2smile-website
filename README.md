@@ -107,8 +107,7 @@ scripts/              # 빌드/마이그레이션/IndexNow 스크립트
 | [docs/admin-post-performance.md](docs/admin-post-performance.md) | 포스트 성과 패널과 운영 개요의 정보 구성·집계 기준 |
 | [docs/customer-analytics-card-measurement.md](docs/customer-analytics-card-measurement.md) | 글 카드 노출·클릭 측정 기준 |
 | [docs/customer-analytics-measurement-contract.md](docs/customer-analytics-measurement-contract.md) | 읽기·피드백·반응·문의의 측정 기준과 집계 방식 |
-| [docs/opportunity-scoring.md](docs/opportunity-scoring.md) | 콘텐츠 기회 점수 모델 |
-| [docs/content-coverage-retrieval-evaluation.md](docs/content-coverage-retrieval-evaluation.md) | 검색 평가 기준선과 운영 검토 흐름 |
+| [docs/content-coverage-lightweight-audit.md](docs/content-coverage-lightweight-audit.md) | 월간 경량 콘텐츠 커버리지 감사 절차 |
 | [docs/marketing/compliance.md](docs/marketing/compliance.md) | 의료광고·개인정보 마케팅 준수 정책 |
 | [docs/marketing/search-reference.md](docs/marketing/search-reference.md) | 김포 지역 검색·AI 검색 참고 문서 |
 
