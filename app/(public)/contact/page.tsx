@@ -173,9 +173,9 @@ export default async function ContactPage() {
                 clinicAddress={clinic.address}
               />
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:p-6">
-                <p className="font-semibold text-[var(--foreground)]">{clinic.name}</p>
-                <p className="mt-1 text-sm text-[var(--foreground)]/85">{clinic.address}</p>
-                <p className="mt-1.5 text-xs leading-relaxed break-keep text-[var(--muted)] sm:text-sm">
+                <p className="text-base font-bold text-[var(--foreground)] md:text-lg">{clinic.name}</p>
+                <p className="mt-1 text-[15px] text-[var(--foreground)]/85 md:text-base">{clinic.address}</p>
+                <p className="mt-1.5 text-[13px] leading-relaxed break-keep text-[var(--muted)] md:text-sm">
                   한강센트럴자이 아파트 101동 대각선 · 커피빈(김포장기DT점) 맞은편
                 </p>
                 {(links.naverMap || links.kakaoMap) && (
@@ -187,11 +187,11 @@ export default async function ContactPage() {
                         properties={{ cta_location: "contact_map", page_type: "contact" }}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none sm:text-sm"
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none"
                       >
                         네이버 지도
                         <span className="sr-only"> (새 창)</span>
-                        <ExternalLink size={13} aria-hidden="true" className="text-[var(--muted)]" />
+                        <ExternalLink size={14} aria-hidden="true" className="text-[var(--muted)]" />
                       </TrackedAnchor>
                     )}
                     {links.kakaoMap && (
@@ -201,11 +201,11 @@ export default async function ContactPage() {
                         properties={{ cta_location: "contact_map", page_type: "contact" }}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none sm:text-sm"
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-sm font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none"
                       >
                         카카오맵
                         <span className="sr-only"> (새 창)</span>
-                        <ExternalLink size={13} aria-hidden="true" className="text-[var(--muted)]" />
+                        <ExternalLink size={14} aria-hidden="true" className="text-[var(--muted)]" />
                       </TrackedAnchor>
                     )}
                   </div>

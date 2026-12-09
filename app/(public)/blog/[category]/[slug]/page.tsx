@@ -381,7 +381,7 @@ export default async function BlogPostPage({
                   {AUTHOR_HIGHLIGHTS.map((item) => (
                     <span
                       key={item}
-                      className="rounded-full bg-[var(--surface)] px-3 py-1 text-xs font-medium text-[var(--foreground)] ring-1 ring-[var(--border)]"
+                      className="rounded-full bg-[var(--surface)] px-3 py-1 text-[13px] font-medium text-[var(--foreground)] ring-1 ring-[var(--border)]"
                     >
                       {item}
                     </span>
@@ -390,7 +390,7 @@ export default async function BlogPostPage({
               </div>
             </FadeIn>
             <FadeIn className="mt-10">
-              <p className="border-t border-[var(--border)] pt-6 text-xs text-[var(--muted-light)]">
+              <p className="border-t border-[var(--border)] pt-6 text-[13px] leading-relaxed text-[var(--muted)]">
                 이 글은 일반적인 치과 건강 정보를 제공하며, 개인의 증상·치료에 대한 의학적 조언을 대체하지 않습니다. 정확한 진단과 치료는 치과 전문의와 상담하시기 바랍니다.
               </p>
             </FadeIn>

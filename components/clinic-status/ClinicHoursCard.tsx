@@ -35,7 +35,7 @@ export function ClinicHoursCard({
         </div>
       )}
 
-      <ul className="space-y-1 text-sm md:space-y-1.5">
+      <ul className="space-y-1 text-[15px] md:space-y-1.5 md:text-base">
         {hours.schedule.map((item) => {
           const isToday = Boolean(status && status.todayWeekdayKo === item.day);
           const displayOpen = isToday && visibleStatus ? visibleStatus.todayIsOpen : item.open;
@@ -57,7 +57,7 @@ export function ClinicHoursCard({
                 <span>
                   {item.day}
                   {"note" in item && item.note && (
-                    <span className="ml-1 text-sm font-normal text-[var(--color-gold-text)]">
+                    <span className="ml-1 text-[13px] font-normal text-[var(--color-gold-text)] md:text-sm">
                       ({item.note})
                     </span>
                   )}
@@ -92,10 +92,10 @@ export function ClinicHoursCard({
         })}
       </ul>
 
-      <p className="mt-3 text-sm text-[var(--muted)]">
+      <p className="mt-3 text-[13px] text-[var(--muted)] md:text-sm">
         점심시간: {hours.lunchTime} | {hours.closedDays}
       </p>
-      {hours.notice && <p className="mt-1 text-sm text-[var(--muted)]">{hours.notice}</p>}
+      {hours.notice && <p className="mt-1 text-[13px] text-[var(--muted)] md:text-sm">{hours.notice}</p>}
       {visibleStatus?.upcomingException && (
         <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-[var(--color-gold-bg)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--color-gold-text)]">
           <Calendar size={13} aria-hidden="true" className="shrink-0" />

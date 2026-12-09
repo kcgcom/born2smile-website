@@ -23,7 +23,7 @@ export function HeroStatusLink() {
           data-testid="hero-clinic-status"
           className="group inline-flex min-h-11 max-w-full flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 rounded-lg px-2.5 py-1.5 text-center text-sm text-[var(--foreground)] transition-colors hover:text-[var(--color-primary)] motion-reduce:transition-none sm:text-[15px]"
         >
-          <ClinicStatusBadge detail={status} variant="inline" size="sm" className="text-sm sm:text-[15px]" />
+          <ClinicStatusBadge detail={status} variant="inline" size="md" className="sm:text-[15px]" />
           <span aria-hidden="true" className="text-[var(--muted-light)]">
             ·
           </span>

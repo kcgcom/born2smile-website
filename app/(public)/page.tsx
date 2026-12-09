@@ -409,7 +409,7 @@ export default async function Home() {
                 <div className="flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 transition-shadow hover:shadow-md">
                   <div className="mb-4 flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <p className="text-xs font-semibold tracking-wider text-[var(--color-gold-text)]">
+                      <p className="text-[13px] font-semibold tracking-wider text-[var(--color-gold-text)]">
                         {item.label}
                       </p>
                       <h3 className="mt-1.5 text-lg font-bold leading-snug text-[var(--foreground)]">

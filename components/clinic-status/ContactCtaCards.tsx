@@ -32,12 +32,12 @@ export function ContactCtaCards({
     <div className="flex flex-col gap-2.5 md:gap-3">
       <p
         data-testid="contact-booking-phone-hint"
-        className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs leading-relaxed break-keep text-[var(--foreground)]/85 md:text-[13px]"
+        className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm leading-relaxed break-keep text-[var(--foreground)]/85"
       >
         <Info
-          size={14}
+          size={15}
           aria-hidden="true"
-          className="mt-0.5 shrink-0 text-[var(--color-primary)]"
+          className="mt-1 shrink-0 text-[var(--color-primary)]"
         />
         <span>
           {isAfterHours
@@ -61,7 +61,7 @@ export function ContactCtaCards({
           <NaverBookingIcon size={22} variant="inverted" />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-[var(--muted)] md:gap-2 md:text-sm">
+          <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] md:gap-2 md:text-sm">
             <span>24시간 온라인 간편 예약</span>
             {isAfterHours && (
               <span
@@ -96,7 +96,7 @@ export function ContactCtaCards({
         <div className="min-w-0 flex-1">
           <div
             data-testid="contact-phone-status-hint"
-            className="text-xs text-blue-50 break-keep md:text-sm"
+            className="text-[13px] text-blue-50 break-keep md:text-sm"
           >
             {phoneSublabel}
           </div>

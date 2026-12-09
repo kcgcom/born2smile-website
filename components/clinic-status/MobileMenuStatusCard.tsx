@@ -29,15 +29,15 @@ export function MobileMenuStatusCard({
           href="/contact#clinic-hours"
           data-testid="mobile-menu-clinic-status"
           onClick={onNavigate}
-          className="group flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--background)] px-3.5 py-2 text-xs text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 motion-reduce:transition-none"
+          className="group flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[var(--border)]/80 bg-[var(--background)] px-3.5 py-2 text-[13px] text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 motion-reduce:transition-none"
         >
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
-            <ClinicStatusBadge detail={visibleStatus} variant="inline" size="sm" />
+            <ClinicStatusBadge detail={visibleStatus} variant="inline" size="sm" className="text-[13px]" />
             <span className="min-w-0 break-keep text-[var(--muted)]">
               {visibleStatus.summary}
             </span>
           </span>
-          <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--color-primary)]">
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-[var(--muted)] transition-colors group-hover:text-[var(--color-primary)]">
             <span className="max-[360px]:sr-only">진료시간</span>
             <ChevronRight size={14} aria-hidden="true" />
           </span>
