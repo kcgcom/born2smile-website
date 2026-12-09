@@ -35,11 +35,10 @@ export interface TrendOverviewCategory {
   error: string | null;
 }
 
-export interface TrendOverviewBaseData {
+export interface TrendOverviewData {
   mode: TrendOverviewMode;
   period: { start: string; end: string } | null;
   categories: TrendOverviewCategory[];
-  successfulCategoryData: CategoryTrendData[];
   /** 6개월 일별 시계열 (1m/3m 기간 선택용) */
   shortTermDetail: CategoryTrendData[];
   /** 3년 주별 시계열 (1y/3y 기간 선택용) */
@@ -49,10 +48,6 @@ export interface TrendOverviewBaseData {
   volumeCoverage: number | null;
   keywordTaxonomy: CategoryKeywords[];
   taxonomyMeta: { version: number | null; source: "supabase" | "code-fallback"; createdAt: string | null };
-}
-
-export interface TrendOverviewWithGapData extends TrendOverviewBaseData {
-  contentGap: [];
 }
 
 function createRateLimiter(delayMs: number) {
@@ -121,11 +116,11 @@ function createEmptyCategoryOverview(
   };
 }
 
-export async function getTrendOverviewBaseData(
+export async function getTrendOverviewData(
   mode: TrendOverviewMode,
   force = false,
   detail: TrendDetailScope = "both",
-): Promise<TrendOverviewBaseData> {
+): Promise<TrendOverviewData> {
   const activeTaxonomy = await getActiveKeywordTaxonomy();
   const keywordTaxonomy = activeTaxonomy.taxonomy;
   const fetchDatalab = mode === "trend";
@@ -169,12 +164,12 @@ export async function getTrendOverviewBaseData(
   const volumeData = volumeResult && "data" in volumeResult ? volumeResult.data : undefined;
   const volumeCoverage = volumeResult && "coverage" in volumeResult ? volumeResult.coverage : null;
 
-  let successfulCategoryData: CategoryTrendData[];
+  let shortTermDetail: CategoryTrendData[];
   let categories: TrendOverviewCategory[];
   let periodDates: { start: string; end: string } | null = null;
 
   if (shortTermResults) {
-    successfulCategoryData = [];
+    shortTermDetail = [];
 
     categories = shortTermResults.map((result, index) => {
       const ck = keywordTaxonomy[index];
@@ -204,7 +199,7 @@ export async function getTrendOverviewBaseData(
         enrichedSubGroups[0],
       );
 
-      successfulCategoryData.push({
+      shortTermDetail.push({
         category: ck.category,
         slug: ck.slug,
         subGroups: enrichedSubGroups,
@@ -237,7 +232,7 @@ export async function getTrendOverviewBaseData(
       periodDates = firstSuccess.value.raw.period;
     }
   } else {
-    successfulCategoryData = buildSyntheticCategoryData(keywordTaxonomy);
+    shortTermDetail = buildSyntheticCategoryData(keywordTaxonomy);
     categories = keywordTaxonomy.map((ck) => createEmptyCategoryOverview(ck, volumeData, null));
   }
 
@@ -268,8 +263,7 @@ export async function getTrendOverviewBaseData(
     mode,
     period: periodDates,
     categories,
-    successfulCategoryData,
-    shortTermDetail: successfulCategoryData,
+    shortTermDetail,
     longTermDetail,
     volumeData,
     volumeSource: volumeData ? "searchad" : "datalab-fallback",
@@ -280,18 +274,5 @@ export async function getTrendOverviewBaseData(
       source: activeTaxonomy.source,
       createdAt: activeTaxonomy.createdAt,
     },
-  };
-}
-
-export async function getTrendOverviewWithGapData(
-  mode: TrendOverviewMode,
-  force = false,
-  detail: TrendDetailScope = "both",
-): Promise<TrendOverviewWithGapData> {
-  const baseData = await getTrendOverviewBaseData(mode, force, detail);
-
-  return {
-    ...baseData,
-    contentGap: [],
   };
 }

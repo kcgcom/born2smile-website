@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import {
-  getTrendOverviewWithGapData,
+  getTrendOverviewData,
   VALID_PERIODS,
   type TrendDetailScope,
   type TrendOverviewMode,
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const data = await getTrendOverviewWithGapData(mode, force, detail);
+    const data = await getTrendOverviewData(mode, force, detail);
 
     return Response.json(
       {
@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
           mode: data.mode,
           period: data.period,
           categories: data.categories,
-          contentGap: data.contentGap,
+          contentGap: [],
           shortTermDetail: data.shortTermDetail,
           longTermDetail: data.longTermDetail,
           volumeSource: data.volumeSource,
