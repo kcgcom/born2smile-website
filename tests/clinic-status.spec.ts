@@ -50,7 +50,8 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(page.getByTestId("contact-phone-status-hint")).toContainText("현재 점심시간");
 
     await page.getByTestId("header-status-trigger").click();
-    await expect(page.getByTestId("header-status-same-day-hint")).toContainText("오전 9시~");
+    await expect(page.getByTestId("header-status-same-day-hint")).toContainText("진료시간 중");
+    await expect(page.getByTestId("header-status-same-day-hint")).not.toContainText("오전 9시");
     await page.keyboard.press("Escape");
 
     await page.goto("/treatments/implant");

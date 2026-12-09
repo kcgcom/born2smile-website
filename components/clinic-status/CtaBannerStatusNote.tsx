@@ -36,9 +36,7 @@ export function CtaBannerStatusNote({
       <span className="break-keep">
         {status.isPhoneLikelyAvailable
           ? `당일 진료·상담 전화 가능합니다 (${status.summary})`
-          : status.reason === "before_open"
-            ? `${status.summary} · 전화는 오전 9시부터, 네이버 예약은 24시간 가능합니다`
-            : `${status.summary} · 네이버 예약은 24시간 가능합니다`}
+          : `${status.summary} · 네이버 예약은 24시간 가능합니다`}
       </span>
       {!status.isPhoneLikelyAvailable && (
         <TrackedAnchor

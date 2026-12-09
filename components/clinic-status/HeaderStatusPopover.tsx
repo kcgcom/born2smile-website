@@ -158,9 +158,7 @@ export function HeaderStatusPopover({
             >
               {status.isPhoneLikelyAvailable
                 ? "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 "
-                : status.reason === "before_open"
-                  ? "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 오전 9시부터 "
-                  : "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 진료시간 중(오전 9시~) "}
+                : "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 진료시간 중 "}
               <TrackedAnchor
                 href={clinic.phoneHref}
                 event="header_phone_click"
