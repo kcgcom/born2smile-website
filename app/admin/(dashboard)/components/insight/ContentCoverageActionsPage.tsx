@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, ArrowLeft, CheckCircle2, ClipboardCheck, ExternalLink, ListPlus, LockKeyhole, Send } from "lucide-react";
+import { Activity, CheckCircle2, ClipboardCheck, ExternalLink, ListPlus, LockKeyhole, Send } from "lucide-react";
 import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { formatDateTimeKST } from "@/lib/date";
@@ -104,7 +104,6 @@ export function ContentCoverageActionsPage() {
               선행 검토를 마친 추천 작업을 콘텐츠 작업함에 등록하세요.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <AdminActionLink tone="dark" href="/admin/content/strategy/concept-review"><ArrowLeft className="h-4 w-4" />개념별 근거 검토</AdminActionLink>
               <AdminActionLink tone="dark" href="/admin/content/strategy">기회 분석으로</AdminActionLink>
               <AdminActionLink tone="dark" href="/admin/content/strategy/reevaluation-review">변경 후 재평가</AdminActionLink>
               <AdminActionLink tone="primary" href="/admin/content/tasks">콘텐츠 작업함</AdminActionLink>

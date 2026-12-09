@@ -57,7 +57,6 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/operations/blog/sharing", groupLabel: "분석", itemLabel: "블로그", tabLabel: "공유", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/operations/blog/search", groupLabel: "분석", itemLabel: "블로그", tabLabel: "검색", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/content/strategy", groupLabel: "콘텐츠", itemLabel: "기획", tabLabel: "기회 분석", tabCount: 3, ariaCurrent: "page" },
-    { pathname: "/admin/content/strategy/concept-review", groupLabel: "콘텐츠", itemLabel: "기획", tabLabel: "기회 분석", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/content/trends", groupLabel: "콘텐츠", itemLabel: "기획", tabLabel: "트렌드", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/content/strategy/actions", groupLabel: "콘텐츠", itemLabel: "기획", tabLabel: "추천 작업", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/content/strategy/reevaluation-review", groupLabel: "콘텐츠", itemLabel: "기획", tabLabel: "추천 작업", tabCount: 3, ariaCurrent: "location" },

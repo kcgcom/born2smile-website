@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BarChart3, ChevronDown, RefreshCw } from "lucide-react";
+import { BarChart3, RefreshCw } from "lucide-react";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { ReportToolbar } from "../ReportToolbar";
@@ -119,20 +119,6 @@ export function StrategySubTab() {
               <AdminActionLink tone="primary" href="/admin/content/tasks">
                 콘텐츠 작업함 열기
               </AdminActionLink>
-              <details className="group relative">
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl border border-slate-900/12 bg-slate-950/5 px-3.5 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-950/8 [&::-webkit-details-marker]:hidden">
-                  근거 검토 도구
-                  <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
-                </summary>
-                <div className="mt-2 flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm lg:absolute lg:left-0 lg:top-full lg:z-20 lg:w-max lg:shadow-lg">
-                  <AdminActionLink tone="dark" href="/admin/content/strategy/concept-review">
-                    개념별 근거 검토
-                  </AdminActionLink>
-                  <AdminActionLink tone="dark" href="/admin/content/strategy/actions">
-                    콘텐츠 행동추천
-                  </AdminActionLink>
-                </div>
-              </details>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:min-w-[360px]">

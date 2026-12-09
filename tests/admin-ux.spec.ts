@@ -1036,10 +1036,6 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await page.goto("/admin/content/strategy/reevaluation-review");
   await expect(action).toHaveAttribute("aria-current", "page");
   await expect(contentBtn).toHaveAttribute("aria-current", "location");
-
-  await page.goto("/admin/content/strategy/concept-review");
-  await expect(researchNav.getByRole("link", { name: "기회 분석", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(contentBtn).toHaveAttribute("aria-current", "location");
 });
 
 test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글도 찾는다", async ({ page }) => {
@@ -1610,15 +1606,11 @@ test("콘텐츠 행동추천에서 두 검토 화면으로 이동한다", async 
     status: 503, json: { message: "검토 화면 이동 확인" },
   }));
 
-  for (const [label, path] of [
-    ["개념별 근거 검토", "concept-review"],
-    ["변경 후 재평가", "reevaluation-review"],
-  ]) {
-    await page.goto("/admin/content/strategy/actions");
-    await page.getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(`/admin/content/strategy/${path}`);
-    await expect(page.getByText("검토 화면 이동 확인", { exact: true })).toBeVisible();
-  }
+  await page.goto("/admin/content/strategy/actions");
+  await expect(page.getByRole("link", { name: "개념별 근거 검토" })).toHaveCount(0);
+  await page.getByRole("link", { name: "변경 후 재평가", exact: true }).click();
+  await expect(page).toHaveURL("/admin/content/strategy/reevaluation-review");
+  await expect(page.getByText("검토 화면 이동 확인", { exact: true })).toBeVisible();
 
   await page.route("**/api/admin/content-coverage/reevaluation-review", route => route.fulfill({
     json: { data: { states: [], topics: [], stats: { pending: 0, needsReview: 0, completed: 0, failed: 0 } } },
