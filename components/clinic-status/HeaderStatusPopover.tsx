@@ -13,8 +13,10 @@ import { ClinicStatusBadge, getStatusTone } from "./ClinicStatusBadge";
 
 export function HeaderStatusPopover({
   clinic = CLINIC,
+  desktopSlot = false,
 }: {
   clinic?: Pick<ResolvedSiteClinic, "phone" | "phoneHref">;
+  desktopSlot?: boolean;
 }) {
   const { hours, status } = useClinicStatus();
   const pathname = usePathname();
@@ -48,7 +50,13 @@ export function HeaderStatusPopover({
     };
   }, [open]);
 
-  if (!status || status.hideBadge) return null;
+  if (status?.hideBadge) return null;
+
+  if (!status) {
+    return desktopSlot ? (
+      <div aria-hidden="true" className="hidden h-11 shrink-0 lg:block lg:w-[8rem]" />
+    ) : null;
+  }
 
   const tone = getStatusTone(status);
   const lunchRowValue = status.todayIsOpen
@@ -56,44 +64,59 @@ export function HeaderStatusPopover({
     : null;
 
   return (
-    <div ref={containerRef} className="relative inline-flex shrink-0">
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid="header-status-trigger"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        aria-controls={open ? dialogId : undefined}
-        onClick={() => {
-          if (!open) closeMobileMenu();
-          setOpenedPath(open ? null : pathname);
-        }}
-        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--background)]/90 hover:text-[var(--color-primary)] max-[360px]:gap-1 max-[360px]:px-1.5 sm:px-2.5 motion-reduce:transition-none"
+    <div className={desktopSlot ? "flex items-center lg:w-[8rem] lg:shrink-0" : "flex items-center"}>
+      {desktopSlot && (
+        <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-[var(--border)] lg:block" />
+      )}
+      <div
+        ref={containerRef}
+        className={`relative inline-flex shrink-0 ${desktopSlot ? "lg:flex-1 lg:justify-center" : ""}`}
       >
-        <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-          {tone.ping && (
-            <span
-              className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${tone.ping}`}
-            />
-          )}
-          <span className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`} />
-        </span>
-        <span>{status.badgeLabel}</span>
-        <ChevronDown
-          size={13}
-          aria-hidden="true"
-          className={`text-[var(--muted)] transition-transform max-[360px]:hidden motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-        />
-      </button>
-
-      {open && (
-        <div
-          id={dialogId}
-          role="dialog"
-          aria-label="현재 진료 상태"
-          data-testid="header-status-popover"
-          className="fixed top-[4.75rem] right-4 left-4 z-50 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-xl sm:absolute sm:top-[calc(100%+0.5rem)] sm:right-0 sm:left-auto sm:w-76 lg:right-auto lg:left-0"
+        <button
+          ref={triggerRef}
+          type="button"
+          data-testid="header-status-trigger"
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-controls={open ? dialogId : undefined}
+          onClick={() => {
+            if (!open) closeMobileMenu();
+            setOpenedPath(open ? null : pathname);
+          }}
+          className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:bg-[var(--background)]/90 hover:text-[var(--color-primary)] max-[360px]:gap-1 max-[360px]:px-1.5 sm:px-2.5 lg:text-[13px] motion-reduce:transition-none"
         >
+          <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+            {tone.ping && (
+              <span
+                className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${tone.ping}`}
+              />
+            )}
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${tone.dot}`} />
+          </span>
+          <span>{status.badgeLabel}</span>
+          <ChevronDown
+            size={13}
+            aria-hidden="true"
+            className={`text-[var(--muted)] transition-transform max-[360px]:hidden motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        {open && (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={() => setOpenedPath(null)}
+              className="fixed top-18 right-0 left-0 z-40 h-[calc(100dvh-4.5rem)] bg-slate-900/25 backdrop-blur-[1px] sm:hidden"
+            />
+            <div
+              id={dialogId}
+              role="dialog"
+              aria-label="현재 진료 상태"
+              data-testid="header-status-popover"
+              className={`fixed top-[4.75rem] right-4 left-4 z-50 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-xl sm:absolute sm:top-[calc(100%+0.5rem)] sm:right-0 sm:left-auto sm:w-76 ${
+                desktopSlot ? "lg:-right-[9.25rem] xl:-right-[9.5rem]" : ""
+              }`}
+            >
           <div className="flex items-center justify-between gap-2">
             <ClinicStatusBadge detail={status} variant="subtle" size="sm" />
             <span className="text-xs font-medium text-[var(--muted)]">{status.todayWeekdayKo}</span>
@@ -170,8 +193,10 @@ export function HeaderStatusPopover({
               로 전화 주시면 예약을 도와드리겠습니다.
             </p>
           )}
-        </div>
-      )}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

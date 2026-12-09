@@ -6,33 +6,46 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 320, height: 800 },
 ]) {
-  for (const path of ["/", "/contact"]) {
-    const bookingLabel = path === "/" ? "진료예약" : "네이버 예약";
-    test(`${viewport.width}px ${path} 본문의 ${bookingLabel} 버튼이 예약 페이지로 이동한다`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      await page.route("https://m.booking.naver.com/**", (route) =>
-        route.fulfill({ body: "네이버 예약 테스트" }),
-      );
-      await page.goto(path);
-      const main = page.getByRole("main");
-      const booking = main.getByRole("link", { name: bookingLabel, exact: true });
-      await expect(booking).toBeVisible();
-      if (path === "/") {
-        const phone = main.getByRole("link", { name: "전화문의", exact: true });
-        await expect(phone).toHaveAttribute("href", "tel:18337552");
-        await expect(phone).toBeVisible();
-        const [bookingBox, phoneBox] = await Promise.all([booking.boundingBox(), phone.boundingBox()]);
-        expect(bookingBox!.y).toBeCloseTo(phoneBox!.y);
-        expect(bookingBox!.x + bookingBox!.width).toBeLessThanOrEqual(phoneBox!.x);
-      } else {
-        const phone = main.getByRole("link", { name: /^대표전화/ });
-        const [bookingBox, phoneBox] = await Promise.all([booking.boundingBox(), phone.boundingBox()]);
-        expect(bookingBox!.y + bookingBox!.height).toBeLessThanOrEqual(phoneBox!.y);
-      }
-      await booking.click();
-      await expect(page).toHaveURL(BOOKING_URL);
-    });
-  }
+  test(`${viewport.width}px / 본문의 진료 예약·문의 링크가 문의·예약 페이지를 거쳐 예약 페이지로 연결된다`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.route("https://m.booking.naver.com/**", (route) =>
+      route.fulfill({ body: "네이버 예약 테스트" }),
+    );
+    await page.goto("/");
+    const main = page.getByRole("main");
+    const cta = main.getByRole("link", { name: "진료 예약·문의", exact: true });
+    await expect(cta).toBeVisible();
+    await expect(cta).toHaveAttribute("href", "/contact");
+
+    await cta.click();
+    await expect(page).toHaveURL("/contact");
+    await expect(main.getByRole("link", { name: /^대표전화/ })).toHaveAttribute("href", "tel:18337552");
+    await main.getByRole("link", { name: "네이버 예약", exact: true }).click();
+    await expect(page).toHaveURL(BOOKING_URL);
+  });
+
+  test(`${viewport.width}px /contact 본문의 네이버 예약 버튼이 예약 페이지로 이동한다`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.route("https://m.booking.naver.com/**", (route) =>
+      route.fulfill({ body: "네이버 예약 테스트" }),
+    );
+    await page.goto("/contact");
+    const main = page.getByRole("main");
+    const hint = main.getByTestId("contact-booking-phone-hint");
+    const booking = main.getByRole("link", { name: "네이버 예약", exact: true });
+    await expect(hint).toBeVisible();
+    await expect(booking).toBeVisible();
+    const phone = main.getByRole("link", { name: /^대표전화/ });
+    const [hintBox, bookingBox, phoneBox] = await Promise.all([
+      hint.boundingBox(),
+      booking.boundingBox(),
+      phone.boundingBox(),
+    ]);
+    expect(hintBox!.y + hintBox!.height).toBeLessThanOrEqual(bookingBox!.y);
+    expect(bookingBox!.y + bookingBox!.height).toBeLessThanOrEqual(phoneBox!.y);
+    await booking.click();
+    await expect(page).toHaveURL(BOOKING_URL);
+  });
 }
 
 test("320px 모바일 하단의 문의·예약에서 전화와 네이버 예약에 접근한다", async ({ page }) => {

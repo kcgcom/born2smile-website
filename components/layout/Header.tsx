@@ -148,48 +148,58 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
             )}
           </div>
 
-          {/* 전역 진료상태 (모바일·태블릿: 우측 정렬, 메뉴 열림 시 중복 숨김 / 데스크톱 lg+: 로고 옆 배치) */}
-          {!isReviewPage && (
-            <div className={`ml-auto shrink-0 lg:mr-auto lg:ml-1 ${mobileMenu.open ? "hidden lg:block" : ""}`}>
-              <HeaderStatusPopover clinic={clinic} />
-            </div>
-          )}
+          {/* 데스크톱 메인 네비게이션 (lg+) */}
+          <nav
+            className="ml-auto hidden items-center gap-4 lg:flex xl:gap-6"
+            aria-label="메인 메뉴"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive =
+                item.href === "/"
+                  ? pathname === "/"
+                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`whitespace-nowrap text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
+                    isActive
+                      ? "text-[var(--color-primary)]"
+                      : "text-[var(--foreground)]"
+                  }`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={() => handleNavClick(item.href)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
-          {/* 데스크톱 네비게이션 + 태블릿 전화 + 모바일 메뉴 */}
-          <div className={`flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 ${isReviewPage || mobileMenu.open ? "ml-auto" : ""}`}>
-            <nav className="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="메인 메뉴">
-              {NAV_ITEMS.map((item) => {
-                const isActive =
-                  item.href === "/"
-                    ? pathname === "/"
-                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`whitespace-nowrap text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
-                      isActive
-                        ? "text-[var(--color-primary)]"
-                        : "text-[var(--foreground)]"
-                    }`}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={() => handleNavClick(item.href)}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-              <TrackedAnchor
-                href={clinic.phoneHref}
-                event="header_phone_click"
-                properties={{ cta_location: "header_desktop", page_type: "global" }}
-                className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base xl:px-5"
-                aria-label={`전화 상담 ${clinic.phone}`}
-              >
-                <Phone size={16} aria-hidden="true" />
-                {clinic.phone}
-              </TrackedAnchor>
-            </nav>
+          {/* 전역 진료상태 + 전화 CTA + 모바일 메뉴 */}
+          <div
+            className={`ml-auto flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 lg:gap-2 ${
+              isReviewPage ? "lg:ml-5 xl:ml-7" : "lg:ml-4 xl:ml-5"
+            }`}
+          >
+            {/* 전역 진료상태 (모바일·태블릿: 메뉴 열림 시 중복 숨김 / 데스크톱 lg+: 전화 CTA 왼쪽 고정폭 슬롯) */}
+            {!isReviewPage && (
+              <div className={mobileMenu.open ? "hidden lg:flex lg:items-center" : "flex items-center"}>
+                <HeaderStatusPopover clinic={clinic} desktopSlot />
+              </div>
+            )}
+
+            {/* 데스크톱(lg+): 전화번호 */}
+            <TrackedAnchor
+              href={clinic.phoneHref}
+              event="header_phone_click"
+              properties={{ cta_location: "header_desktop", page_type: "global" }}
+              className="hidden h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--color-primary)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base lg:inline-flex xl:px-5"
+              aria-label={`전화 상담 ${clinic.phone}`}
+            >
+              <Phone size={16} aria-hidden="true" />
+              {clinic.phone}
+            </TrackedAnchor>
 
             {/* 태블릿(md~lg): 전화번호 */}
             <TrackedAnchor

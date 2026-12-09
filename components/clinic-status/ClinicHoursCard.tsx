@@ -3,7 +3,6 @@
 import { Calendar, Clock } from "lucide-react";
 import type { PublicSiteHours } from "@/lib/site-config-supabase";
 import { useClinicStatus } from "./ClinicStatusProvider";
-import { ClinicStatusBadge } from "./ClinicStatusBadge";
 
 export function ClinicHoursCard({
   hours,
@@ -21,7 +20,6 @@ export function ClinicHoursCard({
   const { status } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
   const cardBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
-  const summaryBg = surface === "white" ? "bg-[var(--background)]" : "bg-[var(--surface)]";
 
   return (
     <div
@@ -37,42 +35,21 @@ export function ClinicHoursCard({
         </div>
       )}
 
-      {visibleStatus && (
-        <div
-          className={`mb-3.5 rounded-xl border border-[var(--border)]/80 ${summaryBg} px-3.5 py-2.5 text-sm text-[var(--foreground)]`}
-          data-testid="contact-clinic-status-summary"
-        >
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="inline-flex items-center" data-testid="contact-clinic-status">
-              <ClinicStatusBadge detail={visibleStatus} variant="inline" size="md" />
-            </span>
-            <span
-              aria-hidden="true"
-              className="hidden h-3 w-px shrink-0 bg-[var(--border)] sm:inline-block"
-            />
-            <p className="font-medium break-keep text-[var(--foreground)]">
-              {visibleStatus.summary}
-            </p>
-          </div>
-          {visibleStatus.upcomingException && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--color-gold-text)]">
-              <Calendar size={13} aria-hidden="true" className="shrink-0" />
-              <span className="break-keep">다가오는 변경 일정: {visibleStatus.upcomingException.label}</span>
-            </p>
-          )}
-        </div>
-      )}
-
       <ul className="space-y-1 text-sm md:space-y-1.5">
         {hours.schedule.map((item) => {
           const isToday = Boolean(status && status.todayWeekdayKo === item.day);
+          const displayOpen = isToday && visibleStatus ? visibleStatus.todayIsOpen : item.open;
+          const displayTime =
+            isToday && visibleStatus?.todayTimeLabel ? visibleStatus.todayTimeLabel : item.time;
           return (
             <li
               key={item.day}
               data-today={isToday ? "true" : undefined}
               className={`flex items-center justify-between rounded-lg px-2 py-1 -mx-2 transition-colors motion-reduce:transition-none ${
                 isToday
-                  ? "bg-[var(--color-primary)]/8 font-semibold text-[var(--foreground)]"
+                  ? displayOpen
+                    ? "bg-[var(--color-primary)]/8 font-semibold text-[var(--foreground)]"
+                    : "bg-slate-200/60 font-semibold text-[var(--foreground)]"
                   : "text-[var(--foreground)]"
               }`}
             >
@@ -86,21 +63,29 @@ export function ClinicHoursCard({
                   )}
                 </span>
                 {isToday && (
-                  <span className="rounded-md bg-[var(--color-primary)]/12 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]">
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                      displayOpen
+                        ? "bg-[var(--color-primary)]/12 text-[var(--color-primary-dark)]"
+                        : "bg-slate-300/70 text-slate-700"
+                    }`}
+                  >
                     오늘
                   </span>
                 )}
               </span>
               <span
                 className={`tabular-nums ${
-                  item.open
+                  displayOpen
                     ? isToday
                       ? "font-semibold text-[var(--color-primary-dark)]"
                       : "font-medium text-[var(--foreground)]"
-                    : "text-[var(--muted)]"
+                    : isToday
+                      ? "font-semibold text-slate-600"
+                      : "text-[var(--muted)]"
                 }`}
               >
-                {item.time}
+                {displayTime}
               </span>
             </li>
           );
@@ -111,6 +96,12 @@ export function ClinicHoursCard({
         점심시간: {hours.lunchTime} | {hours.closedDays}
       </p>
       {hours.notice && <p className="mt-1 text-sm text-[var(--muted)]">{hours.notice}</p>}
+      {visibleStatus?.upcomingException && (
+        <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-[var(--color-gold-bg)]/70 px-2.5 py-1.5 text-xs font-medium text-[var(--color-gold-text)]">
+          <Calendar size={13} aria-hidden="true" className="shrink-0" />
+          <span className="break-keep">다가오는 변경 일정: {visibleStatus.upcomingException.label}</span>
+        </p>
+      )}
       {hours.needsVisitConfirmation && (
         <p className="mt-2 text-sm font-medium text-[var(--foreground)]">
           최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.

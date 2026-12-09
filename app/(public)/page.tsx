@@ -9,18 +9,15 @@ import {
   HelpCircle,
   Plane,
   Building2,
-  Phone,
 } from "lucide-react";
-import { CLINIC, DOCTORS, SEO, BASE_URL, REVIEWS, GOOGLE_REVIEW, NAVER_REVIEW, NAVER_BOOKING_URL, STAFF } from "@/lib/constants";
+import { CLINIC, DOCTORS, SEO, BASE_URL, REVIEWS, GOOGLE_REVIEW, NAVER_REVIEW, STAFF } from "@/lib/constants";
 import { getWebSiteJsonLd, getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
-import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
+import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { getSiteClinic } from "@/lib/site-config-supabase";
-import { NaverBookingIcon } from "@/components/ui/NaverBookingIcon";
 import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
-import { HeroStatusPill } from "@/components/clinic-status/HeroStatusPill";
 
 const WHO_WE_SERVE = [
   {
@@ -105,44 +102,38 @@ export default async function Home() {
       />
       {/* ───────────── 히어로 섹션 ───────────── */}
       <section id="hero">
-        <div className="relative flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pb-28 md:pb-0">
+        <div className="relative flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0">
           <div className="mx-auto max-w-4xl px-4 text-center">
             <EmergencyNoticeBanner />
-            <p className="mb-4 text-base font-medium tracking-widest text-[var(--color-gold-text)] uppercase md:text-lg">
+            <p className="mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
               우리가족 평생주치의
             </p>
-            <h1 className="font-headline mb-6 text-[2rem] font-bold min-[360px]:text-4xl leading-tight text-[var(--foreground)] md:text-5xl lg:text-6xl">
+            <h1 className="font-headline mb-4 text-[2rem] font-bold leading-tight text-[var(--foreground)] min-[360px]:text-4xl sm:mb-6 md:text-5xl lg:text-6xl">
               꼭! 필요한 치료만
               <br />
               오래오래 편안하게
             </h1>
-            <p className="mx-auto mb-10 max-w-2xl break-keep text-lg leading-relaxed text-[var(--muted)] md:text-xl">
-              서울대 출신의 전문의가 정성을 다해 진료합니다.{" "}
-              <br className="hidden sm:inline" />
+            <p className="mx-auto mb-6 max-w-2xl break-keep text-sm leading-relaxed text-[var(--muted)] min-[360px]:text-[15px] sm:mb-8 sm:text-lg md:text-xl">
+              서울대 출신의 전문의가 정성을 다해 진료합니다.
+              <br />
               자연치아를 지키는 치료, 서울본치과에서 시작하세요.
             </p>
             <FadeIn delay={0.3}>
-              <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                <TrackedAnchor
-                  href={NAVER_BOOKING_URL}
-                  event="naver_booking_click"
-                  properties={{ cta_location: "hero", page_type: "home" }}
-                  className="naver-booking-button inline-flex min-h-11 items-center gap-2 rounded-full px-5 py-3 text-sm font-medium sm:px-8 sm:py-4 sm:text-base"
-                >
-                  <NaverBookingIcon />
-                  진료예약
-                </TrackedAnchor>
-                <TrackedAnchor
-                  href={clinic.phoneHref}
-                  event="hero_phone_click"
-                  properties={{ cta_location: "hero", page_type: "home" }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-primary bg-surface px-5 py-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5 motion-reduce:transition-none sm:px-8 sm:py-4 sm:text-base"
-                >
-                  <Phone size={20} aria-hidden="true" />
-                  전화문의
-                </TrackedAnchor>
-              </div>
-              <HeroStatusPill />
+              <TrackedLink
+                href="/contact"
+                event="hero_contact_click"
+                properties={{ cta_location: "hero", page_type: "home" }}
+                className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-dark)] motion-reduce:transition-none sm:text-base"
+              >
+                <span className="underline decoration-[var(--color-primary)]/40 underline-offset-4 transition-colors group-hover:decoration-[var(--color-primary-dark)]">
+                  진료 예약·문의
+                </span>
+                <ArrowRight
+                  size={15}
+                  aria-hidden="true"
+                  className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+                />
+              </TrackedLink>
             </FadeIn>
           </div>
 

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MessageCircle, MapPin } from "lucide-react";
+import { ExternalLink, MapPin, MessageCircle } from "lucide-react";
 import { BASE_URL } from "@/lib/constants";
 import { getOpeningHoursJsonLd } from "@/lib/opening-hours-jsonld";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
@@ -119,7 +119,7 @@ export default async function ContactPage() {
         <div className="container-narrow">
           <div className="grid gap-10 md:grid-cols-2">
             {/* 진료 예약 및 상담 */}
-            <FadeIn direction="left" className="flex flex-col gap-3.5 md:gap-6">
+            <FadeIn direction="left" className="flex flex-col gap-4 md:gap-6">
               <h2 className="sr-only font-headline text-2xl font-bold text-[var(--foreground)] md:not-sr-only">
                 진료 예약 및 상담
               </h2>
@@ -173,18 +173,44 @@ export default async function ContactPage() {
                 clinicName={clinic.name}
                 clinicAddress={clinic.address}
               />
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-6">
-                <p className="font-medium text-[var(--foreground)]">{clinic.name}</p>
-                <p className="mt-1 text-sm text-[var(--muted)]">{clinic.address}</p>
-                <TrackedAnchor
-                  href={clinic.phoneHref}
-                  event="contact_phone_click"
-                  properties={{ cta_location: "contact_bottom", page_type: "contact" }}
-                  className="-mt-1 -mb-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--color-primary)]"
-                  aria-label={`전화 상담 ${clinic.phone}`}
-                >
-                  {clinic.phone}
-                </TrackedAnchor>
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:p-6">
+                <p className="font-semibold text-[var(--foreground)]">{clinic.name}</p>
+                <p className="mt-1 text-sm text-[var(--foreground)]/85">{clinic.address}</p>
+                <p className="mt-1.5 text-xs leading-relaxed break-keep text-[var(--muted)] sm:text-sm">
+                  한강센트럴자이 아파트 101동 대각선 · 커피빈(김포장기DT점) 맞은편
+                </p>
+                {(links.naverMap || links.kakaoMap) && (
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--border)] pt-3.5">
+                    {links.naverMap && (
+                      <TrackedAnchor
+                        href={links.naverMap}
+                        event="contact_naver_map_click"
+                        properties={{ cta_location: "contact_map", page_type: "contact" }}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none sm:text-sm"
+                      >
+                        네이버 지도
+                        <span className="sr-only"> (새 창)</span>
+                        <ExternalLink size={13} aria-hidden="true" className="text-[var(--muted)]" />
+                      </TrackedAnchor>
+                    )}
+                    {links.kakaoMap && (
+                      <TrackedAnchor
+                        href={links.kakaoMap}
+                        event="contact_kakao_map_click"
+                        properties={{ cta_location: "contact_map", page_type: "contact" }}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)] motion-reduce:transition-none sm:text-sm"
+                      >
+                        카카오맵
+                        <span className="sr-only"> (새 창)</span>
+                        <ExternalLink size={13} aria-hidden="true" className="text-[var(--muted)]" />
+                      </TrackedAnchor>
+                    )}
+                  </div>
+                )}
               </div>
             </FadeIn>
           </div>
