@@ -5,8 +5,10 @@
   "packageManager": "pnpm@12.23.0",
   "scripts": {
     "agent:context": "tsx scripts/agent-context.ts",
+    "agent:coverage": "tsx scripts/agent-coverage.ts",
     "agent:revision": "tsx scripts/agent-revision.ts",
     "agent:task": "tsx scripts/agent-task.ts",
+    "verify:agent-coverage": "tsx scripts/verify-agent-coverage.ts",
     "verify:content-revisions": "tsx scripts/verify-content-revisions.ts",
     "verify:content-tasks": "tsx scripts/verify-content-tasks.ts",
     "verify:content-tasks-db": "node scripts/verify-content-tasks-db.mjs",
