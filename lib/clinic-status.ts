@@ -18,6 +18,9 @@ const SHORT_WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"] as co
 /** 진료 마감 임박 안내 기준 (분) */
 export const CLOSING_SOON_MINUTES = 30;
 
+/** 진료 시작 전 직원 전화 응대 시작 기준 (분, 09:30 시작 기준 09:00) */
+export const PHONE_PRE_OPEN_MINUTES = 30;
+
 function toMinutes(hhmm: string): number {
   const [hours, minutes] = hhmm.split(":").map(Number);
   return hours * 60 + minutes;
@@ -425,6 +428,9 @@ export function resolveClinicStatus(
     }
 
     const startText = `오늘 ${formatKoreanTime(nextIntervalToday.opens)} 진료 시작`;
+    const minutesUntilOpen = toMinutes(nextIntervalToday.opens) - toMinutes(time);
+    const isPhoneLikelyAvailable =
+      minutesUntilOpen > 0 && minutesUntilOpen <= PHONE_PRE_OPEN_MINUTES;
     return {
       status: "closed",
       reason: "before_open",
@@ -440,7 +446,7 @@ export function resolveClinicStatus(
       nextOpenLabel: startText,
       upcomingException,
       hideBadge: false,
-      isPhoneLikelyAvailable: false,
+      isPhoneLikelyAvailable,
     };
   }
 

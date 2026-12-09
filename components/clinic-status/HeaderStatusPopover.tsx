@@ -151,12 +151,16 @@ export function HeaderStatusPopover({
             </TrackedAnchor>
           </div>
 
-          {status.isPhoneLikelyAvailable && (
+          {status.todayIsOpen && (
             <p
               data-testid="header-status-same-day-hint"
               className="mt-2.5 text-center text-[11px] leading-relaxed break-keep text-[var(--muted)]"
             >
-              당일 진료·마감 시간대도{" "}
+              {status.isPhoneLikelyAvailable
+                ? "당일 진료·예약이 열리지 않은 시간도 "
+                : status.reason === "before_open"
+                  ? "당일 진료·미오픈 시간대는 오전 9시부터 "
+                  : "당일 진료·예약이 열리지 않은 시간은 진료시간 중(오전 9시~) "}
               <TrackedAnchor
                 href={clinic.phoneHref}
                 event="header_phone_click"
@@ -165,7 +169,7 @@ export function HeaderStatusPopover({
               >
                 {clinic.phone}
               </TrackedAnchor>
-              로 문의 가능합니다
+              로 전화 예약 가능합니다
             </p>
           )}
         </div>

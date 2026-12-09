@@ -25,12 +25,19 @@ function kstDate(isoWithoutOffset: string): Date {
 test("평일 진료 중·점심시간·진료 전·진료 마감을 KST 기준으로 판정한다", () => {
   const hours = baseHours();
 
-  const beforeOpen = resolveClinicStatus(hours, kstDate("2026-12-07T08:30:00")); // 월요일
+  const beforeOpen = resolveClinicStatus(hours, kstDate("2026-12-07T08:30:00")); // 월요일 08:30
   assert.equal(beforeOpen.status, "closed");
   assert.equal(beforeOpen.reason, "before_open");
   assert.equal(beforeOpen.badgeLabel, "진료 전");
   assert.equal(beforeOpen.todayWeekdayKo, "월요일");
   assert.equal(beforeOpen.summary, "오늘 오전 9:30 진료 시작");
+  assert.equal(beforeOpen.isPhoneLikelyAvailable, false);
+
+  const preOpenPhone = resolveClinicStatus(hours, kstDate("2026-12-07T09:05:00")); // 월요일 09:05 (오전 9시 전화 응대 시작)
+  assert.equal(preOpenPhone.status, "closed");
+  assert.equal(preOpenPhone.reason, "before_open");
+  assert.equal(preOpenPhone.badgeLabel, "진료 전");
+  assert.equal(preOpenPhone.isPhoneLikelyAvailable, true);
 
   const openMorning = resolveClinicStatus(hours, kstDate("2026-12-07T10:30:00"));
   assert.equal(openMorning.status, "open");
