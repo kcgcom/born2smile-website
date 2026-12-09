@@ -30,7 +30,8 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(page.getByTestId("contact-clinic-status")).toContainText("진료 중");
     await expect(page.getByTestId("contact-clinic-status-summary")).toContainText("오후 6:30 마감");
     await expect(page.getByTestId("contact-booking-priority-badge")).toHaveCount(0);
-    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("지금 전화 상담 가능");
+    await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("당일 진료");
+    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("당일 진료·마감 시간대 전화 문의 가능");
 
     const todayRow = page.locator('#clinic-hours li[data-today="true"]');
     await expect(todayRow).toHaveCount(1);
@@ -103,6 +104,7 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(popover).toBeVisible();
     await expect(popover).toContainText("성탄절");
     await expect(popover).not.toContainText("점심시간");
+    await expect(popover.getByTestId("header-status-same-day-hint")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(popover).toHaveCount(0);
@@ -120,6 +122,10 @@ test.describe("현재 진료 상태 안내", () => {
     await page.getByTestId("header-status-trigger").click();
     const popover = page.getByTestId("header-status-popover");
     await expect(popover).toContainText("점심시간 없이 진료");
+    await expect(popover.getByTestId("header-status-same-day-hint")).toContainText("1833-7552");
+
+    await page.goto("/treatments/implant");
+    await expect(page.getByTestId("cta-banner-clinic-status")).toContainText("당일 진료·상담 전화 가능합니다");
   });
 
   test("긴급 공지의 statusOverride로 공개 진료 상태를 즉시 임시 휴진 또는 숨김으로 전환한다", async ({ page }) => {

@@ -21,7 +21,7 @@ export function ContactCtaCards({
     : visibleStatus.status === "closing_soon"
       ? `대표전화 · ${visibleStatus.summary}`
       : visibleStatus.isPhoneLikelyAvailable
-        ? "대표전화 · 지금 전화 상담 가능"
+        ? "대표전화 · 당일 진료·마감 시간대 전화 문의 가능"
         : visibleStatus.status === "lunch"
           ? `현재 점심시간 · ${visibleStatus.summary}`
           : visibleStatus.nextOpenLabel
@@ -57,6 +57,12 @@ export function ContactCtaCards({
           <div className="text-xl font-bold text-[var(--color-primary)] md:text-2xl">
             네이버 예약
           </div>
+          <p
+            data-testid="contact-booking-phone-hint"
+            className="mt-1 text-xs leading-relaxed break-keep text-[var(--muted)]"
+          >
+            당일 진료 · 원하시는 시간이 보이지 않으면 전화로 문의해 주세요
+          </p>
         </div>
         <ChevronRight
           size={20}

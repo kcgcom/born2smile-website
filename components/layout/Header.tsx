@@ -140,7 +140,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
           {/* 전역 진료상태 (모바일·태블릿: 우측 정렬 / 데스크톱 lg+: 로고 옆 배치로 nav 위치 고정) */}
           {!isReviewPage && (
             <div className="ml-auto shrink-0 lg:mr-auto lg:ml-1">
-              <HeaderStatusPopover />
+              <HeaderStatusPopover clinic={clinic} />
             </div>
           )}
 

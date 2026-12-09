@@ -4,13 +4,18 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Calendar, ChevronDown, Clock, ExternalLink } from "lucide-react";
-import { NAVER_BOOKING_URL } from "@/lib/constants";
+import { CLINIC, NAVER_BOOKING_URL } from "@/lib/constants";
+import type { ResolvedSiteClinic } from "@/lib/site-config-supabase";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { useClinicStatus } from "./ClinicStatusProvider";
 import { ClinicStatusBadge, getStatusTone } from "./ClinicStatusBadge";
 
-export function HeaderStatusPopover() {
+export function HeaderStatusPopover({
+  clinic = CLINIC,
+}: {
+  clinic?: Pick<ResolvedSiteClinic, "phone" | "phoneHref">;
+}) {
   const { hours, status } = useClinicStatus();
   const pathname = usePathname();
   const [openedPath, setOpenedPath] = useState<string | null>(null);
@@ -145,6 +150,24 @@ export function HeaderStatusPopover() {
               <ExternalLink size={11} aria-hidden="true" />
             </TrackedAnchor>
           </div>
+
+          {status.isPhoneLikelyAvailable && (
+            <p
+              data-testid="header-status-same-day-hint"
+              className="mt-2.5 text-center text-[11px] leading-relaxed break-keep text-[var(--muted)]"
+            >
+              당일 진료·마감 시간대도{" "}
+              <TrackedAnchor
+                href={clinic.phoneHref}
+                event="header_phone_click"
+                properties={{ cta_location: "header_status_popover", page_type: "global" }}
+                className="font-semibold tabular-nums text-[var(--color-primary)] underline underline-offset-2 hover:text-[var(--color-primary-dark)]"
+              >
+                {clinic.phone}
+              </TrackedAnchor>
+              로 문의 가능합니다
+            </p>
+          )}
         </div>
       )}
     </div>
