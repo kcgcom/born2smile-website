@@ -184,6 +184,34 @@ h1, h2, h3, h4 {
   animation: scrollBounce 1.0s ease-in-out infinite;
 }
 
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.popover-enter {
+  animation: popoverEnter 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.page-fade-enter {
+  animation: pageFadeIn 0.18s ease-out;
+}
+
 /* 뷰포트 내 초기 요소 — 애니메이션 없이 즉시 표시 */
 .fade-in-target.is-visible-immediate,
 [data-stagger-item].is-visible-immediate {
@@ -201,7 +229,9 @@ h1, h2, h3, h4 {
     transform: none !important;
   }
 
-  .scroll-indicator {
+  .scroll-indicator,
+  .popover-enter,
+  .page-fade-enter {
     animation: none !important;
   }
 }

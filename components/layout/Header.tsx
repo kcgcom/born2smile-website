@@ -22,7 +22,10 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
   const isReviewPage = pathname === "/review";
   const { isAdmin, access } = useAdminAuthState();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [heroStatusPassed, setHeroStatusPassed] = useState(false);
   const [isBlogEditMode, setIsBlogEditMode] = useState(false);
+  const isHomePage = pathname === "/";
+  const isHomeStatusHidden = isHomePage && !heroStatusPassed;
   const mobileMenu = useMobileNavigation("mobile-menu");
   const mobileClinicName = clinic.name === "서울본치과의원" ? "서울본치과" : clinic.name;
   const headerClinicName = clinic.name === "서울본치과" ? "서울본치과의원" : clinic.name;
@@ -73,6 +76,35 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // 홈('/')에서는 중앙 진료상태가 헤더 아래선(72px)을 지나 올라갈 때 헤더 상태를 페이드인한다.
+  useEffect(() => {
+    if (!isHomePage) return;
+
+    let observer: IntersectionObserver | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      const anchor = document.querySelector("[data-hero-status-anchor]");
+      if (!anchor) {
+        setHeroStatusPassed(window.scrollY > 260);
+        return;
+      }
+
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (!entry) return;
+          setHeroStatusPassed(!entry.isIntersecting && entry.boundingClientRect.bottom <= 72);
+        },
+        { rootMargin: "-72px 0px 0px 0px", threshold: 0 },
+      );
+      observer.observe(anchor);
+    });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+    };
+  }, [isHomePage]);
+
   const handleNavClick = useCallback(
     (href: string) => {
       const isCurrentPage =
@@ -100,7 +132,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
           aria-hidden="true"
           data-testid="mobile-menu-backdrop"
           onClick={() => mobileMenu.setOpen(false)}
-          className="fixed inset-0 z-[45] bg-slate-900/30 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-[35] bg-slate-900/30 backdrop-blur-[1px] lg:hidden"
         />
       )}
 
@@ -178,14 +210,14 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
 
           {/* 전역 진료상태 + 전화 CTA + 모바일 메뉴 */}
           <div
-            className={`ml-auto flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 lg:gap-2 ${
-              isReviewPage ? "lg:ml-5 xl:ml-7" : "lg:ml-4 xl:ml-5"
+            className={`ml-auto flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 lg:gap-2 transition-[margin] duration-200 ease-out motion-reduce:transition-none ${
+              isReviewPage || isHomeStatusHidden ? "lg:ml-5 xl:ml-7" : "lg:ml-4 xl:ml-5"
             }`}
           >
-            {/* 전역 진료상태 (모바일·태블릿: 메뉴 열림 시 중복 숨김 / 데스크톱 lg+: 전화 CTA 왼쪽 고정폭 슬롯) */}
+            {/* 전역 진료상태 (홈 최상단: 중앙 표시 후 스크롤 시 페이드인 / 서브페이지: 상시 표시) */}
             {!isReviewPage && (
               <div className={mobileMenu.open ? "hidden lg:flex lg:items-center" : "flex items-center"}>
-                <HeaderStatusPopover clinic={clinic} desktopSlot />
+                <HeaderStatusPopover desktopSlot hidden={isHomeStatusHidden} />
               </div>
             )}
 

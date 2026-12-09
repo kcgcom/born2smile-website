@@ -64,7 +64,7 @@ export default function FaqPage() {
       />
 
       {/* 헤더 */}
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-14">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-10 text-center md:pb-12">
         <div className="mx-auto max-w-3xl px-4">
           <FadeIn>
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">

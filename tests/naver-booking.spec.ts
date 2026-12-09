@@ -6,14 +6,14 @@ for (const viewport of [
   { width: 1440, height: 900 },
   { width: 320, height: 800 },
 ]) {
-  test(`${viewport.width}px / 본문의 진료 예약·문의 링크가 문의·예약 페이지를 거쳐 예약 페이지로 연결된다`, async ({ page }) => {
+  test(`${viewport.width}px / 본문의 진료상태 링크가 문의·예약 페이지를 거쳐 예약 페이지로 연결된다`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.route("https://m.booking.naver.com/**", (route) =>
       route.fulfill({ body: "네이버 예약 테스트" }),
     );
     await page.goto("/");
     const main = page.getByRole("main");
-    const cta = main.getByRole("link", { name: "진료 예약·문의", exact: true });
+    const cta = main.getByTestId("hero-clinic-status");
     await expect(cta).toBeVisible();
     await expect(cta).toHaveAttribute("href", "/contact");
 

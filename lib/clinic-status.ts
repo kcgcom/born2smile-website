@@ -49,6 +49,16 @@ export interface UpcomingClinicNotice {
   open: boolean;
 }
 
+export interface WeeklyDayStatus {
+  date: string;
+  dayShortKo: string;
+  open: boolean;
+  isToday: boolean;
+  isNight: boolean;
+  shortStatus: "진료" | "야간" | "휴진";
+  label: string;
+}
+
 export interface ClinicStatusDetail {
   status: ClinicStatus;
   reason: ClinicStatusReason;
@@ -63,6 +73,7 @@ export interface ClinicStatusDetail {
   holidayName: string | null;
   nextOpenLabel: string | null;
   upcomingException: UpcomingClinicNotice | null;
+  weekSchedule: WeeklyDayStatus[];
   hideBadge: boolean;
   isPhoneLikelyAvailable: boolean;
 }
@@ -245,17 +256,98 @@ function findUpcomingException(
   return null;
 }
 
+const WEEK_ORDER_SHORT_KO = ["월", "화", "수", "목", "금", "토", "일"] as const;
+
+function buildWeekSchedule(
+  hours: SiteHours,
+  todayYmd: string,
+  dynamicHolidays?: DynamicHolidayMap | null,
+  emergencyClosedToday = false,
+): WeeklyDayStatus[] {
+  const todayUtc = new Date(`${todayYmd}T00:00:00Z`);
+  const utcDay = todayUtc.getUTCDay();
+  const mondayOffset = utcDay === 0 ? -6 : 1 - utcDay;
+
+  return WEEK_ORDER_SHORT_KO.map((dayShortKo, index) => {
+    const date = new Date(todayUtc.getTime() + (mondayOffset + index) * 86_400_000);
+    const ymd = date.toISOString().slice(0, 10);
+    const isToday = ymd === todayYmd;
+
+    if (isToday && emergencyClosedToday) {
+      return {
+        date: ymd,
+        dayShortKo,
+        open: false,
+        isToday,
+        isNight: false,
+        shortStatus: "휴진",
+        label: `${dayShortKo}요일 임시 휴진`,
+      };
+    }
+
+    const evaluated = evaluateDay(hours, ymd, dynamicHolidays);
+    const isClosed = !evaluated.open || (evaluated.intervals !== null && evaluated.intervals.length === 0);
+    if (isClosed) {
+      const reasonText = evaluated.holidayName
+        ? `${evaluated.holidayName} 휴진`
+        : evaluated.timeLabel || "휴진";
+      return {
+        date: ymd,
+        dayShortKo,
+        open: false,
+        isToday,
+        isNight: false,
+        shortStatus: "휴진",
+        label: `${dayShortKo}요일 ${reasonText}`,
+      };
+    }
+
+    const lastInterval = evaluated.intervals?.[evaluated.intervals.length - 1];
+    const isNight =
+      Boolean(evaluated.regularNote?.includes("야간") || evaluated.exceptionNote?.includes("야간"))
+      || Boolean(lastInterval && lastInterval.closes >= "19:30");
+
+    return {
+      date: ymd,
+      dayShortKo,
+      open: true,
+      isToday,
+      isNight,
+      shortStatus: isNight ? "야간" : "진료",
+      label: `${dayShortKo}요일 ${evaluated.timeLabel || "진료"}`,
+    };
+  });
+}
+
 /** 운영 진료시간·예외·법정 공휴일·긴급 공지 오버라이드를 KST 기준으로 평가해 상세 상태를 반환한다. */
 export function resolveClinicStatus(
   hours: PublicSiteHours,
   now = new Date(),
   options?: ResolveClinicStatusOptions,
 ): ClinicStatusDetail {
+  const core = resolveClinicStatusCore(hours, now, options);
+  const weekSchedule =
+    hours.needsVisitConfirmation || core.hideBadge
+      ? []
+      : buildWeekSchedule(
+          hours,
+          core.todayYmd,
+          options?.dynamicHolidays ?? null,
+          core.reason === "emergency_closed",
+        );
+  return { ...core, weekSchedule };
+}
+
+function resolveClinicStatusCore(
+  hours: PublicSiteHours,
+  now = new Date(),
+  options?: ResolveClinicStatusOptions,
+): Omit<ClinicStatusDetail, "weekSchedule"> {
   const { ymd, time, weekdayKo } = getKstParts(now);
   const dynamicHolidays = options?.dynamicHolidays ?? null;
   const upcomingException = findUpcomingException(hours, ymd, dynamicHolidays);
 
-  const baseUnknown: ClinicStatusDetail = {
+  const baseUnknown: Omit<ClinicStatusDetail, "weekSchedule"> = {
     status: "unknown",
     reason: "unverified",
     badgeLabel: "전화 확인",

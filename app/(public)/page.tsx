@@ -13,11 +13,11 @@ import {
 import { CLINIC, DOCTORS, SEO, BASE_URL, REVIEWS, GOOGLE_REVIEW, NAVER_REVIEW, STAFF } from "@/lib/constants";
 import { getWebSiteJsonLd, getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
-import { TrackedLink } from "@/components/analytics/TrackedLink";
 import { getSiteClinic } from "@/lib/site-config-supabase";
 import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
+import { HeroStatusLink } from "@/components/clinic-status/HeroStatusLink";
 
 const WHO_WE_SERVE = [
   {
@@ -119,21 +119,7 @@ export default async function Home() {
               자연치아를 지키는 치료, 서울본치과에서 시작하세요.
             </p>
             <FadeIn delay={0.3}>
-              <TrackedLink
-                href="/contact"
-                event="hero_contact_click"
-                properties={{ cta_location: "hero", page_type: "home" }}
-                className="group inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[var(--color-primary)] transition-colors hover:text-[var(--color-primary-dark)] motion-reduce:transition-none sm:text-base"
-              >
-                <span className="underline decoration-[var(--color-primary)]/40 underline-offset-4 transition-colors group-hover:decoration-[var(--color-primary-dark)]">
-                  진료 예약·문의
-                </span>
-                <ArrowRight
-                  size={15}
-                  aria-hidden="true"
-                  className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                />
-              </TrackedLink>
+              <HeroStatusLink />
             </FadeIn>
           </div>
 

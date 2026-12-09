@@ -5,7 +5,6 @@ import { getOpeningHoursJsonLd } from "@/lib/opening-hours-jsonld";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-supabase";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
-import { FadeIn } from "@/components/ui/Motion";
 import { KakaoMap } from "@/components/ui/KakaoMap";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
@@ -99,7 +98,7 @@ export default async function ContactPage() {
       <section className="bg-gradient-to-b from-blue-50 to-white pt-22 pb-0 text-center md:pt-28">
         <div className="mx-auto max-w-2xl px-4">
           <EmergencyNoticeBanner />
-          <FadeIn className="sr-only md:not-sr-only">
+          <div className="sr-only md:not-sr-only">
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
               Contact
             </p>
@@ -111,7 +110,7 @@ export default async function ContactPage() {
               <br className="sm:hidden" />
               {" "}꼭 필요한 치료만 안내합니다.
             </p>
-          </FadeIn>
+          </div>
         </div>
       </section>
 
@@ -119,7 +118,7 @@ export default async function ContactPage() {
         <div className="container-narrow">
           <div className="grid gap-10 md:grid-cols-2">
             {/* 진료 예약 및 상담 */}
-            <FadeIn direction="left" className="flex flex-col gap-4 md:gap-6">
+            <div className="flex flex-col gap-4 md:gap-6">
               <h2 className="sr-only font-headline text-2xl font-bold text-[var(--foreground)] md:not-sr-only">
                 진료 예약 및 상담
               </h2>
@@ -152,10 +151,10 @@ export default async function ContactPage() {
                   </div>
                 </TrackedAnchor>
               )}
-            </FadeIn>
+            </div>
 
             {/* 오시는 길 + 지도 */}
-            <FadeIn direction="right" delay={0.2} className="flex flex-col gap-6">
+            <div className="flex flex-col gap-6">
               <h2 className="font-headline text-2xl font-bold text-[var(--foreground)]">
                 <MapPin
                   size={22}
@@ -212,7 +211,7 @@ export default async function ContactPage() {
                   </div>
                 )}
               </div>
-            </FadeIn>
+            </div>
           </div>
         </div>
       </section>

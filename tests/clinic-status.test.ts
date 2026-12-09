@@ -58,6 +58,13 @@ test("평일 진료 중·점심시간·준비 중·진료 종료를 KST 기준�
   assert.equal(afterClose.reason, "after_close");
   assert.equal(afterClose.badgeLabel, "진료 종료");
   assert.equal(afterClose.summary, "내일 오전 9:30 진료 시작");
+
+  // 이번 주 요일별 진료·휴진(수·일 휴진, 화 야간, 월 오늘) 확인
+  assert.equal(openMorning.weekSchedule.length, 7);
+  assert.deepEqual(
+    openMorning.weekSchedule.map((day) => `${day.dayShortKo}:${day.shortStatus}${day.isToday ? "*" : ""}`),
+    ["월:진료*", "화:야간", "수:휴진", "목:진료", "금:진료", "토:진료", "일:휴진"],
+  );
 });
 
 test("화요일 야간진료와 마감 30분 전 임박 상태를 구분한다", () => {

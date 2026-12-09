@@ -75,7 +75,7 @@ export default async function AboutPage() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(doctorJsonLd) }}
       />
       {/* ───────────── 히어로 ───────────── */}
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-32 pb-12 text-center md:pb-16 lg:pb-0">
+      <section className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-0 text-center">
         <div className="mx-auto max-w-2xl px-4">
           <EmergencyNoticeBanner />
           <FadeIn>
@@ -93,7 +93,7 @@ export default async function AboutPage() {
       </section>
 
       {/* ───────────── 의료진 상세 ───────────── */}
-      <section className="section-padding bg-[var(--surface)]">
+      <section className="bg-[var(--surface)] px-4 pt-12 pb-16 md:px-6 md:pt-14 md:pb-20 lg:px-8 lg:pt-16 lg:pb-24">
         <div className="container-narrow">
           <FadeIn className="mb-12 text-center">
             <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
