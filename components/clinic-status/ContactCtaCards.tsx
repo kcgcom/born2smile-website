@@ -23,7 +23,7 @@ export function ContactCtaCards({
       : visibleStatus.reason === "before_open" && visibleStatus.isPhoneLikelyAvailable
         ? `대표전화 · 지금 전화 예약 가능 (${visibleStatus.summary})`
         : visibleStatus.isPhoneLikelyAvailable
-          ? "당일 진료·미오픈 시간대 전화 예약 가능"
+          ? "당일 진료·닫힌 시간대도 전화 예약 가능"
           : visibleStatus.reason === "before_open"
             ? `현재 진료 전 · 오전 9시부터 전화 연결 (${visibleStatus.summary})`
             : visibleStatus.status === "lunch"
@@ -82,7 +82,7 @@ export function ContactCtaCards({
             className="mt-0.5 shrink-0 text-[var(--color-primary)]"
           />
           <span>
-            당일 진료나 네이버 예약이 열리지 않은 시간은 아래 전화로 예약해 주세요.
+            당일 진료나 네이버 예약이 닫혀 있는 시간대도 아래 전화로 연락 주시면 예약 가능합니다.
           </span>
         </p>
       </div>
