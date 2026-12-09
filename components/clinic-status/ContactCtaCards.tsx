@@ -82,7 +82,7 @@ export function ContactCtaCards({
             className="mt-0.5 shrink-0 text-[var(--color-primary)]"
           />
           <span>
-            당일 진료나 네이버 예약이 닫혀 있는 시간대도 아래 전화로 연락 주시면 예약 가능합니다.
+            원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 아래 전화로 연락 주시면 예약을 도와드리겠습니다.
           </span>
         </p>
       </div>

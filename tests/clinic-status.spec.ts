@@ -30,7 +30,7 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(page.getByTestId("contact-clinic-status")).toContainText("진료 중");
     await expect(page.getByTestId("contact-clinic-status-summary")).toContainText("오후 6:30 마감");
     await expect(page.getByTestId("contact-booking-priority-badge")).toHaveCount(0);
-    await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("닫혀 있는 시간대");
+    await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("예약을 도와드리겠습니다");
     await expect(page.getByTestId("contact-phone-status-hint")).toContainText("당일 진료·닫힌 시간대도 전화 예약 가능");
 
     const todayRow = page.locator('#clinic-hours li[data-today="true"]');
