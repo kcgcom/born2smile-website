@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Phone, Home, Building2, BookOpen, Stethoscope, MessageCircle } from "lucide-react";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
+import { useClinicStatus } from "@/components/clinic-status/ClinicStatusProvider";
+import { getStatusDotClass } from "@/components/clinic-status/ClinicStatusBadge";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 import type { PublicSiteHours, ResolvedSiteClinic } from "@/lib/site-config-supabase";
-import { getClinicStatus, type ClinicStatusInfo } from "@/lib/date";
+import type { ClinicStatus } from "@/lib/clinic-status";
 
 const NAV_ICONS: Record<string, typeof Home> = {
   "/": Home,
@@ -27,6 +29,8 @@ export function FloatingCTA({
   hours: PublicSiteHours;
 }) {
   const pathname = usePathname();
+  const { status: rawStatus } = useClinicStatus();
+  const mobileStatus = hours.needsVisitConfirmation || !rawStatus || rawStatus.hideBadge ? null : rawStatus;
   const showDesktopPhone = !pathname.startsWith("/contact");
 
   const handleNavClick = useCallback(
@@ -79,6 +83,13 @@ export function FloatingCTA({
                 onClick={() => handleNavClick(item.href)}
                 className={className}
               >
+                {mobileStatus && (
+                  <span
+                    aria-hidden="true"
+                    data-testid="mobile-nav-status-dot"
+                    className={`pointer-events-none absolute top-2.5 right-3 h-2 w-2 rounded-full ring-2 ring-[var(--color-primary)] ${getStatusDotClass(mobileStatus)}`}
+                  />
+                )}
                 <Icon size={22} aria-hidden="true" />
                 {item.shortLabel}
               </TrackedLink>
@@ -114,10 +125,12 @@ export function FloatingCTA({
   );
 }
 
-const STATUS_STYLES: Record<ClinicStatusInfo["status"], { dot: string; text: string }> = {
+const STATUS_STYLES: Record<ClinicStatus, { dot: string; text: string }> = {
   open: { dot: "bg-emerald-400", text: "text-emerald-700" },
+  closing_soon: { dot: "bg-amber-400", text: "text-amber-700" },
   lunch: { dot: "bg-amber-400", text: "text-amber-700" },
   closed: { dot: "bg-[var(--muted-light)]", text: "text-[var(--muted)]" },
+  unknown: { dot: "bg-[var(--muted-light)]", text: "text-[var(--muted)]" },
 };
 
 function DesktopPhoneButton({
@@ -127,25 +140,8 @@ function DesktopPhoneButton({
   hours: PublicSiteHours;
   phoneHref: string;
 }) {
-  const [info, setInfo] = useState<ClinicStatusInfo | null>(null);
-
-  useEffect(() => {
-    const update = () => {
-      setInfo(getClinicStatus(hours));
-    };
-
-    const rafId = window.requestAnimationFrame(update);
-    const id = window.setInterval(() => {
-      update();
-    }, 60_000);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.clearInterval(id);
-    };
-  }, [hours]);
-
-  const status = hours.needsVisitConfirmation ? null : info;
+  const { status: rawStatus } = useClinicStatus();
+  const status = hours.needsVisitConfirmation || !rawStatus || rawStatus.hideBadge ? null : rawStatus;
   const style = status ? STATUS_STYLES[status.status] : STATUS_STYLES.closed;
 
   return (

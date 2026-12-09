@@ -1,0 +1,487 @@
+import type { EmergencyNotice } from "./emergency-notice";
+import { getKoreanHoliday, isPublicHolidayAutoCloseEnabled } from "./korean-holidays";
+import type { PublicSiteHours, SiteHours } from "./site-config-supabase";
+import { DAY_NAMES, DAYS, getIntervals } from "./clinic-hours";
+
+export const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+const DAY_EN_TO_KO: Record<string, string> = Object.fromEntries(
+  Object.entries(DAY_NAMES).map(([ko, en]) => [en, ko]),
+);
+
+const SHORT_WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
+/** 진료 마감 임박 안내 기준 (분) */
+export const CLOSING_SOON_MINUTES = 30;
+
+function toMinutes(hhmm: string): number {
+  const [hours, minutes] = hhmm.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+export type ClinicStatus = "open" | "closing_soon" | "lunch" | "closed" | "unknown";
+
+export type ClinicStatusReason =
+  | "regular_open"
+  | "night_open"
+  | "closing_soon"
+  | "lunch"
+  | "before_open"
+  | "after_close"
+  | "regular_closed"
+  | "holiday"
+  | "exception_closed"
+  | "emergency_closed"
+  | "emergency_hidden"
+  | "unverified";
+
+export interface UpcomingClinicNotice {
+  date: string;
+  label: string;
+  open: boolean;
+}
+
+export interface ClinicStatusDetail {
+  status: ClinicStatus;
+  reason: ClinicStatusReason;
+  badgeLabel: string;
+  summary: string;
+  message: string;
+  todayYmd: string;
+  todayWeekdayKo: string;
+  todayTimeLabel: string | null;
+  holidayName: string | null;
+  nextOpenLabel: string | null;
+  upcomingException: UpcomingClinicNotice | null;
+  hideBadge: boolean;
+  isPhoneLikelyAvailable: boolean;
+}
+
+export interface ResolveClinicStatusOptions {
+  emergencyNotice?: EmergencyNotice | null;
+}
+
+function getKstParts(now: Date) {
+  const kst = new Date(now.getTime() + KST_OFFSET_MS);
+  const ymd = kst.toISOString().slice(0, 10);
+  const time = kst.toISOString().slice(11, 16);
+  const weekdayIndex = kst.getUTCDay();
+  const weekdayEn = DAYS[weekdayIndex];
+  const weekdayKo = DAY_EN_TO_KO[weekdayEn] ?? "";
+  return { kst, ymd, time, weekdayIndex, weekdayEn, weekdayKo };
+}
+
+export function formatKoreanTime(time: string): string {
+  const [hours, minutes] = time.split(":").map(Number);
+  return `${hours < 12 ? "오전" : "오후"} ${hours % 12 || 12}:${String(minutes).padStart(2, "0")}`;
+}
+
+function formatKoreanDateWithWeekday(ymd: string): string {
+  const date = new Date(`${ymd}T00:00:00Z`);
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  const weekday = SHORT_WEEKDAY_KO[date.getUTCDay()];
+  return `${month}월 ${day}일(${weekday})`;
+}
+
+interface DayEvaluation {
+  intervals: Array<{ opens: string; closes: string }> | null;
+  isException: boolean;
+  exceptionNote?: string;
+  holidayName: string | null;
+  regularNote?: string;
+  timeLabel: string | null;
+  open: boolean;
+}
+
+function evaluateDay(hours: SiteHours, date: string): DayEvaluation {
+  const dayEn = DAYS[new Date(`${date}T00:00:00Z`).getUTCDay()];
+  const holidayName = isPublicHolidayAutoCloseEnabled(hours) ? getKoreanHoliday(date) : null;
+  const exception = hours.exceptions.find((item) => item.date === date);
+  if (exception) {
+    if (!exception.open) {
+      return {
+        intervals: [],
+        isException: true,
+        exceptionNote: exception.note?.trim() || undefined,
+        holidayName,
+        timeLabel: "임시 휴진",
+        open: false,
+      };
+    }
+    const intervals = getIntervals(exception.time, dayEn, hours.lunchTime).filter(
+      (item) => item.opens < item.closes,
+    );
+    return {
+      intervals: intervals.length ? intervals : null,
+      isException: true,
+      exceptionNote: exception.note?.trim() || undefined,
+      holidayName,
+      timeLabel: exception.note?.trim()
+        ? `${exception.time} (${exception.note.trim()})`
+        : exception.time || null,
+      open: true,
+    };
+  }
+
+  if (holidayName) {
+    return {
+      intervals: [],
+      isException: false,
+      holidayName,
+      timeLabel: `${holidayName} 휴진`,
+      open: false,
+    };
+  }
+
+  const regular = hours.schedule.find((item) => DAY_NAMES[item.day] === dayEn);
+  if (!regular) {
+    return {
+      intervals: null,
+      isException: false,
+      holidayName: null,
+      timeLabel: null,
+      open: false,
+    };
+  }
+  if (!regular.open) {
+    return {
+      intervals: [],
+      isException: false,
+      holidayName: null,
+      regularNote: regular.note?.trim() || undefined,
+      timeLabel: "휴진",
+      open: false,
+    };
+  }
+  const intervals = getIntervals(regular.time, dayEn, hours.lunchTime).filter(
+    (item) => item.opens < item.closes,
+  );
+  return {
+    intervals: intervals.length ? intervals : null,
+    isException: false,
+    holidayName: null,
+    regularNote: regular.note?.trim() || undefined,
+    timeLabel: regular.note?.trim() ? `${regular.time} (${regular.note.trim()})` : regular.time,
+    open: true,
+  };
+}
+
+function findNextOpenLabel(hours: SiteHours, fromDate: string): string | null {
+  const cursor = new Date(`${fromDate}T00:00:00Z`);
+  for (let i = 1; i <= 14; i += 1) {
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    const nextDate = cursor.toISOString().slice(0, 10);
+    const evaluated = evaluateDay(hours, nextDate);
+    if (evaluated.intervals === null) return null;
+    if (evaluated.intervals.length > 0) {
+      const dayLabel = i === 1 ? "내일" : `${cursor.getUTCMonth() + 1}월 ${cursor.getUTCDate()}일`;
+      return `${dayLabel} ${formatKoreanTime(evaluated.intervals[0].opens)} 진료 시작`;
+    }
+  }
+  return null;
+}
+
+function findUpcomingException(hours: SiteHours, todayYmd: string): UpcomingClinicNotice | null {
+  const cursor = new Date(`${todayYmd}T00:00:00Z`);
+  const autoHoliday = isPublicHolidayAutoCloseEnabled(hours);
+  const exceptionsByDate = new Map(
+    hours.exceptions
+      .filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+      .map((item) => [item.date, item]),
+  );
+
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const checkDate = new Date(cursor.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+    const dateLabel = offset === 0 ? "오늘" : formatKoreanDateWithWeekday(checkDate);
+    const exception = exceptionsByDate.get(checkDate);
+    if (exception) {
+      const statusText = exception.open ? (exception.time || "변경 진료") : "휴진";
+      const noteSuffix = exception.note?.trim() ? ` (${exception.note.trim()})` : "";
+      return {
+        date: checkDate,
+        label: `${dateLabel} ${statusText}${noteSuffix}`,
+        open: exception.open,
+      };
+    }
+
+    if (autoHoliday && offset > 0) {
+      const holidayName = getKoreanHoliday(checkDate);
+      if (holidayName) {
+        return {
+          date: checkDate,
+          label: `${dateLabel} ${holidayName} 휴진`,
+          open: false,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+/** 운영 진료시간·예외·법정 공휴일·긴급 공지 오버라이드를 KST 기준으로 평가해 상세 상태를 반환한다. */
+export function resolveClinicStatus(
+  hours: PublicSiteHours,
+  now = new Date(),
+  options?: ResolveClinicStatusOptions,
+): ClinicStatusDetail {
+  const { ymd, time, weekdayKo } = getKstParts(now);
+  const upcomingException = findUpcomingException(hours, ymd);
+
+  const baseUnknown: ClinicStatusDetail = {
+    status: "unknown",
+    reason: "unverified",
+    badgeLabel: "전화 확인",
+    summary: "방문 전 진료시간을 전화로 확인해 주세요",
+    message: "진료 시간을 확인해 주세요",
+    todayYmd: ymd,
+    todayWeekdayKo: weekdayKo,
+    todayTimeLabel: null,
+    holidayName: null,
+    nextOpenLabel: null,
+    upcomingException,
+    hideBadge: false,
+    isPhoneLikelyAvailable: false,
+  };
+
+  if (hours.needsVisitConfirmation) {
+    return baseUnknown;
+  }
+
+  const activeEmergency = options?.emergencyNotice
+    && Date.parse(options.emergencyNotice.expiresAt) > now.getTime()
+    ? options.emergencyNotice
+    : null;
+  const override = activeEmergency?.statusOverride ?? "none";
+
+  if (override === "hide") {
+    return {
+      ...baseUnknown,
+      reason: "emergency_hidden",
+      badgeLabel: "진료 안내",
+      summary: "상단 진료 안내를 확인해 주세요",
+      message: "진료 안내를 확인해 주세요",
+      hideBadge: true,
+    };
+  }
+
+  const todayEval = evaluateDay(hours, ymd);
+
+  if (override === "closed") {
+    const nextOpenLabel = findNextOpenLabel(hours, ymd);
+    const summary = nextOpenLabel
+      ? `긴급 안내 · ${nextOpenLabel}`
+      : "상단 진료 안내를 확인해 주세요";
+    return {
+      status: "closed",
+      reason: "emergency_closed",
+      badgeLabel: "임시 휴진",
+      summary,
+      message: `임시 휴진 · ${nextOpenLabel ?? "진료 안내 확인"}`,
+      todayYmd: ymd,
+      todayWeekdayKo: weekdayKo,
+      todayTimeLabel: "임시 휴진",
+      holidayName: todayEval.holidayName,
+      nextOpenLabel,
+      upcomingException,
+      hideBadge: false,
+      isPhoneLikelyAvailable: false,
+    };
+  }
+
+  if (todayEval.intervals === null) {
+    return {
+      ...baseUnknown,
+      todayTimeLabel: todayEval.timeLabel,
+    };
+  }
+
+  const activeInterval = todayEval.intervals.find(
+    (item) => item.opens <= time && time < item.closes,
+  );
+  if (activeInterval) {
+    const finalInterval = todayEval.intervals[todayEval.intervals.length - 1];
+    const finalClose = finalInterval.closes;
+    const isFinalInterval = activeInterval === finalInterval;
+    const minutesUntilClose = toMinutes(finalClose) - toMinutes(time);
+    const isNightDay =
+      Boolean(todayEval.regularNote?.includes("야간") || todayEval.exceptionNote?.includes("야간"))
+      || finalClose >= "19:30";
+
+    if (isFinalInterval && minutesUntilClose > 0 && minutesUntilClose <= CLOSING_SOON_MINUTES) {
+      const closeLabel = formatKoreanTime(finalClose);
+      return {
+        status: "closing_soon",
+        reason: "closing_soon",
+        badgeLabel: "곧 마감",
+        summary: `${closeLabel} 마감 · 방문 전 전화 확인`,
+        message: `곧 진료 마감 · ${closeLabel}까지`,
+        todayYmd: ymd,
+        todayWeekdayKo: weekdayKo,
+        todayTimeLabel: todayEval.timeLabel,
+        holidayName: null,
+        nextOpenLabel: null,
+        upcomingException,
+        hideBadge: false,
+        isPhoneLikelyAvailable: true,
+      };
+    }
+
+    const closeLabel = formatKoreanTime(finalClose);
+    if (isNightDay && time >= "18:30") {
+      const summary = `오늘 ${closeLabel} 마감`;
+      return {
+        status: "open",
+        reason: "night_open",
+        badgeLabel: "야간진료 중",
+        summary,
+        message: `야간진료 중 · ${summary}`,
+        todayYmd: ymd,
+        todayWeekdayKo: weekdayKo,
+        todayTimeLabel: todayEval.timeLabel,
+        holidayName: null,
+        nextOpenLabel: null,
+        upcomingException,
+        hideBadge: false,
+        isPhoneLikelyAvailable: true,
+      };
+    }
+
+    const summary = isNightDay ? `오늘 야간진료 · ${closeLabel} 마감` : `오늘 ${closeLabel} 마감`;
+    return {
+      status: "open",
+      reason: "regular_open",
+      badgeLabel: "진료 중",
+      summary,
+      message: `진료 중 · ${summary}`,
+      todayYmd: ymd,
+      todayWeekdayKo: weekdayKo,
+      todayTimeLabel: todayEval.timeLabel,
+      holidayName: null,
+      nextOpenLabel: null,
+      upcomingException,
+      hideBadge: false,
+      isPhoneLikelyAvailable: true,
+    };
+  }
+
+  const nextIntervalToday = todayEval.intervals.find((item) => item.opens > time);
+  if (nextIntervalToday) {
+    const hadEarlierInterval = todayEval.intervals.some((item) => item.closes <= time);
+    if (hadEarlierInterval) {
+      const resumeText = `${formatKoreanTime(nextIntervalToday.opens)} 진료 재개`;
+      return {
+        status: "lunch",
+        reason: "lunch",
+        badgeLabel: "점심시간",
+        summary: resumeText,
+        message: `점심시간 · ${resumeText}`,
+        todayYmd: ymd,
+        todayWeekdayKo: weekdayKo,
+        todayTimeLabel: todayEval.timeLabel,
+        holidayName: null,
+        nextOpenLabel: `오늘 ${resumeText}`,
+        upcomingException,
+        hideBadge: false,
+        isPhoneLikelyAvailable: false,
+      };
+    }
+
+    const startText = `오늘 ${formatKoreanTime(nextIntervalToday.opens)} 진료 시작`;
+    return {
+      status: "closed",
+      reason: "before_open",
+      badgeLabel: "진료 전",
+      summary: startText,
+      message: startText,
+      todayYmd: ymd,
+      todayWeekdayKo: weekdayKo,
+      todayTimeLabel: todayEval.timeLabel,
+      holidayName: null,
+      nextOpenLabel: startText,
+      upcomingException,
+      hideBadge: false,
+      isPhoneLikelyAvailable: false,
+    };
+  }
+
+  const nextOpenLabel = findNextOpenLabel(hours, ymd);
+  if (nextOpenLabel === null) {
+    return {
+      ...baseUnknown,
+      todayTimeLabel: todayEval.timeLabel,
+    };
+  }
+
+  if (todayEval.intervals.length === 0) {
+    if (todayEval.isException) {
+      const notePrefix = todayEval.exceptionNote ? `${todayEval.exceptionNote} · ` : "";
+      return {
+        status: "closed",
+        reason: "exception_closed",
+        badgeLabel: "임시 휴진",
+        summary: `${notePrefix}${nextOpenLabel}`,
+        message: `임시 휴진 · ${nextOpenLabel}`,
+        todayYmd: ymd,
+        todayWeekdayKo: weekdayKo,
+        todayTimeLabel: todayEval.timeLabel,
+        holidayName: todayEval.holidayName,
+        nextOpenLabel,
+        upcomingException,
+        hideBadge: false,
+        isPhoneLikelyAvailable: false,
+      };
+    }
+
+    if (todayEval.holidayName) {
+      return {
+        status: "closed",
+        reason: "holiday",
+        badgeLabel: "공휴일 휴진",
+        summary: `${todayEval.holidayName} 휴진 · ${nextOpenLabel}`,
+        message: `${todayEval.holidayName} 휴진 · ${nextOpenLabel}`,
+        todayYmd: ymd,
+        todayWeekdayKo: weekdayKo,
+        todayTimeLabel: todayEval.timeLabel,
+        holidayName: todayEval.holidayName,
+        nextOpenLabel,
+        upcomingException,
+        hideBadge: false,
+        isPhoneLikelyAvailable: false,
+      };
+    }
+
+    return {
+      status: "closed",
+      reason: "regular_closed",
+      badgeLabel: "정기 휴진",
+      summary: `${weekdayKo} 휴진 · ${nextOpenLabel}`,
+      message: nextOpenLabel,
+      todayYmd: ymd,
+      todayWeekdayKo: weekdayKo,
+      todayTimeLabel: todayEval.timeLabel,
+      holidayName: null,
+      nextOpenLabel,
+      upcomingException,
+      hideBadge: false,
+      isPhoneLikelyAvailable: false,
+    };
+  }
+
+  return {
+    status: "closed",
+    reason: "after_close",
+    badgeLabel: "진료 마감",
+    summary: nextOpenLabel,
+    message: nextOpenLabel,
+    todayYmd: ymd,
+    todayWeekdayKo: weekdayKo,
+    todayTimeLabel: todayEval.timeLabel,
+    holidayName: null,
+    nextOpenLabel,
+    upcomingException,
+    hideBadge: false,
+    isPhoneLikelyAvailable: false,
+  };
+}

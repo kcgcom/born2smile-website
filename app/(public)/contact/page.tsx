@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Phone, MessageCircle, MapPin, Clock, ChevronRight } from "lucide-react";
-import { BASE_URL, NAVER_BOOKING_URL } from "@/lib/constants";
+import { MessageCircle, MapPin } from "lucide-react";
+import { BASE_URL } from "@/lib/constants";
 import { getOpeningHoursJsonLd } from "@/lib/opening-hours-jsonld";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-supabase";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { FadeIn } from "@/components/ui/Motion";
 import { KakaoMap } from "@/components/ui/KakaoMap";
-import { NaverBookingIcon } from "@/components/ui/NaverBookingIcon";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
+import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
+import { ContactCtaCards } from "@/components/clinic-status/ContactCtaCards";
 
 export async function generateMetadata(): Promise<Metadata> {
   const clinic = await getSiteClinic();
@@ -124,111 +125,9 @@ export default async function ContactPage() {
               </h2>
 
               {/* 진료시간 */}
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:p-6">
-                <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-[var(--foreground)] md:mb-4">
-                  <Clock
-                    size={18}
-                    aria-hidden="true"
-                    className="text-[var(--color-gold)]"
-                  />
-                  진료시간
-                </h3>
-                <ul className="space-y-1.5 text-sm md:space-y-2">
-                  {hours.schedule.map((item) => (
-                    <li
-                      key={item.day}
-                      className="flex justify-between text-[var(--foreground)]"
-                    >
-                      <span>
-                        {item.day}
-                        {"note" in item && item.note && (
-                          <span className="ml-1 text-sm text-[var(--color-gold-text)]">
-                            ({item.note})
-                          </span>
-                        )}
-                      </span>
-                      <span
-                        className={item.open ? "font-medium text-[var(--foreground)]" : "text-[var(--muted)]"}
-                      >
-                        {item.time}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-sm text-[var(--muted)]">
-                  점심시간: {hours.lunchTime} | {hours.closedDays}
-                </p>
-                {hours.notice && (
-                  <p className="mt-1 text-sm text-[var(--muted)]">{hours.notice}</p>
-                )}
-                {hours.needsVisitConfirmation && (
-                  <p className="mt-2 text-sm font-medium text-[var(--foreground)]">
-                    최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.
-                  </p>
-                )}
-                {hours.exceptions.length > 0 && (
-                  <div className="mt-3 border-t border-[var(--border)] pt-3">
-                    <p className="text-sm font-medium text-[var(--foreground)]">임시 휴진 · 진료시간 변경 안내</p>
-                    <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
-                      {hours.exceptions.map((exception, index) => (
-                        <li key={`${exception.date}-${index}`}>
-                          <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
-                          <span className="ml-2">
-                            {exception.time || (exception.open ? "변경 진료 (전화 문의)" : "휴진")}
-                          </span>
-                          {exception.note ? <span className="ml-2 text-[var(--muted)]">· {exception.note}</span> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              <ClinicHoursCard hours={hours} />
 
-              <TrackedAnchor
-                href={NAVER_BOOKING_URL}
-                event="naver_booking_click"
-                properties={{ cta_location: "contact_main", page_type: "contact" }}
-                aria-label="네이버 예약"
-                className="naver-booking-button group flex items-center gap-4 rounded-2xl p-4 shadow-xs md:p-6"
-              >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/5 md:h-14 md:w-14">
-                  <NaverBookingIcon size={24} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-medium text-[var(--muted)] md:text-sm">
-                    24시간 온라인 간편 예약
-                  </div>
-                  <div className="text-xl font-bold text-[var(--color-primary)] md:text-2xl">
-                    네이버 예약
-                  </div>
-                </div>
-                <ChevronRight
-                  size={20}
-                  aria-hidden="true"
-                  className="shrink-0 text-[var(--color-primary)]/70 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                />
-              </TrackedAnchor>
-
-              <TrackedAnchor
-                href={clinic.phoneHref}
-                event="contact_phone_click"
-                properties={{ cta_location: "contact_main", page_type: "contact" }}
-                aria-label={`대표전화 ${clinic.phone}`}
-                className="group flex items-center gap-4 rounded-2xl bg-[var(--color-primary)] p-4 text-white shadow-xs transition-colors hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none md:p-6"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 md:h-14 md:w-14">
-                  <Phone className="h-6 w-6 md:h-7 md:w-7" aria-hidden="true" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs text-blue-50 md:text-sm">대표전화</div>
-                  <div className="text-xl font-bold tabular-nums md:text-2xl">{clinic.phone}</div>
-                </div>
-                <ChevronRight
-                  size={20}
-                  aria-hidden="true"
-                  className="shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                />
-              </TrackedAnchor>
+              <ContactCtaCards clinic={clinic} />
 
               {links.kakaoChannel && (
                 <TrackedAnchor

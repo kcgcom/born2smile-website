@@ -803,3 +803,44 @@ test("기존 진료시간 임시 입력을 나누고 기본 진료시간을 저�
   await expect(closure.getByText("저장 완료", { exact: true }).filter({ visible: true })).toBeVisible();
   expect(writes[1]).toEqual({ exceptions });
 });
+
+test("긴급 공지 빠른 입력 프리셋으로 임시 휴진 연동을 게시한다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-07T02:00:00Z")); // 2026-12-07 11:00 KST
+  await openSettings(page, "hours", "success", undefined, false, true);
+  await openClosureSettings(page);
+
+  const card = page.getByRole("region", { name: "긴급 공지" });
+  await card.getByRole("button", { name: "오늘 조기 마감", exact: true }).click();
+  await expect(card.getByLabel("공지 문구")).toHaveValue(/오늘 진료가 조기 마감되었습니다/);
+  await expect(card.getByRole("radio", { name: /임시 휴진으로 표시/ })).toBeChecked();
+
+  const payload = page.waitForRequest(
+    (request) => request.url().endsWith("/api/admin/emergency-notice") && request.method() === "PUT",
+  );
+  await card.getByRole("button", { name: "즉시 게시" }).click();
+  expect((await payload).postDataJSON()).toEqual({
+    message: "오늘 진료가 조기 마감되었습니다. 방문 전 전화 또는 네이버 예약을 이용해 주세요.",
+    expiresAt: "2026-12-07T23:59:00+09:00",
+    statusOverride: "closed",
+  });
+  await expect(card.getByText("공개 진료 상태: 임시 휴진으로 연동 중")).toBeVisible();
+});
+
+test("공휴일 휴진 정책이 켜져 있으면 휴진일 달력에 법정 공휴일을 표시하고 정상진료 예외를 등록할 수 있다", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-11-30T15:00:00Z"));
+  await openSettings(page, "hours", "success", undefined, false, true, {
+    ...FIXTURES.hours,
+    closedDays: "공휴일 휴진",
+  });
+  await openClosureSettings(page);
+
+  const calendar = page.getByRole("region", { name: "휴진일 달력" });
+  const christmas = calendar.getByRole("button", { name: "2026년 12월 25일 성탄절 휴진", exact: true });
+  await expect(christmas).toBeVisible();
+  await expect(christmas).toHaveClass(/\btext-red-700\b/);
+
+  await christmas.click();
+  const openedChristmas = calendar.getByRole("button", { name: "2026년 12월 25일 정상진료", exact: true });
+  await expect(openedChristmas).toBeVisible();
+  await expect(openedChristmas).not.toHaveClass(/\btext-red-700\b/);
+});

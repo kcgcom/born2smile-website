@@ -20,6 +20,7 @@ import { NaverBookingIcon } from "@/components/ui/NaverBookingIcon";
 import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
+import { HeroStatusPill } from "@/components/clinic-status/HeroStatusPill";
 
 const WHO_WE_SERVE = [
   {
@@ -141,6 +142,7 @@ export default async function Home() {
                   전화문의
                 </TrackedAnchor>
               </div>
+              <HeroStatusPill />
             </FadeIn>
           </div>
 

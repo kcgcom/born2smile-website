@@ -3,6 +3,7 @@ import { getSiteClinic, type ResolvedSiteClinic } from "@/lib/site-config-supaba
 import { FadeIn } from "@/components/ui/Motion";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
+import { CtaBannerStatusNote } from "@/components/clinic-status/CtaBannerStatusNote";
 
 interface CTABannerProps {
   heading: string;
@@ -56,6 +57,7 @@ export async function CTABanner({
               전화 상담 {resolvedClinic.phone}
             </TrackedAnchor>
           </div>
+          <CtaBannerStatusNote pageType={pageType} slug={slug} />
         </div>
       </FadeIn>
     </section>

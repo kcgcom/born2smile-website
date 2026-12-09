@@ -229,6 +229,7 @@ export function HoursExceptionsEditor() {
     <section aria-label="휴진·단축·연장 진료 관리" className="min-w-0 space-y-4">
       <HoursSaveStatus editor={editor} />
       <HoursExceptionCalendar ref={calendarRegion} schedule={form.schedule} exceptions={form.exceptions}
+        closedDays={form.closedDays}
         disabled={exceptionActionsDisabled || saving} notice={calendarNotice} onSelectDate={selectCalendarDate} />
       <SectionShell
         title="휴진·단축·연장 진료"

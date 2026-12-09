@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Instagram, MessageCircle, BookOpen, MapPin, Star, ExternalLink, Clock, Phone, CalendarCheck } from "lucide-react";
+import { Instagram, MessageCircle, BookOpen, MapPin, Star, ExternalLink, Phone, CalendarCheck } from "lucide-react";
 import { GOOGLE_REVIEW, NAVER_BOOKING_URL, NAVER_REVIEW } from "@/lib/constants";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
+import { FooterHoursList } from "@/components/clinic-status/FooterHoursList";
 import { FooterLayout } from "@/components/layout/FooterLayout";
 import type { ResolvedSiteClinic, PublicSiteHours, SiteLinks } from "@/lib/site-config-supabase";
 
@@ -106,57 +107,7 @@ export function Footer({ clinic, hours, links }: {
           </div>
 
           {/* 진료시간 */}
-          <div>
-            <h3 className="mb-4 flex items-center gap-2 text-xl md:text-lg font-bold text-white">
-              <Clock size={18} className="text-[var(--color-gold-light)]" />
-              진료시간
-            </h3>
-            <ul className="space-y-1.5 text-lg md:max-w-80 md:text-base">
-              {hours.schedule.map((item) => (
-                <li key={item.day} className="flex justify-between">
-                  <span>
-                    {item.day}
-                    {"note" in item && item.note && (
-                      <span className="ml-1 text-[var(--color-gold-light)]">
-                        ({item.note})
-                      </span>
-                    )}
-                  </span>
-                  <span className={`tabular-nums ${item.open ? "text-white" : "text-gray-400"}`}>
-                    {item.time}
-                  </span>
-                </li>
-              ))}
-              <li className="mt-2 border-t border-gray-700 pt-2 tabular-nums text-gray-400">
-                점심시간 {hours.lunchTime}
-                {hours.closedDays ? ` · ${hours.closedDays}` : ""}
-              </li>
-              {hours.notice && (
-                <li className="text-gray-400">{hours.notice}</li>
-              )}
-              {hours.needsVisitConfirmation && (
-                <li className="text-sm font-medium text-white">
-                  최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.
-                </li>
-              )}
-              {hours.exceptions.length > 0 && (
-                <li className="border-t border-gray-700 pt-2 text-gray-400">
-                  <div className="mb-1 text-white">임시 휴진 · 변경 진료</div>
-                  <ul className="space-y-1 text-sm">
-                    {hours.exceptions.map((exception, index) => (
-                      <li key={`${exception.date}-${index}`}>
-                        <span className="tabular-nums text-white">{exception.date}</span>
-                        <span className="ml-2 tabular-nums">
-                          {exception.time || (exception.open ? "변경 진료 (전화 문의)" : "휴진")}
-                        </span>
-                        {exception.note ? <span className="ml-1 text-[var(--color-gold-light)]">({exception.note})</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              )}
-            </ul>
-          </div>
+          <FooterHoursList hours={hours} />
 
           {/* 리뷰 남기기 */}
           {(GOOGLE_REVIEW.writeReviewUrl || NAVER_REVIEW.writeReviewUrl) && (

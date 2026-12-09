@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { HOURS } from "../lib/constants";
+import { resolveClinicStatus } from "../lib/clinic-status";
+import { getClinicStatus } from "../lib/date";
+import type { PublicSiteHours } from "../lib/site-config-supabase";
+
+function baseHours(overrides?: Partial<PublicSiteHours>): PublicSiteHours {
+  return {
+    schedule: HOURS.schedule.map((item) => ({ ...item })),
+    exceptions: [],
+    lunchTime: HOURS.lunchTime,
+    closedDays: HOURS.closedDays,
+    notice: HOURS.notice,
+    ...overrides,
+  };
+}
+
+function kstDate(isoWithoutOffset: string): Date {
+  return new Date(`${isoWithoutOffset}+09:00`);
+}
+
+test("평일 진료 중·점심시간·진료 전·진료 마감을 KST 기준으로 판정한다", () => {
+  const hours = baseHours();
+
+  const beforeOpen = resolveClinicStatus(hours, kstDate("2026-12-07T08:30:00")); // 월요일
+  assert.equal(beforeOpen.status, "closed");
+  assert.equal(beforeOpen.reason, "before_open");
+  assert.equal(beforeOpen.badgeLabel, "진료 전");
+  assert.equal(beforeOpen.todayWeekdayKo, "월요일");
+  assert.equal(beforeOpen.summary, "오늘 오전 9:30 진료 시작");
+
+  const openMorning = resolveClinicStatus(hours, kstDate("2026-12-07T10:30:00"));
+  assert.equal(openMorning.status, "open");
+  assert.equal(openMorning.badgeLabel, "진료 중");
+  assert.equal(openMorning.isPhoneLikelyAvailable, true);
+  assert.match(openMorning.summary, /오후 6:30 마감/);
+
+  const lunch = resolveClinicStatus(hours, kstDate("2026-12-07T13:15:00"));
+  assert.equal(lunch.status, "lunch");
+  assert.equal(lunch.reason, "lunch");
+  assert.equal(lunch.badgeLabel, "점심시간");
+  assert.equal(lunch.summary, "오후 2:00 진료 재개");
+  assert.equal(lunch.isPhoneLikelyAvailable, false);
+
+  const afterClose = resolveClinicStatus(hours, kstDate("2026-12-07T19:00:00"));
+  assert.equal(afterClose.status, "closed");
+  assert.equal(afterClose.reason, "after_close");
+  assert.equal(afterClose.badgeLabel, "진료 마감");
+  assert.equal(afterClose.summary, "내일 오전 9:30 진료 시작");
+});
+
+test("화요일 야간진료와 마감 30분 전 임박 상태를 구분한다", () => {
+  const hours = baseHours();
+
+  // 화요일 낮: 진료 중 + 야간진료 예고
+  const tueDay = resolveClinicStatus(hours, kstDate("2026-12-08T10:30:00"));
+  assert.equal(tueDay.status, "open");
+  assert.equal(tueDay.reason, "regular_open");
+  assert.equal(tueDay.badgeLabel, "진료 중");
+  assert.equal(tueDay.summary, "오늘 야간진료 · 오후 8:30 마감");
+
+  // 화요일 야간: 18:30 이후 야간진료 중
+  const tueNight = resolveClinicStatus(hours, kstDate("2026-12-08T19:00:00"));
+  assert.equal(tueNight.status, "open");
+  assert.equal(tueNight.reason, "night_open");
+  assert.equal(tueNight.badgeLabel, "야간진료 중");
+  assert.equal(tueNight.summary, "오늘 오후 8:30 마감");
+
+  // 화요일 마감 20분 전: 곧 마감
+  const tueClosingSoon = resolveClinicStatus(hours, kstDate("2026-12-08T20:10:00"));
+  assert.equal(tueClosingSoon.status, "closing_soon");
+  assert.equal(tueClosingSoon.reason, "closing_soon");
+  assert.equal(tueClosingSoon.badgeLabel, "곧 마감");
+  assert.equal(tueClosingSoon.isPhoneLikelyAvailable, true);
+
+  // 평일 점심시간 20분 전(12:40)은 진료 마감이 아니므로 일반 진료 중 유지
+  const beforeLunch = resolveClinicStatus(hours, kstDate("2026-12-07T12:40:00"));
+  assert.equal(beforeLunch.status, "open");
+  assert.equal(beforeLunch.reason, "regular_open");
+
+  // 평일 마감 25분 전(18:05) 및 토요일 마감 15분 전(13:15)
+  const monClosingSoon = resolveClinicStatus(hours, kstDate("2026-12-07T18:05:00"));
+  assert.equal(monClosingSoon.status, "closing_soon");
+  assert.equal(monClosingSoon.badgeLabel, "곧 마감");
+
+  const satClosingSoon = resolveClinicStatus(hours, kstDate("2026-12-12T13:15:00"));
+  assert.equal(satClosingSoon.status, "closing_soon");
+  assert.equal(satClosingSoon.badgeLabel, "곧 마감");
+});
+
+test("수요일 정기 휴진과 토요일 점심 없는 연속 진료를 판정한다", () => {
+  const hours = baseHours();
+
+  const wednesday = resolveClinicStatus(hours, kstDate("2026-12-09T11:00:00")); // 수요일
+  assert.equal(wednesday.status, "closed");
+  assert.equal(wednesday.reason, "regular_closed");
+  assert.equal(wednesday.badgeLabel, "정기 휴진");
+  assert.equal(wednesday.summary, "수요일 휴진 · 내일 오전 9:30 진료 시작");
+
+  const saturdayNoLunch = resolveClinicStatus(hours, kstDate("2026-12-12T12:50:00")); // 토요일 12:50
+  assert.equal(saturdayNoLunch.status, "open");
+  assert.equal(saturdayNoLunch.isPhoneLikelyAvailable, true);
+});
+
+test("임시 휴진 예외와 향후 7일 이내 변경 일정 예고를 반영한다", () => {
+  const hours = baseHours({
+    exceptions: [
+      { date: "2026-12-10", open: false, time: "휴진", note: "원내 세미나" },
+    ],
+  });
+
+  const dayBefore = resolveClinicStatus(hours, kstDate("2026-12-09T10:00:00"));
+  assert.equal(dayBefore.upcomingException?.date, "2026-12-10");
+  assert.match(dayBefore.upcomingException?.label ?? "", /12월 10일\(목\) 휴진 \(원내 세미나\)/);
+
+  const onExceptionDay = resolveClinicStatus(hours, kstDate("2026-12-10T11:00:00"));
+  assert.equal(onExceptionDay.status, "closed");
+  assert.equal(onExceptionDay.reason, "exception_closed");
+  assert.equal(onExceptionDay.badgeLabel, "임시 휴진");
+  assert.match(onExceptionDay.summary, /원내 세미나/);
+});
+
+test("needsVisitConfirmation 폴백 시 전화 확인 상태를 반환한다", () => {
+  const hours = baseHours({ needsVisitConfirmation: true });
+  const result = resolveClinicStatus(hours, kstDate("2026-12-07T10:30:00"));
+  assert.equal(result.status, "unknown");
+  assert.equal(result.reason, "unverified");
+  assert.equal(result.badgeLabel, "전화 확인");
+  assert.equal(result.isPhoneLikelyAvailable, false);
+});
+
+test("법정 공휴일은 자동 휴진으로 판정하고 exceptions 정상진료가 우선한다", () => {
+  const hours = baseHours();
+
+  // 2026-12-25 (금요일, 성탄절)
+  const christmas = resolveClinicStatus(hours, kstDate("2026-12-25T11:00:00"));
+  assert.equal(christmas.status, "closed");
+  assert.equal(christmas.reason, "holiday");
+  assert.equal(christmas.badgeLabel, "공휴일 휴진");
+  assert.equal(christmas.holidayName, "성탄절");
+  assert.match(christmas.summary, /성탄절 휴진/);
+
+  // 2026-03-02 (월요일, 삼일절 대체공휴일)
+  const subHoliday = resolveClinicStatus(hours, kstDate("2026-03-02T11:00:00"));
+  assert.equal(subHoliday.status, "closed");
+  assert.equal(subHoliday.reason, "holiday");
+  assert.equal(subHoliday.holidayName, "삼일절 대체공휴일");
+
+  // 공휴일 전날(12/24)에는 다가오는 일정으로 성탄절 예고
+  const eve = resolveClinicStatus(hours, kstDate("2026-12-24T10:00:00"));
+  assert.equal(eve.upcomingException?.date, "2026-12-25");
+  assert.match(eve.upcomingException?.label ?? "", /성탄절 휴진/);
+
+  // 공휴일에 단축진료 예외를 등록하면 exceptions가 우선
+  const openOnHolidayHours = baseHours({
+    exceptions: [{ date: "2026-12-25", open: true, time: "09:30 - 13:30", note: "성탄절 오전 진료" }],
+  });
+  const openOnHoliday = resolveClinicStatus(openOnHolidayHours, kstDate("2026-12-25T11:00:00"));
+  assert.equal(openOnHoliday.status, "open");
+  assert.equal(openOnHoliday.isPhoneLikelyAvailable, true);
+});
+
+test("긴급 공지 statusOverride가 자동 진료 상태를 덮어쓰고 만료 시 복귀한다", () => {
+  const hours = baseHours();
+  const mondayOpen = kstDate("2026-12-07T10:30:00");
+
+  const forcedClosed = resolveClinicStatus(hours, mondayOpen, {
+    emergencyNotice: {
+      message: "원내 사정으로 오늘 조기 마감합니다.",
+      expiresAt: "2026-12-07T23:59:00+09:00",
+      statusOverride: "closed",
+    },
+  });
+  assert.equal(forcedClosed.status, "closed");
+  assert.equal(forcedClosed.reason, "emergency_closed");
+  assert.equal(forcedClosed.badgeLabel, "임시 휴진");
+  assert.equal(forcedClosed.isPhoneLikelyAvailable, false);
+
+  const forcedHidden = resolveClinicStatus(hours, mondayOpen, {
+    emergencyNotice: {
+      message: "점심시간이 임시 변경되었습니다.",
+      expiresAt: "2026-12-07T15:00:00+09:00",
+      statusOverride: "hide",
+    },
+  });
+  assert.equal(forcedHidden.reason, "emergency_hidden");
+  assert.equal(forcedHidden.hideBadge, true);
+
+  const expiredNotice = resolveClinicStatus(hours, mondayOpen, {
+    emergencyNotice: {
+      message: "이미 만료된 공지",
+      expiresAt: "2026-12-07T09:00:00+09:00",
+      statusOverride: "closed",
+    },
+  });
+  assert.equal(expiredNotice.status, "open");
+});
+
+test("KST 새벽(UTC 전날) 경계에서도 KST 기준 날짜와 요일로 판정한다", () => {
+  const hours = baseHours();
+  // 2026-12-09 01:30 KST === 2026-12-08 16:30 UTC (화요일이 아닌 수요일 정기 휴진이어야 함)
+  const kstEarlyWednesday = resolveClinicStatus(hours, new Date("2026-12-08T16:30:00Z"));
+  assert.equal(kstEarlyWednesday.todayYmd, "2026-12-09");
+  assert.equal(kstEarlyWednesday.todayWeekdayKo, "수요일");
+  assert.equal(kstEarlyWednesday.reason, "regular_closed");
+});
+
+test("기존 getClinicStatus 헬퍼는 하위 호환 형식을 유지한다", () => {
+  const hours = baseHours();
+  const lunch = getClinicStatus(hours, kstDate("2026-12-07T13:30:00"));
+  assert.equal(lunch.status, "lunch");
+  assert.equal(lunch.message, "점심시간 · 오후 2:00 진료 재개");
+});

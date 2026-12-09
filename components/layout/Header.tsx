@@ -8,6 +8,8 @@ import { Phone, Settings } from "lucide-react";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { MobileMenuButton, MobileMenuPanel, useMobileNavigation } from "@/components/layout/MobileNavigation";
 import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
+import { MobileMenuStatusCard } from "@/components/clinic-status/MobileMenuStatusCard";
+import { HeaderStatusPopover } from "@/components/clinic-status/HeaderStatusPopover";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
 import { STAFF_HOME, STAFF_POSTS } from "@/lib/admin-access";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
@@ -136,7 +138,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
           </div>
 
           {/* 데스크톱 네비게이션 */}
-          <nav className="hidden items-center gap-8 lg:flex" aria-label="메인 메뉴">
+          <nav className="hidden items-center gap-6 lg:flex xl:gap-7" aria-label="메인 메뉴">
             {NAV_ITEMS.map((item) => {
               const isActive =
                 item.href === "/"
@@ -158,16 +160,19 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
                 </Link>
               );
             })}
-            <TrackedAnchor
-              href={clinic.phoneHref}
-              event="header_phone_click"
-              properties={{ cta_location: "header_desktop", page_type: "global" }}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
-              aria-label={`전화 상담 ${clinic.phone}`}
-            >
-              <Phone size={16} aria-hidden="true" />
-              {clinic.phone}
-            </TrackedAnchor>
+            <div className="flex items-center gap-2.5">
+              <TrackedAnchor
+                href={clinic.phoneHref}
+                event="header_phone_click"
+                properties={{ cta_location: "header_desktop", page_type: "global" }}
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--color-primary-dark)] md:text-base"
+                aria-label={`전화 상담 ${clinic.phone}`}
+              >
+                <Phone size={16} aria-hidden="true" />
+                {clinic.phone}
+              </TrackedAnchor>
+              <HeaderStatusPopover />
+            </div>
           </nav>
 
           {/* 모바일: 전화번호 + 햄버거 버튼 */}
@@ -193,11 +198,12 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
 
         {!isReviewPage && (
           <MobileMenuPanel menu={mobileMenu} pathname={pathname} onNavigate={handleNavClick}>
+            <MobileMenuStatusCard />
             <TrackedAnchor
               href={clinic.phoneHref}
               event="header_phone_click"
               properties={{ cta_location: "mobile_menu_phone", page_type: "global" }}
-              className="mt-4 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-3 text-base font-medium text-white"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-3 text-base font-medium text-white"
               aria-label={`전화 상담 ${clinic.phone}`}
             >
               <Phone size={18} aria-hidden="true" />

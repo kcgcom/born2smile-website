@@ -33,10 +33,16 @@ export function shouldSkipCapture() {
 }
 
 let articleContext: (() => AnalyticsProps | null) | null = null;
+let clinicStatusContext: (() => AnalyticsProps | null) | null = null;
 
 export function registerArticleAnalytics(read: () => AnalyticsProps | null) {
   articleContext = read;
   return () => { if (articleContext === read) articleContext = null; };
+}
+
+export function registerClinicStatusAnalytics(read: () => AnalyticsProps | null) {
+  clinicStatusContext = read;
+  return () => { if (clinicStatusContext === read) clinicStatusContext = null; };
 }
 
 export function getAnalyticsSessionId(): string | null {
@@ -59,7 +65,9 @@ export function captureEvent(event: string, properties: AnalyticsProps = {}, opt
   if (shouldSkipCapture()) return false;
 
   const page = getAnalyticsPage(window.location.pathname);
+  const clinicStatusProps = clinicStatusContext?.() ?? null;
   const compacted = compactProperties({
+    ...clinicStatusProps,
     ...properties,
     ...page,
     // List reactions target another post, not the current page.
