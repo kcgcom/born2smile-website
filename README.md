@@ -13,7 +13,7 @@
 | 데이터베이스 | Supabase (PostgreSQL with RLS) |
 | 인증 | Supabase Auth (원장 Google 로그인, 직원 이메일·비밀번호 로그인) |
 | 분석 | GA4 Data API, Search Console API, 네이버 DataLab/검색광고 API, PostHog |
-| 모니터링 | Sentry |
+| 모니터링 | Sentry, Checkly |
 | 배포 | Vercel (Edge Network + Serverless Functions) |
 | 패키지 매니저 | pnpm 12 |
 
