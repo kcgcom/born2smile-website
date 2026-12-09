@@ -20,15 +20,13 @@ export function ContactCtaCards({
     ? "대표전화"
     : visibleStatus.status === "closing_soon"
       ? `대표전화 · ${visibleStatus.summary}`
-      : visibleStatus.reason === "before_open" && visibleStatus.isPhoneLikelyAvailable
-        ? `대표전화 · 지금 전화 예약 가능 (${visibleStatus.summary})`
-        : visibleStatus.isPhoneLikelyAvailable
-          ? "당일 진료·닫힌 시간대도 전화 예약 가능"
-          : visibleStatus.status === "lunch"
-            ? `현재 점심시간 · ${visibleStatus.summary}`
-            : visibleStatus.nextOpenLabel
-              ? `현재 ${visibleStatus.badgeLabel} · ${visibleStatus.nextOpenLabel}`
-              : `현재 ${visibleStatus.badgeLabel} · 방문 전 전화 확인`;
+      : visibleStatus.isPhoneLikelyAvailable
+        ? "당일 진료·닫힌 시간대도 전화 예약 가능"
+        : visibleStatus.status === "lunch"
+          ? `현재 점심시간 · ${visibleStatus.summary}`
+          : visibleStatus.nextOpenLabel
+            ? `현재 ${visibleStatus.badgeLabel} · ${visibleStatus.nextOpenLabel}`
+            : `현재 ${visibleStatus.badgeLabel} · 방문 전 전화 확인`;
 
   return (
     <div className="flex flex-col gap-2.5 md:gap-3">

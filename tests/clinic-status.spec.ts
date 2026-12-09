@@ -62,14 +62,15 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(ctaNote).toContainText("네이버 예약은 24시간 가능합니다");
   });
 
-  test("오전 9시~9시 30분에는 진료 전이지만 전화 예약 가능 안내를 표시한다", async ({ page }) => {
+  test("오전 9시~9시 30분에는 준비 중 상태와 진료 시작 시각을 표시한다", async ({ page }) => {
     await page.clock.install({ time: new Date("2026-12-07T09:05:00+09:00") }); // 월요일 오전 9:05
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/contact");
 
-    await expect(page.getByTestId("header-status-trigger")).toContainText("진료 전");
-    await expect(page.getByTestId("contact-booking-priority-badge")).toHaveCount(0);
-    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("지금 전화 예약 가능");
+    await expect(page.getByTestId("header-status-trigger")).toContainText("준비 중");
+    await expect(page.getByTestId("contact-booking-priority-badge")).toBeVisible();
+    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("현재 준비 중 · 오늘 오전 9:30 진료 시작");
+    await expect(page.getByTestId("contact-phone-status-hint")).not.toContainText("전화 예약 가능");
   });
 
   test("화요일 야간진료에는 야간진료 배지와 푸터 오늘 요일 강조를 표시한다", async ({ page }) => {

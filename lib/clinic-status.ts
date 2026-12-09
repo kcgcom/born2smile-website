@@ -18,8 +18,8 @@ const SHORT_WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"] as co
 /** 진료 마감 임박 안내 기준 (분) */
 export const CLOSING_SOON_MINUTES = 30;
 
-/** 진료 시작 전 직원 전화 응대 시작 기준 (분, 09:30 시작 기준 09:00) */
-export const PHONE_PRE_OPEN_MINUTES = 30;
+/** 진료 시작 전 준비 중 표시 기준 (분, 09:30 시작 기준 09:00) */
+export const PREPARE_BEFORE_OPEN_MINUTES = 30;
 
 function toMinutes(hhmm: string): number {
   const [hours, minutes] = hhmm.split(":").map(Number);
@@ -33,6 +33,7 @@ export type ClinicStatusReason =
   | "night_open"
   | "closing_soon"
   | "lunch"
+  | "preparing"
   | "before_open"
   | "after_close"
   | "regular_closed"
@@ -429,12 +430,12 @@ export function resolveClinicStatus(
 
     const startText = `오늘 ${formatKoreanTime(nextIntervalToday.opens)} 진료 시작`;
     const minutesUntilOpen = toMinutes(nextIntervalToday.opens) - toMinutes(time);
-    const isPhoneLikelyAvailable =
-      minutesUntilOpen > 0 && minutesUntilOpen <= PHONE_PRE_OPEN_MINUTES;
+    const isPreparing =
+      minutesUntilOpen > 0 && minutesUntilOpen <= PREPARE_BEFORE_OPEN_MINUTES;
     return {
       status: "closed",
-      reason: "before_open",
-      badgeLabel: "진료 전",
+      reason: isPreparing ? "preparing" : "before_open",
+      badgeLabel: isPreparing ? "준비 중" : "진료 종료",
       summary: startText,
       message: startText,
       todayYmd: ymd,
@@ -446,7 +447,7 @@ export function resolveClinicStatus(
       nextOpenLabel: startText,
       upcomingException,
       hideBadge: false,
-      isPhoneLikelyAvailable,
+      isPhoneLikelyAvailable: false,
     };
   }
 
@@ -524,7 +525,7 @@ export function resolveClinicStatus(
   return {
     status: "closed",
     reason: "after_close",
-    badgeLabel: "진료 마감",
+    badgeLabel: "진료 종료",
     summary: nextOpenLabel,
     message: nextOpenLabel,
     todayYmd: ymd,

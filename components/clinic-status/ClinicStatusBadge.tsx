@@ -18,8 +18,7 @@ export function getStatusTone(detail: ClinicStatusDetail): StatusTone {
   const isAmber =
     detail.status === "closing_soon"
     || detail.status === "lunch"
-    || detail.reason === "exception_closed"
-    || detail.reason === "emergency_closed";
+    || detail.reason === "preparing";
 
   if (detail.status === "open") {
     return {
@@ -39,6 +38,16 @@ export function getStatusTone(detail: ClinicStatusDetail): StatusTone {
       text: "text-amber-800",
       subtle: "border-amber-200/90 bg-amber-50/90 text-amber-900",
       dark: "border-amber-500/30 bg-amber-500/15 text-amber-200",
+    };
+  }
+
+  if (detail.status === "closed") {
+    return {
+      dot: "bg-rose-500",
+      onPrimaryDot: "bg-rose-300",
+      text: "text-rose-700",
+      subtle: "border-rose-200/80 bg-rose-50/85 text-rose-800",
+      dark: "border-rose-500/30 bg-rose-500/15 text-rose-300",
     };
   }
 
