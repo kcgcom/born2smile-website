@@ -95,11 +95,22 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
         본문 바로가기
       </a>
 
+      {!isReviewPage && mobileMenu.open && (
+        <div
+          aria-hidden="true"
+          data-testid="mobile-menu-backdrop"
+          onClick={() => mobileMenu.setOpen(false)}
+          className="fixed inset-0 z-[45] bg-slate-900/30 backdrop-blur-[1px] lg:hidden"
+        />
+      )}
+
       <header
         className={`fixed top-0 left-0 right-0 z-50 flex max-h-dvh flex-col transition-[background-color,border-color,box-shadow] duration-150 ${
-          isScrolled
-            ? "bg-[var(--surface)]/95 shadow-sm backdrop-blur-sm border-b border-[var(--color-gold-light)]/30"
-            : "bg-transparent"
+          mobileMenu.open
+            ? "bg-[var(--surface)]"
+            : isScrolled
+              ? "bg-[var(--surface)]/95 shadow-sm backdrop-blur-sm border-b border-[var(--color-gold-light)]/30"
+              : "bg-transparent"
         }`}
       >
         <div className="w-full shrink-0 px-4 md:px-6">
@@ -137,15 +148,15 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
             )}
           </div>
 
-          {/* 전역 진료상태 (모바일·태블릿: 우측 정렬 / 데스크톱 lg+: 로고 옆 배치로 nav 위치 고정) */}
+          {/* 전역 진료상태 (모바일·태블릿: 우측 정렬, 메뉴 열림 시 중복 숨김 / 데스크톱 lg+: 로고 옆 배치) */}
           {!isReviewPage && (
-            <div className="ml-auto shrink-0 lg:mr-auto lg:ml-1">
+            <div className={`ml-auto shrink-0 lg:mr-auto lg:ml-1 ${mobileMenu.open ? "hidden lg:block" : ""}`}>
               <HeaderStatusPopover clinic={clinic} />
             </div>
           )}
 
           {/* 데스크톱 네비게이션 + 태블릿 전화 + 모바일 메뉴 */}
-          <div className={`flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 ${isReviewPage ? "ml-auto" : ""}`}>
+          <div className={`flex shrink-0 items-center gap-1 min-[390px]:gap-1.5 ${isReviewPage || mobileMenu.open ? "ml-auto" : ""}`}>
             <nav className="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="메인 메뉴">
               {NAV_ITEMS.map((item) => {
                 const isActive =
@@ -207,24 +218,14 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
 
         {!isReviewPage && (
           <MobileMenuPanel menu={mobileMenu} pathname={pathname} onNavigate={handleNavClick}>
-            <MobileMenuStatusCard onNavigate={() => mobileMenu.setOpen(false)} />
-            <TrackedAnchor
-              href={clinic.phoneHref}
-              event="header_phone_click"
-              properties={{ cta_location: "mobile_menu_phone", page_type: "global" }}
-              className="mt-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[var(--color-primary)] px-5 py-3 text-base font-medium text-white"
-              aria-label={`전화 상담 ${clinic.phone}`}
-            >
-              <Phone size={18} aria-hidden="true" />
-              전화 상담 {clinic.phone}
-            </TrackedAnchor>
+            <MobileMenuStatusCard clinic={clinic} onNavigate={() => mobileMenu.setOpen(false)} />
             {showAdminEntry && (
               <Link
                 href={adminHref}
-                className="mt-3 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[var(--border)] bg-slate-900 px-5 py-3 text-base font-medium text-white"
+                className="mt-2.5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 motion-reduce:transition-none md:self-start"
                 onClick={() => mobileMenu.setOpen(false)}
               >
-                <Settings size={18} aria-hidden="true" />
+                <Settings size={16} aria-hidden="true" />
                 관리자 페이지
               </Link>
             )}
