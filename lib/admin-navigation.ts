@@ -88,11 +88,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
             exact: true,
           },
           { href: "/admin/content/trends", label: "트렌드" },
-          {
-            href: "/admin/content/strategy/actions",
-            label: "추천 작업",
-            matchPaths: ["/admin/content/strategy/reevaluation-review"],
-          },
         ],
       },
       {

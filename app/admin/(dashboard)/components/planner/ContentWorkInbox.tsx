@@ -74,8 +74,7 @@ export function ContentWorkInbox() {
     try {
       const result = await mutate(`/api/admin/content-planner/${encodeURIComponent(item.id)}`, "PUT", { status, baseUpdatedAt: item.updatedAt });
       if (!result.error) {
-        const reevaluation = result.data?.sourceSnapshot.reevaluation as { status?: string } | undefined;
-        setNotice(reevaluation?.status === "awaiting-content-change" ? "완료 처리했지만 콘텐츠 변경이 확인되지 않았습니다. 반영 결과를 확인해 주세요." : `작업을 ${STATUS_LABELS[status]} 상태로 변경했습니다.`);
+        setNotice(`작업을 ${STATUS_LABELS[status]} 상태로 변경했습니다.`);
       }
       tasks.refetch();
     } finally { setSaving(null); }

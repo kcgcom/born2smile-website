@@ -10,18 +10,8 @@ import {
 } from "../../lib/admin-naver-datalab-keywords";
 import { getRelatedTreatmentId } from "../../lib/blog";
 import type { BlogPost } from "../../lib/blog/types";
-import { applyConceptReviewBaseline, type ConceptReviewBaseline, type ConceptReviewSeed } from "../../lib/content-coverage/concept-review";
-import {
-  assessConceptSatisfaction,
-  type ConceptSearchResolution,
-  type ProvisionalConceptStatus,
-} from "../../lib/content-coverage/concept-satisfaction";
 import { buildEvidenceSnapshot } from "../../lib/content-coverage/evidence";
-import conceptReviewBaselineJson from "../../lib/content-coverage/generated/concept-review-baseline.json";
-import conceptReviewSeedJson from "../../lib/content-coverage/generated/concept-review-seed.json";
-import conceptSearchResolutionJson from "../../lib/content-coverage/generated/concept-search-resolution.json";
-import { COVERAGE_TOPIC_SPECS } from "../../lib/content-coverage/topic-specs";
-import type { ContentDocument, CoverageTopicSpec, EvidenceSnapshot, EvidenceUnit } from "../../lib/content-coverage/types";
+import type { ContentDocument, EvidenceSnapshot, EvidenceUnit } from "../../lib/content-coverage/types";
 import { taskProposalSchema } from "../../lib/content-tasks";
 import { getTodayKST } from "../../lib/date";
 import { TREATMENT_DETAILS } from "../../lib/treatments";
@@ -177,52 +167,6 @@ export interface FullCoverageAuditReport {
     needsClinicalReview: number;
     actionableCount: number;
   };
-}
-
-export const benchmarkConceptJudgmentSchema = z.object({
-  conceptId: z.string().trim().min(1),
-  status: z.enum(["covered", "partial", "missing"]),
-  confidence: z.enum(["high", "medium", "low"]),
-  summary: z.string().trim().min(5).max(500),
-  evidenceCitations: z.array(evidenceCitationSchema).max(5),
-  reasoning: z.string().trim().min(5).max(600),
-});
-
-export const benchmarkTopicResponseSchema = z.object({
-  topicSpecId: z.string().trim().min(1),
-  concepts: z.array(benchmarkConceptJudgmentSchema).min(1),
-});
-
-export interface BenchmarkConceptComparison {
-  topicSpecId: string;
-  topicLabel: string;
-  conceptId: string;
-  conceptLabel: string;
-  baselineStatus: ProvisionalConceptStatus;
-  predictedStatus: "covered" | "partial" | "missing";
-  exactMatch: boolean;
-  overestimated: boolean;
-  underestimated: boolean;
-  confidence: "high" | "medium" | "low";
-  citationCount: number;
-  warnings: string[];
-  summary: string;
-  reasoning: string;
-}
-
-export interface BenchmarkReport {
-  schemaVersion: "lightweight-coverage-benchmark-v1";
-  generatedAt: string;
-  model: string;
-  totalConcepts: number;
-  exactMatches: number;
-  exactMatchRate: number;
-  baselineMissingCount: number;
-  missingDetectedCount: number;
-  missingRecallRate: number;
-  overestimatedCount: number;
-  underestimatedCount: number;
-  comparisons: BenchmarkConceptComparison[];
 }
 
 export type TaskProposalPayload = z.infer<typeof taskProposalSchema>;
@@ -489,61 +433,6 @@ export function buildCategoryAuditBundle(
   };
 }
 
-export function buildBenchmarkTopicBundle(
-  spec: CoverageTopicSpec,
-  snapshot: EvidenceSnapshot,
-): {
-  spec: CoverageTopicSpec;
-  directDocuments: BundleDocument[];
-  crossCategoryHits: BundleUnitExcerpt[];
-} {
-  const category = spec.searchTopicKey.split(":")[0] as KeywordCategorySlug;
-  const mappedBlogCategory = getBlogCategoryForKeywordTopic(category, spec.searchTopicKey.split(":")[1] ?? "");
-  const primaryTreatmentId = spec.actionPolicy.primaryTargetPath.startsWith("/treatments/")
-    ? spec.actionPolicy.primaryTargetPath.slice("/treatments/".length)
-    : getRelatedTreatmentId(mappedBlogCategory);
-
-  const directDocuments: BundleDocument[] = [];
-  const directDocIds = new Set<string>();
-
-  for (const doc of snapshot.documents) {
-    if (doc.sourceType === "treatment") {
-      if (primaryTreatmentId && doc.id === `treatment:${primaryTreatmentId}`) {
-        const serialized = serializeDocument(doc, false);
-        if (serialized) {
-          directDocuments.push(serialized);
-          directDocIds.add(doc.id);
-        }
-      } else if (category === "dental-choice") {
-        const faqOnly = serializeDocument(doc, true);
-        if (faqOnly) directDocuments.push(faqOnly);
-      }
-      continue;
-    }
-
-    if (doc.sourceType === "blog-post" && doc.category === mappedBlogCategory) {
-      const serialized = serializeDocument(doc, false);
-      if (serialized) {
-        directDocuments.push(serialized);
-        directDocIds.add(doc.id);
-      }
-    }
-  }
-
-  const phrases = [
-    spec.label,
-    ...spec.userQuestions,
-    ...spec.concepts.flatMap((concept) => [
-      concept.label,
-      ...(concept.retrievalHints?.identityPhrases ?? []),
-      ...(concept.retrievalHints?.contextPhrases ?? []),
-    ]),
-  ];
-  const crossCategoryHits = collectCrossCategoryHits(snapshot, directDocIds, phrases, 35);
-
-  return { spec, directDocuments, crossCategoryHits };
-}
-
 function formatBundleDocumentsForPrompt(
   directDocuments: BundleDocument[],
   crossCategoryHits: BundleUnitExcerpt[],
@@ -628,66 +517,6 @@ export function buildCategoryAuditPrompt(bundle: CategoryAuditBundle): string {
           recommendedAction: "update-treatment-page | add-faq | update-blog | create-blog | no-action",
           recommendedTargetPath: bundle.defaultTargetPath,
           rationale: "왜 이 판정과 조치를 권장하는지 구체적 근거",
-        },
-      ],
-    }, null, 2),
-  ].join("\n");
-}
-
-export function buildBenchmarkPrompt(
-  spec: CoverageTopicSpec,
-  directDocuments: BundleDocument[],
-  crossCategoryHits: BundleUnitExcerpt[],
-): string {
-  const conceptsText = spec.concepts.map((concept, index) => {
-    const criteriaText = concept.criteria
-      .map((criterion) => `    - ${criterion.label}: ${criterion.description}`)
-      .join("\n");
-    return `${index + 1}. conceptId: "${concept.id}" | 이름: ${concept.label} (${concept.importance})\n  - 설명: ${concept.description}\n  - 세부 기준:\n${criteriaText}`;
-  }).join("\n");
-
-  return [
-    "당신은 한국 치과 웹사이트의 콘텐츠 커버리지 정밀 감사자입니다.",
-    "제공된 사이트 원문만 근거로 삼아, 아래 주제의 각 세부 개념이 현재 사이트에 얼마나 충족되어 있는지 판정하세요.",
-    "",
-    "### 엄격한 판정 규칙",
-    "1. **제외 범위를 엄격히 지키세요**: 아래 제외 대상(예: 다른 진료·다른 환자군·단순 언급·요약문만 있는 경우)은 충족 근거로 인정하지 마세요.",
-    "2. **판정 기준**:",
-    "   - `covered`: 해당 개념을 직접적이고 실질적으로 설명하는 본문/FAQ 근거가 1건 이상 있음(글의 소개 요약문만으로는 `covered` 불가).",
-    "   - `partial`: 해당 개념과 관련된 언급이나 일부 기준의 보조 근거만 있고, 범위가 좁거나 핵심 기준이 빠져 있어 단독으로 충분하지 않음.",
-    "   - `missing`: 제공된 사이트 원문 전체에서 해당 개념을 직접 설명하는 명시적 근거가 없음.",
-    "3. **엄격함 원칙**: 단어만 스쳐 지나가거나 인접 주제의 일반론(예: 일반 치통, 어금니 치료, 성인 외상)은 해당 개념을 충족하지 않으므로 과대평가하지 마세요.",
-    "4. 반드시 제공된 `[documentId]`와 `path`만 `evidenceCitations`에 인용하세요.",
-    "5. 출력은 반드시 유효한 JSON 객체 하나만 반환하세요.",
-    "",
-    `### 주제: ${spec.label} (${spec.id})`,
-    `- 주제 설명: ${spec.description}`,
-    `- 명시적 제외 범위: ${spec.exclusions.join(" / ")}`,
-    "",
-    "### 평가 개념 목록",
-    conceptsText,
-    "",
-    formatBundleDocumentsForPrompt(directDocuments, crossCategoryHits),
-    "",
-    "### 출력 JSON 스키마",
-    JSON.stringify({
-      topicSpecId: spec.id,
-      concepts: [
-        {
-          conceptId: "입력의 conceptId와 정확히 일치",
-          status: "covered | partial | missing",
-          confidence: "high | medium | low",
-          summary: "해당 개념의 현재 사이트 커버리지 요약",
-          evidenceCitations: [
-            {
-              documentId: "제공된 documentId",
-              path: "제공된 path",
-              heading: "섹션 소제목",
-              excerpt: "핵심 근거 인용",
-              strength: "direct | supporting",
-            },
-          ],
-          reasoning: "판정 이유 (왜 covered/partial/missing인지, 제외 범위 해당 여부 포함)",
         },
       ],
     }, null, 2),
@@ -934,102 +763,6 @@ export function summarizeFullAudit(
   };
 }
 
-function statusRank(status: "covered" | "partial" | "missing" | "not-evaluated"): number {
-  if (status === "covered") return 2;
-  if (status === "partial") return 1;
-  return 0;
-}
-
-export function getBaselineConceptTruth() {
-  const seed = conceptReviewSeedJson as unknown as ConceptReviewSeed;
-  const baseline = conceptReviewBaselineJson as unknown as ConceptReviewBaseline;
-  const reviewed = applyConceptReviewBaseline(seed, baseline);
-  const satisfaction = assessConceptSatisfaction(
-    COVERAGE_TOPIC_SPECS,
-    reviewed,
-    conceptSearchResolutionJson as ConceptSearchResolution,
-  );
-  return satisfaction.results;
-}
-
-export function evaluateBenchmarkResults(
-  predictionsByTopic: ReadonlyMap<string, z.infer<typeof benchmarkTopicResponseSchema>>,
-  validDocIdsByTopic: ReadonlyMap<string, ReadonlyMap<string, string>>,
-  meta: { generatedAt: string; model: string },
-): BenchmarkReport {
-  const baselineResults = getBaselineConceptTruth();
-  const comparisons: BenchmarkConceptComparison[] = [];
-
-  for (const spec of COVERAGE_TOPIC_SPECS) {
-    const predictedTopic = predictionsByTopic.get(spec.id);
-    const validDocs = validDocIdsByTopic.get(spec.id) ?? new Map<string, string>();
-    const predictedByConcept = new Map(
-      (predictedTopic?.concepts ?? []).map((item) => [item.conceptId, item]),
-    );
-
-    for (const concept of spec.concepts) {
-      const truth = baselineResults.find(
-        (entry) => entry.topicSpecId === spec.id && entry.conceptId === concept.id,
-      );
-      if (!truth) continue;
-
-      const predicted = predictedByConcept.get(concept.id);
-      const warnings: string[] = [];
-      let validCitations = 0;
-      if (predicted) {
-        for (const citation of predicted.evidenceCitations) {
-          if (validDocs.has(citation.documentId)) validCitations++;
-          else warnings.push(`미존재 인용: ${citation.documentId}`);
-        }
-      } else {
-        warnings.push("LLM 응답 누락");
-      }
-
-      const predictedStatus = predicted?.status ?? "missing";
-      const exactMatch = truth.provisionalStatus === predictedStatus;
-      const overestimated = statusRank(predictedStatus) > statusRank(truth.provisionalStatus);
-      const underestimated = statusRank(predictedStatus) < statusRank(truth.provisionalStatus);
-
-      comparisons.push({
-        topicSpecId: spec.id,
-        topicLabel: spec.label,
-        conceptId: concept.id,
-        conceptLabel: concept.label,
-        baselineStatus: truth.provisionalStatus,
-        predictedStatus,
-        exactMatch,
-        overestimated,
-        underestimated,
-        confidence: predicted?.confidence ?? "low",
-        citationCount: validCitations,
-        warnings,
-        summary: predicted?.summary ?? "응답 누락",
-        reasoning: predicted?.reasoning ?? "",
-      });
-    }
-  }
-
-  const totalConcepts = comparisons.length;
-  const exactMatches = comparisons.filter((item) => item.exactMatch).length;
-  const baselineMissing = comparisons.filter((item) => item.baselineStatus === "missing");
-  const missingDetected = baselineMissing.filter((item) => item.predictedStatus === "missing").length;
-
-  return {
-    schemaVersion: "lightweight-coverage-benchmark-v1",
-    generatedAt: meta.generatedAt,
-    model: meta.model,
-    totalConcepts,
-    exactMatches,
-    exactMatchRate: totalConcepts === 0 ? 0 : Number((exactMatches / totalConcepts).toFixed(3)),
-    baselineMissingCount: baselineMissing.length,
-    missingDetectedCount: missingDetected,
-    missingRecallRate: baselineMissing.length === 0 ? 1 : Number((missingDetected / baselineMissing.length).toFixed(3)),
-    overestimatedCount: comparisons.filter((item) => item.overestimated).length,
-    underestimatedCount: comparisons.filter((item) => item.underestimated).length,
-    comparisons,
-  };
-}
-
 function actionToItemType(action: SubGroupAuditResult["recommendedAction"]): TaskProposalPayload["itemType"] {
   if (action === "update-treatment-page") return "page";
   if (action === "add-faq") return "faq";
@@ -1234,40 +967,6 @@ export function renderAuditMarkdown(
         lines.push(`- 권장 조치: ${actionLabel(item.recommendedAction)} (\`${item.recommendedTargetPath}\`) — ${item.rationale}`);
       }
       lines.push("");
-    }
-  }
-
-  return `${lines.join("\n").trimEnd()}\n`;
-}
-
-export function renderBenchmarkMarkdown(report: BenchmarkReport): string {
-  const lines: string[] = [
-    "# 경량 커버리지 평가기 기준선 벤치마크 (기존 5개 주제 · 24개 개념)",
-    "",
-    `- 생성 시각: ${report.generatedAt}`,
-    `- 평가 모델: \`${report.model}\``,
-    `- 정확 일치율: **${(report.exactMatchRate * 100).toFixed(1)}%** (${report.exactMatches}/${report.totalConcepts})`,
-    `- 공백(\`missing\`) 탐지 재현율: **${(report.missingRecallRate * 100).toFixed(1)}%** (${report.missingDetectedCount}/${report.baselineMissingCount})`,
-    `- 과대평가(\`missing/partial → covered\` 등): **${report.overestimatedCount}건**`,
-    `- 과소평가(\`covered → partial/missing\` 등): **${report.underestimatedCount}건**`,
-    "",
-    "| 주제 | 개념 | 기준선 | 경량 예측 | 일치 | 신뢰도 | 인용수 | 요약 |",
-    "|---|---|---|---|---|---|---:|---|",
-  ];
-
-  for (const row of report.comparisons) {
-    const matchIcon = row.exactMatch ? "O" : row.overestimated ? "과대" : "과소";
-    lines.push(
-      `| ${row.topicLabel} | ${row.conceptLabel} (\`${row.conceptId}\`) | \`${row.baselineStatus}\` | \`${row.predictedStatus}\` | ${matchIcon} | ${row.confidence} | ${row.citationCount} | ${row.summary.replace(/\|/g, "/")} |`,
-    );
-  }
-
-  const diffs = report.comparisons.filter((row) => !row.exactMatch);
-  if (diffs.length > 0) {
-    lines.push("", "## 불일치 상세 분석", "");
-    for (const diff of diffs) {
-      lines.push(`- **${diff.topicLabel} / ${diff.conceptLabel}** (기준: \`${diff.baselineStatus}\` → 예측: \`${diff.predictedStatus}\`)`);
-      lines.push(`  - 판정 근거: ${diff.reasoning}`);
     }
   }
 

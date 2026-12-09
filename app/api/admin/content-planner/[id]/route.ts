@@ -2,7 +2,6 @@ import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { mapPlannerRow, updatePlannerItemSchema } from "@/lib/content-planner";
-import { cancelContentReevaluation, requestContentReevaluation, withContentReevaluationState } from "@/lib/content-coverage/reevaluation-store";
 import { taskWorkflow } from "@/lib/content-tasks";
 import { loadTask, saveTask, TaskError, taskConflict, taskFailure } from "@/lib/content-tasks-server";
 
@@ -39,10 +38,7 @@ export async function PUT(
     const sourceSnapshot = parsed.data.status ? { ...previous.source_snapshot, taskWorkflow: { ...workflow, proposalPending: false, claimHash: undefined, leaseExpiresAt: null, requestId: undefined, requestHash: undefined } } : previous.source_snapshot;
     const data = await saveTask(previous, { ...updates, source_snapshot: sourceSnapshot });
     const item = mapPlannerRow(data);
-    const reevaluation = parsed.data.status === "published"
-      ? await requestContentReevaluation(item, auth.email)
-      : parsed.data.status !== undefined ? await cancelContentReevaluation(item, auth.email) : null;
-    return Response.json({ data: withContentReevaluationState(item, reevaluation) }, { headers: HEADERS });
+    return Response.json({ data: item }, { headers: HEADERS });
   } catch (error) {
     if (error instanceof TaskError) return taskFailure(error);
     Sentry.captureException(error);

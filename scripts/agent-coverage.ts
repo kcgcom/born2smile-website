@@ -4,13 +4,9 @@ import { loadEnvFile } from "node:process";
 import { KEYWORD_CATEGORY_SLUGS, type KeywordCategorySlug } from "../lib/admin-naver-datalab-keywords";
 import { BLOG_POSTS_SNAPSHOT } from "../lib/blog/generated/posts-snapshot";
 import type { BlogPost } from "../lib/blog/types";
-import { COVERAGE_TOPIC_SPECS } from "../lib/content-coverage/topic-specs";
 import { getTodayKST } from "../lib/date";
 import { validateBaseUrl } from "./agent/context";
 import {
-  benchmarkTopicResponseSchema,
-  buildBenchmarkPrompt,
-  buildBenchmarkTopicBundle,
   buildCategoryAuditBundle,
   buildCategoryAuditPrompt,
   buildTaskProposals,
@@ -18,11 +14,9 @@ import {
   categoryAuditResponseSchema,
   createSiteEvidenceSnapshot,
   DEFAULT_GEMINI_MODEL,
-  evaluateBenchmarkResults,
   extractDemandByTopic,
   parseCategoryArg,
   renderAuditMarkdown,
-  renderBenchmarkMarkdown,
   summarizeFullAudit,
   validateAndNormalizeCategoryAudit,
   type CategoryAuditBundle,
@@ -38,7 +32,6 @@ const HELP = `사용법: pnpm agent:coverage [옵션]
   --all                   9개 택소노미 카테고리(59개 서브그룹) 전체 평가
   --category <slug,...>   지정 카테고리만 평가 (예: implant 또는 implant,orthodontics)
                           허용: ${KEYWORD_CATEGORY_SLUGS.join(", ")}
-  --benchmark             기존 5개 주제(24개 개념) 사람 검토 기준선 대비 정확도 벤치마크
   --apply-results <json>  에이전트가 평가한 결과 JSON을 검증·정규화해 리포트 생성 (--bundle 필수)
 
 실행 옵션:
@@ -170,7 +163,7 @@ async function main() {
 
   const flags = new Set<string>();
   const values = new Map<string, string>();
-  const booleanFlags = new Set(["--all", "--benchmark", "--bundle-only", "--skip-demand", "--propose", "--propose-check"]);
+  const booleanFlags = new Set(["--all", "--bundle-only", "--skip-demand", "--propose", "--propose-check"]);
   const valueFlags = new Set(["--category", "--model", "--output", "--base-url", "--max-proposals", "--prompts-dir", "--apply-results", "--bundle"]);
 
   for (let i = 0; i < argv.length; i++) {
@@ -190,13 +183,12 @@ async function main() {
     values.set(key, value);
   }
 
-  const isBenchmark = flags.has("--benchmark");
   const isAll = flags.has("--all");
   const rawCategory = values.get("--category");
   const applyResultsPath = values.get("--apply-results");
-  const modeCount = [isBenchmark, isAll, Boolean(rawCategory), Boolean(applyResultsPath)].filter(Boolean).length;
+  const modeCount = [isAll, Boolean(rawCategory), Boolean(applyResultsPath)].filter(Boolean).length;
   if (modeCount !== 1) {
-    throw new Error("--all, --category, --benchmark, --apply-results 중 정확히 하나를 지정하세요.");
+    throw new Error("--all, --category, --apply-results 중 정확히 하나를 지정하세요.");
   }
 
   const bundleOnly = flags.has("--bundle-only");
@@ -215,9 +207,6 @@ async function main() {
   }
   if (bundleOnly && (propose || proposeCheck)) {
     throw new Error("--bundle-only는 --propose / --propose-check와 함께 사용할 수 없습니다.");
-  }
-  if (isBenchmark && (propose || proposeCheck)) {
-    throw new Error("--benchmark 모드에서는 --propose를 사용할 수 없습니다.");
   }
 
   const maxProposals = Number(values.get("--max-proposals") ?? "5");
@@ -305,72 +294,6 @@ async function main() {
 
   const posts = BLOG_POSTS_SNAPSHOT as unknown as BlogPost[];
   const snapshot = createSiteEvidenceSnapshot(posts, generatedAt, asOfDateKst);
-
-  if (isBenchmark) {
-    const bundles = COVERAGE_TOPIC_SPECS.map((spec) => buildBenchmarkTopicBundle(spec, snapshot));
-    const outputJson = resolveSafeOutputPath(values.get("--output"), "benchmark");
-    mkdirSync(dirname(outputJson), { recursive: true });
-
-    if (bundleOnly) {
-      writeFileSync(outputJson, `${JSON.stringify({ generatedAt, asOfDateKst, bundles }, null, 2)}\n`, { flag: "wx" });
-      let promptFiles: string[] | undefined;
-      if (promptsDirRaw) {
-        const promptsDir = resolveSafeDirPath(promptsDirRaw);
-        mkdirSync(promptsDir, { recursive: true });
-        promptFiles = bundles.map((entry) => {
-          const filePath = join(promptsDir, `prompt-bench-${entry.spec.id}.txt`);
-          writeFileSync(filePath, buildBenchmarkPrompt(entry.spec, entry.directDocuments, entry.crossCategoryHits));
-          return relative(process.cwd(), filePath);
-        });
-      }
-      console.log(JSON.stringify({ mode: "benchmark-bundle", topics: bundles.length, output: relative(process.cwd(), outputJson), promptFiles }));
-      return;
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error("GEMINI_API_KEY가 설정되지 않았습니다.");
-
-    const predictions = new Map<string, ReturnType<typeof benchmarkTopicResponseSchema.parse>>();
-    const validDocMaps = new Map<string, Map<string, string>>();
-
-    for (const entry of bundles) {
-      const validDocs = new Map<string, string>();
-      for (const doc of entry.directDocuments) validDocs.set(doc.documentId, doc.path);
-      for (const hit of entry.crossCategoryHits) validDocs.set(hit.documentId, hit.path);
-      validDocMaps.set(entry.spec.id, validDocs);
-
-      const prompt = buildBenchmarkPrompt(entry.spec, entry.directDocuments, entry.crossCategoryHits);
-      const response = await callGeminiJson({
-        prompt,
-        schema: benchmarkTopicResponseSchema,
-        apiKey,
-        model,
-      });
-      predictions.set(entry.spec.id, response);
-    }
-
-    const report = evaluateBenchmarkResults(predictions, validDocMaps, { generatedAt, model });
-    const markdown = renderBenchmarkMarkdown(report);
-    const outputMd = outputJson.replace(/\.json$/, ".md");
-    writeFileSync(outputJson, `${JSON.stringify(report, null, 2)}\n`, { flag: "wx" });
-    writeFileSync(outputMd, markdown, { flag: "wx" });
-    writeFileSync(resolve(".tmp/coverage-audit/latest-benchmark.json"), `${JSON.stringify(report, null, 2)}\n`);
-    writeFileSync(resolve(".tmp/coverage-audit/latest-benchmark.md"), markdown);
-
-    console.log(JSON.stringify({
-      mode: "benchmark",
-      model,
-      totalConcepts: report.totalConcepts,
-      exactMatches: report.exactMatches,
-      exactMatchRate: report.exactMatchRate,
-      missingRecallRate: report.missingRecallRate,
-      overestimatedCount: report.overestimatedCount,
-      underestimatedCount: report.underestimatedCount,
-      outputJson: relative(process.cwd(), outputJson),
-      outputMd: relative(process.cwd(), outputMd),
-    }));
-    return;
-  }
 
   const categories: KeywordCategorySlug[] = isAll ? [...KEYWORD_CATEGORY_SLUGS] : parseCategoryArg(rawCategory!);
   let demandStatus: "ready" | "skipped" | "unavailable" = "skipped";

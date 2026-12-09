@@ -5,19 +5,14 @@ import { resolve } from "node:path";
 import { KEYWORD_CATEGORY_SLUGS } from "../lib/admin-naver-datalab-keywords";
 import { BLOG_POSTS_SNAPSHOT } from "../lib/blog/generated/posts-snapshot";
 import type { BlogPost } from "../lib/blog/types";
-import { COVERAGE_TOPIC_SPECS } from "../lib/content-coverage/topic-specs";
 import { taskProposalSchema } from "../lib/content-tasks";
 import {
-  buildBenchmarkTopicBundle,
   buildCategoryAuditBundle,
   buildTaskProposals,
   createSiteEvidenceSnapshot,
-  evaluateBenchmarkResults,
   extractDemandByTopic,
-  getBaselineConceptTruth,
   parseCategoryArg,
   renderAuditMarkdown,
-  renderBenchmarkMarkdown,
   summarizeFullAudit,
   validateAndNormalizeCategoryAudit,
 } from "./agent/coverage-audit";
@@ -170,48 +165,7 @@ assert.equal(
 const auditMd = renderAuditMarkdown(fullReport, proposals);
 assert.equal(auditMd.includes("서울본치과 콘텐츠 커버리지 경량 감사 리포트"), true);
 
-// 6. 기존 5개 주제(24개 개념) 기준선 벤치마크 계산 검증
-const baselineTruth = getBaselineConceptTruth();
-assert.equal(baselineTruth.length, 24, "기준선 개념 수는 24개여야 합니다.");
-const benchmarkBundles = COVERAGE_TOPIC_SPECS.map((spec) => buildBenchmarkTopicBundle(spec, snapshot));
-const perfectPredictions = new Map(
-  COVERAGE_TOPIC_SPECS.map((spec) => [
-    spec.id,
-    {
-      topicSpecId: spec.id,
-      concepts: spec.concepts.map((concept) => {
-        const truth = baselineTruth.find((t) => t.topicSpecId === spec.id && t.conceptId === concept.id)!;
-        const status = truth.provisionalStatus === "not-evaluated" ? "missing" : truth.provisionalStatus;
-        return {
-          conceptId: concept.id,
-          status,
-          confidence: "high" as const,
-          summary: "기준선 회귀 검증 요약",
-          evidenceCitations: [],
-          reasoning: "기준선 회귀 검증 근거",
-        };
-      }),
-    },
-  ]),
-);
-const validDocIdsByTopic = new Map(
-  benchmarkBundles.map((entry) => [
-    entry.spec.id,
-    new Map([
-      ...entry.directDocuments.map((d) => [d.documentId, d.path] as const),
-      ...entry.crossCategoryHits.map((h) => [h.documentId, h.path] as const),
-    ]),
-  ]),
-);
-const benchmarkReport = evaluateBenchmarkResults(perfectPredictions, validDocIdsByTopic, {
-  generatedAt,
-  model: "mock-model",
-});
-assert.equal(benchmarkReport.exactMatchRate, 1, "완벽 예측의 정확 일치율은 1이어야 합니다.");
-assert.equal(benchmarkReport.missingRecallRate, 1, "완벽 예측의 공백 재현율은 1이어야 합니다.");
-assert.equal(renderBenchmarkMarkdown(benchmarkReport).includes("100.0%"), true);
-
-// 7. CLI --help, --bundle-only --prompts-dir 및 --apply-results 오프라인 실행 검증
+// 6. CLI --help, --bundle-only --prompts-dir 및 --apply-results 오프라인 실행 검증
 const stamp = Date.now();
 const tempOut = resolve(`.tmp/coverage-audit/verify-bundle-${stamp}.json`);
 const tempPromptsDir = resolve(`.tmp/coverage-audit/verify-prompts-${stamp}`);
@@ -270,6 +224,5 @@ console.log(JSON.stringify({
   categories: bundles.length,
   totalSubGroups,
   publishedDocuments: snapshot.documents.length,
-  benchmarkConcepts: baselineTruth.length,
   verifiedProposalKey: proposals[0].proposalKey,
 }, null, 2));

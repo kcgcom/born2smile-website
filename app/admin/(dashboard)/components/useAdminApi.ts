@@ -114,7 +114,7 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
   const slow = isSlowEndpoint(endpoint);
   const keepPrevious = shouldKeepPreviousData(endpoint);
   const freshAnalytics = needsFreshAnalytics(endpoint);
-  const revalidateOnVisit = endpoint === "/api/admin/content-coverage/actions" || isPageSpeedSummary(endpoint);
+  const revalidateOnVisit = isPageSpeedSummary(endpoint);
   const cached = useMemo(() => slow ? getSessionData<T>(endpoint) : undefined, [endpoint, slow]);
   const [lastResponse, setLastResponse] = useState<{ endpoint: string; at: number } | null>(null);
 

@@ -986,7 +986,7 @@ test("관리자 진입 주소는 쿠키 유무에 따라 렌더링 전에 이동
 test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await setup(page);
-  await page.route(/\/api\/admin\/(content-coverage|naver-datalab|naver-searchad|keyword-taxonomy)\//, route =>
+  await page.route(/\/api\/admin\/(naver-datalab|naver-searchad|keyword-taxonomy)\//, route =>
     route.fulfill({ status: 503, json: { message: "메뉴 검증용 조회 차단" } }));
   await page.goto("/admin/content/posts/new");
   const menu = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
@@ -1015,16 +1015,12 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await expect(contentBtn).toHaveAttribute("aria-current", "location");
   await expect(analyticsBtn).not.toHaveAttribute("aria-current", /.+/);
   const researchNav = page.getByRole("navigation", { name: "기획 세부 화면", exact: true });
-  const action = researchNav.getByRole("link", { name: "추천 작업", exact: true });
-  await expect(researchNav.getByRole("link")).toHaveText(["기회 분석", "트렌드", "추천 작업"]);
+  await expect(researchNav.getByRole("link")).toHaveText(["기회 분석", "트렌드"]);
   await expect(researchNav.getByRole("link", { name: "기회 분석", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(researchNav).toHaveCSS("grid-template-columns", /^\S+ \S+ \S+$/);
+  await expect(researchNav).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
   await researchNav.getByRole("link", { name: "트렌드", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/trends");
   await expect(researchNav.getByRole("link", { name: "트렌드", exact: true })).toHaveAttribute("aria-current", "page");
-  await action.click();
-  await expect(page).toHaveURL("/admin/content/strategy/actions");
-  await expect(action).toHaveAttribute("aria-current", "page");
   await expect(researchNav.locator('[aria-current="page"]')).toHaveCount(1);
 
   await contentBtn.click();
@@ -1032,10 +1028,6 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await expect(page).toHaveURL("/admin/content/tasks");
   await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("");
   await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("all");
-
-  await page.goto("/admin/content/strategy/reevaluation-review");
-  await expect(action).toHaveAttribute("aria-current", "page");
-  await expect(contentBtn).toHaveAttribute("aria-current", "location");
 });
 
 test("게시물 관리에서 발행된 글을 먼저 보고 초안과 예약 글도 찾는다", async ({ page }) => {
@@ -1585,41 +1577,6 @@ test("콘텐츠 관리자는 초안을 저장해 원장에게 검토를 요청�
   await page.getByRole("button", { name: "저장 후 검토 요청", exact: true }).click();
   await expect(page).toHaveURL("/staff/posts", { timeout: 15_000 });
   expect(actions).toEqual(["save", "review"]);
-});
-
-test("콘텐츠 행동추천에서 두 검토 화면으로 이동한다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page);
-  await page.route("**/api/admin/content-coverage/actions", route => route.fulfill({ json: { data: {
-    recommendations: [],
-    assessmentInput: { version: "test", adminOverrideCount: 0, completedReevaluationCount: 0 },
-    stats: { reviewsPending: 0, ready: 0, blocked: 0, promoted: 0, reevaluationPending: 0 },
-    valueAudit: {
-      volumeCoverage: 0,
-      stats: { scored: 0, total: 0, average: null, median: null, minimum: null, maximum: null, now: 0, next: 0, watch: 0, rankSensitive: 0 },
-      warnings: [],
-      items: [],
-    },
-    topicExpansion: { eligibleCount: 0, recommended: [], manualReview: [] },
-  } } }));
-  await page.route("**/api/admin/content-coverage/*review", route => route.fulfill({
-    status: 503, json: { message: "검토 화면 이동 확인" },
-  }));
-
-  await page.goto("/admin/content/strategy/actions");
-  await expect(page.getByRole("link", { name: "개념별 근거 검토" })).toHaveCount(0);
-  await page.getByRole("link", { name: "변경 후 재평가", exact: true }).click();
-  await expect(page).toHaveURL("/admin/content/strategy/reevaluation-review");
-  await expect(page.getByText("검토 화면 이동 확인", { exact: true })).toBeVisible();
-
-  await page.route("**/api/admin/content-coverage/reevaluation-review", route => route.fulfill({
-    json: { data: { states: [], topics: [], stats: { pending: 0, needsReview: 0, completed: 0, failed: 0 } } },
-  }));
-  await page.reload();
-  const inbox = page.getByRole("link", { name: "콘텐츠 작업함", exact: true });
-  await expect(inbox).toHaveAttribute("href", "/admin/content/tasks");
-  await inbox.click();
-  await expect(page).toHaveURL("/admin/content/tasks");
 });
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
@@ -2189,24 +2146,12 @@ for (const width of [1280, 1440, 2560]) {
 test("1024px 사이드바 환경에서 주요 관리자 화면이 가로 넘침 없이 표시된다", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await setup(page);
-  await page.route("**/api/admin/content-coverage/actions", route => route.fulfill({ json: { data: {
-    recommendations: [],
-    assessmentInput: { version: "test", adminOverrideCount: 0, completedReevaluationCount: 0 },
-    stats: { reviewsPending: 0, ready: 0, blocked: 0, promoted: 0, reevaluationPending: 0 },
-    valueAudit: {
-      volumeCoverage: 0,
-      stats: { scored: 0, total: 0, average: null, median: null, minimum: null, maximum: null, now: 0, next: 0, watch: 0, rankSensitive: 0 },
-      warnings: [],
-      items: [],
-    },
-    topicExpansion: { eligibleCount: 0, recommended: [], manualReview: [] },
-  } } }));
   await page.route("**/api/admin/site-config/schedule", route => route.fulfill({ json: { data: { publishDays: [1, 3, 5] } } }));
   for (const path of [
     "/admin/operations/search",
     "/admin/content/posts",
     "/admin/content/schedule",
-    "/admin/content/strategy/actions",
+    "/admin/content/tasks",
     "/admin/system/overview",
   ]) {
     await page.goto(path);
