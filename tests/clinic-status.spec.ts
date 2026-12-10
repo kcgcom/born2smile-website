@@ -59,7 +59,7 @@ test.describe("현재 진료 상태 안내", () => {
 
     await expect(page.getByTestId("header-status-trigger")).toContainText("점심시간");
     await expect(page.getByTestId("contact-booking-priority-badge")).toBeVisible();
-    await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("진료시간 중");
+    await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("전화로 예약을 도와드리겠습니다.");
     await expect(page.getByTestId("contact-phone-status-hint")).toContainText("현재 점심시간 · 오후 2:00 진료 재개");
 
     await page.getByTestId("header-status-trigger").click();

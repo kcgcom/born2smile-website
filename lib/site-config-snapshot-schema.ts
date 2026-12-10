@@ -4,6 +4,7 @@ import { z } from "zod";
 const clinic = z.object({
   name: z.string(), nameEn: z.string(), slogan: z.string(), phone: z.string(),
   address: z.string(), addressShort: z.string(), neighborhood: z.string(),
+  landmarks: z.string(),
   businessNumber: z.string(), representative: z.string(),
 }).partial();
 const links = z.object({

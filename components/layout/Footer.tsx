@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Instagram, MessageCircle, BookOpen, MapPin, Star, ExternalLink, Phone, CalendarCheck } from "lucide-react";
-import { GOOGLE_REVIEW, NAVER_BOOKING_URL, NAVER_REVIEW } from "@/lib/constants";
+import { GOOGLE_REVIEW, NAVER_BOOKING_URL, NAVER_REVIEW, splitClinicLandmarks } from "@/lib/constants";
 import { TrackedAnchor } from "@/components/analytics/TrackedAnchor";
 import { FooterHoursList } from "@/components/clinic-status/FooterHoursList";
 import { FooterLayout } from "@/components/layout/FooterLayout";
@@ -10,6 +10,7 @@ export function Footer({ clinic, hours, links }: {
   clinic: ResolvedSiteClinic; hours: PublicSiteHours; links: SiteLinks;
 }) {
   const footerClinicName = clinic.name === "서울본치과" ? "서울본치과의원" : clinic.name;
+  const landmarkLines = splitClinicLandmarks(clinic.landmarks);
 
   return (
     <FooterLayout>
@@ -67,8 +68,11 @@ export function Footer({ clinic, hours, links }: {
                   <span>{clinic.address}</span>
                 )}
               </li>
-              <li className="text-gray-400 text-base md:text-sm">한강센트럴자이 아파트 101동 대각선</li>
-              <li className="text-gray-400 text-base md:text-sm">커피빈(김포장기DT점) 맞은편</li>
+              {landmarkLines.map((line, index) => (
+                <li key={`${line}-${index}`} className="text-gray-400 text-base md:text-sm">
+                  {line}
+                </li>
+              ))}
               {links.naverMap && (
                 <li className="pt-1">
                   <TrackedAnchor

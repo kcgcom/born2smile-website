@@ -12,6 +12,7 @@ const FIXTURES = {
     address: "경기도 김포시 테스트로 123, 테스트빌딩 2층 진료실 201호",
     addressShort: "김포",
     neighborhood: "김포",
+    landmarks: "테스트 아파트 101동 대각선\n테스트 카페 맞은편",
     representative: "테스트",
     businessNumber: "000-00-00000",
     insurancePhone: "070-1234-5678",
@@ -586,6 +587,8 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   const [nameBox, phoneBox] = await Promise.all([clinicName.boundingBox(), clinicPhone.boundingBox()]);
   expect(phoneBox!.y).toBeGreaterThanOrEqual(nameBox!.y + nameBox!.height);
   await expect(card.getByText(FIXTURES.clinic.address, { exact: true })).toBeVisible();
+  await expect(card.getByText("테스트 아파트 101동 대각선", { exact: true })).toBeVisible();
+  await expect(card.getByText("테스트 카페 맞은편", { exact: true })).toBeVisible();
   await expect(card.getByText("보험서류 기입정보", { exact: true })).toHaveCount(0);
   await expect(card.getByText(FIXTURES.clinic.representative, { exact: true })).toBeVisible();
   await expect(card.getByText(FIXTURES.clinic.businessNumber, { exact: true })).toBeVisible();
@@ -626,6 +629,7 @@ test("모바일 설정은 병원 정보와 진료시간을 바로 보여주고 �
   await edit.click();
   await expect(card.getByText("보험서류 기입정보", { exact: true })).toBeVisible();
   await expect(card.getByRole("textbox", { name: "병원명", exact: true })).toHaveValue("테스트 치과");
+  await expect(card.getByRole("textbox", { name: "오시는 길 안내", exact: true })).toHaveValue(FIXTURES.clinic.landmarks);
   await expect(card.getByRole("textbox", { name: "사업자번호", exact: true })).toHaveValue(FIXTURES.clinic.businessNumber);
   await expect(card.getByRole("textbox", { name: "대표자", exact: true })).toHaveValue(FIXTURES.clinic.representative);
   await expect(card.getByRole("textbox", { name: "보험서류 전화번호", exact: true })).toHaveValue(FIXTURES.clinic.insurancePhone);

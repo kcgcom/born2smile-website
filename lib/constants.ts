@@ -11,6 +11,7 @@ type ClinicBase = {
   address: string;
   addressShort: string;
   neighborhood: string;
+  landmarks: string;
   businessNumber: string;
   representative: string;
 };
@@ -84,11 +85,20 @@ export const CLINIC_BASE: ClinicBase = {
   address: "경기도 김포시 태장로 820, 엠프라자 2층 (장기동)",
   addressShort: "김포시 태장로 820, 엠프라자 2층",
   neighborhood: "한강신도시 장기동",
+  landmarks: "한강센트럴자이 아파트 101동 대각선\n커피빈(김포장기DT점) 맞은편",
   businessNumber: "647-18-00478", // 사업자등록번호
   representative: "김창균", // 대표자
 };
 
 export const CLINIC = enrichClinicWithContact(CLINIC_BASE);
+
+export function splitClinicLandmarks(landmarks: string | undefined): string[] {
+  if (!landmarks) return [];
+  return landmarks
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
 
 // 보험서류(치과보험 진료확인서) 인쇄 전용 기본값 — 공개 페이지·스냅샷에 포함하지 않는다.
 export const CLINIC_INSURANCE_BASE: ClinicInsuranceFields = {

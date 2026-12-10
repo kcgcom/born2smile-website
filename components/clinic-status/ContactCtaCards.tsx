@@ -40,9 +40,7 @@ export function ContactCtaCards({
           className="mt-1 shrink-0 text-[var(--color-primary)]"
         />
         <span>
-          {isAfterHours
-            ? "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 진료시간 중 아래 전화로 연락 주시면 예약을 도와드리겠습니다."
-            : "원하시는 시간이 닫혀 있거나 당일 진료가 필요하실 경우 아래 전화로 연락 주시면 예약을 도와드리겠습니다."}
+          원하시는 시간이 닫혀 있거나 당일 진료가 필요하시면 전화로 예약을 도와드리겠습니다.
         </span>
       </p>
 

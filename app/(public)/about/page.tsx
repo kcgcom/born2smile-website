@@ -7,7 +7,6 @@ import {
   Briefcase,
   Clock,
   MapPin,
-  Phone,
   Wind,
   Syringe,
   ScanLine,
@@ -15,12 +14,12 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { CLINIC, DOCTORS, STAFF, BASE_URL } from "@/lib/constants";
-import { getSiteClinic, getSiteHours } from "@/lib/site-config-supabase";
+import { getSiteClinic, getSiteHours, getSiteLinks } from "@/lib/site-config-supabase";
 import { getBreadcrumbJsonLd, getDoctorJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
-import { KakaoMap } from "@/components/ui/KakaoMap";
+import { ClinicDirections } from "@/components/ui/ClinicDirections";
 
 
 export const metadata: Metadata = {
@@ -52,9 +51,10 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutPage() {
-  const [clinic, hours] = await Promise.all([
+  const [clinic, hours, links] = await Promise.all([
     getSiteClinic(),
     getSiteHours(),
+    getSiteLinks(),
   ]);
   const doctor = DOCTORS[0];
 
@@ -390,48 +390,19 @@ export default async function AboutPage() {
             </div>
 
             {/* 오시는 길 */}
-            <div>
+            <div className="flex flex-col">
               <h2 className="font-headline mb-6 flex items-center gap-2 text-2xl font-bold text-[var(--foreground)]">
                 <MapPin size={24} className="text-[var(--color-primary)]" />
                 오시는 길
               </h2>
-
-              {/* 카카오맵 */}
-              <KakaoMap
-                className="mb-6 aspect-[4/3]"
-                clinicName={clinic.name}
-                clinicAddress={clinic.address}
+              <ClinicDirections
+                clinic={clinic}
+                links={links}
+                pageType="about"
+                ctaLocation="about_map"
+                surface="white"
+                className="flex-1"
               />
-
-              <div className="space-y-3 text-base">
-                <div className="flex items-start gap-3">
-                  <MapPin
-                    size={18}
-                    className="mt-0.5 shrink-0 text-[var(--color-primary)]"
-                  />
-                  <div>
-                    <span className="text-[var(--foreground)]">{clinic.address}</span>
-                    <p className="mt-1 text-sm text-[var(--muted)]">
-                      한강센트럴자이 아파트 101동 대각선
-                      <br />
-                      커피빈(김포장기DT점) 맞은편
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <Phone
-                    size={18}
-                    className="mt-0.5 shrink-0 text-[var(--color-primary)]"
-                  />
-                  <a
-                    href={clinic.phoneHref}
-                    aria-label={`전화 상담 ${clinic.phone}`}
-                    className="-my-2.5 inline-flex min-h-11 items-center font-medium text-[var(--color-primary)]"
-                  >
-                    {clinic.phone}
-                  </a>
-                </div>
-              </div>
             </div>
           </div>
         </div>

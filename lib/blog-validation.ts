@@ -175,6 +175,7 @@ export const siteClinicSchema = z.object({
   address: z.string().max(200),
   addressShort: z.string().max(100),
   neighborhood: z.string().max(50),
+  landmarks: z.string().max(300).optional(),
   businessNumber: z.string().max(20),
   representative: z.string().max(50),
   insurancePhone: optionalInsurancePhoneSchema.optional(),

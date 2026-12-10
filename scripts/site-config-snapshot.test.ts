@@ -40,6 +40,7 @@ test("expiry refreshes all settings in one request and strips private keys", () 
         type: "clinic",
         data: {
           name: "테스트 치과",
+          landmarks: "한강센트럴자이 아파트 101동 대각선\n커피빈(김포장기DT점) 맞은편",
           insurancePhone: "070-0000-0000",
           licenseNumber: "99999",
           institutionNumber: "8888-7777",
@@ -56,6 +57,10 @@ test("expiry refreshes all settings in one request and strips private keys", () 
   assert.equal(result, "refreshed"); assert.equal(calls, 1);
   const content = await readFile(output, "utf8");
   assert.deepEqual(JSON.parse(content).data.hours, { notice: "진료 안내", exceptions: [] });
+  assert.equal(
+    JSON.parse(content).data.clinic.landmarks,
+    "한강센트럴자이 아파트 101동 대각선\n커피빈(김포장기DT점) 맞은편",
+  );
   assert.equal(content.includes("must-not-save"), false);
   assert.equal(content.includes("fake-test-key"), false);
   assert.equal(content.includes("070-0000-0000"), false);
@@ -193,6 +198,7 @@ test("public getters and save guards make zero HTTP requests in fixture mode", a
       settings.getSiteClinic(), settings.getSiteClinicDraft(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteSchedule(),
     ]);
     assert.equal(typeof clinic.name, "string");
+    assert.equal(typeof clinic.landmarks, "string");
     assert.equal("licenseNumber" in clinic, false);
     assert.equal("institutionNumber" in clinic, false);
     assert.equal("insurancePhone" in clinic, false);
