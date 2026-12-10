@@ -229,12 +229,26 @@ export function renderSingleBlock(
     }
     case "table":
       return (
-        <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
-          <table className="w-full text-sm text-left">
+        <div className="rounded-2xl border border-[var(--border)] md:overflow-x-auto">
+          <div className="divide-y divide-[var(--border)] md:hidden">
+            {block.rows.map((row, rowIndex) => (
+              <dl key={rowIndex} className="space-y-3 px-4 py-4 text-sm leading-relaxed break-keep [overflow-wrap:anywhere]">
+                {row.map((cell, columnIndex) => (
+                  <div key={columnIndex}>
+                    <dt className={columnIndex === 0 ? "sr-only" : "font-medium text-[var(--muted)]"}>
+                      {block.headers[columnIndex] || `${columnIndex + 1}번째 항목`}
+                    </dt>
+                    <dd className={columnIndex === 0 ? "text-base font-semibold" : undefined}>{cell}</dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </div>
+          <table className="hidden w-full text-sm text-left md:table">
             <thead className="bg-blue-50 text-[var(--foreground)]">
               <tr>
                 {block.headers.map((header, i) => (
-                  <th key={i} className="px-4 py-3 font-semibold whitespace-nowrap">
+                  <th key={i} scope="col" className="px-4 py-3 font-semibold whitespace-nowrap">
                     {header}
                   </th>
                 ))}

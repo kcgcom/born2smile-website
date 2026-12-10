@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Lock, Move } from "lucide-react";
 import { CLINIC, MAP } from "@/lib/constants";
 
 interface MapPoint {
@@ -15,9 +16,16 @@ declare global {
         load: (callback: () => void) => void;
         Map: new (
           container: HTMLElement,
-          options: { center: unknown; level: number }
+          options: {
+            center: unknown;
+            level: number;
+            draggable?: boolean;
+            scrollwheel?: boolean;
+          }
         ) => {
           setCenter: (latlng: unknown) => void;
+          setDraggable: (draggable: boolean) => void;
+          setZoomable: (zoomable: boolean) => void;
           getProjection: () => {
             containerPointFromCoords: (latlng: unknown) => MapPoint;
             coordsFromContainerPoint: (point: MapPoint) => unknown;
@@ -60,7 +68,10 @@ declare global {
 interface KakaoMapProps {
   className?: string;
   zoomLevel?: number;
+  markerOffsetX?: number;
+  mobileMarkerOffsetX?: number;
   markerOffsetY?: number;
+  mobileMarkerOffsetY?: number;
   showZoomControl?: boolean;
   labelPlacement?: "above" | "right";
   clinicName?: string;
@@ -82,20 +93,47 @@ const KAKAO_APP_KEY = (
 ).trim();
 const hasKey = !!KAKAO_APP_KEY;
 
+const TOUCH_OR_NARROW_QUERY = "(pointer: coarse), (max-width: 767px)";
+
+function subscribeTouchOrNarrow(callback: () => void) {
+  const mq = window.matchMedia(TOUCH_OR_NARROW_QUERY);
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getTouchOrNarrowSnapshot() {
+  return window.matchMedia(TOUCH_OR_NARROW_QUERY).matches;
+}
+
+function getTouchOrNarrowServerSnapshot() {
+  return false;
+}
+
 export function KakaoMap({
   className = "",
   zoomLevel = MAP.zoomLevel,
+  markerOffsetX = 0,
+  mobileMarkerOffsetX = 0,
   markerOffsetY = 0,
+  mobileMarkerOffsetY = markerOffsetY,
   showZoomControl = false,
   labelPlacement = "above",
   clinicName = CLINIC.name,
   clinicAddress = CLINIC.address,
 }: KakaoMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<InstanceType<Window["kakao"]["maps"]["Map"]> | null>(null);
   const zoomBy = useRef<((step: number) => void) | null>(null);
   const [error, setError] = useState(!hasKey);
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasMarker, setHasMarker] = useState(false);
+  const [isUnlocked, setIsUnlocked] = useState(false);
+  const isTouchOrNarrow = useSyncExternalStore(
+    subscribeTouchOrNarrow,
+    getTouchOrNarrowSnapshot,
+    getTouchOrNarrowServerSnapshot,
+  );
+  const isLocked = isTouchOrNarrow && !isUnlocked;
 
   useEffect(() => {
     if (!KAKAO_APP_KEY || error || !mapRef.current) return;
@@ -123,19 +161,32 @@ export function KakaoMap({
         const { kakao } = window;
         const fallbackCoords = new kakao.maps.LatLng(MAP.lat, MAP.lng);
 
+        const initialTouchOrNarrow = window.matchMedia(TOUCH_OR_NARROW_QUERY).matches;
         const map = new kakao.maps.Map(container, {
           center: fallbackCoords,
           level: zoomLevel,
+          draggable: !initialTouchOrNarrow,
+          scrollwheel: false,
         });
+        mapInstanceRef.current = map;
 
         const infoContent = `<div style="padding:5px 10px;font-size:15px;font-weight:600;white-space:nowrap;">${escapeHtml(clinicName)}</div>`;
 
         const createMarker = (position: unknown) => {
           map.setCenter(position);
-          if (markerOffsetY) {
+          const effectiveMarkerOffsetX = initialTouchOrNarrow
+            ? mobileMarkerOffsetX
+            : markerOffsetX;
+          const effectiveMarkerOffsetY = initialTouchOrNarrow
+            ? mobileMarkerOffsetY
+            : markerOffsetY;
+          if (effectiveMarkerOffsetX || effectiveMarkerOffsetY) {
             const projection = map.getProjection();
             const point = projection.containerPointFromCoords(position);
-            const center = new kakao.maps.Point(point.x, point.y - container.clientHeight * markerOffsetY);
+            const center = new kakao.maps.Point(
+              point.x - container.clientWidth * effectiveMarkerOffsetX,
+              point.y - container.clientHeight * effectiveMarkerOffsetY,
+            );
             map.setCenter(projection.coordsFromContainerPoint(center));
           }
 
@@ -150,7 +201,7 @@ export function KakaoMap({
           if (labelPlacement === "right") {
             const label = document.createElement("div");
             label.className =
-              "ml-4 -translate-y-6 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-sm";
+              "ml-4 -translate-y-1 rounded-md border border-gray-300 bg-white px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-gray-900 shadow-sm";
             label.textContent = clinicName;
 
             new kakao.maps.CustomOverlay({
@@ -165,7 +216,7 @@ export function KakaoMap({
 
           const infoWindow = new kakao.maps.InfoWindow({
             content: infoContent,
-            disableAutoPan: markerOffsetY !== 0,
+            disableAutoPan: effectiveMarkerOffsetX !== 0 || effectiveMarkerOffsetY !== 0,
           });
           infoWindow.open(map, marker);
         };
@@ -191,7 +242,26 @@ export function KakaoMap({
         queueMicrotask(() => setError(true));
       }
     }
-  }, [clinicAddress, clinicName, error, labelPlacement, markerOffsetY, showZoomControl, zoomLevel]);
+  }, [
+    clinicAddress,
+    clinicName,
+    error,
+    labelPlacement,
+    markerOffsetX,
+    mobileMarkerOffsetX,
+    markerOffsetY,
+    mobileMarkerOffsetY,
+    showZoomControl,
+    zoomLevel,
+  ]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.setDraggable(!isLocked);
+    // 데스크톱에서는 마우스 휠 스크롤 트랩을 막고, 모바일은 잠금 해제 시 핀치 줌 허용
+    map.setZoomable(isTouchOrNarrow ? !isLocked : false);
+  }, [isLoaded, isLocked, isTouchOrNarrow]);
 
   if (error) {
     return (
@@ -215,17 +285,22 @@ export function KakaoMap({
 
   return (
     <div
-      role={showZoomControl ? "group" : "img"}
+      role={showZoomControl || isTouchOrNarrow ? "group" : "img"}
       aria-label={`${clinicName} 위치 지도 - ${clinicAddress}`}
       className={`relative isolate rounded-2xl border border-gray-200 ${className}`}
     >
-      <div ref={mapRef} className="absolute inset-0 overflow-hidden rounded-[inherit]" />
+      <div
+        ref={mapRef}
+        className={`absolute inset-0 overflow-hidden rounded-[inherit] ${isLocked ? "pointer-events-none" : ""}`}
+      />
       {showZoomControl && hasMarker && (
-        <div className="absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col divide-y divide-gray-200 rounded-lg border border-gray-300 bg-white text-gray-900 shadow-sm">
+        <div
+          className="absolute top-3 right-3 z-10 flex flex-col gap-2 text-gray-900"
+        >
           <button
             type="button"
             aria-label="지도 확대"
-            className="size-11 rounded-t-lg text-xl hover:bg-gray-100"
+            className="size-11 rounded-full border border-gray-300 bg-white/75 text-xl text-gray-900 shadow-sm backdrop-blur-sm hover:bg-white/85"
             onClick={() => zoomBy.current?.(-1)}
           >
             +
@@ -233,12 +308,31 @@ export function KakaoMap({
           <button
             type="button"
             aria-label="지도 축소"
-            className="size-11 rounded-b-lg text-xl hover:bg-gray-100"
+            className="size-11 rounded-full border border-gray-300 bg-white/75 text-xl text-gray-900 shadow-sm backdrop-blur-sm hover:bg-white/85"
             onClick={() => zoomBy.current?.(1)}
           >
             −
           </button>
         </div>
+      )}
+      {isLoaded && isTouchOrNarrow && (
+        <button
+          type="button"
+          aria-label={isLocked ? "지도 움직이기" : "지도 고정"}
+          aria-pressed={!isLocked}
+          onClick={() => setIsUnlocked((prev) => !prev)}
+          className={`absolute right-3 bottom-3 z-10 inline-flex size-11 items-center justify-center rounded-full border shadow-sm transition-colors motion-reduce:transition-none ${
+            isLocked
+              ? "border-gray-300 bg-white/75 text-[var(--foreground)] backdrop-blur-sm hover:bg-white/85"
+              : "border-[var(--color-primary)]/80 bg-[var(--color-primary)]/75 text-white backdrop-blur-sm hover:bg-[var(--color-primary)]/85"
+          }`}
+        >
+          {isLocked ? (
+            <Move size={17} aria-hidden="true" />
+          ) : (
+            <Lock size={17} aria-hidden="true" />
+          )}
+        </button>
       )}
       {!isLoaded && (
         <div className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-gray-50 text-gray-400">

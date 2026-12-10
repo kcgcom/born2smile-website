@@ -4,6 +4,27 @@ import type { BlogBlock } from "../lib/blog/types";
 import { BLOG_POSTS_SNAPSHOT } from "../lib/blog/generated/posts-snapshot";
 
 const ARTICLE = "/blog/prosthetics/swallowed-dental-prosthesis-what-to-do";
+const SENSITIVITY_ARTICLE = "/blog/restorative/cold-sensitivity-after-cavity-treatment";
+
+test("비교표는 모바일에서 상황별로 읽히고 데스크톱에서는 열을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(SENSITIVITY_ARTICLE);
+
+  const table = page.locator("[data-blog-reading-root] table");
+  const comparison = table.locator("..");
+  const mobileRows = comparison.locator("dl");
+  await expect(table).toBeHidden();
+  await expect(mobileRows.first()).toBeVisible();
+  await expect(mobileRows.first().locator("dt")).toHaveText(["상황", "느낌", "이렇게 해보세요"]);
+  expect(await comparison.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+    await comparison.evaluate((element) => element.clientWidth),
+  );
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(mobileRows.first()).toBeHidden();
+  await expect(table.getByRole("columnheader")).toHaveText(["상황", "느낌", "이렇게 해보세요"]);
+  expect(await mobileRows.locator("dd").allTextContents()).toEqual(await table.getByRole("cell").allTextContents());
+});
 
 test.describe("블로그 목차", () => {
   test("서버가 보낸 목차는 JS 실행 전부터 데스크톱에서 펼쳐진다", async ({ browser }) => {

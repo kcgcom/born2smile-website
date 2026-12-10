@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MapPin, MessageCircle } from "lucide-react";
+import { Clock, MapPin, MessageCircle } from "lucide-react";
 import { BASE_URL } from "@/lib/constants";
 import { getOpeningHoursJsonLd } from "@/lib/opening-hours-jsonld";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
@@ -117,14 +117,18 @@ export default async function ContactPage() {
       <section className="bg-[var(--surface)] px-4 pt-0 pb-16 md:px-6 md:pt-10 md:pb-20 lg:px-8 lg:pb-24">
         <div className="container-narrow">
           <div className="grid gap-10 md:grid-cols-2">
-            {/* 진료 예약 및 상담 */}
+            {/* 진료시간 + 예약·전화 CTA */}
             <div className="flex flex-col gap-4 md:gap-6">
-              <h2 className="sr-only font-headline text-2xl font-bold text-[var(--foreground)] md:not-sr-only">
-                진료 예약 및 상담
+              <h2 className="font-headline flex items-center gap-2 text-2xl font-bold leading-snug text-[var(--foreground)] md:gap-2.5 md:text-3xl">
+                <Clock
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 text-[var(--color-gold)] md:h-7 md:w-7"
+                />
+                진료시간
               </h2>
 
               {/* 진료시간 */}
-              <ClinicHoursCard hours={hours} />
+              <ClinicHoursCard hours={hours} showHeading={false} />
 
               <ContactCtaCards clinic={clinic} />
 
@@ -155,11 +159,10 @@ export default async function ContactPage() {
 
             {/* 오시는 길 + 지도 */}
             <div className="flex flex-col gap-6">
-              <h2 className="font-headline text-2xl font-bold text-[var(--foreground)]">
+              <h2 className="font-headline flex items-center gap-2 text-2xl font-bold leading-snug text-[var(--foreground)] md:gap-2.5 md:text-3xl">
                 <MapPin
-                  size={22}
                   aria-hidden="true"
-                  className="mr-2 inline-block text-[var(--color-primary)]"
+                  className="h-6 w-6 shrink-0 text-[var(--color-primary)] md:h-7 md:w-7"
                 />
                 오시는 길
               </h2>

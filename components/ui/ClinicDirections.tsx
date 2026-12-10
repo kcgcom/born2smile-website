@@ -11,7 +11,8 @@ export function ClinicDirections({
   ctaLocation,
   surface = "muted",
   className = "",
-  mapClassName = "aspect-square md:aspect-auto md:min-h-64 md:flex-1",
+  detailsClassName = "",
+  mapClassName = "aspect-[4/3] md:flex-none",
 }: {
   clinic: Pick<ResolvedSiteClinic, "name" | "address" | "landmarks">;
   links: Pick<SiteLinks, "naverMap" | "kakaoMap">;
@@ -19,6 +20,7 @@ export function ClinicDirections({
   ctaLocation: string;
   surface?: "muted" | "white";
   className?: string;
+  detailsClassName?: string;
   mapClassName?: string;
 }) {
   const landmarkLines = splitClinicLandmarks(clinic.landmarks);
@@ -32,13 +34,16 @@ export function ClinicDirections({
       <KakaoMap
         className={mapClassName}
         zoomLevel={4}
-        markerOffsetY={0.18}
+        markerOffsetX={0.01}
+        mobileMarkerOffsetX={0}
+        markerOffsetY={0.08}
+        mobileMarkerOffsetY={-0.11}
         showZoomControl
         labelPlacement="right"
         clinicName={clinic.name}
         clinicAddress={clinic.address}
       />
-      <div className={`rounded-2xl border border-[var(--border)] ${cardBg} p-5 md:p-6`}>
+      <div className={`rounded-2xl border border-[var(--border)] ${cardBg} p-5 md:p-6 ${detailsClassName}`}>
         <p className="text-base font-bold text-[var(--foreground)] md:text-lg">{clinic.name}</p>
         <p className="mt-1 text-[15px] text-[var(--foreground)]/85 md:text-base">{clinic.address}</p>
         {landmarkLines.length > 0 && (

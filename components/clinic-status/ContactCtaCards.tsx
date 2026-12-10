@@ -12,20 +12,20 @@ export function ContactCtaCards({
   pageType = "contact",
   ctaLocation = "contact_main",
   surface = "muted",
+  className = "",
+  actionCardClassName = "",
 }: {
   clinic: Pick<ResolvedSiteClinic, "phone" | "phoneHref">;
   pageType?: "contact" | "about";
   ctaLocation?: string;
   surface?: "muted" | "white";
+  className?: string;
+  actionCardClassName?: string;
 }) {
   const { status } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
   const isAfterHours = Boolean(visibleStatus && !visibleStatus.isPhoneLikelyAvailable);
   const hintBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
-  const bookingAfterHoursBg =
-    surface === "white"
-      ? "bg-[var(--surface)] hover:bg-[var(--color-primary)]/[0.04]"
-      : "bg-[var(--color-primary)]/[0.03] hover:bg-[var(--color-primary)]/[0.06]";
   const phoneEvent = pageType === "contact" ? "contact_phone_click" : "cta_phone_click";
 
   const phoneSublabel = !visibleStatus
@@ -41,7 +41,7 @@ export function ContactCtaCards({
             : `현재 ${visibleStatus.badgeLabel} · 방문 전 전화 확인`;
 
   return (
-    <div className="flex flex-col gap-2.5 md:gap-3">
+    <div className={`flex flex-col gap-2.5 md:gap-3 ${className}`}>
       <p
         data-testid="contact-booking-phone-hint"
         className={`flex items-start gap-2 rounded-xl border border-[var(--border)] ${hintBg} px-3.5 py-2.5 text-sm leading-relaxed break-keep text-[var(--foreground)]/85`}
@@ -61,14 +61,14 @@ export function ContactCtaCards({
         event="naver_booking_click"
         properties={{ cta_location: ctaLocation, page_type: pageType }}
         aria-label="네이버 예약"
-        className={`group flex items-center gap-4 rounded-2xl border p-4 transition-[border-color,background-color,box-shadow] motion-reduce:transition-none md:p-5 ${
+        className={`group flex items-center gap-4 rounded-2xl border p-4 transition-[border-color,background-color,box-shadow] motion-reduce:transition-none md:p-5 ${actionCardClassName} ${
           isAfterHours
-            ? `border-[var(--color-primary)]/50 ${bookingAfterHoursBg} shadow-sm ring-1 ring-[var(--color-primary)]/15 hover:border-[var(--color-primary)]`
-            : "border-[var(--border)] bg-[var(--surface)] shadow-xs hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary)]/[0.02] hover:shadow-sm"
+            ? "border-[#03C75A]/55 bg-[#F2FBF5] shadow-sm ring-1 ring-[#03C75A]/15 hover:border-[#03C75A] hover:bg-[#E9F7EE]"
+            : "border-[#03C75A]/30 bg-[#F7FCF9] shadow-xs hover:border-[#03C75A]/55 hover:bg-[#EFF9F3] hover:shadow-sm"
         }`}
       >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#03C75A] text-white shadow-2xs md:h-14 md:w-14">
-          <NaverBookingIcon size={22} variant="inverted" />
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#03C75A] text-white transition-colors group-hover:bg-[#029E48] motion-reduce:transition-none md:h-14 md:w-14">
+          <NaverBookingIcon size={20} variant="inverted" />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] md:gap-2 md:text-sm">
@@ -76,20 +76,20 @@ export function ContactCtaCards({
             {isAfterHours && (
               <span
                 data-testid="contact-booking-priority-badge"
-                className="rounded-md bg-[var(--color-primary)]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--color-primary-dark)]"
+                className="rounded-md bg-[#03C75A]/14 px-1.5 py-0.5 text-[11px] font-semibold text-[#027A38]"
               >
                 지금 예약 가능
               </span>
             )}
           </div>
-          <div className="mt-0.5 text-xl font-bold tracking-tight text-[var(--foreground)] transition-colors group-hover:text-[var(--color-primary)] motion-reduce:transition-none md:text-2xl">
+          <div className="mt-0.5 text-xl font-bold tracking-tight text-[var(--foreground)] transition-colors group-hover:text-[#027A38] motion-reduce:transition-none md:text-2xl">
             네이버 예약
           </div>
         </div>
         <ArrowUpRight
           size={20}
           aria-hidden="true"
-          className="shrink-0 text-[var(--muted-light)] transition-[color,transform] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-primary)] motion-reduce:transition-none"
+          className="shrink-0 text-[#029E48]/70 transition-[color,transform] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#027A38] motion-reduce:transition-none"
         />
       </TrackedAnchor>
 
@@ -98,26 +98,26 @@ export function ContactCtaCards({
         event={phoneEvent}
         properties={{ cta_location: ctaLocation, page_type: pageType }}
         aria-label={`대표전화 ${clinic.phone}`}
-        className="group flex items-center gap-4 rounded-2xl bg-[var(--color-primary)] p-4 text-white shadow-xs transition-colors hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none md:p-5"
+        className={`group flex items-center gap-4 rounded-2xl border border-[var(--color-primary)]/25 bg-[var(--color-primary)]/[0.04] p-4 shadow-xs transition-[border-color,background-color,box-shadow] hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary)]/[0.08] hover:shadow-sm motion-reduce:transition-none md:p-5 ${actionCardClassName}`}
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/18 md:h-14 md:w-14">
-          <Phone className="h-6 w-6 md:h-7 md:w-7" aria-hidden="true" />
-        </div>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary)] text-white transition-colors group-hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none md:h-14 md:w-14">
+          <Phone className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
+        </span>
         <div className="min-w-0 flex-1">
           <div
             data-testid="contact-phone-status-hint"
-            className="text-[13px] text-blue-50 break-keep md:text-sm"
+            className="text-[13px] font-medium text-[var(--muted)] break-keep md:text-sm"
           >
             {phoneSublabel}
           </div>
-          <div className="mt-0.5 text-xl font-bold tracking-tight tabular-nums md:text-2xl">
+          <div className="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-[var(--foreground)] transition-colors group-hover:text-[var(--color-primary-dark)] motion-reduce:transition-none md:text-2xl">
             {clinic.phone}
           </div>
         </div>
         <ChevronRight
           size={20}
           aria-hidden="true"
-          className="shrink-0 text-white/75 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+          className="shrink-0 text-[var(--color-primary)]/65 transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-[var(--color-primary)] motion-reduce:transition-none"
         />
       </TrackedAnchor>
     </div>

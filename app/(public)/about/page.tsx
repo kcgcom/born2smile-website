@@ -380,28 +380,26 @@ export default async function AboutPage() {
       {/* ───────────── 진료시간 + 오시는 길 ───────────── */}
       <section className="section-padding bg-[var(--background)]">
         <div className="container-narrow">
-          <div className="grid gap-10 md:grid-cols-2">
+          <div className="grid gap-10 md:grid-cols-2 md:gap-x-10 md:gap-y-6">
             {/* 진료시간 */}
-            <div>
-              <h2 className="font-headline mb-6 flex items-center gap-2 text-2xl font-bold text-[var(--foreground)]">
-                <Clock size={24} className="text-[var(--color-gold)]" />
+            <div className="md:col-start-1 md:row-start-1 md:flex md:flex-col">
+              <h2 className="font-headline mb-6 flex items-center gap-2 text-2xl font-bold leading-snug text-[var(--foreground)] md:gap-2.5 md:text-3xl">
+                <Clock
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 text-[var(--color-gold)] md:h-7 md:w-7"
+                />
                 진료시간
               </h2>
-              <div className="flex flex-col gap-4 md:gap-6">
-                <ClinicHoursCard hours={hours} showHeading={false} surface="white" />
-                <ContactCtaCards
-                  clinic={clinic}
-                  pageType="about"
-                  ctaLocation="about_main"
-                  surface="white"
-                />
-              </div>
+              <ClinicHoursCard hours={hours} showHeading={false} surface="white" className="md:flex-1" />
             </div>
 
             {/* 오시는 길 */}
-            <div className="flex flex-col">
-              <h2 className="font-headline mb-6 flex items-center gap-2 text-2xl font-bold text-[var(--foreground)]">
-                <MapPin size={24} className="text-[var(--color-primary)]" />
+            <div className="flex flex-col md:col-start-2 md:row-span-2 md:row-start-1">
+              <h2 className="font-headline mb-6 flex items-center gap-2 text-2xl font-bold leading-snug text-[var(--foreground)] md:gap-2.5 md:text-3xl">
+                <MapPin
+                  aria-hidden="true"
+                  className="h-6 w-6 shrink-0 text-[var(--color-primary)] md:h-7 md:w-7"
+                />
                 오시는 길
               </h2>
               <ClinicDirections
@@ -411,6 +409,19 @@ export default async function AboutPage() {
                 ctaLocation="about_map"
                 surface="white"
                 className="flex-1"
+                detailsClassName="md:flex-1"
+              />
+            </div>
+
+            {/* 예약·전화 CTA (모바일에서는 오시는 길 아래, 데스크톱에서는 진료시간 아래) */}
+            <div className="md:col-start-1 md:row-start-2 md:flex md:flex-col">
+              <ContactCtaCards
+                clinic={clinic}
+                pageType="about"
+                ctaLocation="about_main"
+                surface="white"
+                className="md:flex-1"
+                actionCardClassName="md:flex-1"
               />
             </div>
           </div>
