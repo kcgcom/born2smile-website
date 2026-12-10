@@ -37,7 +37,7 @@ export default function TreatmentsPage() {
             <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               진료 안내
             </h1>
-            <p className="mx-auto mt-4 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg">
+            <p className="mx-auto mt-3 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:mt-4 md:text-lg">
               자연치아를 지키는 치료, {CLINIC.name}에서 시작하세요.
             </p>
           </FadeIn>
@@ -52,7 +52,7 @@ export default function TreatmentsPage() {
               <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
                 Philosophy
               </p>
-              <h2 className="font-headline mb-6 text-3xl font-bold leading-tight text-[var(--foreground)] md:text-4xl">
+              <h2 className="font-headline mb-4 text-3xl font-bold leading-tight text-[var(--foreground)] md:mb-6 md:text-4xl">
                 진료 철학
               </h2>
               <p className="text-lg leading-relaxed text-[var(--muted)]">
@@ -74,7 +74,7 @@ export default function TreatmentsPage() {
                 <h3 className="font-headline mt-4 text-2xl font-bold text-[var(--foreground)] md:text-3xl">
                   자연치아를 먼저 생각합니다
                 </h3>
-                <p className="mt-5 max-w-xl text-base leading-7 text-[var(--foreground)]">
+                <p className="mt-3 max-w-xl text-base leading-7 text-[var(--foreground)] md:mt-5">
                   발치보다 보존을, 인공물보다 자연을 우선합니다. 꼭 필요한
                   치료만 권합니다.
                 </p>

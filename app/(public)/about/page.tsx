@@ -86,7 +86,7 @@ export default async function AboutPage() {
             <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
               병원 소개
             </h1>
-            <p className="mt-4 break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg">
+            <p className="mt-3 break-keep text-base leading-relaxed text-[var(--muted)] md:mt-4 md:text-lg">
               서울대 출신 치과전문의가 정성을 다해 진료합니다.
             </p>
           </FadeIn>
