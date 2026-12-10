@@ -72,14 +72,14 @@
 ### 작업 CLI와 신규 원고
 
 ```powershell
-pnpm agent:task list --status approved
-pnpm agent:task propose --file .tmp/task-proposal.json --check
-pnpm agent:task propose --file .tmp/task-proposal.json
+bun run agent:task list --status approved
+bun run agent:task propose --file .tmp/task-proposal.json --check
+bun run agent:task propose --file .tmp/task-proposal.json
 # 관리자가 작업함에서 승인한 뒤 실행
-pnpm agent:task claim --id <작업-UUID> --worker-id content-agent-01
-pnpm agent:task progress --session <직전-sessionFile> --file .tmp/progress.json
-pnpm agent:task draft --session <직전-sessionFile> --file .tmp/candidate.json
-pnpm agent:task submit --session <직전-sessionFile> --file .tmp/result.json --request-id <재시도에도-동일한-UUID>
+bun run agent:task claim --id <작업-UUID> --worker-id content-agent-01
+bun run agent:task progress --session <직전-sessionFile> --file .tmp/progress.json
+bun run agent:task draft --session <직전-sessionFile> --file .tmp/candidate.json
+bun run agent:task submit --session <직전-sessionFile> --file .tmp/result.json --request-id <재시도에도-동일한-UUID>
 ```
 
 꺾쇠 부분은 실제 값으로 바꾼다. `get --id UUID`, `release --session 파일 --file 보고.json`도 제공한다. 공식 사이트에는 `--base-url https://www.born2smile.co.kr`을 사용한다. 기본 서버는 localhost다. 조회 결과와 작업 응답은 `.tmp/agent-tasks/`의 새 파일에 저장하며 기존 파일은 덮어쓰지 않는다. 각 성공 응답의 `sessionFile`이 다음 명령에 사용할 최신 버전과 점유 토큰을 담는다. 프로세스 환경의 에이전트 키 또는 `.env.local`/`.env`를 사용하며 관리자 키로 대체하지 않는다.
@@ -92,21 +92,21 @@ pnpm agent:task submit --session <직전-sessionFile> --file .tmp/result.json --
 
 초안 저장과 검토 요청은 별개 요청이다. 저장 성공 후 제출이 실패하면 원고는 비공개로 남는다. 승인 취소와 저장이 동시에 발생해도 공개 발행은 하지 않으며, 제출 시 작업 버전을 다시 검사한다. 같은 원고 재요청은 기존 결과를 반환하지만, 원고 내용이 다르거나 관리자가 수정·발행한 경우 409를 반환한다. 원고 수정은 관리자 편집 또는 수정안 검토 절차를 사용한다. 자동 발행·예약·캐시 갱신·IndexNow 전송을 실행하지 않는다.
 
-`pnpm verify:agent-task-cli`는 격리된 로컬 HTTP 서버에서 실제 CLI를 실행해 토큰 비노출·세션 파일 보존·버전 충돌·origin 제한·제출 요청 ID를 확인한다. 작업 API 검증은 신규 원고 등록부터 검토 제출·재작업·완료까지 확인하며, 완료 처리 자체가 원고를 발행하지 않는 것도 검사한다.
+`bun run verify:agent-task-cli`는 격리된 로컬 HTTP 서버에서 실제 CLI를 실행해 토큰 비노출·세션 파일 보존·버전 충돌·origin 제한·제출 요청 ID를 확인한다. 작업 API 검증은 신규 원고 등록부터 검토 제출·재작업·완료까지 확인하며, 완료 처리 자체가 원고를 발행하지 않는 것도 검사한다.
 
-`pnpm verify:content-tasks-db`는 아래 수정안 DB 검증과 같은 임시 PGlite 패키지를 사용해 기존 작업 스키마, 정밀 타임스탬프 버전 비교, 경합한 갱신의 조건부 실패, 원고 중복 생성 차단·비공개 유지·테이블 접근 제한을 실행한다. 외부 DB에 접속하지 않으며 실제 여러 세션의 경합 검증은 별도다.
+`bun run verify:content-tasks-db`는 아래 수정안 DB 검증과 같은 임시 PGlite 패키지를 사용해 기존 작업 스키마, 정밀 타임스탬프 버전 비교, 경합한 갱신의 조건부 실패, 원고 중복 생성 차단·비공개 유지·테이블 접근 제한을 실행한다. 외부 DB에 접속하지 않으며 실제 여러 세션의 경합 검증은 별도다.
 
-`pnpm verify:content-tasks`는 외부 연결을 차단한 메모리 PostgREST 모형에 실제 API 핸들러를 연결해 제안 중복, 관리자 승인, 동시 점유, 버전 충돌, 토큰 비노출, 진행 보고, 만료, 대상 검사, 결과 재전송, 권한 제한을 검사한다. 실제 운영 DB의 여러 세션 경합 검증을 대신하지 않는다.
+`bun run verify:content-tasks`는 외부 연결을 차단한 메모리 PostgREST 모형에 실제 API 핸들러를 연결해 제안 중복, 관리자 승인, 동시 점유, 버전 충돌, 토큰 비노출, 진행 보고, 만료, 대상 검사, 결과 재전송, 권한 제한을 검사한다. 실제 운영 DB의 여러 세션 경합 검증을 대신하지 않는다.
 
 ## 자료 수집 명령
 
 프로젝트 루트에서 로컬 서버를 실행하고 다음 명령을 사용한다.
 
 ```powershell
-pnpm agent:context --target /treatments/implant --period 90d
-pnpm agent:context --target /blog/implant/implant-guide --limit 3
-pnpm agent:context --target /treatments/implant --offline
-pnpm verify:agent-context
+bun run agent:context --target /treatments/implant --period 90d
+bun run agent:context --target /blog/implant/implant-guide --limit 3
+bun run agent:context --target /treatments/implant --offline
+bun run verify:agent-context
 ```
 
 `--help`에 전체 인수가 있다. `--output`을 생략하면 `.tmp/agent-context/`에 새 JSON을 저장하고 경로·부분 수집 여부를 출력한다. 기존 파일은 덮어쓰지 않는다. `.tmp/`는 Git에서 제외되므로 결과를 영구 기록으로 간주하지 않는다.
@@ -114,10 +114,10 @@ pnpm verify:agent-context
 - 기본 API origin은 `http://localhost:3000`이다. 필요하면 `--base-url https://www.born2smile.co.kr`로 공식 사이트를 지정한다. 다른 외부 origin과 리다이렉트는 거부한다.
 - 인증은 프로세스 환경 또는 `.env.local`/`.env`의 `AGENT_CONTENT_SECRET`을 사용한다. `ADMIN_CLI_SECRET`으로 자동 대체하지 않는다. 서버·클라이언트에 동일한 에이전트 키를 설정하고 관리자 키와는 다른 값을 쓴다. 토큰·환경 파일·요청 헤더를 대화나 산출물에 복사하지 않는다.
 - GET 조회만 수행한다. 콘텐츠 수정·발행·삭제·강제 동기화는 하지 않는다. 기존 API가 사용하는 서버 분석 캐시는 조회 과정에서 갱신될 수 있다.
-- CLI 본체의 종료 코드 0은 모든 요청이 ready인 경우다. 일부 실패·미설정·offline은 결과를 저장하고 2를 반환한다. `pnpm run`은 이 코드를 1로 전달할 수 있으므로 부분 수집 여부는 JSON의 `partial`과 source 상태를 함께 확인한다. 인수나 출력 오류는 1이다. 부분 수집 파일도 누락 범위를 확인한 뒤 분석에 사용할 수 있다.
+- CLI 본체의 종료 코드 0은 모든 요청이 ready인 경우다. 일부 실패·미설정·offline은 결과를 저장하고 2를 반환한다. 부분 수집 여부는 JSON의 `partial`과 source 상태를 함께 확인한다. 인수나 출력 오류는 1이다. 부분 수집 파일도 누락 범위를 확인한 뒤 분석에 사용할 수 있다.
 - live 호출은 기존 분석 API 호출 비용을 발생시킬 수 있다. 자동 재시도와 임베딩 클러스터 생성을 요청하지 않는다.
 
-전체 9개 카테고리(59개 서브그룹)의 커버리지를 정기적으로 일괄 점검하고 작업함 제안을 생성하는 경량 자동화 CLI(`pnpm agent:coverage`)와 스케줄러 사용법은 [경량 콘텐츠 커버리지 자동 감사](content-coverage-lightweight-audit.md)를 참고한다.
+전체 9개 카테고리(59개 서브그룹)의 커버리지를 정기적으로 일괄 점검하고 작업함 제안을 생성하는 경량 자동화 CLI(`bun run agent:coverage`)와 스케줄러 사용법은 [경량 콘텐츠 커버리지 자동 감사](content-coverage-lightweight-audit.md)를 참고한다.
 
 ## 결과를 읽는 기준
 
@@ -154,21 +154,22 @@ pnpm verify:agent-context
 
 1. 최신 `/source` 응답에서 `slug`, `revision`과 본문을 읽는다. 그 본문을 바탕으로 다음 JSON을 만든다. `candidate`에는 `title`, `subtitle`, `excerpt`, `category`, `tags`, `blocks`만 허용된다. 발행 상태·날짜·slug 변경은 거부한다.
 2. 로컬 파일의 형태는 `{ "slug": "대상-slug", "baseRevision": "조회한-UUID", "reason": "근거와 변경 이유", "candidate": { "title": "...", "subtitle": "...", "excerpt": "...", "category": "implant", "tags": [], "blocks": [] } }`이다. 이 예시는 필드 설명용이며 실제 본문은 기존 검증 조건을 충족해야 한다.
-3. `pnpm agent:revision --file .tmp/proposal.json --check`로 입력만 검증한다. `--check`를 빼면 `AGENT_CONTENT_SECRET`으로 수정안만 저장한다. 원본 글과 공개 캐시는 바꾸지 않는다. 결과의 `reviewUrl`을 사용자에게 제공한다. 기본 서버는 localhost이며 다른 서버에는 `--base-url`을 지정한다.
+3. `bun run agent:revision --file .tmp/proposal.json --check`로 입력만 검증한다. `--check`를 빼면 `AGENT_CONTENT_SECRET`으로 수정안만 저장한다. 원본 글과 공개 캐시는 바꾸지 않는다. 결과의 `reviewUrl`을 사용자에게 제공한다. 기본 서버는 localhost이며 다른 서버에는 `--base-url`을 지정한다.
 4. 관리자는 `/admin/content/revisions/{id}`에서 수정 전후를 읽고 동의 체크 후 반영한다. 원본 편집 화면의 접힌 **에이전트 수정안**에서도 최근 50건을 찾을 수 있다. 반영 전의 수정 후 화면은 관리자 내부 미리보기이며 공개 페이지가 아니다.
 5. 생성과 적용 모두 DB에서 원본 버전을 검사한다. 모든 `blog_posts` UPDATE가 UUID를 회전시킨다. 적용 함수는 수정안과 원본 행을 잠그고 원본 변경과 적용 기록을 같은 트랜잭션으로 처리한다. 충돌에는 409를 반환하며 자동 재시도·원본 덮어쓰기는 하지 않는다. 이미 적용된 수정안도 재적용하지 않는다.
 6. 적용은 로그인한 관리자만 가능하다. 에이전트 키와 기존 CLI 키는 적용 API에서 거부한다. 적용해도 초안/예약/공개 상태와 발행일은 유지된다. 공개 중인 글의 내용은 즉시 변경된다. 적용 후 캐시 갱신 실패는 성공 응답의 `cacheRefreshPending`으로 알리며 운영자가 재확인한다.
 
-`pnpm verify:content-revisions`는 스키마·권한 거부·CLI 입력·마이그레이션 잠금 구조를 검사한다. `pnpm verify:content-revisions-db`는 외부 DB 연결 없이 임시 PGlite의 PostgreSQL 엔진에서 026을 실행하고 원본 보존·버전 회전·충돌·중복 적용·적용 기록 실패 시 전체 롤백·권한을 검사한다. 이 엔진은 단일 세션이므로 여러 실제 세션의 잠금 경합 검증과 운영 마이그레이션 적용은 별도다. 기존 브라우저 PUT 경로에는 낙관적 충돌 검사를 추가하지 않았으므로 이 보장은 수정안 경로에 한정된다.
+`bun run verify:content-revisions`는 스키마·권한 거부·CLI 입력·마이그레이션 잠금 구조를 검사한다. `bun run verify:content-revisions-db`는 외부 DB 연결 없이 임시 PGlite의 PostgreSQL 엔진에서 026을 실행하고 원본 보존·버전 회전·충돌·중복 적용·적용 기록 실패 시 전체 롤백·권한을 검사한다. 이 엔진은 단일 세션이므로 여러 실제 세션의 잠금 경합 검증과 운영 마이그레이션 적용은 별도다. 기존 브라우저 PUT 경로에는 낙관적 충돌 검사를 추가하지 않았으므로 이 보장은 수정안 경로에 한정된다.
 
 DB 검증용 임시 패키지는 앱 의존성에 추가하지 않는다. 최초 실행 전에 PowerShell에서 다음과 같이 별도 임시 workspace를 만든다. 다운로드는 네트워크가 필요하다.
 
 ```powershell
 New-Item -ItemType Directory -Force .tmp/revision-db | Out-Null
 Set-Content .tmp/revision-db/package.json '{"private":true,"name":"revision-db-verification","version":"1.0.0"}'
-Set-Content .tmp/revision-db/pnpm-workspace.yaml 'packages: []'
-pnpm --dir .tmp/revision-db add --save-exact @electric-sql/pglite@0.5.8 --ignore-scripts
-pnpm verify:content-revisions-db
+Push-Location .tmp/revision-db
+bun add --exact @electric-sql/pglite@0.5.8 --ignore-scripts
+Pop-Location
+bun run verify:content-revisions-db
 ```
 
 과거 AI 운영실 테이블은 [삭제 마이그레이션](../supabase/migrations/010_drop_ai_ops.sql)이 있으므로 재사용하지 않고 별도의 `blog_content_revisions`를 사용한다.

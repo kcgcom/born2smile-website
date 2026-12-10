@@ -2,7 +2,7 @@
   "name": "born2smile-website",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "agent:context": "tsx scripts/agent-context.ts",
     "agent:coverage": "tsx scripts/agent-coverage.ts",
@@ -31,7 +31,7 @@
     "db:sql": "supabase db query --linked",
     "test:unit": "node --import tsx --test tests/*.test.ts scripts/site-config-snapshot.test.ts scripts/verify-research-settings.cjs",
     "test:e2e": "playwright test",
-    "test:e2e:production": "pnpm --config.shell-emulator=true run build && playwright test --config playwright.production.config.ts",
+    "test:e2e:production": "bun run build && playwright test --config playwright.production.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "dev:live": "node --import tsx scripts/prepare-snapshots.ts --mode=dev-live && SITE_CONFIG_DATA_SOURCE=live BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=3072 next dev",
     "site-config:refresh": "node --import tsx scripts/generate-site-config-snapshot.ts --force --required",

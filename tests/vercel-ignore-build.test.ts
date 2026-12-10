@@ -36,7 +36,7 @@ test("비배포 경로(문서·스킬·지침·테스트·supabase)만 빌드 �
     "lib/treatments.ts",
     "public/images/og-image.jpg",
     "package.json",
-    "pnpm-lock.yaml",
+    "bun.lock",
     "next.config.ts",
     "vercel.json",
     "scripts/vercel-ignore-build.mjs",

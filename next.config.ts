@@ -173,7 +173,7 @@ const sentryBuildOptions = {
 export default function createNextConfig(phase: string): NextConfig {
   if (phase === PHASE_PRODUCTION_SERVER && process.env.SITE_CONFIG_DATA_SOURCE === "fixture") {
     throw new Error(
-      "SITE_CONFIG_DATA_SOURCE=fixture는 개발 서버 전용입니다. pnpm dev를 사용하거나, 로컬 빌드를 실행할 때는 SITE_CONFIG_DATA_SOURCE=snapshot을 사용하세요.",
+      "SITE_CONFIG_DATA_SOURCE=fixture는 개발 서버 전용입니다. bun run dev를 사용하거나, 로컬 빌드를 실행할 때는 SITE_CONFIG_DATA_SOURCE=snapshot을 사용하세요.",
     );
   }
 

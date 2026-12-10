@@ -30,7 +30,7 @@ async function main() {
   const pages: ResearchPage[] = (data ?? []).map((row) => row.data as ResearchPage);
 
   const output = `// AUTO-GENERATED — do not edit manually
-// Run: pnpm generate-research-snapshot
+// Run: bun run generate-research-snapshot
 import type { ResearchPage } from "@/lib/research/types";
 
 export const RESEARCH_PAGES_SNAPSHOT: ResearchPage[] = ${JSON.stringify(pages, null, 2)};

@@ -6,7 +6,7 @@ import { object, validateBaseUrl } from "./agent/context";
 async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--help")) {
-    console.log("사용법: pnpm agent:revision --file 수정안.json [--base-url http://localhost:3000] [--check]\n--check는 외부 호출 없이 입력만 검증합니다. 전송에는 AGENT_CONTENT_SECRET이 필요하며 공개 원본을 수정하지 않습니다. 반영 명령은 제공하지 않습니다.");
+    console.log("사용법: bun run agent:revision --file 수정안.json [--base-url http://localhost:3000] [--check]\n--check는 외부 호출 없이 입력만 검증합니다. 전송에는 AGENT_CONTENT_SECRET이 필요하며 공개 원본을 수정하지 않습니다. 반영 명령은 제공하지 않습니다.");
     return;
   }
   let file = "";

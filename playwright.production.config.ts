@@ -7,7 +7,7 @@ export default defineConfig({
   expect: { ...config.expect, timeout: 5_000 },
   webServer: {
     ...config.webServer,
-    command: "pnpm start",
+    command: "bun run start",
     env: { SITE_CONFIG_DATA_SOURCE: "snapshot" },
     reuseExistingServer: false,
   },

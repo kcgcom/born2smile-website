@@ -74,7 +74,7 @@
 - 서버 라우트(`lib/indexnow.ts`)는 `INDEXNOW_KEY`가 있을 때만 제출합니다.
 - 로컬 개발 환경(`NODE_ENV !== "production"`)에서는 자동 제출(글·연구·설정 저장, 예약 크론)을 외부 호출·DB 기록 없이 건너뛰며, 관리자 화면의 **수동 제출(`manual`)**만 허용합니다.
 - 공개 키 파일은 `public/<INDEXNOW_KEY>.txt` 형식으로 함께 존재해야 합니다.
-- 수동 제출 스크립트는 `pnpm submit-indexnow`, `pnpm submit-indexnow:all`입니다.
+- 수동 제출 스크립트는 `bun run submit-indexnow`, `bun run submit-indexnow:all`입니다.
 - 기간을 지정하면 한국시간 기준 시작일과 종료일을 포함해 해당 기간에 발행된 글만 선택합니다. `node scripts/submit-indexnow.mjs --from 2026-01-01 --to 2026-01-31 --dry-run`으로 대상 URL을 먼저 확인할 수 있습니다. 실제 제출에는 `--dry-run`을 제거합니다.
 - 관리자 색인 화면의 자동 제출 상태를 사용하려면 `027_indexnow_runs.sql` 마이그레이션을 적용합니다. 사이트 전체의 최근 실행과 최근 HTTP 200 접수를 보관합니다. 게시물별로는 마지막 HTTP 200 접수를 보관하고, 제출 시작 시각과 게시물 수정 시각을 비교해 제출 필요 여부를 표시합니다. 수동 CLI 결과는 터미널에 표시됩니다.
 
@@ -134,7 +134,7 @@
 ### Sentry
 
 - `next.config.ts`, `instrumentation.ts`, `app/error.tsx`, `app/global-error.tsx`가 Sentry 설정을 사용합니다.
-- `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정하며, 로컬 `development` 환경은 항상 비활성화됩니다(`PHASE_DEVELOPMENT_SERVER`에서는 `withSentryConfig` 래핑과 `instrumentation.ts`의 서버·Edge Sentry 초기화를 함께 생략하고, `pnpm build`·Vercel 배포에서만 적용).
+- `next.config.ts`에서 환경 이름을 결정해 브라우저·서버·Edge 오류와 Vercel 릴리스 배포 기록에 공통으로 적용합니다. Vercel 운영 배포는 `production`, 프리뷰와 커스텀 배포는 `preview`, 로컬 실행은 `development`입니다. Vercel 시스템 환경 변수 `VERCEL`, `VERCEL_ENV`를 사용하며, `VERCEL_ENV`가 비어 있으면 `VERCEL_TARGET_ENV`를 확인합니다. Sentry 환경 이름은 별도 환경 변수 설정 없이 빌드에서 결정하며, 로컬 `development` 환경은 항상 비활성화됩니다(`PHASE_DEVELOPMENT_SERVER`에서는 `withSentryConfig` 래핑과 `instrumentation.ts`의 서버·Edge Sentry 초기화를 함께 생략하고, `bun run build`·Vercel 배포에서만 적용).
 - 원장 화면의 `홈`(`/admin/operations/overview`)과 `점검 → 시스템`(`/admin/system/overview`)는 `SENTRY_READ_TOKEN`으로 `SENTRY_ORG`, `SENTRY_PROJECT`의 `production` 환경에서 미해결 오류를 조회합니다. 이 변수가 비어 있으면 `SENTRY_AUTH_TOKEN`을 사용합니다. 조회 토큰에는 `event:read` 권한이 필요합니다. [Sentry 이슈 조회 API](https://docs.sentry.io/api/events/list-an-organizations-issues/)
 - `/admin/system/monitoring`은 `PerformanceTab`의 PageSpeed 화면입니다.
 - 브라우저 초기화는 `instrumentation-client.ts`, 공통 옵션은 `sentry-options.ts`, 서버·Edge 초기화는 해당 sentry 설정 파일을 확인합니다.

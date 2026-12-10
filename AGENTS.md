@@ -12,15 +12,15 @@
 
 ## 구현 기준
 
-- `pnpm` 사용. Tailwind CSS 4 토큰은 `app/globals.css`의 `@theme inline`에 두며 별도 `tailwind.config`를 만들지 않는다.
+- `Bun` 사용. Tailwind CSS 4 토큰은 `app/globals.css`의 `@theme inline`에 두며 별도 `tailwind.config`를 만들지 않는다.
 - Supabase Admin/service-role 키는 서버 전용이며, 병원 정보 기본값(`lib/constants.ts`)은 운영 설정(`lib/site-config-supabase.ts`)이 덮어쓸 수 있으므로 실제 소비 경로를 함께 확인한다.
 - 예약 발행·운영 날짜는 KST 기준이다. 메타데이터·canonical·사이트맵·JSON-LD·리다이렉트 변경 시 서로 일치하는지 확인한다.
 - 한국어 UI, 시맨틱 HTML, 키보드 조작, 포커스 표시, `prefers-reduced-motion`을 유지한다.
 
 ## 검증
 
-- 앱 코드 변경 후 `pnpm exec tsc --noEmit`, `pnpm lint`, `pnpm build`를 실행하고 각 성공 여부를 구분해 보고한다.
-- UI·라우팅 변경은 관련 Playwright spec(`pnpm exec playwright test tests/<파일>.spec.ts`), 전체 회귀는 `pnpm test:e2e`를 실행한다. 서버 재사용·`fixture` env·CI 조건은 `playwright.config.ts`를 따른다.
+- 앱 코드 변경 후 `bunx tsc --noEmit`, `bun run lint`, `bun run build`를 실행하고 각 성공 여부를 구분해 보고한다.
+- UI·라우팅 변경은 관련 Playwright spec(`bunx playwright test tests/<파일>.spec.ts`), 전체 회귀는 `bun run test:e2e`를 실행한다. 서버 재사용·`fixture` env·CI 조건은 `playwright.config.ts`를 따른다.
 - 로컬 개발 서버를 시작하면 [HTTPS 개발 도메인](https://born2smile.dev.born2smile.co.kr/)의 홈페이지 응답을 확인해 안내하며, 실패 시 로컬 HTTP 응답과 HTTPS 오류를 함께 보고한다(`README.md` 참고).
 - 문서·지침·스킬만 바꾼 경우 경로·링크·명령·스킬 메타데이터·diff를 검증하며 앱 빌드는 생략한다.
 - 스냅샷·환경·기존 변경에서 비롯된 실패는 요청한 수정과 구분해 보고하며, 검사를 우회하거나 통과하지 않은 검사를 통과했다고 적지 않는다.

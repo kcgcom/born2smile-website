@@ -8,7 +8,7 @@ import { taskActions, taskRequest, collectionTaskRequest, taskSessionSchema, typ
 async function main() {
   const argv = process.argv.slice(2);
   if (argv.includes("--help")) {
-    console.log("사용법: pnpm agent:task <list|get|propose|claim|progress|release|draft|submit> [--id UUID] [--worker-id 이름] [--file JSON] [--session 세션.json] [--status 상태] [--base-url origin] [--request-id UUID] [--check]\nclaim은 조회 버전을 자동 사용합니다. 이후 명령은 마지막 응답의 sessionFile을 사용하세요. submit 재시도는 같은 --request-id를 사용하세요. 결과·점유 토큰은 Git 제외 .tmp/agent-tasks에 저장하며 콘솔에 토큰을 출력하지 않습니다. --check는 외부 호출 없이 입력을 검사합니다.");
+    console.log("사용법: bun run agent:task <list|get|propose|claim|progress|release|draft|submit> [--id UUID] [--worker-id 이름] [--file JSON] [--session 세션.json] [--status 상태] [--base-url origin] [--request-id UUID] [--check]\nclaim은 조회 버전을 자동 사용합니다. 이후 명령은 마지막 응답의 sessionFile을 사용하세요. submit 재시도는 같은 --request-id를 사용하세요. 결과·점유 토큰은 Git 제외 .tmp/agent-tasks에 저장하며 콘솔에 토큰을 출력하지 않습니다. --check는 외부 호출 없이 입력을 검사합니다.");
     return;
   }
   const action = argv.shift() as TaskAction;
@@ -70,4 +70,4 @@ async function main() {
     process.exitCode = 1;
   }
 }
-void main().catch(() => { console.error("작업 명령·입력 파일·세션·서버 설정을 확인하세요. pnpm agent:task --help"); process.exitCode = 1; });
+void main().catch(() => { console.error("작업 명령·입력 파일·세션·서버 설정을 확인하세요. bun run agent:task --help"); process.exitCode = 1; });

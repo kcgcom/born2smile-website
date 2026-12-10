@@ -13,7 +13,7 @@ export default defineConfig({
     { name: 'chromium', use: { browserName: 'chromium' } },
   ],
   webServer: {
-    command: 'pnpm dev',
+    command: 'bun run dev',
     url: 'http://localhost:3000/',
     env: { SITE_CONFIG_DATA_SOURCE: 'fixture' },
     reuseExistingServer: !process.env.CI,

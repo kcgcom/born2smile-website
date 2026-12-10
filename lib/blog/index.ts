@@ -38,7 +38,7 @@ export {
 import type { BlogCategorySlug, BlogCategoryValue } from "./types";
 import { getCategorySlug } from "./category-slugs";
 
-// 빌드 시 자동 생성된 메타데이터 (pnpm generate-blog-meta)
+// 빌드 시 자동 생성된 메타데이터 (bun run generate-blog-meta)
 export { BLOG_POSTS_META } from "./generated/posts-meta";
 
 // =============================================================

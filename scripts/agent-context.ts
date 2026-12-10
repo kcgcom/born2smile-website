@@ -5,14 +5,14 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { collectContext, PERIODS, type Period } from "./agent/context";
 
-const HELP = `사용법: pnpm agent:context --target /treatments/implant --period 90d
+const HELP = `사용법: bun run agent:context --target /treatments/implant --period 90d
   --target     /treatments/{진료ID} 또는 /blog/{카테고리}/{slug} (필수)
   --period     7d, 30d, 90d, 180d (기본 90d; 검색의 30d는 28d로 표시)
   --limit      관련 공개 글 본문 수 1~20 (기본 5)
   --base-url   로컬 서버 origin 또는 공식 사이트 origin (기본 http://localhost:3000)
   --output     저장할 새 JSON 파일 경로 (기본 .tmp/agent-context/ 내 새 파일)
   --offline    외부 호출 없이 로컬 대상과 수집 계약 확인
-부분 조회·인증 미설정·offline은 JSON을 저장하고 본체 종료 코드 2를 반환합니다(pnpm run은 1로 전달할 수 있음).
+부분 조회·인증 미설정·offline은 JSON을 저장하고 본체 종료 코드 2를 반환합니다.
 콘텐츠 변경·발행·삭제·강제 동기화를 실행하지 않습니다. 기존 API의 서버 캐시는 갱신될 수 있습니다.`;
 
 async function main() {

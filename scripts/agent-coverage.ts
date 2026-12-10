@@ -26,7 +26,7 @@ import {
   type TopicDemandSignal,
 } from "./agent/coverage-audit";
 
-const HELP = `사용법: pnpm agent:coverage [옵션]
+const HELP = `사용법: bun run agent:coverage [옵션]
 
 모드 (하나 선택):
   --all                   9개 택소노미 카테고리(59개 서브그룹) 전체 평가

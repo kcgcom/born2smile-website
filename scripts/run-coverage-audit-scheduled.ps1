@@ -121,8 +121,8 @@ try {
   Write-AuditLog "커버리지 감사 시작 (model=$Model, baseUrl=$BaseUrl, propose=$Propose)"
 
   if (-not $SkipSnapshotRefresh) {
-    Write-AuditLog "최신 블로그 스냅샷 갱신 시도 (pnpm generate-blog-snapshot)"
-    & pnpm generate-blog-snapshot 2>&1 | Out-Null
+    Write-AuditLog "최신 블로그 스냅샷 갱신 시도 (bun run generate-blog-snapshot)"
+    & bun run generate-blog-snapshot 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) {
       Write-AuditLog "경고: 블로그 스냅샷 갱신 실패(exit=$LASTEXITCODE). 기존 스냅샷으로 계속 진행합니다."
     } else {
@@ -136,7 +136,7 @@ try {
     $cliArgs += @("--propose", "--max-proposals", "$MaxProposals")
   }
 
-  $output = & pnpm @cliArgs 2>&1
+  $output = & bun run @cliArgs 2>&1
   $exitCode = $LASTEXITCODE
   if ($exitCode -ne 0) {
     Write-AuditLog "실패(exit=$exitCode): $($output | Out-String)"

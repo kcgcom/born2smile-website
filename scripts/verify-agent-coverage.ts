@@ -180,7 +180,7 @@ try {
   const helpOut = execFileSync(process.execPath, ["--import", "tsx", "scripts/agent-coverage.ts", "--help"], {
     encoding: "utf8",
   });
-  assert.equal(helpOut.includes("pnpm agent:coverage"), true);
+  assert.equal(helpOut.includes("bun run agent:coverage"), true);
 
   const cliOut = execFileSync(
     process.execPath,

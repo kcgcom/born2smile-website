@@ -35,8 +35,8 @@
 
 ## 빌드와 장애 폴백
 
-1. `pnpm generate-blog-snapshot`은 Supabase에서 본문과 발행 상태를 가져온다.
-2. `pnpm generate-blog-meta`는 그 스냅샷에서 메타데이터를 추출한다.
+1. `bun run generate-blog-snapshot`은 Supabase에서 본문과 발행 상태를 가져온다.
+2. `bun run generate-blog-meta`는 그 스냅샷에서 메타데이터를 추출한다.
 3. dev/build는 두 단계를 실행하고 `BLOG_PUBLIC_DATA_SOURCE=snapshot`으로 공개 데이터를 읽는다.
 4. 해당 환경값이 없는 기본 런타임 조회는 Supabase 우선, 실패 시 마지막 스냅샷으로 폴백한다. 실제 배포의 환경값도 확인한다.
 5. 빌드는 `BLOG_SNAPSHOT_REQUIRED=true`이므로 최신 스냅샷 조회 실패를 무시하지 않는다.

@@ -1,6 +1,6 @@
 // =============================================================
 // Supabase snapshot에서 블로그 메타데이터를 자동 추출하여 생성 파일 작성
-// 실행: pnpm generate-blog-meta
+// 실행: bun run generate-blog-meta
 // =============================================================
 
 import fs from "node:fs";
@@ -34,7 +34,7 @@ async function main() {
 
   const output = `// =============================================================
 // 이 파일은 자동 생성됩니다. 직접 수정하지 마세요.
-// 실행: pnpm generate-blog-meta
+// 실행: bun run generate-blog-meta
 // =============================================================
 
 import type { BlogPostMeta } from "../types";

@@ -8,8 +8,8 @@
 
 - 원문 분해: `lib/content-coverage/evidence.ts`, `lib/content-coverage/types.ts`
 - 핵심 감사 엔진: `scripts/agent/coverage-audit.ts`
-- CLI 진입점: `scripts/agent-coverage.ts` (`pnpm agent:coverage`)
-- 오프라인 계약 검증: `scripts/verify-agent-coverage.ts` (`pnpm verify:agent-coverage`)
+- CLI 진입점: `scripts/agent-coverage.ts` (`bun run agent:coverage`)
+- 오프라인 계약 검증: `scripts/verify-agent-coverage.ts` (`bun run verify:agent-coverage`)
 - Windows 작업 스케줄러 러너(Gemini API 직접 호출용): `scripts/run-coverage-audit-scheduled.ps1`
 
 ## 동작 방식과 안전 장치
@@ -31,20 +31,20 @@
 
 ```powershell
 # 도움말
-pnpm agent:coverage --help
+bun run agent:coverage --help
 
 # 1) Gemini API 없이 번들 + 카테고리별 프롬프트 생성 (AI 에이전트 직접 평가용)
-pnpm agent:coverage --all --bundle-only --skip-demand --prompts-dir .tmp/coverage-audit/monthly-prompts
+bun run agent:coverage --all --bundle-only --skip-demand --prompts-dir .tmp/coverage-audit/monthly-prompts
 
 # 2) 에이전트가 작성한 결과 JSON을 검증·정규화해 리포트(latest.md) 생성
-pnpm agent:coverage --apply-results .tmp/coverage-audit/monthly-results.json --bundle .tmp/coverage-audit/<bundle>.json --propose-check
+bun run agent:coverage --apply-results .tmp/coverage-audit/monthly-results.json --bundle .tmp/coverage-audit/<bundle>.json --propose-check
 
 # 3) Gemini API(GEMINI_API_KEY)로 특정 카테고리 또는 전체 평가
-pnpm agent:coverage --category implant --propose-check
-pnpm agent:coverage --all
+bun run agent:coverage --category implant --propose-check
+bun run agent:coverage --all
 
 # 4) 상위 5건을 공식 사이트 작업함(승인 대기)에 등록
-pnpm agent:coverage --all --propose --max-proposals 5 --base-url https://www.born2smile.co.kr
+bun run agent:coverage --all --propose --max-proposals 5 --base-url https://www.born2smile.co.kr
 ```
 
 - 필요한 환경변수:

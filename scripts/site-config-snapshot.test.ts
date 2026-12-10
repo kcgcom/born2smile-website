@@ -126,7 +126,7 @@ test("only the development Playwright server uses site-config fixtures", () => {
   assert.ok(development && !Array.isArray(development));
   assert.ok(production && !Array.isArray(production));
   assert.equal(development.env?.SITE_CONFIG_DATA_SOURCE, "fixture");
-  assert.equal(production.command, "pnpm start");
+  assert.equal(production.command, "bun run start");
   assert.equal(production.env?.SITE_CONFIG_DATA_SOURCE, "snapshot");
   assert.equal(production.reuseExistingServer, false);
 });
@@ -135,7 +135,7 @@ test("production server rejects fixtures before rendering any route", () => {
   const previous = process.env.SITE_CONFIG_DATA_SOURCE;
   try {
     process.env.SITE_CONFIG_DATA_SOURCE = "fixture";
-    assert.throws(() => nextConfig(PHASE_PRODUCTION_SERVER), /SITE_CONFIG_DATA_SOURCE=fixture.*pnpm dev.*snapshot/);
+    assert.throws(() => nextConfig(PHASE_PRODUCTION_SERVER), /SITE_CONFIG_DATA_SOURCE=fixture.*bun run dev.*snapshot/);
     assert.doesNotThrow(() => nextConfig(PHASE_DEVELOPMENT_SERVER));
 
     process.env.SITE_CONFIG_DATA_SOURCE = "snapshot";

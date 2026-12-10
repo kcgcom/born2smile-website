@@ -23,15 +23,15 @@
 - 본문은 `BlogBlock[]` 형식의 `blocks`를 사용한다. 실제 타입과 검증은 `types.ts`, `../blog-validation.ts`를 확인한다.
 - 수동 TypeScript 원고 디렉터리는 사용하지 않는다. 생성 파일을 직접 편집하거나 별도 원고를 장애 대비 데이터로 연결하지 않는다.
 - 공개 조회는 `../blog-supabase.ts`를 사용한다. 기본 런타임 조회는 Supabase 우선이며 실패 시 `BLOG_POSTS_SNAPSHOT`으로 폴백한다.
-- `BLOG_PUBLIC_DATA_SOURCE=snapshot`이면 공개 조회는 스냅샷을 우선 사용한다. `pnpm dev`와 `pnpm build`는 이 모드로 실행한다.
+- `BLOG_PUBLIC_DATA_SOURCE=snapshot`이면 공개 조회는 스냅샷을 우선 사용한다. `bun run dev`와 `bun run build`는 이 모드로 실행한다.
 - 공개 글은 `published`와 KST 기준 발행일을 모두 확인한다. `BLOG_POSTS_META`는 발행 상태를 포함하지 않으므로 공개 여부 판단이나 본문 장애 폴백에 직접 사용하지 않는다.
 - 스냅샷은 마지막 생성 시점의 데이터다. 최신 DB 상태나 이미지 파일까지 보장하는 전체 백업으로 취급하지 않는다.
 
 ## 생성과 검증
 
-1. `pnpm generate-blog-snapshot`: Supabase에서 본문과 발행 상태를 읽어 스냅샷을 생성한다.
-2. `pnpm generate-blog-meta`: 기존 스냅샷에서 메타데이터를 추출한다. 최신 DB 변경을 반영하려면 스냅샷부터 갱신한다.
-3. `pnpm dev`와 `pnpm build`는 위 두 단계를 순서대로 실행한다.
+1. `bun run generate-blog-snapshot`: Supabase에서 본문과 발행 상태를 읽어 스냅샷을 생성한다.
+2. `bun run generate-blog-meta`: 기존 스냅샷에서 메타데이터를 추출한다. 최신 DB 변경을 반영하려면 스냅샷부터 갱신한다.
+3. `bun run dev`와 `bun run build`는 위 두 단계를 순서대로 실행한다.
 4. 빌드는 `BLOG_SNAPSHOT_REQUIRED=true`로 실행한다. 환경변수 누락이나 Supabase 조회 실패 시 빌드가 실패하며, 이를 우회하지 않는다.
 5. 개발용 스냅샷 생성은 환경변수 누락·조회 실패 시 기존 스냅샷을 유지할 수 있다. 환경변수가 없고 기존 파일도 없으면 빈 스냅샷을 생성한다.
 6. 생성 파일은 생성 스크립트로만 갱신한다. 앱 코드 변경 검증은 루트 `AGENTS.md`를 따른다.
