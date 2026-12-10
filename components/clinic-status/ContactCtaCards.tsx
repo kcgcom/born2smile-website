@@ -9,12 +9,24 @@ import { useClinicStatus } from "./ClinicStatusProvider";
 
 export function ContactCtaCards({
   clinic,
+  pageType = "contact",
+  ctaLocation = "contact_main",
+  surface = "muted",
 }: {
   clinic: Pick<ResolvedSiteClinic, "phone" | "phoneHref">;
+  pageType?: "contact" | "about";
+  ctaLocation?: string;
+  surface?: "muted" | "white";
 }) {
   const { status } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
   const isAfterHours = Boolean(visibleStatus && !visibleStatus.isPhoneLikelyAvailable);
+  const hintBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
+  const bookingAfterHoursBg =
+    surface === "white"
+      ? "bg-[var(--surface)] hover:bg-[var(--color-primary)]/[0.04]"
+      : "bg-[var(--color-primary)]/[0.03] hover:bg-[var(--color-primary)]/[0.06]";
+  const phoneEvent = pageType === "contact" ? "contact_phone_click" : "cta_phone_click";
 
   const phoneSublabel = !visibleStatus
     ? "대표전화"
@@ -32,7 +44,7 @@ export function ContactCtaCards({
     <div className="flex flex-col gap-2.5 md:gap-3">
       <p
         data-testid="contact-booking-phone-hint"
-        className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm leading-relaxed break-keep text-[var(--foreground)]/85"
+        className={`flex items-start gap-2 rounded-xl border border-[var(--border)] ${hintBg} px-3.5 py-2.5 text-sm leading-relaxed break-keep text-[var(--foreground)]/85`}
       >
         <Info
           size={15}
@@ -47,11 +59,11 @@ export function ContactCtaCards({
       <TrackedAnchor
         href={NAVER_BOOKING_URL}
         event="naver_booking_click"
-        properties={{ cta_location: "contact_main", page_type: "contact" }}
+        properties={{ cta_location: ctaLocation, page_type: pageType }}
         aria-label="네이버 예약"
         className={`group flex items-center gap-4 rounded-2xl border p-4 transition-[border-color,background-color,box-shadow] motion-reduce:transition-none md:p-5 ${
           isAfterHours
-            ? "border-[var(--color-primary)]/50 bg-[var(--color-primary)]/[0.03] shadow-sm ring-1 ring-[var(--color-primary)]/15 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary)]/[0.06]"
+            ? `border-[var(--color-primary)]/50 ${bookingAfterHoursBg} shadow-sm ring-1 ring-[var(--color-primary)]/15 hover:border-[var(--color-primary)]`
             : "border-[var(--border)] bg-[var(--surface)] shadow-xs hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary)]/[0.02] hover:shadow-sm"
         }`}
       >
@@ -83,8 +95,8 @@ export function ContactCtaCards({
 
       <TrackedAnchor
         href={clinic.phoneHref}
-        event="contact_phone_click"
-        properties={{ cta_location: "contact_main", page_type: "contact" }}
+        event={phoneEvent}
+        properties={{ cta_location: ctaLocation, page_type: pageType }}
         aria-label={`대표전화 ${clinic.phone}`}
         className="group flex items-center gap-4 rounded-2xl bg-[var(--color-primary)] p-4 text-white shadow-xs transition-colors hover:bg-[var(--color-primary-dark)] motion-reduce:transition-none md:p-5"
       >

@@ -19,6 +19,7 @@ import { getBreadcrumbJsonLd, getDoctorJsonLd, serializeJsonLd } from "@/lib/jso
 import { FadeIn, StaggerContainer, StaggerItem } from "@/components/ui/Motion";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
+import { ContactCtaCards } from "@/components/clinic-status/ContactCtaCards";
 import { ClinicDirections } from "@/components/ui/ClinicDirections";
 
 
@@ -386,7 +387,15 @@ export default async function AboutPage() {
                 <Clock size={24} className="text-[var(--color-gold)]" />
                 진료시간
               </h2>
-              <ClinicHoursCard hours={hours} showHeading={false} surface="white" />
+              <div className="flex flex-col gap-4 md:gap-6">
+                <ClinicHoursCard hours={hours} showHeading={false} surface="white" />
+                <ContactCtaCards
+                  clinic={clinic}
+                  pageType="about"
+                  ctaLocation="about_main"
+                  surface="white"
+                />
+              </div>
             </div>
 
             {/* 오시는 길 */}
