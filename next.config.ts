@@ -178,7 +178,13 @@ export default function createNextConfig(phase: string): NextConfig {
   }
 
   if (phase === PHASE_DEVELOPMENT_SERVER) {
-    return nextConfig;
+    return {
+      ...nextConfig,
+      experimental: {
+        ...nextConfig.experimental,
+        turbopackFileSystemCacheForDev: false,
+      },
+    };
   }
 
   return withSentryConfig({ ...nextConfig }, sentryBuildOptions);

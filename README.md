@@ -28,7 +28,7 @@ bun run dev  # http://localhost:3000
 
 Windows PowerShell에서 처음 설정할 때는 `if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }`을 사용합니다. `bun run`은 Windows에서 Bun Shell로 프로젝트 스크립트를 실행합니다.
 
-`bun run dev`, `bun run dev:live`, `bun run build` 모두 Next.js의 기본 번들러인 Turbopack을 사용합니다.
+`bun run dev`, `bun run dev:live`, `bun run build`는 Turbopack을 사용합니다. 개발 서버는 Turbopack의 디스크 캐시를 사용하지 않습니다.
 
 이 저장소는 `package.json`의 `packageManager`에 Bun 1.4.5를 지정합니다. 설치 전에 `bun --version`으로 버전을 확인하고, `bun install --frozen-lockfile`로 `bun.lock` 기준 의존성을 설치합니다.
 
