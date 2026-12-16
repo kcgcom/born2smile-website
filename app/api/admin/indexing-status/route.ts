@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
 import { getIndexingMonitorData, getIndexingMonitorSummary, getSearchConsoleInspectionLink } from "@/lib/admin-indexing-monitor";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 
 export async function GET(request: Request) {
   const auth = await verifyAdminRequest(request);
@@ -28,10 +29,15 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     Sentry.captureException(error);
-    const message = error instanceof Error ? error.message : "색인 상태를 불러올 수 없습니다";
+    const isTimeout = isSupabaseTimeoutError(error);
+    const message = isTimeout
+      ? "데이터베이스 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요."
+      : error instanceof Error
+        ? error.message
+        : "색인 상태를 불러올 수 없습니다";
     return Response.json(
-      { error: "INDEXING_STATUS_ERROR", message },
-      { status: 500, headers: { "Cache-Control": "private, no-store" } },
+      { error: isTimeout ? "GATEWAY_TIMEOUT" : "INDEXING_STATUS_ERROR", message },
+      { status: isTimeout ? 504 : 500, headers: { "Cache-Control": "private, no-store" } },
     );
   }
 }

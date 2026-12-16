@@ -1,5 +1,6 @@
 export interface SupabaseErrorLike {
   code?: string | null;
+  name?: string | null;
 }
 
 /**
@@ -18,4 +19,11 @@ export function isMissingRpcError(error: SupabaseErrorLike | null | undefined): 
 /** PostgREST `.single()` 결과 0건 오류 (PGRST116) 여부를 반환한다. */
 export function isNoRowsError(error: SupabaseErrorLike | null | undefined): boolean {
   return error?.code === "PGRST116";
+}
+
+/** Supabase 요청 타임아웃 오류(code: TIMEOUT 또는 TimeoutError) 여부를 반환한다. */
+export function isSupabaseTimeoutError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as SupabaseErrorLike;
+  return candidate.code === "TIMEOUT" || candidate.name === "TimeoutError";
 }

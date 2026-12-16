@@ -308,7 +308,7 @@ async function fetchExpectedSitemapUrls(today: string): Promise<string[]> {
 }
 
 async function readActiveSitemap(): Promise<ActiveSitemap> {
-  const { data, error } = await getSupabaseAdmin().rpc("read_gsc_active_sitemap");
+  const { data, error } = await getSupabaseAdmin().rpc("read_gsc_active_sitemap", undefined, { get: true });
   if (error) throw error;
   if (!data) throw new Error("저장된 사이트맵 목록을 가져올 수 없습니다.");
   return data as ActiveSitemap;

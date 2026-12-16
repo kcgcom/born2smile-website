@@ -7,6 +7,7 @@ import { getCacheWebhookHealth } from "@/lib/admin-cache-health";
 import { parseRevalidateRequest } from "@/lib/admin-revalidate";
 import { getPostBySlugFresh } from "@/lib/blog-supabase";
 import { invalidateSitemapSyncHealthCache } from "@/lib/sitemap-sync-cache";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 
 const HEADERS = ADMIN_HEADERS;
 
@@ -25,9 +26,15 @@ export async function GET(request: NextRequest) {
     Sentry.captureException(error, {
       tags: { area: "cache-webhook", context: "admin-revalidate-status" },
     });
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "API_ERROR", message: "캐시 웹훅 상태를 확인할 수 없습니다" },
-      { status: 500, headers: HEADERS },
+      {
+        error: isTimeout ? "GATEWAY_TIMEOUT" : "API_ERROR",
+        message: isTimeout
+          ? "캐시 웹훅 상태 조회가 시간 초과되었습니다. 잠시 후 다시 시도해 주세요."
+          : "캐시 웹훅 상태를 확인할 수 없습니다",
+      },
+      { status: isTimeout ? 504 : 500, headers: HEADERS },
     );
   }
 }

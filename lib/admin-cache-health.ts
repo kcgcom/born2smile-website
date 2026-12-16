@@ -103,9 +103,11 @@ export async function getCacheWebhookHealth(lookbackHours = 24): Promise<CacheWe
     return unavailableCacheWebhookHealth("not_configured", clampedHours);
   }
 
-  const { data, error } = await getSupabaseAdmin().rpc("get_cache_webhook_health", {
-    p_lookback_hours: clampedHours,
-  });
+  const { data, error } = await getSupabaseAdmin().rpc(
+    "get_cache_webhook_health",
+    { p_lookback_hours: clampedHours },
+    { get: true },
+  );
 
   if (error) {
     if (isMissingRpcError(error)) {

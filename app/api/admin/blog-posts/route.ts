@@ -13,6 +13,7 @@ import { normalizeBlogBlocks } from "@/lib/blog/normalize-blocks";
 import { submitBlogPostToIndexNow } from "@/lib/indexnow";
 import { getTodayKST } from "@/lib/date";
 import { CitationResearchUnavailableError, validateBlogCitationTargets } from "@/lib/blog/citation-targets-server";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 
 const HEADERS = { "Cache-Control": "private, no-store" } as const;
 
@@ -29,9 +30,15 @@ export async function GET(request: NextRequest) {
     }, { headers: HEADERS });
   } catch (error) {
     Sentry.captureException(error);
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "API_ERROR", message: "블로그 포스트 목록을 불러올 수 없습니다" },
-      { status: 500, headers: HEADERS },
+      {
+        error: isTimeout ? "GATEWAY_TIMEOUT" : "API_ERROR",
+        message: isTimeout
+          ? "블로그 포스트 목록 조회가 시간 초과되었습니다. 잠시 후 다시 시도해 주세요."
+          : "블로그 포스트 목록을 불러올 수 없습니다",
+      },
+      { status: isTimeout ? 504 : 500, headers: HEADERS },
     );
   }
 }
