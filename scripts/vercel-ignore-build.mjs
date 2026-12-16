@@ -6,6 +6,7 @@ const PRODUCTION_BRANCH = "main";
 
 const IGNORED_PATH_PATTERNS = [
   /^\.agents\//,
+  /^\.claude\//,
   /^docs\//,
   /^supabase\//,
   /^tests\//,

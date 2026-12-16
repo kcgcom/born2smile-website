@@ -35,7 +35,9 @@
     "test:e2e:ui": "playwright test --ui",
     "dev:live": "node --import tsx scripts/prepare-snapshots.ts --mode=dev-live && SITE_CONFIG_DATA_SOURCE=live BLOG_PUBLIC_DATA_SOURCE=snapshot NODE_OPTIONS=--max-old-space-size=3072 next dev",
     "site-config:refresh": "node --import tsx scripts/generate-site-config-snapshot.ts --force --required",
-    "verify:site-config-snapshot": "node --import tsx --test scripts/site-config-snapshot.test.ts"
+    "verify:site-config-snapshot": "node --import tsx --test scripts/site-config-snapshot.test.ts",
+    "sync:skills": "node scripts/sync-claude-skills.mjs",
+    "verify:skills": "node scripts/sync-claude-skills.mjs --check"
   },
   "dependencies": {
     "@google-analytics/data": "^5.2.1",

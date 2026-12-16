@@ -7,6 +7,6 @@
 - 시작 방법과 프로젝트 구조: [README.md](README.md)
 - 디자인 기준: [DESIGN.md](DESIGN.md)
 - 상세 문서 위치: [AGENTS.md의 문서 안내](AGENTS.md#필요한-문서-찾기)
-- 프로젝트 스킬: [.agents/skills/](.agents/skills/) 아래 각 `SKILL.md`의 description을 보고 작업에 맞는 것만 필요할 때 직접 읽는다.
+- 프로젝트 스킬: Claude Code 자동 인식을 위해 [.claude/skills/](.claude/skills/)에 미러를 두며, 원본은 [.agents/skills/](.agents/skills/)가 단일 소스다. 스킬을 추가·수정한 뒤에는 `bun run sync:skills`로 동기화한다.
 
 사용자 요청과 실제 작업에 필요한 도구만 선택한다. 로컬 도구 설정·권한·실행 기록은 프로젝트 공통 지침과 구분한다.
