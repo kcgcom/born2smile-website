@@ -190,22 +190,22 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
       <EnvHealthSection />
 
       <section aria-labelledby="dev-service-links-heading">
-        <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-          <h2 id="dev-service-links-heading" className="mb-3 text-lg font-bold text-slate-900 sm:mb-4">
+        <AdminSurface tone="white" className="rounded-2xl p-3.5 sm:p-6">
+          <h2 id="dev-service-links-heading" className="mb-2.5 text-base font-bold text-slate-900 sm:mb-4 sm:text-lg">
             개발·운영 서비스 바로가기
           </h2>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
             {DEV_SERVICE_LINKS.map((item) => (
               <a
                 key={item.label}
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 transition-colors hover:border-[var(--color-primary)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 transition-colors hover:border-[var(--color-primary)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-3.5 sm:py-2.5"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">{item.label}</p>
-                  <p className="text-xs text-slate-500">{item.description}</p>
+                  <p className="text-xs font-semibold leading-tight break-keep text-slate-900 sm:text-sm">{item.label}</p>
+                  <p className="mt-0.5 hidden text-xs text-slate-500 sm:block">{item.description}</p>
                 </div>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
                 <span className="sr-only"> (새 탭)</span>

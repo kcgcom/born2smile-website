@@ -39,23 +39,23 @@ const QUICK_LINKS: ReadonlyArray<{ label: string; href: string; icon: LucideIcon
 
 export function QuickLinksSection() {
   return (
-    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
-        <h2 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h2>
+    <AdminSurface tone="white" className="rounded-2xl p-3.5 sm:p-6">
+      <div className="mb-2.5 flex flex-wrap items-center gap-2 sm:mb-4">
+        <h2 className="text-base font-bold text-[var(--foreground)] sm:text-lg">빠른 링크</h2>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
         {QUICK_LINKS.map((link) => (
           <a
             key={link.label}
             href={link.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--border)] bg-[var(--background)]/85 p-4 text-center transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)]/85 px-3 py-2 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] sm:flex-col sm:justify-center sm:rounded-2xl sm:p-4 sm:text-center"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--background)] text-[var(--muted)]" aria-hidden="true">
-              <link.icon className="h-5 w-5" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--background)] text-[var(--muted)] sm:h-10 sm:w-10" aria-hidden="true">
+              <link.icon className="h-4 w-4 sm:h-5 sm:w-5" />
             </span>
-            <span className="text-xs font-medium text-[var(--foreground)] leading-tight">
+            <span className="min-w-0 text-xs font-medium leading-tight break-keep text-[var(--foreground)]">
               {link.label}
               <span className="sr-only"> (새 창에서 열림)</span>
             </span>
