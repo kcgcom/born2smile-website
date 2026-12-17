@@ -1,13 +1,19 @@
 "use client";
 
-import { MapPin, Star, type LucideIcon } from "lucide-react";
+import { CalendarCheck, MapPin, MessageCircle, Star, type LucideIcon } from "lucide-react";
 import { AdminSurface } from "@/components/admin/AdminChrome";
+import { LINKS } from "@/lib/constants";
 
 const QUICK_LINKS: ReadonlyArray<{ label: string; href: string; icon: LucideIcon }> = [
   {
     label: "네이버 플레이스 관리",
     href: "https://new.smartplace.naver.com/",
     icon: MapPin,
+  },
+  {
+    label: "네이버 예약 관리",
+    href: "https://partner.booking.naver.com/",
+    icon: CalendarCheck,
   },
   {
     label: "Google 리뷰 관리",
@@ -19,6 +25,16 @@ const QUICK_LINKS: ReadonlyArray<{ label: string; href: string; icon: LucideIcon
     href: "https://m.place.naver.com/hospital/698879488/review/visitor",
     icon: Star,
   },
+  {
+    label: "카카오비즈니스 관리",
+    href: "https://business.kakao.com/space/198921/dashboard",
+    icon: MessageCircle,
+  },
+  {
+    label: "카카오맵 매장 보기",
+    href: LINKS.kakaoMap,
+    icon: MapPin,
+  },
 ];
 
 export function QuickLinksSection() {
@@ -27,7 +43,7 @@ export function QuickLinksSection() {
       <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
         <h2 className="text-lg font-bold text-[var(--foreground)]">빠른 링크</h2>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {QUICK_LINKS.map((link) => (
           <a
             key={link.label}

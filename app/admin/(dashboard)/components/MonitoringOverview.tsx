@@ -17,6 +17,17 @@ type CacheStatusData = { webhookHealth: CacheWebhookHealth };
 const CHECKLY_DASHBOARD_URL =
   "https://app.checklyhq.com/accounts/843d38ea-d150-4bae-97d1-ab1c28136e97";
 
+const DEV_SERVICE_LINKS: ReadonlyArray<{ label: string; description: string; href: string }> = [
+  { label: "GitHub 저장소", description: "코드 · PR · 커밋", href: "https://github.com/kcgcom/born2smile-website" },
+  { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/" },
+  { label: "Supabase", description: "DB · Auth · 웹훅", href: "https://supabase.com/dashboard" },
+  { label: "Sentry", description: "오류 추적 · 이슈", href: "https://sentry.io/" },
+  { label: "PostHog", description: "행동 분석 · 리플레이", href: "https://us.posthog.com/" },
+  { label: "Google Cloud", description: "OIDC · API 자격 증명", href: "https://console.cloud.google.com/" },
+  { label: "Search Console", description: "구글 검색 · 색인", href: "https://search.google.com/search-console" },
+  { label: "네이버 서치어드바이저", description: "네이버 색인 · 사이트맵", href: "https://searchadvisor.naver.com/" },
+];
+
 const MANUAL_REVALIDATE_ACTIONS: ReadonlyArray<{ target: RevalidateTarget; label: string }> = [
   { target: "blog", label: "블로그 캐시 갱신" },
   { target: "site-config", label: "병원 설정·진료시간 갱신" },
@@ -177,6 +188,32 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
       </AdminSurface>
 
       <EnvHealthSection />
+
+      <section aria-labelledby="dev-service-links-heading">
+        <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+          <h2 id="dev-service-links-heading" className="mb-3 text-lg font-bold text-slate-900 sm:mb-4">
+            개발·운영 서비스 바로가기
+          </h2>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {DEV_SERVICE_LINKS.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 transition-colors hover:border-[var(--color-primary)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">{item.label}</p>
+                  <p className="text-xs text-slate-500">{item.description}</p>
+                </div>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                <span className="sr-only"> (새 탭)</span>
+              </a>
+            ))}
+          </div>
+        </AdminSurface>
+      </section>
     </div>
   );
 }

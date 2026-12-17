@@ -17,6 +17,10 @@ import {
 } from "@/lib/indexnow";
 import { BASE_URL } from "@/lib/constants";
 import { getCategorySlug } from "@/lib/blog";
+import {
+  syncBusinessProfileSpecialHours,
+  type SpecialHoursSyncResult,
+} from "@/lib/business-profile-special-hours";
 import { addDaysYMD, getTodayKST } from "@/lib/date";
 
 export async function GET(request: Request) {
@@ -128,12 +132,33 @@ export async function GET(request: Request) {
     console.warn("[cron] cache webhook health check failed:", error);
   }
 
+  let businessProfileSpecialHours: SpecialHoursSyncResult | { status: "error"; message: string } | null = null;
+  try {
+    businessProfileSpecialHours = await syncBusinessProfileSpecialHours();
+    if (businessProfileSpecialHours.status === "skipped") {
+      Sentry.captureMessage(businessProfileSpecialHours.message, {
+        level: "warning",
+        tags: { area: "business-profile-special-hours", source: "cron-rebuild" },
+      });
+    }
+  } catch (error) {
+    Sentry.captureException(error, {
+      tags: { area: "business-profile-special-hours", source: "cron-rebuild" },
+    });
+    businessProfileSpecialHours = {
+      status: "error",
+      message: error instanceof Error ? error.message : "unknown",
+    };
+    console.warn("[cron] business profile specialHours sync failed:", error);
+  }
+
   return NextResponse.json({
     revalidated: postSlugs.length > 0,
     catchupCount,
     indexNowOk: indexNow.status === "accepted" || indexNow.status === "pending_validation",
     indexNow,
     webhookHealth,
+    businessProfileSpecialHours,
     ...(indexNow.status === "failed" && { warning: "캐시는 갱신했지만 IndexNow 제출에 실패했습니다" }),
     timestamp: new Date().toISOString(),
   });

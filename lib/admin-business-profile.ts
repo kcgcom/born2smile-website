@@ -753,17 +753,7 @@ export interface BusinessProfileRawBundle {
   rawInfo: { status: "ok"; info: BusinessProfileRawInfo } | { status: "unavailable"; message: string };
 }
 
-export async function fetchBusinessProfileRawBundle(
-  config: BusinessProfileConfig,
-  today: string,
-  period: BusinessProfilePeriod = "30d",
-): Promise<BusinessProfileRawBundle> {
-  const days = getPeriodDays(period);
-  const end = offsetDate(today, -3);
-  const start = offsetDate(end, -(days - 1));
-  const previousEnd = offsetDate(start, -1);
-  const previousStart = offsetDate(previousEnd, -(days - 1));
-
+export async function fetchBusinessProfileAccessToken(config: BusinessProfileConfig): Promise<string> {
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
@@ -777,6 +767,21 @@ export async function fetchBusinessProfileRawBundle(
   });
   if (!tokenResponse.ok) throw new Error("Business Profile token refresh failed");
   const { access_token: accessToken } = z.object({ access_token: z.string().min(1) }).parse(await tokenResponse.json());
+  return accessToken;
+}
+
+export async function fetchBusinessProfileRawBundle(
+  config: BusinessProfileConfig,
+  today: string,
+  period: BusinessProfilePeriod = "30d",
+): Promise<BusinessProfileRawBundle> {
+  const days = getPeriodDays(period);
+  const end = offsetDate(today, -3);
+  const start = offsetDate(end, -(days - 1));
+  const previousEnd = offsetDate(start, -1);
+  const previousStart = offsetDate(previousEnd, -(days - 1));
+
+  const accessToken = await fetchBusinessProfileAccessToken(config);
 
   const perfUrl = new URL(`https://businessprofileperformance.googleapis.com/v1/locations/${config.locationId}:fetchMultiDailyMetricsTimeSeries`);
   for (const group of GROUPS) {

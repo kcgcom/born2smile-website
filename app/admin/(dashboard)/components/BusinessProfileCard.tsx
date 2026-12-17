@@ -16,6 +16,7 @@ import { REPORT_PERIODS, useReportPeriod } from "./useReportPeriod";
 import { BusinessProfileConsistencySection } from "./business-profile/BusinessProfileConsistencySection";
 import { BusinessProfileKeywordsSection } from "./business-profile/BusinessProfileKeywordsSection";
 import { BusinessProfileReviewsSection } from "./business-profile/BusinessProfileReviewsSection";
+import { BusinessProfileSpecialHoursSection } from "./business-profile/BusinessProfileSpecialHoursSection";
 import { BusinessProfileTrendChart } from "./business-profile/BusinessProfileTrendChart";
 
 const COUNT = new Intl.NumberFormat("ko-KR");
@@ -191,6 +192,8 @@ export function BusinessProfileCard() {
       {ready?.profileCheck && (
         <BusinessProfileConsistencySection section={ready.profileCheck} />
       )}
+
+      <BusinessProfileSpecialHoursSection />
     </div>
   );
 }

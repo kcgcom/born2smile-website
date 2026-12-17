@@ -15,10 +15,7 @@ export function SettingsTab({ staffWorkspace = false }: { staffWorkspace?: boole
           <ClinicInfoEditor readOnly={staffWorkspace} />
           {staffWorkspace ? <HoursSummaryCard /> : <RegularHoursEditor />}
         </div>
-        <div className={staffWorkspace ? undefined : "grid items-start gap-6 xl:grid-cols-2"}>
-          {!staffWorkspace && <SnsLinksEditor />}
-          <QuickLinksSection />
-        </div>
+        {staffWorkspace ? <QuickLinksSection /> : <SnsLinksEditor />}
       </div>
     </>
   );

@@ -12,6 +12,7 @@ import { BASE_URL } from "@/lib/constants";
 import { getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { AdminErrorState } from "./AdminErrorState";
 import { SentryIssuesSummary } from "./SentryIssuesSummary";
+import { QuickLinksSection } from "./settings/QuickLinksSection";
 import { useAdminApi } from "./useAdminApi";
 import type { AdminBlogPost, BlogFeedbackData } from "./blog/blog-helpers";
 import { needsWorkAttention, WORK_ATTENTION } from "./planner/work-inbox";
@@ -185,5 +186,7 @@ export function GrowthOverviewPanel() {
         <div className="flex flex-wrap gap-2">{ANALYSIS_LINKS.map(link => <AdminActionLink tone="dark" key={link.href} href={link.href}>{link.title}</AdminActionLink>)}</div>
       </div>
     </details>
+
+    <QuickLinksSection />
   </div>;
 }

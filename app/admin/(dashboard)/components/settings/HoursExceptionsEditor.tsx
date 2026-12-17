@@ -1,15 +1,20 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { AdminActionButton } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminActionLink } from "@/components/admin/AdminChrome";
 import { SectionShell, LoadingPlaceholder } from "../shared";
 import { HoursSaveStatus } from "./HoursSaveStatus";
 import { useHoursSettingsEditor } from "./useHoursSettingsEditor";
 import { HoursExceptionCalendar } from "./HoursExceptionCalendar";
 import { getIntervals } from "@/lib/clinic-hours";
 import type { SyncedHolidaysResult } from "@/lib/korean-holidays-sync";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminFetch, adminMutateJson } from "@/lib/admin-fetch";
+import {
+  KAKAO_BUSINESS_URL,
+  NAVER_SMARTPLACE_URL,
+  type SpecialHoursSyncResult,
+} from "@/lib/business-profile-special-hours-shared";
 
 const EXCEPTION_DESCRIPTION = "특정 날짜의 휴진, 단축·연장 진료, 휴진일 정상 진료를 등록합니다.";
 
@@ -28,6 +33,9 @@ export function HoursExceptionsEditor() {
   const [syncedHolidays, setSyncedHolidays] = useState<SyncedHolidaysResult | null>(null);
   const [refreshingHolidays, setRefreshingHolidays] = useState(false);
   const [holidayRefreshMessage, setHolidayRefreshMessage] = useState<string | null>(null);
+  const [googleSyncing, setGoogleSyncing] = useState(false);
+  const [googleSyncMessage, setGoogleSyncMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [copiedExceptions, setCopiedExceptions] = useState(false);
   const addExceptionButton = useRef<HTMLButtonElement>(null);
   const calendarRegion = useRef<HTMLDivElement>(null);
   const pendingDateFocus = useRef<number | null>(null);
@@ -274,6 +282,60 @@ export function HoursExceptionsEditor() {
     </div>
   );
 
+  const handleSyncGoogleNow = async () => {
+    if (googleSyncing) return;
+    setGoogleSyncing(true);
+    setGoogleSyncMessage(null);
+    try {
+      const res = await adminMutateJson<{ data: SpecialHoursSyncResult }>(
+        "/api/admin/business-profile/special-hours",
+        "POST",
+      );
+      const result = res.data;
+      if (result.status === "synced") {
+        setGoogleSyncMessage({
+          tone: "ok",
+          text: `구글 비즈니스 프로필에 ${result.appliedCount}건을 즉시 반영했습니다.`,
+        });
+      } else if (result.status === "unchanged") {
+        setGoogleSyncMessage({
+          tone: "ok",
+          text: "구글 비즈니스 프로필과 이미 일치합니다.",
+        });
+      } else if (result.status === "unconfigured") {
+        setGoogleSyncMessage({
+          tone: "error",
+          text: "구글 비즈니스 프로필 API 설정이 되어 있지 않습니다.",
+        });
+      } else if (result.status === "skipped") {
+        setGoogleSyncMessage({ tone: "error", text: result.message });
+      }
+    } catch (err) {
+      setGoogleSyncMessage({
+        tone: "error",
+        text: err instanceof Error ? err.message : "구글 비즈니스 프로필 반영에 실패했습니다.",
+      });
+    } finally {
+      setGoogleSyncing(false);
+    }
+  };
+
+  const handleCopyExceptions = async () => {
+    const lines = orderedExceptions.map(({ exception }) => {
+      const status = exception.open ? (exception.time || "단축·변경 진료") : "휴진";
+      const note = exception.note?.trim() ? ` (${exception.note.trim()})` : "";
+      return `${exception.date}${note}: ${status}`;
+    });
+    const text = lines.length > 0 ? lines.join("\n") : "등록된 예외 일정이 없습니다.";
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedExceptions(true);
+      setTimeout(() => setCopiedExceptions(false), 2000);
+    } catch {
+      setGoogleSyncMessage({ tone: "error", text: "클립보드 복사에 실패했습니다." });
+    }
+  };
+
   return (
     <section aria-label="휴진·단축·연장 진료 관리" className="min-w-0 space-y-4">
       <HoursSaveStatus editor={editor} />
@@ -303,6 +365,76 @@ export function HoursExceptionsEditor() {
       >
         {null}
       </SectionShell>
+
+      <div className={`rounded-2xl border p-4 ${saved ? "border-emerald-200 bg-emerald-50/60" : "border-[var(--border)] bg-[var(--surface)]"}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-[var(--foreground)]">
+              외부 채널 반영 안내 (구글 자동 · 네이버/카카오 수동)
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+              저장된 예외 일정과 공휴일은 매일 새벽 구글 비즈니스 프로필에 자동 반영됩니다.
+              네이버 스마트플레이스·카카오맵은 공식 수정 API가 없어 직접 입력이 필요합니다(네이버 예약 휴무일 별도 확인).
+            </p>
+          </div>
+          <AdminActionLink tone="dark" href="/admin/operations/business-profile">
+            구글 동기화 현황 보기
+          </AdminActionLink>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <AdminActionButton
+            tone="primary"
+            onClick={handleSyncGoogleNow}
+            disabled={googleSyncing || dirty || saving}
+            className="min-h-9 px-3 text-xs"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${googleSyncing ? "animate-spin" : ""}`} aria-hidden="true" />
+            {googleSyncing ? "구글 반영 중…" : "구글 프로필 즉시 반영"}
+          </AdminActionButton>
+          <AdminActionButton
+            tone="dark"
+            onClick={handleCopyExceptions}
+            disabled={orderedExceptions.length === 0}
+            className="min-h-9 px-3 text-xs"
+          >
+            {copiedExceptions ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {copiedExceptions ? "복사됨" : "예외 일정 복사"}
+          </AdminActionButton>
+          <a
+            href={NAVER_SMARTPLACE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-slate-100"
+          >
+            네이버 스마트플레이스
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+          <a
+            href={KAKAO_BUSINESS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-xs font-medium text-[var(--foreground)] transition-colors hover:bg-slate-100"
+          >
+            카카오맵 매장관리
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+          </a>
+        </div>
+
+        {dirty && (
+          <p className="mt-2 text-xs text-amber-800">
+            먼저 위에서 &apos;저장&apos;을 누른 뒤 구글 프로필 즉시 반영을 실행해 주세요.
+          </p>
+        )}
+        {googleSyncMessage && (
+          <p
+            role="status"
+            className={`mt-2 text-xs font-medium ${googleSyncMessage.tone === "ok" ? "text-emerald-700" : "text-rose-700"}`}
+          >
+            {googleSyncMessage.text}
+          </p>
+        )}
+      </div>
     </section>
   );
 }
