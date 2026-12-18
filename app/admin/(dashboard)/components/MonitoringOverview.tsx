@@ -15,7 +15,7 @@ import { useAdminApi, useAdminMutation } from "./useAdminApi";
 type CacheStatusData = { webhookHealth: CacheWebhookHealth };
 
 const CHECKLY_DASHBOARD_URL =
-  "https://app.checklyhq.com/accounts/843d38ea-d150-4bae-97d1-ab1c28136e97";
+  "https://vercel.com/born2smile/~/stores/integration/ir_smPA9YMcLPplXF3q";
 
 const DEV_SERVICE_LINKS: ReadonlyArray<{ label: string; description: string; href: string }> = [
   { label: "GitHub 저장소", description: "코드 · PR · 커밋", href: "https://github.com/kcgcom/born2smile-website" },
