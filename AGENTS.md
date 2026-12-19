@@ -22,7 +22,7 @@
 - 앱 코드 변경 후 `bunx tsc --noEmit`, `bun run lint`, `bun run build`를 실행하고 각 성공 여부를 구분해 보고한다.
 - UI·라우팅 변경은 관련 Playwright spec(`bunx playwright test tests/<파일>.spec.ts`), 전체 회귀는 `bun run test:e2e`를 실행한다. 서버 재사용·`fixture` env·CI 조건은 `playwright.config.ts`를 따른다.
 - 로컬 개발 서버를 시작하면 [HTTPS 개발 도메인](https://born2smile.dev.born2smile.co.kr/)의 홈페이지 응답을 확인해 안내하며, 실패 시 로컬 HTTP 응답과 HTTPS 오류를 함께 보고한다(`README.md` 참고).
-- 문서·지침·스킬만 바꾼 경우 경로·링크·명령·스킬 메타데이터·diff를 검증하며 앱 빌드는 생략한다.
+- 문서·지침·스킬만 바꾼 경우 경로·링크·명령·스킬 메타데이터·diff를 검증하며 앱 빌드는 생략한다. `.agents/skills`를 수정한 뒤에는 `bun run sync:skills`로 `.claude/skills` 미러를 갱신하고 `bun run verify:skills`로 확인한다.
 - 스냅샷·환경·기존 변경에서 비롯된 실패는 요청한 수정과 구분해 보고하며, 검사를 우회하거나 통과하지 않은 검사를 통과했다고 적지 않는다.
 
 ## 배포와 데이터
@@ -30,6 +30,7 @@
 - 운영 배포는 승인된 `main` 반영(push/merge → GitHub·Vercel 자동 배포)만 사용한다. `vercel --prod`나 대시보드 수동 배포로 우회하지 않는다.
 - 로컬 검증·커밋·Preview 배포·`main` 반영(운영 배포)·DB 마이그레이션 운영 적용은 각각 별도 승인 범위다.
 - `.env.local`, 토큰, service-role 키, 환자·관리자 개인정보를 출력하거나 커밋하지 않는다.
+- 원내 직원 전용 업무(`/staff`: 후기 안내·보험 서식·진료시간/휴진/긴급공지 관리)는 병원 내 로컬 운영 플랫폼(`clinic-ops`, `https://desk.born2smile.co.kr`)으로 이전되었다. 현재 `/staff` 및 `/staff/*`는 이전 안내 화면만 제공하며, 진료시간·휴진·긴급공지는 `/api/internal/clinic-status`로 연동된다.
 - 커밋 요청 시 한국어 conventional commit 메시지를 사용한다 (`feat:`, `fix:`, `docs:` 등).
 
 ## 필요한 문서 찾기
