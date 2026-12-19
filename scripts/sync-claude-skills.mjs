@@ -33,10 +33,55 @@ function collectRelativeFiles(baseDir, currentDir = baseDir) {
 }
 
 /**
+ * Collect symbolic links or Windows junctions under a directory as POSIX relative paths.
+ * @param {string} baseDir
+ * @param {string} [currentDir]
+ * @returns {string[]}
+ */
+function collectSymbolicLinks(baseDir, currentDir = baseDir) {
+  let rootStat;
+  try {
+    rootStat = fs.lstatSync(currentDir);
+  } catch {
+    return [];
+  }
+
+  if (rootStat.isSymbolicLink()) {
+    const rel = path.relative(baseDir, currentDir).replace(/\\/g, "/");
+    return [rel || "."];
+  }
+  if (!rootStat.isDirectory()) return [];
+
+  const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+  const links = [];
+
+  for (const entry of entries) {
+    const fullPath = path.join(currentDir, entry.name);
+    if (entry.isSymbolicLink()) {
+      links.push(path.relative(baseDir, fullPath).replace(/\\/g, "/"));
+    } else if (entry.isDirectory()) {
+      links.push(...collectSymbolicLinks(baseDir, fullPath));
+    }
+  }
+
+  return links.sort();
+}
+
+/**
  * Check whether `.claude/skills` matches `.agents/skills` byte-for-byte.
  * @returns {{ inSync: boolean; diffs: string[] }}
  */
 export function checkClaudeSkillsSync() {
+  const symlinks = collectSymbolicLinks(TARGET_DIR);
+  if (symlinks.length > 0) {
+    const diffs = symlinks.map((rel) =>
+      rel === "."
+        ? ".claude/skills가 심볼릭 링크 또는 Junction입니다 (복사 미러여야 합니다)."
+        : `심볼릭 링크 또는 Junction은 허용되지 않습니다 (.claude/skills): ${rel}`,
+    );
+    return { inSync: false, diffs };
+  }
+
   const sourceFiles = collectRelativeFiles(SOURCE_DIR);
   const targetFiles = collectRelativeFiles(TARGET_DIR);
   const diffs = [];

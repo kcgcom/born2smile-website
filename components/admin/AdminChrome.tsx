@@ -51,6 +51,24 @@ export const AdminSurface = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEle
   },
 );
 
+export function AdminStatusRow({ status, href, linkLabel }: {
+  status: string;
+  href: string;
+  linkLabel: string;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-1.5 text-sm">
+      <p className="min-w-0 text-slate-600">{status}</p>
+      <Link
+        href={href}
+        className="ml-auto inline-flex min-h-11 shrink-0 items-center font-medium text-blue-700 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-7"
+      >
+        {linkLabel}
+      </Link>
+    </div>
+  );
+}
+
 export function AdminPill({
   tone,
   className,

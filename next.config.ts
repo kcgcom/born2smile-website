@@ -107,11 +107,6 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
-        source: "/map",
-        destination: "/contact#directions",
-        permanent: false,
-      },
-      {
         source: "/admin/system/indexnow",
         destination: "/admin/system/sitemap",
         permanent: false,

@@ -534,20 +534,67 @@ test("검색 성과와 블로그 검색은 한글 제목·원본 URL·정렬 방
   await expect(page.getByRole("button", { name: post.title, exact: true })).toBeVisible();
 });
 
-test("개요는 검토 후보를 오류와 구분하고 초안 목록으로 연결한다", async ({ page }) => {
+test("개요는 검토 후보를 오류와 구분하고 초안 목록으로 연결한다", async ({ page }, testInfo) => {
   await setup(page);
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("/admin/operations/overview");
   const tasksCard = page.getByRole("region", { name: "작업함 확인", exact: true });
   const healthCard = page.getByRole("region", { name: "운영·색인 점검", exact: true });
   await expect(tasksCard.getByRole("link", { name: "검토 대기 수정안", exact: true })).toBeVisible();
   await expect(tasksCard.getByText(/색인 확인 필요/)).toHaveCount(0);
-  await expect(healthCard.getByText(/색인 확인 필요 1개/)).toBeVisible();
-  await expect(healthCard.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toBeVisible();
+  await expect(healthCard.getByRole("list", { name: "운영 경고 요약" })).toHaveCount(0);
+  await expect(healthCard.getByText("색인 확인 필요 1개", { exact: true })).toHaveCount(1);
+  const indexingLink = healthCard.getByRole("link", { name: "색인 상세 보기" });
+  const errorsLink = healthCard.getByRole("link", { name: "전체 오류 보기" });
+  await expect(indexingLink).toHaveAttribute("href", "/admin/system/indexing");
+  await expect(errorsLink).toHaveAttribute("href", "/admin/system/overview");
+  const indexingBox = (await indexingLink.boundingBox())!;
+  const errorsBox = (await errorsLink.boundingBox())!;
+  expect(indexingBox.x + indexingBox.width).toBeCloseTo(errorsBox.x + errorsBox.width);
+  expect(indexingBox.height).toBe(errorsBox.height);
+  await expect(healthCard.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toHaveCount(0);
   await expect(healthCard.getByText("미해결 운영 오류가 없습니다.", { exact: true })).toBeVisible();
   await expect(healthCard.getByRole("link", { name: "검토 대기 수정안", exact: true })).toHaveCount(0);
   await expect(page.getByText(/미발행 초안 1건/)).toBeVisible();
+  await expect(page.getByText("현재 검토 후보 없음", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("heading", { name: "선정 기준", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: testInfo.outputPath("operations-status-rows-320.png") });
   await page.getByRole("link", { name: "초안 검토하기", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "상태 필터" })).toHaveValue("draft");
+});
+
+test("관리자 홈의 콘텐츠가 비어 있으면 안내 한 줄을 표시한다", async ({ page }, testInfo) => {
+  await setup(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/admin/blog-posts", route => route.fulfill({ json: { data: [] } }));
+  await page.goto("/admin/operations/overview");
+
+  const review = page.getByRole("region", { name: "검토할 콘텐츠", exact: true });
+  await expect(review.getByText("현재 검토할 콘텐츠가 없습니다.", { exact: true })).toBeVisible();
+  await expect(review.getByRole("heading")).toHaveCount(1);
+  await expect(review.getByRole("link")).toHaveCount(0);
+  await expect(review.getByText("Search Console PT 기준")).toHaveCount(0);
+
+  const quickHeading = page.getByRole("heading", { name: "빠른 링크", exact: true });
+  const reviewHeading = review.getByRole("heading", { name: "검토할 콘텐츠", exact: true });
+  const titleLayout = (heading: HTMLElement) => ({ x: heading.getBoundingClientRect().x, size: getComputedStyle(heading).fontSize });
+  expect(await quickHeading.evaluate(titleLayout)).toEqual(await reviewHeading.evaluate(titleLayout));
+  const quickLinks = quickHeading.locator("../..").getByRole("link");
+  await expect(quickLinks).toHaveCount(6);
+  const labelLineCounts = await quickLinks.evaluateAll(links => links.map(link => {
+    const label = link.lastElementChild!;
+    return label.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(label).lineHeight);
+  }));
+  expect(Math.max(...labelLineCounts)).toBeLessThanOrEqual(2);
+  await page.screenshot({ path: testInfo.outputPath("operations-empty-content-320.png"), fullPage: true });
+
+  await page.route("**/api/admin/search-attention", route => route.fulfill({
+    status: 503,
+    json: { message: "검색 변화 조회 실패" },
+  }));
+  await page.reload();
+  await expect(review.getByText("검색 자료를 불러오지 못했습니다.")).toBeVisible();
+  await expect(review.getByText("현재 검토할 콘텐츠가 없습니다.", { exact: true })).toHaveCount(0);
 });
 
 test("개요는 Sentry 조회 실패를 알리고 다시 시도하면 미해결 오류로 연결한다", async ({ page, request }) => {
@@ -564,14 +611,16 @@ test("개요는 Sentry 조회 실패를 알리고 다시 시도하면 미해결 
   await page.goto("/admin/operations/overview");
   const issues = page.getByRole("region", { name: "미해결 운영 오류" });
   await expect(issues.getByRole("alert")).toContainText("Sentry 이슈를 불러오지 못했습니다.");
-  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.")).toHaveCount(0);
+  const warningSummary = page.getByRole("list", { name: "운영 경고 요약" });
+  await expect(warningSummary).toContainText("자료 조회 실패 1건");
   fail = false;
   await issues.getByRole("button", { name: "다시 시도" }).click();
   await expect(issues.getByText("블로그 관리 오류")).toBeVisible();
   await expect(issues.locator("time")).toContainText("09:30");
   await expect(issues.getByRole("link", { name: "Sentry에서 WEBSITE-1 보기 (새 탭)" })).toHaveAttribute("href", href);
   await expect(issues.getByRole("link", { name: "전체 오류 보기" })).toHaveAttribute("href", "/admin/system/overview");
-  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.")).toHaveCount(0);
+  await expect(warningSummary).toContainText("최근 운영 오류 1건");
+  await expect(warningSummary.getByText(/자료 조회 실패/)).toHaveCount(0);
 });
 
 test("시스템 오류 기록은 미해결 오류와 발생 횟수를 표시하고 앞뒤 페이지를 연다", async ({ page }) => {
@@ -800,16 +849,19 @@ test("운영 개요는 반복 미해결과 조회 실패를 표시하며 일정 
   await page.goto("/admin/operations/overview");
   await expect(page.getByRole("heading", { name: "오늘 할 일", exact: true })).toBeVisible();
   await expect(page.getByText("색인 상태 조회 테스트 오류", { exact: true })).toBeVisible();
-  await expect(page.getByText("조회된 자료에서 즉시 처리할 오류는 없습니다.", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "운영 경고 요약" })).toContainText("자료 조회 실패 1건");
   await expect(page.getByText("총 응답 5건 · 해결 2 · 미해결 3", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "근거와 성과 보기" })).toHaveAttribute("href", `/admin/content/posts?performance=${post.slug}`);
   await expect(page.getByRole("heading", { name: "가까운 일정", exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "곧 발행할 글", exact: true })).toHaveCount(0);
-  await page.getByText("상세 분석으로 이동", { exact: true }).click();
-  const shortcuts = page.getByRole("navigation", { name: "자주 보는 성과" });
-  await expect(shortcuts.getByRole("link", { name: "모바일 문의 버튼" })).toHaveAttribute("href", "/admin/operations/conversion?location=mobile");
-  await expect(shortcuts.getByRole("link", { name: "진료 페이지 방문" })).toHaveAttribute("href", "/admin/operations/traffic?section=treatments");
+  await expect(page.getByText("상세 분석으로 이동", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "빠른 링크", exact: true })).toBeVisible();
   await expect(page.getByText("검색 클릭 20 → 12회 (-40%)", { exact: true })).toBeVisible();
+  await expect(page.getByText("최근 2026-10-13 ~ 2026-11-11", { exact: true })).toBeVisible();
+  await expect(page.getByText("이전 2026-09-13 ~ 2026-10-12", { exact: true })).toBeVisible();
+  const criteria = page.getByRole("region", { name: "선정 기준", exact: true });
+  await expect(criteria.getByText(/^미해결 응답:/)).toBeVisible();
+  await expect(criteria.getByText(/^검색 유입 감소:/)).toBeVisible();
   await expect(page.getByRole("link", { name: "검색과 글 성과 보기" })).toHaveAttribute(
     "href", `/admin/content/posts?performance=${post.slug}&performanceEnd=2026-11-11`,
   );
@@ -1226,7 +1278,7 @@ test("시스템 상태는 오류 기록과 DB 캐시 웹훅 정상 상태를 한
   expect(unwantedRequests).toEqual([]);
 });
 
-test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐시 갱신을 실행한다", async ({ page }) => {
+test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐시 갱신을 실행한다", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await setup(page);
   const postedTargets: unknown[] = [];
@@ -1271,11 +1323,36 @@ test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐
   await expect(page.getByText(/병원 설정·진료시간 갱신 요청을 완료했습니다/)).toBeVisible();
   expect(postedTargets).toEqual([{ target: "site-config" }]);
 
-  // 홈(오늘 할 일)의 운영·색인 점검 카드에도 DB 웹훅 실패 요약과 시스템 상태 링크가 표시된다
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route("**/api/admin/indexing-status?view=summary", route => route.fulfill({
+    json: { data: { summary: { indexed: 0, needsAttention: 2, failed: 1, unchecked: 0 }, lastRun: null } },
+  }));
+  await page.route("**/api/admin/sentry-issues", route => route.fulfill({
+    json: { data: { configured: true, items: [1, 2, 3].map(id => ({
+      id: String(id),
+      shortId: `WEBSITE-${id}`,
+      label: `테스트 운영 오류 ${id}`,
+      lastSeen: `2026-11-${30 - id}T02:00:00Z`,
+      href: `https://example.invalid/issues/${id}`,
+    })) } },
+  }));
   await page.goto("/admin/operations/overview");
   const healthCard = page.getByRole("region", { name: "운영·색인 점검", exact: true });
+  const warningSummary = healthCard.getByRole("list", { name: "운영 경고 요약" });
+  await expect(warningSummary.getByRole("listitem")).toHaveText([
+    "최근 운영 오류 3건", "색인 검사 실패 1건", "캐시 반영 경고",
+  ]);
+  const issues = healthCard.getByRole("region", { name: "미해결 운영 오류" });
+  await expect(issues.getByRole("listitem")).toHaveCount(2);
+  await expect(issues.getByRole("listitem").nth(0)).toContainText("테스트 운영 오류 1");
+  await expect(issues.getByRole("listitem").nth(1)).toContainText("테스트 운영 오류 2");
+  await expect(issues.getByRole("link", { name: "전체 오류 보기" })).toHaveAttribute("href", "/admin/system/overview");
+  await expect(healthCard.getByText("색인 확인 필요 2개")).toHaveCount(1);
+  await expect(healthCard.getByRole("link", { name: "색인 상세 보기" })).toHaveAttribute("href", "/admin/system/indexing");
+  await expect(warningSummary).toBeInViewport({ ratio: 1 });
   await expect(healthCard.getByRole("alert").filter({ hasText: "최근 24시간 DB 캐시 웹훅 실패 2건이 감지되었습니다." })).toBeVisible();
   await expect(healthCard.getByRole("link", { name: "시스템 상태 확인하기", exact: true })).toHaveAttribute("href", "/admin/system/overview");
+  await page.screenshot({ path: testInfo.outputPath("operations-warning-summary-320.png") });
 });
 
 test("직원은 원장 화면에 접근하면 직원 홈으로 돌아간다", async ({ page }) => {

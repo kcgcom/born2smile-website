@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { AdminStatusRow } from "@/components/admin/AdminChrome";
 import { SENTRY_ISSUE_HISTORY_PATH, type SentryIssuesData } from "@/lib/admin-sentry-issues";
 import type { useAdminApi } from "./useAdminApi";
 import { AdminErrorState } from "./AdminErrorState";
+
+const OVERVIEW_ISSUE_LIMIT = 2;
 
 const ISSUE_TIME = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul",
@@ -25,15 +28,13 @@ export function SentryIssuesSummary({ query }: { query: ReturnType<typeof useAdm
 
   if (isEmptyHealthy) {
     return (
-      <section
-        aria-labelledby="sentry-issues-heading"
-        className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5"
-      >
-        <div className="min-w-0">
-          <h3 id="sentry-issues-heading" className="sr-only">미해결 운영 오류</h3>
-          <p className="text-sm text-slate-600">미해결 운영 오류가 없습니다.</p>
-        </div>
-        {historyLink}
+      <section aria-labelledby="sentry-issues-heading">
+        <h3 id="sentry-issues-heading" className="sr-only">미해결 운영 오류</h3>
+        <AdminStatusRow
+          status="미해결 운영 오류가 없습니다."
+          href={SENTRY_ISSUE_HISTORY_PATH}
+          linkLabel="전체 오류 보기"
+        />
       </section>
     );
   }
@@ -51,9 +52,9 @@ export function SentryIssuesSummary({ query }: { query: ReturnType<typeof useAdm
       )}
       {!error && data?.configured && data.items.length > 0 && (
         <>
-          <p className="mt-1 text-xs text-slate-500">최근 발생순 · 최대 5건 · 한국시간</p>
+          <p className="mt-1 text-xs text-slate-500">최근 발생순 · 최대 {OVERVIEW_ISSUE_LIMIT}건 · 한국시간</p>
           <ul className="mt-2 space-y-1.5">
-            {data.items.map(issue => (
+            {data.items.slice(0, OVERVIEW_ISSUE_LIMIT).map(issue => (
               <li key={issue.id} className="flex flex-wrap items-center justify-between gap-x-4 rounded-xl bg-amber-50 px-3 py-1">
                 <div className="min-w-0 py-1">
                   <p className="text-sm font-medium text-slate-900">{issue.label}</p>
