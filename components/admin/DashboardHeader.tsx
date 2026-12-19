@@ -105,17 +105,17 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
                   Admin
                 </Link>
               )}
-              <Link
-                href="/staff"
+              <a
+                href="https://desk.born2smile.co.kr"
+                target="_blank"
+                rel="noreferrer"
                 lang="en"
-                aria-current={staff ? "location" : undefined}
-                onNavigate={!staff ? () => { pendingWorkspace = "staff"; } : undefined}
                 className={canSwitchWorkspace
-                  ? `${WORKSPACE_LINK_CLASS} ${staff ? ACTIVE_WORKSPACE_CLASS : INACTIVE_WORKSPACE_CLASS}`
+                  ? `${WORKSPACE_LINK_CLASS} ${INACTIVE_WORKSPACE_CLASS}`
                   : "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/10 px-3 text-sm font-semibold tracking-wide text-slate-100 transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-200 sm:px-3.5 sm:text-base"}
               >
-                Staff
-              </Link>
+                Desk
+              </a>
             </nav>
           </div>
         </div>

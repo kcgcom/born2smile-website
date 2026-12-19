@@ -14,16 +14,22 @@ const SLUG_TO_CATEGORY = new Map(
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // ─── /staff 이전 안내 ───
+  if (pathname.startsWith("/staff/")) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = "/staff";
+    return NextResponse.rewrite(rewriteUrl);
+  }
+
   // ─── 관리자 경로 보호 ───
   // /admin (login 제외) → Supabase 인증 쿠키 없으면 로그인으로 리다이렉트
-  const workspace = pathname === "/staff" || pathname.startsWith("/staff/") ? "/staff" : "/admin";
-  if ((pathname === workspace || pathname.startsWith(`${workspace}/`)) && pathname !== `${workspace}/login`) {
+  if ((pathname === "/admin" || pathname.startsWith("/admin/")) && pathname !== "/admin/login") {
     const hasAuthCookie = request.cookies
       .getAll()
       .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
 
     if (!hasAuthCookie) {
-      const loginUrl = new URL(`${workspace}/login`, request.url);
+      const loginUrl = new URL("/admin/login", request.url);
       return NextResponse.redirect(loginUrl);
     }
   }
