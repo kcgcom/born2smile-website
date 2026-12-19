@@ -43,7 +43,7 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(page.getByTestId("header-status-trigger")).toContainText("진료 중");
     await expect(page.getByTestId("contact-booking-priority-badge")).toHaveCount(0);
     await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("예약을 도와드리겠습니다");
-    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("당일 진료·닫힌 시간대도 전화 예약 가능");
+    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("당일·전화 예약 가능");
 
     const todayRow = page.locator('#clinic-hours li[data-today="true"]');
     await expect(todayRow).toHaveCount(1);
@@ -60,7 +60,7 @@ test.describe("현재 진료 상태 안내", () => {
     await expect(page.getByTestId("header-status-trigger")).toContainText("점심시간");
     await expect(page.getByTestId("contact-booking-priority-badge")).toBeVisible();
     await expect(page.getByTestId("contact-booking-phone-hint")).toContainText("전화로 예약을 도와드리겠습니다.");
-    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("현재 점심시간 · 오후 2:00 진료 재개");
+    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("점심시간 · 오후 2:00 진료 재개");
 
     await page.getByTestId("header-status-trigger").click();
     const popover = page.getByTestId("header-status-popover");
@@ -83,7 +83,7 @@ test.describe("현재 진료 상태 안내", () => {
 
     await expect(page.getByTestId("header-status-trigger")).toContainText("준비 중");
     await expect(page.getByTestId("contact-booking-priority-badge")).toBeVisible();
-    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("현재 준비 중 · 오늘 오전 9:30 진료 시작");
+    await expect(page.getByTestId("contact-phone-status-hint")).toContainText("준비 중 · 오전 9:30 진료 시작");
     await expect(page.getByTestId("contact-phone-status-hint")).not.toContainText("전화 예약 가능");
   });
 
