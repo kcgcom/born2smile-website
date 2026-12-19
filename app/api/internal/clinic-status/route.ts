@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { tryRevalidateSiteConfigCaches } from "@/app/api/admin/_lib/public-cache";
@@ -11,6 +12,10 @@ import {
   publishEmergencyNotice,
   readEmergencyNotice,
 } from "@/lib/emergency-notice";
+import {
+  insurerDirectorySchema,
+  publishInsuranceInsurers,
+} from "@/lib/insurance-insurers";
 import { submitSiteConfigPagesToIndexNow } from "@/lib/indexnow";
 import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
@@ -111,6 +116,16 @@ export async function POST(request: Request) {
       await publishEmergencyNotice(parsed.data);
     } else if (body.action === "clearNotice") {
       await publishEmergencyNotice(null);
+    } else if (body.action === "updateInsuranceInsurers") {
+      const parsed = insurerDirectorySchema.safeParse(body.data);
+      if (!parsed.success) {
+        return Response.json(
+          { error: "보험사 양식 목록 형식이 올바르지 않습니다." },
+          { status: 400, headers: NO_STORE_HEADERS },
+        );
+      }
+      await publishInsuranceInsurers(parsed.data);
+      revalidatePath("/insurance");
     } else {
       return Response.json(
         { error: "Unsupported action" },

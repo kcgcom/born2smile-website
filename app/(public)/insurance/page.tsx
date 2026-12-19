@@ -12,8 +12,11 @@ import {
 import { BASE_URL } from "@/lib/constants";
 import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { getSiteClinic } from "@/lib/site-config-supabase";
+import { readInsuranceInsurers } from "@/lib/insurance-insurers";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { InsurerLookupCard } from "@/components/insurance/InsurerLookupCard";
+
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const clinic = await getSiteClinic();
@@ -88,7 +91,10 @@ const DOCUMENT_TYPES = [
 ];
 
 export default async function InsurancePage() {
-  const clinic = await getSiteClinic();
+  const [clinic, insurers] = await Promise.all([
+    getSiteClinic(),
+    readInsuranceInsurers(),
+  ]);
   const breadcrumbJsonLd = getBreadcrumbJsonLd([
     { name: "홈", href: "/" },
     { name: "문의·예약", href: "/contact" },
@@ -124,7 +130,7 @@ export default async function InsurancePage() {
 
       <section className="bg-[var(--surface)] px-4 pt-2 pb-16 md:px-6 md:pt-4 md:pb-24 lg:px-8">
         <div className="container-narrow space-y-6">
-          <InsurerLookupCard />
+          <InsurerLookupCard insurers={insurers} />
 
           <div className="grid gap-4 md:grid-cols-3">
             {DOCUMENT_TYPES.map(({ icon: Icon, badge, title, items, note }) => (

@@ -2,134 +2,12 @@
 
 import { useState } from "react";
 import { CheckCircle2, ExternalLink, HelpCircle } from "lucide-react";
+import type { InsurerFormInfo } from "@/lib/insurance-insurers";
 
-interface InsurerFormInfo {
-  insurer: string;
-  forms: {
-    title: string;
-    officialUrl: string | null;
-  }[];
-}
+export function InsurerLookupCard({ insurers }: { insurers: InsurerFormInfo[] }) {
+  const [selected, setSelected] = useState<string>(insurers[0]?.insurer ?? "OTHER");
 
-const INSURERS_IN_CLINIC: InsurerFormInfo[] = [
-  {
-    insurer: "삼성화재",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.samsungfire.com/v2/html/customer/13/G_030_010_010.html",
-      },
-    ],
-  },
-  {
-    insurer: "현대해상",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.hi.co.kr/serviceAction.do?menuId=100631",
-      },
-    ],
-  },
-  {
-    insurer: "DB손해보험",
-    forms: [
-      {
-        title: "치아보험 전용 치료확인서",
-        officialUrl: "https://www.idbins.com/pc/bizxpress/ct/dc/FWCUSV1301.shtm",
-      },
-    ],
-  },
-  {
-    insurer: "KB손해보험",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.kbinsure.co.kr/ceo/CG604010311.ec",
-      },
-    ],
-  },
-  {
-    insurer: "라이나생명",
-    forms: [
-      {
-        title: "치과치료확인서 (임플란트·브릿지·틀니)",
-        officialUrl: "https://www.lina.co.kr/cms/upload/upload/docs/claim/exam/A0294.pdf",
-      },
-      {
-        title: "치과치료확인서 (충전·크라운)",
-        officialUrl: "https://www.lina.co.kr/cms/upload/upload/docs/claim/exam/A0294.pdf",
-      },
-    ],
-  },
-  {
-    insurer: "라이나손해보험",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.chubb.com/kr-kr/claims/dental-insurance.html",
-      },
-    ],
-  },
-  {
-    insurer: "AIA생명",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.aia.co.kr/ko/customer-support/customer-guide/forms/claims.html",
-      },
-    ],
-  },
-  {
-    insurer: "AXA손해보험",
-    forms: [
-      {
-        title: "치과 치료확인서",
-        officialUrl: "https://www.axa.co.kr/AsianPlatformInternet/doc/internet/dental_treatment_verification.pdf",
-      },
-    ],
-  },
-  {
-    insurer: "신한라이프",
-    forms: [
-      {
-        title: "치아치료확인서",
-        officialUrl: "https://www.shinhanlife.co.kr/hp/cdhf0020t02.do",
-      },
-    ],
-  },
-  {
-    insurer: "우체국보험",
-    forms: [
-      {
-        title: "치과 진료확인서",
-        officialUrl: "https://m.epostlife.go.kr/PYIMRD0002.do",
-      },
-    ],
-  },
-  {
-    insurer: "하나생명",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://hanalife.co.kr/csc/accidentGuideRenew/accidentReason_5.do",
-      },
-    ],
-  },
-  {
-    insurer: "흥국화재",
-    forms: [
-      {
-        title: "치과치료확인서",
-        officialUrl: "https://www.heungkukfire.co.kr/FRW/helpdesk/docInfoTemplate.do",
-      },
-    ],
-  },
-];
-
-export function InsurerLookupCard() {
-  const [selected, setSelected] = useState<string>(INSURERS_IN_CLINIC[0].insurer);
-
-  const matched = INSURERS_IN_CLINIC.find((item) => item.insurer === selected) ?? null;
+  const matched = insurers.find((item) => item.insurer === selected) ?? null;
 
   return (
     <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 shadow-2xs">
@@ -143,12 +21,12 @@ export function InsurerLookupCard() {
           </p>
         </div>
         <span className="mt-1 inline-flex w-fit shrink-0 items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 sm:mt-0">
-          {INSURERS_IN_CLINIC.length}개 보험사 구비
+          {insurers.length}개 보험사 구비
         </span>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {INSURERS_IN_CLINIC.map(({ insurer }) => {
+        {insurers.map(({ insurer }) => {
           const isSelected = selected === insurer;
           return (
             <button

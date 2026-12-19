@@ -6,14 +6,13 @@ import { AdminBrowserPresence } from "./AdminBrowserPresence";
 import { useAdminAuthState } from "./AdminAuthProvider";
 import { DashboardHeader } from "./DashboardHeader";
 import { WorkspaceScrollArea } from "./WorkspaceScrollArea";
-import { STAFF_CLOSURES, STAFF_HOME, STAFF_INSURANCE_FORMS, STAFF_POSTS, STAFF_REVIEW_GUIDE } from "@/lib/admin-access";
+import { STAFF_CLOSURES, STAFF_HOME, STAFF_POSTS, STAFF_REVIEW_GUIDE } from "@/lib/admin-access";
 
 const STAFF_NAV = [
   { href: STAFF_HOME, label: "홈" },
   { href: STAFF_CLOSURES, label: "휴진일 설정" },
   { href: STAFF_REVIEW_GUIDE, label: "환자안내" },
   { href: STAFF_POSTS, label: "블로그 공유" },
-  { href: STAFF_INSURANCE_FORMS, label: "보험 양식" },
 ] as const;
 
 export function StaffWorkspaceShell({ children }: { children: React.ReactNode }) {
