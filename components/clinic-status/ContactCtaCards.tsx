@@ -11,7 +11,6 @@ export function ContactCtaCards({
   clinic,
   pageType = "contact",
   ctaLocation = "contact_main",
-  surface = "muted",
   className = "",
   actionCardClassName = "",
 }: {
@@ -25,7 +24,6 @@ export function ContactCtaCards({
   const { status } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
   const isAfterHours = Boolean(visibleStatus && !visibleStatus.isPhoneLikelyAvailable);
-  const hintBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
   const phoneEvent = pageType === "contact" ? "contact_phone_click" : "cta_phone_click";
 
   const phoneSublabel = !visibleStatus
@@ -44,15 +42,19 @@ export function ContactCtaCards({
     <div className={`flex flex-col gap-2.5 md:gap-3 ${className}`}>
       <p
         data-testid="contact-booking-phone-hint"
-        className={`flex items-start gap-2 rounded-xl border border-[var(--border)] ${hintBg} px-3.5 py-2.5 text-sm leading-relaxed break-keep text-[var(--foreground)]/85`}
+        className="flex items-start gap-2.5 rounded-xl border border-[var(--color-gold)]/35 border-l-4 border-l-[var(--color-gold)] bg-[var(--color-gold-bg)]/85 px-4 py-3 text-sm leading-relaxed font-medium break-keep text-[var(--foreground)] shadow-2xs md:text-[15px]"
       >
-        <Info
-          size={15}
+        <span
           aria-hidden="true"
-          className="mt-1 shrink-0 text-[var(--color-primary)]"
-        />
+          className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-gold)]/18 text-[var(--color-gold-text)]"
+        >
+          <Info size={14} />
+        </span>
         <span>
-          원하시는 시간이 닫혀 있거나 당일 진료가 필요하시면 전화로 예약을 도와드리겠습니다.
+          원하시는 시간이 닫혀 있거나 당일 진료가 필요하시면{" "}
+          <strong className="font-semibold text-[var(--color-gold-text)]">
+            전화로 예약을 도와드리겠습니다.
+          </strong>
         </span>
       </p>
 
