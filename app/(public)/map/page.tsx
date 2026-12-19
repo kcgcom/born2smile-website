@@ -12,13 +12,13 @@ import { KakaoMap } from "@/components/ui/KakaoMap";
 export async function generateMetadata(): Promise<Metadata> {
   const clinic = await getSiteClinic();
   return {
-    title: "오시는 길·주차 안내",
-    description: `${clinic.name} 오시는 길 안내입니다. ${clinic.address}. 위치·주차 안내와 길찾기 정보를 확인하실 수 있습니다.`,
+    title: "오시는 길",
+    description: `${clinic.name} 오시는 길 안내입니다. ${clinic.address}. 위치·주차 정보와 길찾기 안내를 확인하실 수 있습니다.`,
     robots: { index: false, follow: true },
     alternates: { canonical: `${BASE_URL}/map` },
     openGraph: {
-      title: `오시는 길·주차 안내 | ${clinic.name}`,
-      description: `${clinic.address}. 위치·주차 안내와 길찾기 정보를 확인하세요.`,
+      title: `오시는 길 | ${clinic.name}`,
+      description: `${clinic.address}. 위치·주차 정보와 길찾기 안내를 확인하세요.`,
       siteName: clinic.name,
       locale: "ko_KR",
       type: "website",
@@ -32,8 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: "summary_large_image",
-      title: `오시는 길·주차 안내 | ${clinic.name}`,
-      description: `${clinic.address}. 위치·주차 안내와 길찾기 정보를 확인하세요.`,
+      title: `오시는 길 | ${clinic.name}`,
+      description: `${clinic.address}. 위치·주차 정보와 길찾기 안내를 확인하세요.`,
       images: ["/images/facility/exterior.jpg"],
     },
   };
