@@ -365,8 +365,7 @@ export default async function Home() {
                     >
                       <GoogleIcon />
                       Google 리뷰 남기기
-                      <span className="sr-only"> (새 창)</span>
-                      <ExternalLink size={14} />
+                      <ExternalLink size={14} aria-hidden="true" />
                     </a>
                   )}
                   {NAVER_REVIEW.writeReviewUrl && (
@@ -379,8 +378,7 @@ export default async function Home() {
                     >
                       <NaverIcon size={14} />
                       Naver 리뷰 남기기
-                      <span className="sr-only"> (새 창)</span>
-                      <ExternalLink size={14} />
+                      <ExternalLink size={14} aria-hidden="true" />
                     </a>
                   )}
                   </div>

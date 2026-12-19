@@ -176,6 +176,7 @@ export default async function ContactPage() {
                 ctaLocation="contact_map"
                 surface="muted"
                 className="md:flex-1"
+                mapClassName="aspect-[4/3] md:aspect-auto md:min-h-[340px] md:flex-1"
               />
             </div>
           </div>

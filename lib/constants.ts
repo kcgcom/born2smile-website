@@ -91,6 +91,8 @@ export const CLINIC_BASE: ClinicBase = {
 };
 
 export const CLINIC = enrichClinicWithContact(CLINIC_BASE);
+export const CLINIC_PARKING = "엠프라자 건물 내 지하주차장 무료 주차";
+export const CLINIC_PARKING_OVERFLOW = "만차 시 장기6 공영주차장 (유료)";
 
 export function splitClinicLandmarks(landmarks: string | undefined): string[] {
   if (!landmarks) return [];

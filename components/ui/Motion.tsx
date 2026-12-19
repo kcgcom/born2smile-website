@@ -73,7 +73,7 @@ export function FadeIn({
           observer.unobserve(el);
         }
       },
-      { rootMargin: "-80px" },
+      { rootMargin: "0px", threshold: 0.05 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -142,7 +142,7 @@ export function StaggerContainer({
           observer.unobserve(el);
         }
       },
-      { rootMargin: "-80px" },
+      { rootMargin: "0px", threshold: 0.05 },
     );
     observer.observe(el);
     return () => observer.disconnect();

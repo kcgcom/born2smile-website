@@ -194,7 +194,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`whitespace-nowrap text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
+                  className={`inline-flex items-center py-2 whitespace-nowrap text-sm font-medium transition-colors hover:text-[var(--color-primary)] md:text-base ${
                     isActive
                       ? "text-[var(--color-primary)]"
                       : "text-[var(--foreground)]"
