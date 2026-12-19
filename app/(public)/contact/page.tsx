@@ -158,7 +158,10 @@ export default async function ContactPage() {
             </div>
 
             {/* 오시는 길 + 지도 */}
-            <div id="directions" className="flex scroll-mt-24 flex-col gap-6 md:scroll-mt-28">
+            <div
+              id="directions"
+              className="flex scroll-mt-20 flex-col gap-6 border-t border-[var(--border)] pt-6 md:scroll-mt-28 md:border-t-0 md:pt-0"
+            >
               <h2 className="font-headline flex items-center gap-2 text-2xl font-bold leading-snug text-[var(--foreground)] md:gap-2.5 md:text-3xl">
                 <MapPin
                   aria-hidden="true"
