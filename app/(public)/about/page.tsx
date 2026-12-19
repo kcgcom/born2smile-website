@@ -36,10 +36,10 @@ export const metadata: Metadata = {
     url: `${BASE_URL}/about`,
     images: [
       {
-        url: "/images/facility/exterior.jpg",
+        url: "/images/og-waiting-room.jpg",
         width: 1200,
         height: 630,
-        alt: `${CLINIC.name} 외관`,
+        alt: `${CLINIC.name} 대기실`,
       },
     ],
   },
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `병원 소개 | ${CLINIC.name}`,
     description: `${CLINIC.name}의 진료 철학, 대표원장 소개, 의료팀, 시설, 장비, 진료시간, 오시는 길을 한 번에 확인하세요.`,
-    images: ["/images/facility/exterior.jpg"],
+    images: ["/images/og-waiting-room.jpg"],
   },
 };
 

@@ -25,8 +25,10 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${BASE_URL}/map`,
       images: [
         {
-          url: "/images/facility/exterior.jpg",
-          alt: `${clinic.name} 오시는 길 안내`,
+          url: "/images/og-waiting-room.jpg",
+          width: 1200,
+          height: 630,
+          alt: `${clinic.name} 대기실`,
         },
       ],
     },
@@ -34,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: `오시는 길 | ${clinic.name}`,
       description: `${clinic.address}. 위치·주차 정보와 길찾기 안내를 확인하세요.`,
-      images: ["/images/facility/exterior.jpg"],
+      images: ["/images/og-waiting-room.jpg"],
     },
   };
 }

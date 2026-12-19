@@ -7,6 +7,7 @@ const REVIEW_URL = `${BASE_URL}/review`;
 const SHARE_TITLE = `후기를 남겨주세요 | ${CLINIC.name}`;
 const SHARE_DESCRIPTION = "방문해 주셔서 감사합니다. 네이버나 구글 중 편한 곳에 후기를 남겨주세요.";
 const CLINIC_PHOTO = "/images/facility/waiting-room.jpg";
+const OG_IMAGE = "/images/og-waiting-room.jpg";
 
 export const metadata: Metadata = {
   title: { absolute: SHARE_TITLE },
@@ -20,13 +21,13 @@ export const metadata: Metadata = {
     url: REVIEW_URL,
     title: SHARE_TITLE,
     description: SHARE_DESCRIPTION,
-    images: [{ url: CLINIC_PHOTO, width: 1200, height: 800, alt: `${CLINIC.name} 대기실` }],
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: `${CLINIC.name} 대기실` }],
   },
   twitter: {
     card: "summary_large_image",
     title: SHARE_TITLE,
     description: SHARE_DESCRIPTION,
-    images: [CLINIC_PHOTO],
+    images: [OG_IMAGE],
   },
 };
 

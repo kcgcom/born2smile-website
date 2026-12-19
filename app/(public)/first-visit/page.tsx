@@ -33,7 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${BASE_URL}/first-visit`,
       images: [
         {
-          url: "/images/facility/waiting-room.jpg",
+          url: "/images/og-waiting-room.jpg",
+          width: 1200,
+          height: 630,
           alt: `${clinic.name} 초진 안내`,
         },
       ],
@@ -42,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title,
       description,
-      images: ["/images/facility/waiting-room.jpg"],
+      images: ["/images/og-waiting-room.jpg"],
     },
   };
 }

@@ -26,8 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
       url: `${BASE_URL}/contact`,
       images: [
         {
-          url: "/images/facility/exterior.jpg",
-          alt: `${clinic.name} 오시는 길 안내`,
+          url: "/images/og-waiting-room.jpg",
+          width: 1200,
+          height: 630,
+          alt: `${clinic.name} 대기실`,
         },
       ],
     },
@@ -35,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: `문의·예약 | ${clinic.name}`,
       description: `대표전화, 진료시간, 네이버 예약과 길찾기 안내를 ${clinic.name} 문의·예약 페이지에서 확인하세요.`,
-      images: ["/images/facility/exterior.jpg"],
+      images: ["/images/og-waiting-room.jpg"],
     },
   };
 }
