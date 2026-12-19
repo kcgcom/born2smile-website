@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOURS } from "../lib/constants";
-import { resolveClinicStatus } from "../lib/clinic-status";
+import {
+  getVisibleScheduleExceptions,
+  isRedundantPublicHolidayClosure,
+  resolveClinicStatus,
+} from "../lib/clinic-status";
 import { getClinicStatus } from "../lib/date";
 import { listUpcomingTemporaryHolidays } from "../lib/korean-holidays";
 import { parseKasiHolidayResponse, parseKoreanHolidayIcs } from "../lib/korean-holidays-sync";
@@ -199,6 +203,67 @@ test("법정 공휴일은 자동 휴진으로 판정하고 exceptions 정상진�
   const openOnHoliday = resolveClinicStatus(openOnHolidayHours, kstDate("2026-12-25T11:00:00"));
   assert.equal(openOnHoliday.status, "open");
   assert.equal(openOnHoliday.isPhoneLikelyAvailable, true);
+});
+
+test("정기 공휴일 휴진이 exceptions에 중복 등록되어도 공휴일 휴진으로 판정하고 공개 임시 휴진 목록에서 제외한다", () => {
+  const duplicateHolidayHours = baseHours({
+    exceptions: [
+      { date: "2026-12-10", open: false, time: "휴진", note: "지난 임시 휴진" },
+      { date: "2026-12-25", open: false, time: "휴진", note: "성탄절" },
+      { date: "2027-01-01", open: false, time: "휴진", note: "신정" },
+      { date: "2027-02-06", open: false, time: "휴진", note: "설날" },
+      { date: "2027-02-09", open: false, time: "휴진", note: "대체휴일" },
+      { date: "2027-03-01", open: false, time: "휴진", note: "삼일절" },
+      { date: "2027-01-15", open: false, time: "휴진", note: "원내 세미나" },
+      { date: "2027-05-05", open: true, time: "09:30 - 13:30", note: "어린이날 오전 진료" },
+    ],
+  });
+
+  // 성탄절 당일에는 임시 휴진이 아니라 공휴일 휴진으로 판정
+  const onChristmas = resolveClinicStatus(duplicateHolidayHours, kstDate("2026-12-25T11:00:00"));
+  assert.equal(onChristmas.status, "closed");
+  assert.equal(onChristmas.reason, "holiday");
+  assert.equal(onChristmas.badgeLabel, "공휴일 휴진");
+  assert.equal(onChristmas.todayTimeLabel, "성탄절 휴진");
+
+  // 성탄절 전날 다가오는 일정도 공휴일 휴진 형식으로 예고
+  const beforeChristmas = resolveClinicStatus(duplicateHolidayHours, kstDate("2026-12-24T10:00:00"));
+  assert.equal(beforeChristmas.upcomingException?.date, "2026-12-25");
+  assert.equal(beforeChristmas.upcomingException?.label, "12월 25일(금) 성탄절 휴진");
+
+  // 공개 UI용 목록에서는 과거 날짜와 정기 공휴일 휴진을 제외하고 실제 예외·공휴일 특별진료만 남김
+  const visible = getVisibleScheduleExceptions(duplicateHolidayHours, {
+    todayYmd: "2026-12-20",
+  });
+  assert.deepEqual(
+    visible.map((item) => item.date),
+    ["2027-01-15", "2027-05-05"],
+  );
+
+  // 동적 동기화된 임시공휴일 휴진도 중복 제외
+  const dynamicHolidays = { "2027-01-15": "임시공휴일" };
+  assert.equal(
+    isRedundantPublicHolidayClosure(duplicateHolidayHours, { date: "2027-01-15", open: false }, dynamicHolidays),
+    true,
+  );
+  assert.deepEqual(
+    getVisibleScheduleExceptions(duplicateHolidayHours, {
+      todayYmd: "2026-12-20",
+      dynamicHolidays,
+    }).map((item) => item.date),
+    ["2027-05-05"],
+  );
+
+  // 공휴일 휴진 정책이 꺼져 있으면 공휴일 날짜 예외도 유지
+  const openHolidayPolicy = baseHours({
+    closedDays: "수요일, 일요일 휴진",
+    exceptions: [{ date: "2026-12-25", open: false, time: "휴진", note: "성탄절 휴진" }],
+  });
+  assert.equal(
+    isRedundantPublicHolidayClosure(openHolidayPolicy, { date: "2026-12-25", open: false }),
+    false,
+  );
+  assert.equal(getVisibleScheduleExceptions(openHolidayPolicy, { todayYmd: "2026-12-20" }).length, 1);
 });
 
 test("긴급 공지 statusOverride가 자동 진료 상태를 덮어쓰고 만료 시 복귀한다", () => {

@@ -11,12 +11,14 @@ export interface ClinicStatusContextValue {
   hours: PublicSiteHours | null;
   status: ClinicStatusDetail | null;
   emergencyNotice: EmergencyNotice | null;
+  dynamicHolidays: DynamicHolidayMap | null;
 }
 
 const ClinicStatusContext = createContext<ClinicStatusContextValue>({
   hours: null,
   status: null,
   emergencyNotice: null,
+  dynamicHolidays: null,
 });
 
 export function ClinicStatusProvider({
@@ -126,8 +128,8 @@ export function ClinicStatusProvider({
   }, []);
 
   const value = useMemo<ClinicStatusContextValue>(
-    () => ({ hours, status, emergencyNotice }),
-    [hours, status, emergencyNotice],
+    () => ({ hours, status, emergencyNotice, dynamicHolidays: dynamicHolidays ?? null }),
+    [hours, status, emergencyNotice, dynamicHolidays],
   );
 
   return (

@@ -116,6 +116,45 @@ interface DayEvaluation {
   open: boolean;
 }
 
+/** 병원 기본 정책(공휴일 휴진)과 중복되는 법정·동적 공휴일 휴진 예외인지 판별한다. */
+export function isRedundantPublicHolidayClosure(
+  hours: Pick<SiteHours, "closedDays">,
+  exception: Pick<SiteHours["exceptions"][number], "date" | "open">,
+  dynamicHolidays?: DynamicHolidayMap | null,
+): boolean {
+  return (
+    !exception.open
+    && isPublicHolidayAutoCloseEnabled(hours)
+    && getKoreanHoliday(exception.date, dynamicHolidays) !== null
+  );
+}
+
+/**
+ * 공개 UI("임시 휴진 · 변경 진료")에 표시할 실제 예외 일정만 추려 날짜순으로 반환한다.
+ * - 정기휴일인 공휴일 휴진(open=false)은 제외한다(공휴일 단축·특별 진료 open=true는 유지).
+ * - todayYmd가 주어지면 이미 지난 과거 날짜는 제외한다.
+ */
+export function getVisibleScheduleExceptions(
+  hours: Pick<SiteHours, "closedDays" | "exceptions">,
+  options?: {
+    todayYmd?: string | null;
+    dynamicHolidays?: DynamicHolidayMap | null;
+  },
+): SiteHours["exceptions"] {
+  const todayYmd = options?.todayYmd ?? null;
+  const dynamicHolidays = options?.dynamicHolidays ?? null;
+
+  return hours.exceptions
+    .filter((exception) => {
+      if (isRedundantPublicHolidayClosure(hours, exception, dynamicHolidays)) return false;
+      if (todayYmd && /^\d{4}-\d{2}-\d{2}$/.test(exception.date) && exception.date < todayYmd) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 function evaluateDay(
   hours: SiteHours,
   date: string,
@@ -126,7 +165,7 @@ function evaluateDay(
     ? getKoreanHoliday(date, dynamicHolidays)
     : null;
   const exception = hours.exceptions.find((item) => item.date === date);
-  if (exception) {
+  if (exception && !isRedundantPublicHolidayClosure(hours, exception, dynamicHolidays)) {
     if (!exception.open) {
       return {
         intervals: [],
@@ -231,7 +270,7 @@ function findUpcomingException(
     const checkDate = new Date(cursor.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
     const dateLabel = offset === 0 ? "오늘" : formatKoreanDateWithWeekday(checkDate);
     const exception = exceptionsByDate.get(checkDate);
-    if (exception) {
+    if (exception && !isRedundantPublicHolidayClosure(hours, exception, dynamicHolidays)) {
       const statusText = exception.open ? (exception.time || "변경 진료") : "휴진";
       const noteSuffix = exception.note?.trim() ? ` (${exception.note.trim()})` : "";
       return {

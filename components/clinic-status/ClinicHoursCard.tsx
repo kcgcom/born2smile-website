@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar, Clock } from "lucide-react";
+import { getVisibleScheduleExceptions } from "@/lib/clinic-status";
 import type { PublicSiteHours } from "@/lib/site-config-supabase";
 import { useClinicStatus } from "./ClinicStatusProvider";
 
@@ -17,8 +18,12 @@ export function ClinicHoursCard({
   surface?: "muted" | "white";
   className?: string;
 }) {
-  const { status } = useClinicStatus();
+  const { status, dynamicHolidays } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
+  const visibleExceptions = getVisibleScheduleExceptions(hours, {
+    todayYmd: status?.todayYmd,
+    dynamicHolidays,
+  });
   const cardBg = surface === "white" ? "bg-[var(--surface)]" : "bg-[var(--background)]";
 
   return (
@@ -107,13 +112,13 @@ export function ClinicHoursCard({
           최근 휴진·시간 변경이 반영되지 않았을 수 있습니다. 방문 전 전화로 확인해 주세요.
         </p>
       )}
-      {hours.exceptions.length > 0 && (
+      {visibleExceptions.length > 0 && (
         <div className="mt-3 border-t border-[var(--border)] pt-3">
           <p className="text-sm font-medium text-[var(--foreground)]">
             임시 휴진 · 진료시간 변경 안내
           </p>
           <ul className="mt-2 space-y-1.5 text-sm text-[var(--muted)]">
-            {hours.exceptions.map((exception, index) => (
+            {visibleExceptions.map((exception, index) => (
               <li key={`${exception.date}-${index}`}>
                 <span className="font-medium text-[var(--foreground)]">{exception.date}</span>
                 <span className="ml-2">
