@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "원내 데스크 이전 안내 | 서울본치과",
@@ -26,19 +25,13 @@ export default function StaffMovedPage() {
           원내 PC와 모바일(와이파이)에서는 별도 로그인 없이 바로 이용하실 수 있습니다.
         </p>
 
-        <div className="mt-6 space-y-2.5">
+        <div className="mt-6">
           <a
             href="https://desk.born2smile.co.kr"
             className="flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             desk.born2smile.co.kr 열기
           </a>
-          <Link
-            href="/admin"
-            className="flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50"
-          >
-            원장 / 관리자 페이지(/admin)로 이동
-          </Link>
         </div>
 
         <p className="mt-5 text-center text-xs text-slate-400">
