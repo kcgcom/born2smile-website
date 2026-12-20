@@ -2,7 +2,7 @@
 
 블로그 포스트의 Single Source of Truth는 **Supabase**(`blog_posts` 테이블)다. 다만 공개 블로그는 안정적인 정적 생성을 위해 `bun run dev`, `bun run build` 시점에는 빌드 직전 생성한 snapshot(`lib/blog/generated/posts-snapshot.ts`)을 기준으로 렌더링하며, 런타임 공개 조회는 Supabase 우선 + snapshot 폴백 전략을 사용한다.
 
-> 2026-12-08 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
+> 2026-12-20 코드·마이그레이션 기준. 운영 적용 이력은 연결된 프로젝트에서 별도로 확인한다.
 
 ## 테이블 구조
 
@@ -14,7 +14,7 @@
 | `blog_content_revisions` | `id` | 검토용 수정안과 적용 상태 | Supabase Admin 전용 |
 | `blog_question_feedback` | `id`, `slug + visitor_hash` 고유 | 질문 해결 여부·구 클라이언트 호환용 선택 이유 | 서버 API 전용 |
 | `blog_likes` | `slug` | 폐기된 좋아요 저장소, 025에서 기록 삭제 | 기존 조회만 유지 |
-| `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|schedule`) | 사이트 설정 + 발행 스케줄 | Supabase Admin 전용 |
+| `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|holidays\|insurance-insurers\|schedule`) | 사이트 설정·공휴일 단일 캐시·공개 보험사 목록·발행 스케줄 | Supabase Admin 전용 |
 | `api_cache` | `key` | 외부 API 캐시와 관리자 검토 결과 | Supabase Admin 전용 |
 | `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` / `gsc_index_sitemap` | `url` / `id` / `singleton` | URL 색인 상태·검사 결과 링크·변경 이력·검사 작업·활성 사이트맵 목록 | Supabase Admin 전용 |
 | `indexnow_submission_state` | `scope` | 사이트 및 게시물별 IndexNow 최근·접수 실행 상태 | Supabase Admin 전용 |
@@ -132,6 +132,8 @@ CRUD 후 즉시 만료(`{ expire: 0 }`) 기준으로 태그·경로 재검증을
 | 진료시간 기본값과 날짜별 예외 일정 분리 | `20261129001146_separate_site_hours_exceptions.sql` |
 | 운영 누적 이력 보존 정리 함수·주간 `pg_cron` 등록 | `20261201072601_schedule_retention_cleanup.sql` |
 | DB 캐시 웹훅 트리거·`pg_net` 실패 요약 조회 RPC | `20261202060000_cache_webhook_health_rpc.sql` |
+| 공휴일 단일 원천(`site_config.holidays`) 유형 추가 | `20261220082000_add_site_config_holidays_type.sql` |
+| 공개 보험사 서식 목록(`site_config.insurance-insurers`) 유형 추가 | `20261220091000_add_site_config_insurance_insurers_type.sql` |
 
 `003_ai_write_logs.sql`~`006_ai_ops_low_traffic.sql`은 과거 기능의 이력이다. 해당 테이블은 `010_drop_ai_ops.sql`과 `011_drop_ai_write_logs.sql`에서 삭제되므로 현재 스키마에 포함하지 않는다.
 
@@ -139,7 +141,7 @@ CRUD 후 즉시 만료(`{ expire: 0 }`) 기준으로 태그·경로 재검증을
 
 운영 Supabase에서는 `public.blog_posts`와 `public.site_config`에 각각 `born2smile_cache_webhook` 트리거가 활성화되어 있다. 두 트리거는 `INSERT`, `UPDATE`, `DELETE` 후 행 단위로 `born2smile_internal.send_cache_webhook()`을 실행한다. 같은 테이블에 대시보드에서 Database Webhook을 추가하면 이벤트가 중복 전송될 수 있다.
 
-기본 진료시간은 `site_config.hours`, 날짜별 예외 일정은 `site_config.hours-exceptions`에 저장한다. 두 편집 화면은 변경하는 행만 저장하며 공개 사이트와 장애 대비 사본은 조회할 때 두 행을 합친다. 이관 전 데이터도 읽을 수 있으므로 운영에서는 새 코드를 배포한 직후 이관을 적용하고, 그 뒤 휴진일 설정의 저장을 확인한다. [예외 일정 이관](../supabase/migrations/20261129001146_separate_site_hours_exceptions.sql)
+기본 진료시간은 `site_config.hours`, 날짜별 예외 일정(정기 공휴일 제외한 Delta)은 `site_config.hours-exceptions`, KASI/Google 공식 공휴일은 `site_config.holidays`, 공개 `/insurance` 보험사 서식 목록은 `site_config.insurance-insurers`에 저장한다. `clinic-ops`(`https://desk.born2smile.co.kr`)는 `/api/internal/clinic-status`로 병원 정보(`fax` 포함)·SNS 링크·진료시간·예외 일정·공휴일·보험사 목록을 연동한다. [예외 일정 이관](../supabase/migrations/20261129001146_separate_site_hours_exceptions.sql), [공휴일 유형 추가](../supabase/migrations/20261220082000_add_site_config_holidays_type.sql), [보험사 목록 유형 추가](../supabase/migrations/20261220091000_add_site_config_insurance_insurers_type.sql)
 
 함수는 Supabase Vault에서 비밀값을 읽어 `pg_net`으로 `https://www.born2smile.co.kr/api/webhooks/database`에 JSON POST를 보낸다. 수신 라우트는 `Authorization: Bearer <비밀값>`을 Vercel 서버 환경변수 `DATABASE_WEBHOOK_SECRET`과 대조한다. 점검할 때 비밀값과 인증 헤더 원문은 출력하지 않는다.
 

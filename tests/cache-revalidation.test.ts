@@ -213,6 +213,7 @@ describe("public-cache helpers", () => {
       "@sentry/nextjs": { captureException: () => {} },
       "@/lib/site-config-supabase": {
         expireSiteConfigCache: (type: string) => { expiredTypes.push(type); },
+        INSURANCE_INSURERS_TYPE: "insurance-insurers",
       },
       "@/lib/site-hours-storage": { HOURS_EXCEPTIONS_TYPE: "hours-exceptions" },
     };
@@ -228,8 +229,14 @@ describe("public-cache helpers", () => {
     assert.deepEqual(revalidatedPaths, []);
 
     expiredTypes.length = 0;
-    exports.revalidateSiteConfigCaches!(["clinic"]);
-    assert.deepEqual(expiredTypes, ["clinic"]);
+    exports.revalidateSiteConfigCaches!(["insurance-insurers"]);
+    assert.deepEqual(expiredTypes, ["insurance-insurers"]);
+    assert.deepEqual(revalidatedPaths, [["/insurance", undefined]]);
+
+    expiredTypes.length = 0;
+    revalidatedPaths.length = 0;
+    exports.revalidateSiteConfigCaches!(["clinic", "holidays"]);
+    assert.deepEqual(expiredTypes, ["clinic", "holidays"]);
     assert.deepEqual(revalidatedPaths, [["/", "layout"], ["/llms.txt", undefined]]);
   });
 

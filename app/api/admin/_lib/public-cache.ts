@@ -1,7 +1,11 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import * as Sentry from "@sentry/nextjs";
 import { IMMEDIATE_REVALIDATE_PROFILE } from "@/lib/cache-tags";
-import { expireSiteConfigCache, type SiteConfigCacheType } from "@/lib/site-config-supabase";
+import {
+  expireSiteConfigCache,
+  INSURANCE_INSURERS_TYPE,
+  type SiteConfigCacheType,
+} from "@/lib/site-config-supabase";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import type { CacheRevalidationResult } from "./blog-cache";
 
@@ -10,6 +14,8 @@ export const PUBLIC_SITE_CONFIG_CACHE_TYPES: readonly SiteConfigCacheType[] = [
   "clinic",
   "hours",
   HOURS_EXCEPTIONS_TYPE,
+  "holidays",
+  INSURANCE_INSURERS_TYPE,
 ];
 
 export function revalidateSiteConfigCaches(
@@ -19,7 +25,14 @@ export function revalidateSiteConfigCaches(
   for (const configType of uniqueTypes) {
     expireSiteConfigCache(configType);
   }
-  if ([...uniqueTypes].some((configType) => configType !== "schedule")) {
+  if (uniqueTypes.has(INSURANCE_INSURERS_TYPE)) {
+    revalidatePath("/insurance");
+  }
+  if (
+    [...uniqueTypes].some(
+      (configType) => configType !== "schedule" && configType !== INSURANCE_INSURERS_TYPE,
+    )
+  ) {
     revalidatePath("/", "layout");
     revalidatePath("/llms.txt");
   }

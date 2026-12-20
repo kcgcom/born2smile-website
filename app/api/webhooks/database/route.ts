@@ -6,6 +6,7 @@ import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
 import { normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { BLOG_CATEGORY_LABELS_LIST, BLOG_CATEGORY_SLUGS } from "@/lib/blog/types";
 import { timingSafeStringEqual } from "@/lib/secret-compare";
+import { INSURANCE_INSURERS_TYPE } from "@/lib/site-config-supabase";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 
 const blogRecord = z.object({
@@ -16,7 +17,15 @@ const blogRecord = z.object({
 });
 
 const configRecord = z.object({
-  type: z.enum(["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "schedule"]),
+  type: z.enum([
+    "links",
+    "clinic",
+    "hours",
+    HOURS_EXCEPTIONS_TYPE,
+    "holidays",
+    INSURANCE_INSURERS_TYPE,
+    "schedule",
+  ]),
 });
 
 const eventSchema = z.object({

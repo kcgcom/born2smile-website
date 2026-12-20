@@ -30,7 +30,7 @@
 - 운영 배포는 승인된 `main` 반영(push/merge → GitHub·Vercel 자동 배포)만 사용한다. `vercel --prod`나 대시보드 수동 배포로 우회하지 않는다.
 - 로컬 검증·커밋·Preview 배포·`main` 반영(운영 배포)·DB 마이그레이션 운영 적용은 각각 별도 승인 범위다.
 - `.env.local`, 토큰, service-role 키, 환자·관리자 개인정보를 출력하거나 커밋하지 않는다.
-- 원내 직원 전용 업무(`/staff`: 후기 안내·보험 서식·진료시간/휴진/긴급공지 관리)는 병원 내 로컬 운영 플랫폼(`clinic-ops`, `https://desk.born2smile.co.kr`)으로 이전되었다. 현재 `/staff` 및 `/staff/*`는 이전 안내 화면만 제공하며, 진료시간·휴진·긴급공지는 `/api/internal/clinic-status`로 연동된다.
+- 원내 직원 전용 업무(`/staff`: 후기 안내·보험 서식·진료시간/휴진/긴급공지 관리)는 병원 내 로컬 운영 플랫폼(`clinic-ops`, `https://desk.born2smile.co.kr`)으로 이전되었다. 현재 `/staff` 및 `/staff/*`는 이전 안내 화면만 제공하며, 병원정보·링크·진료시간·예외일정·공휴일·긴급공지·공개 보험사 목록은 `/api/internal/clinic-status`로 연동된다.
 - 커밋 요청 시 한국어 conventional commit 메시지를 사용한다 (`feat:`, `fix:`, `docs:` 등).
 
 ## 필요한 문서 찾기
