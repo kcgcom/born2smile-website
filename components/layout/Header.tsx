@@ -11,7 +11,7 @@ import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { MobileMenuStatusCard } from "@/components/clinic-status/MobileMenuStatusCard";
 import { HeaderStatusPopover } from "@/components/clinic-status/HeaderStatusPopover";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import { useIsChristmasSeason } from "@/components/ui/ChristmasSeason";
+import { useIsSeasonThemeActive } from "@/components/themes";
 import { STAFF_HOME } from "@/lib/admin-access";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 import type { ResolvedSiteClinic } from "@/lib/site-config-supabase";
@@ -26,7 +26,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
   const [heroStatusPassed, setHeroStatusPassed] = useState(false);
   const [isBlogEditMode, setIsBlogEditMode] = useState(false);
   const isHomePage = pathname === "/";
-  const isChristmasSeason = useIsChristmasSeason();
+  const isChristmasSeason = useIsSeasonThemeActive("winter-night");
   const isHomeStatusHidden = isHomePage && !heroStatusPassed;
   const mobileMenu = useMobileNavigation("mobile-menu");
   const mobileClinicName = clinic.name === "서울본치과의원" ? "서울본치과" : clinic.name;

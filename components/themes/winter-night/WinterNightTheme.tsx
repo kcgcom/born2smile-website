@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useIsSeasonThemeActive } from "@/components/themes/season-registry";
 
 interface SnowParticle {
   index: number;
@@ -61,37 +62,6 @@ const NIGHT_STARS: StarSpec[] = [
   { xRatio: 0.91, yRatio: 0.27, radius: 0.95, baseAlpha: 0.44, speed: 0.023, phase: 3.1 },
   { xRatio: 0.95, yRatio: 0.18, radius: 1.1, baseAlpha: 0.5, speed: 0.016, phase: 5.5 },
 ];
-
-/**
- * KST 기준 연말·성탄절 시즌(12월 15일 ~ 12월 31일) 여부를 반환한다.
- */
-export function isChristmasSeasonKst(date: Date = new Date()): boolean {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(date);
-
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-  const day = Number(parts.find((part) => part.type === "day")?.value);
-
-  return month === 12 && day >= 15 && day <= 31;
-}
-
-const emptySubscribe = () => () => {};
-const getSeasonClientSnapshot = () => isChristmasSeasonKst();
-const getSeasonServerSnapshot = () => false;
-
-/**
- * 정적/ISR 캐시와 무관하게 클라이언트에서 KST 성탄절 시즌 여부를 판별한다.
- */
-export function useIsChristmasSeason(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    getSeasonClientSnapshot,
-    getSeasonServerSnapshot,
-  );
-}
 
 const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
 
@@ -155,15 +125,14 @@ function createSnowParticles(width: number, height: number): SnowParticle[] {
 }
 
 /**
- * 히어로 섹션 컨테이너 래퍼 (설계안 B)
- * - 연말·성탄절 시즌(KST 12/15~12/31) 동안 겨울 밤하늘 테마 속성 부여
+ * winter-night 테마용 히어로 섹션 래퍼
  */
-export function HeroChristmasSection({ children }: { children: ReactNode }) {
-  const isSeason = useIsChristmasSeason();
+export function WinterNightHeroSection({ children }: { children: ReactNode }) {
+  const isActive = useIsSeasonThemeActive("winter-night");
 
   return (
     <div
-      data-christmas-night={isSeason ? "1" : undefined}
+      data-season-theme={isActive ? "winter-night" : undefined}
       className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0"
     >
       {children}
@@ -172,13 +141,10 @@ export function HeroChristmasSection({ children }: { children: ReactNode }) {
 }
 
 /**
- * 히어로 섹션 연말·성탄절 분위기 레이어 (설계안 B)
- * - 깊은 겨울 밤하늘 + 다층 별무리 + 랜덤 주기의 유성
- * - 순백 3레이어 Canvas 눈송이 + 우상단 금빛 십자 별빛
- * - 하단 완만한 눈 언덕 & 소나무 실루엣 전환
+ * winter-night 테마 히어로 배경 (겨울 밤하늘·별무리·유성·눈송이·눈 언덕)
  */
-export function HeroChristmasAtmosphere() {
-  const isSeason = useIsChristmasSeason();
+export function WinterNightAtmosphere() {
+  const isActive = useIsSeasonThemeActive("winter-night");
   const reducedMotion = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -189,7 +155,7 @@ export function HeroChristmasAtmosphere() {
   const bethlehemRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isSeason || reducedMotion) return;
+    if (!isActive || reducedMotion) return;
 
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -224,7 +190,6 @@ export function HeroChristmasAtmosphere() {
     const spawnShootingStar = () => {
       const startX = width * (0.52 + Math.random() * 0.38);
       const startY = height * (0.06 + Math.random() * 0.16);
-      // 완만하고 고요한 각도 (9° ~ 19°)
       const angle = (9 + Math.random() * 10) * (Math.PI / 180);
       const speed = 7.5 + Math.random() * 3.0;
       shootingStar = {
@@ -302,7 +267,6 @@ export function HeroChristmasAtmosphere() {
       }
       if (shootingStar) {
         const s = shootingStar;
-        // 대기 저항에 따른 미세 감속 + 완만한 곡선
         s.vx *= 0.988;
         s.vy = s.vy * 0.988 + 0.022;
         s.x += s.vx;
@@ -321,7 +285,6 @@ export function HeroChristmasAtmosphere() {
         const dirY = s.vy / norm;
         const tailX = s.x - dirX * currentLen;
         const tailY = s.y - dirY * currentLen;
-        // 진행 방향의 수직 벡터로 뾰족한 테이퍼드 꼬리 생성
         const perpX = -dirY * 1.45 * envelope;
         const perpY = dirX * 1.45 * envelope;
 
@@ -338,7 +301,6 @@ export function HeroChristmasAtmosphere() {
         ctx.closePath();
         ctx.fill();
 
-        // 은은한 머리 글로우
         const headGlow = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 5.5);
         headGlow.addColorStop(0, `rgba(255, 255, 255, ${envelope * 0.95})`);
         headGlow.addColorStop(0.45, `rgba(254, 249, 195, ${envelope * 0.4})`);
@@ -353,7 +315,7 @@ export function HeroChristmasAtmosphere() {
         }
       }
 
-      // 3. 시간(2중 사인파)에 따라 자연스럽게 강약이 변하는 눈의 양(0.38 ~ 1.0)
+      // 3. 시간에 따라 강약이 변하는 눈의 양(0.38 ~ 1.0)
       const densityWave = 0.5 + 0.3 * Math.sin(tick * 0.0026) + 0.2 * Math.sin(tick * 0.0011 + 1.4);
       const snowDensity = Math.max(0.38, Math.min(1, densityWave));
       const windX = 0.08 + (snowDensity - 0.38) * 0.34;
@@ -361,7 +323,6 @@ export function HeroChristmasAtmosphere() {
 
       for (const p of particles) {
         if (!p.active) {
-          // 밀도가 올라가면 상단에서 서서히 새 눈송이 합류
           if (p.index / totalParticles <= snowDensity && (tick + p.index) % 19 === 0) {
             p.active = true;
             p.y = -p.radius * 2;
@@ -424,9 +385,9 @@ export function HeroChristmasAtmosphere() {
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
     };
-  }, [isSeason, reducedMotion]);
+  }, [isActive, reducedMotion]);
 
-  if (!isSeason) return null;
+  if (!isActive) return null;
 
   return (
     <div
@@ -522,14 +483,12 @@ export function HeroChristmasAtmosphere() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* 뒤쪽 안개빛 눈 언덕 */}
         <path
           d="M0 78C260 44 520 96 820 62C1080 34 1280 54 1440 42V120H0V78Z"
           fill="#E2EEFC"
           fillOpacity="0.22"
         />
 
-        {/* 좌측 작은 소나무 실루엣 */}
         <g opacity="0.88">
           <path d="M96 58L82 86H110L96 58Z" fill="#0F295C" />
           <path d="M96 58L89 72L96 70L103 72L96 58Z" fill="#DCE9FA" fillOpacity="0.7" />
@@ -537,7 +496,6 @@ export function HeroChristmasAtmosphere() {
           <path d="M124 66L119 77L124 75.5L129 77L124 66Z" fill="#DCE9FA" fillOpacity="0.65" />
         </g>
 
-        {/* 우측 작은 소나무 실루엣 */}
         <g opacity="0.88">
           <path d="M1320 56L1306 86H1334L1320 56Z" fill="#0F295C" />
           <path d="M1320 56L1313 71L1320 69L1327 71L1320 56Z" fill="#DCE9FA" fillOpacity="0.7" />
@@ -545,7 +503,6 @@ export function HeroChristmasAtmosphere() {
           <path d="M1352 64L1346.5 76L1352 74.5L1357.5 76L1352 64Z" fill="#DCE9FA" fillOpacity="0.65" />
         </g>
 
-        {/* 앞쪽 순백 눈 언덕 (#greeting의 bg-[var(--surface)] #FFFFFF와 연결) */}
         <path
           d="M0 84C310 112 620 64 980 92C1190 108 1330 82 1440 74V120H0V84Z"
           fill="#FFFFFF"
@@ -558,10 +515,10 @@ export function HeroChristmasAtmosphere() {
 /**
  * 히어로 상단 연말 인사 배지
  */
-export function HeroChristmasBadge() {
-  const isSeason = useIsChristmasSeason();
+export function WinterNightBadge() {
+  const isActive = useIsSeasonThemeActive("winter-night");
 
-  if (!isSeason) return null;
+  if (!isActive) return null;
 
   return (
     <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] shadow-sm backdrop-blur-sm sm:text-sm">
@@ -575,10 +532,10 @@ export function HeroChristmasBadge() {
 /**
  * 인사말 편지 카드 상단 골드 라인 중앙 호랑가시나무(홀리) 포인트
  */
-export function GreetingChristmasTopAccent() {
-  const isSeason = useIsChristmasSeason();
+export function WinterNightLetterTopAccent() {
+  const isActive = useIsSeasonThemeActive("winter-night");
 
-  if (!isSeason) return null;
+  if (!isActive) return null;
 
   return (
     <div
@@ -591,7 +548,6 @@ export function GreetingChristmasTopAccent() {
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
-        {/* 왼쪽 호랑가시나무(홀리) 잎 */}
         <path
           d="M32 15C28.5 11.2 25.5 9.2 21.5 9.8C22.2 12 20.6 13.5 17.5 13.2C18.8 15.2 17.8 17.4 14.5 18.2C18.5 19.6 21.2 18.8 23.2 20.4C26.5 18.4 29.2 17 32 15Z"
           fill="#166534"
@@ -604,7 +560,6 @@ export function GreetingChristmasTopAccent() {
           strokeLinecap="round"
         />
 
-        {/* 오른쪽 호랑가시나무(홀리) 잎 */}
         <path
           d="M40 15C43.5 11.2 46.5 9.2 50.5 9.8C49.8 12 51.4 13.5 54.5 13.2C53.2 15.2 54.2 17.4 57.5 18.2C53.5 19.6 50.8 18.8 48.8 20.4C45.5 18.4 42.8 17 40 15Z"
           fill="#15803D"
@@ -617,11 +572,9 @@ export function GreetingChristmasTopAccent() {
           strokeLinecap="round"
         />
 
-        {/* 중앙 빨간 홀리 열매 3알 */}
         <circle cx="36" cy="12.5" r="3" fill="#B91C1C" />
         <circle cx="33.1" cy="16.6" r="2.7" fill="#991B1B" />
         <circle cx="38.9" cy="16.6" r="2.7" fill="#DC2626" />
-        {/* 열매 하이라이트 */}
         <circle cx="35.1" cy="11.5" r="0.8" fill="#FECACA" />
         <circle cx="32.4" cy="15.7" r="0.7" fill="#FECACA" />
         <circle cx="38.2" cy="15.7" r="0.7" fill="#FECACA" />
@@ -633,10 +586,10 @@ export function GreetingChristmasTopAccent() {
 /**
  * 인사말 편지 카드용 버건디 & 골드 크리스마스 씰(봉랍 도장)
  */
-export function GreetingChristmasSeal() {
-  const isSeason = useIsChristmasSeason();
+export function WinterNightLetterSeal() {
+  const isActive = useIsSeasonThemeActive("winter-night");
 
-  if (!isSeason) return null;
+  if (!isActive) return null;
 
   return (
     <div
@@ -662,13 +615,11 @@ export function GreetingChristmasSeal() {
           </linearGradient>
         </defs>
 
-        {/* 불규칙한 봉랍 외곽 실루엣 */}
         <path
           d="M48 6C56.2 6 62 9.2 67.8 11.8C73.9 14.5 79.8 17.9 82.8 23.8C85.8 29.7 88 37.2 87.2 45.4C86.4 53.5 84 61.1 79.3 67.5C74.6 73.9 67.6 79.3 59.6 82.1C51.6 84.9 42.5 85.7 34.6 83C26.7 80.3 20.1 74.5 15.6 67.4C11.1 60.3 8.6 51.9 9.1 43.4C9.6 34.9 12.9 26.4 18.6 19.9C24.3 13.4 32.7 9.1 41.1 7.1C43.5 6.5 45.8 6 48 6Z"
           fill="url(#christmasWaxBurgundy)"
         />
 
-        {/* 금박 이중 테두리 링 */}
         <circle
           cx="48"
           cy="47.5"
@@ -686,21 +637,17 @@ export function GreetingChristmasSeal() {
           strokeDasharray="2.2 2.6"
         />
 
-        {/* 상단 작은 별 3개 */}
         <circle cx="48" cy="24.5" r="1.4" fill="#FEF08A" />
         <circle cx="41.5" cy="25.8" r="0.9" fill="#FDE68A" fillOpacity="0.85" />
         <circle cx="54.5" cy="25.8" r="0.9" fill="#FDE68A" fillOpacity="0.85" />
 
-        {/* 중앙 크리스마스 트리 양각 */}
         <path
           d="M48 29L38.5 42H43.5L35.5 52.5H42L33.5 62H62.5L54 52.5H60.5L52.5 42H57.5L48 29Z"
           fill="url(#christmasGoldFoil)"
           fillOpacity="0.92"
         />
-        {/* 트리 기둥 */}
         <rect x="45.8" y="62" width="4.4" height="5" rx="1" fill="#FDE68A" />
 
-        {/* 하단 작은 별빛 양각 (모바일에서도 선명한 장식) */}
         <path
           d="M48 69.5L49.1 72L51.6 73.1L49.1 74.2L48 76.7L46.9 74.2L44.4 73.1L46.9 72L48 69.5Z"
           fill="#FEF08A"

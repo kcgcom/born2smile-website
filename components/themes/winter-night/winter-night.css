@@ -1,0 +1,93 @@
+/* =============================================================
+   연말·성탄절 겨울 밤하늘 테마 (winter-night)
+   ============================================================= */
+
+[data-season-theme="winter-night"] .hero-christmas-eyebrow {
+  color: #E6CC80;
+}
+
+[data-season-theme="winter-night"] .hero-christmas-title {
+  color: #FFFFFF;
+  text-shadow: 0 2px 18px rgba(7, 22, 51, 0.45);
+}
+
+[data-season-theme="winter-night"] .hero-christmas-subtitle {
+  color: rgba(226, 232, 240, 0.92);
+}
+
+[data-season-theme="winter-night"] [data-hero-status-anchor] a {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  box-shadow: 0 6px 20px rgba(7, 22, 51, 0.32);
+}
+
+[data-season-theme="winter-night"] .scroll-indicator {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+[data-season-theme="winter-night"] .scroll-indicator:hover {
+  color: #FDE68A;
+}
+
+/* 우상단 금빛 십자 별빛: 평소 고요하다가 유성 직전에 맑게 반짝임 */
+@keyframes christmasBethlehemPulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.56;
+    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
+  }
+  42% {
+    transform: scale(1.26);
+    opacity: 1;
+    filter: drop-shadow(0 0 15px rgba(254, 240, 138, 0.96));
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0.56;
+    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
+  }
+}
+
+@keyframes christmasBethlehemHalo {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.25;
+  }
+  42% {
+    transform: scale(1.4);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.25;
+  }
+}
+
+.christmas-bethlehem-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.56;
+  transform: scale(0.92);
+  filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
+}
+
+.christmas-bethlehem-halo {
+  opacity: 0.25;
+  transform: scale(0.8);
+}
+
+.christmas-bethlehem-wrap.is-twinkling .christmas-bethlehem-star {
+  animation: christmasBethlehemPulse 2.1s ease-in-out 1;
+}
+
+.christmas-bethlehem-wrap.is-twinkling .christmas-bethlehem-halo {
+  animation: christmasBethlehemHalo 2.1s ease-in-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-bethlehem-star,
+  .christmas-bethlehem-halo {
+    animation: none !important;
+  }
+}

@@ -18,7 +18,13 @@ import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { HeroStatusLink } from "@/components/clinic-status/HeroStatusLink";
-import { HeroChristmasSection, HeroChristmasAtmosphere, HeroChristmasBadge, GreetingChristmasTopAccent, GreetingChristmasSeal } from "@/components/ui/ChristmasSeason";
+import {
+  WinterNightHeroSection,
+  WinterNightAtmosphere,
+  WinterNightBadge,
+  WinterNightLetterTopAccent,
+  WinterNightLetterSeal,
+} from "@/components/themes";
 
 const WHO_WE_SERVE = [
   {
@@ -103,11 +109,11 @@ export default async function Home() {
       />
       {/* ───────────── 히어로 섹션 ───────────── */}
       <section id="hero">
-        <HeroChristmasSection>
-          <HeroChristmasAtmosphere />
+        <WinterNightHeroSection>
+          <WinterNightAtmosphere />
           <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
             <EmergencyNoticeBanner />
-            <HeroChristmasBadge />
+            <WinterNightBadge />
             <p className="hero-christmas-eyebrow mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
               우리가족 평생주치의
             </p>
@@ -127,7 +133,7 @@ export default async function Home() {
           </div>
 
           <ScrollIndicator href="#greeting" />
-        </HeroChristmasSection>
+        </WinterNightHeroSection>
       </section>
 
       {/* ───────────── 인사말 (편지 스타일) ───────────── */}
@@ -143,7 +149,7 @@ export default async function Home() {
           </FadeIn>
           <FadeIn delay={0.15}>
             <div className="relative">
-              <GreetingChristmasTopAccent />
+              <WinterNightLetterTopAccent />
               <div className="greeting-letter">
                 {/* 골드 상단 라인 */}
                 <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
@@ -184,7 +190,7 @@ export default async function Home() {
 
                 {/* 서명 */}
                 <div className="mt-10 flex items-end justify-between gap-4">
-                  <GreetingChristmasSeal />
+                  <WinterNightLetterSeal />
                   <div className="ml-auto inline-block text-right">
                     <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">
                       {clinicDisplayName}
