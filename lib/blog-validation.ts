@@ -172,6 +172,7 @@ export const siteClinicSchema = z.object({
   nameEn: z.string().max(100),
   slogan: z.string().max(200),
   phone: z.string().max(20),
+  fax: z.string().max(20).optional(),
   address: z.string().max(200),
   addressShort: z.string().max(100),
   neighborhood: z.string().max(50),

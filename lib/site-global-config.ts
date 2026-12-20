@@ -1,3 +1,30 @@
+export class SiteGlobalConfigWriteError extends Error {
+  readonly status: number;
+  readonly retryAfterSeconds: number | null;
+
+  constructor(status: number, retryAfterSeconds: number | null = null) {
+    super(`Site Global Config write failed (${status})`);
+    this.name = "SiteGlobalConfigWriteError";
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+function parseRetryAfterSeconds(header: string | null): number | null {
+  if (!header) return null;
+  const trimmed = header.trim();
+  if (!trimmed) return null;
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+  }
+  const dateMs = Date.parse(trimmed);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, Math.ceil((dateMs - Date.now()) / 1000));
+  }
+  return null;
+}
+
 function connection() {
   const value = process.env.SITE_HOURS_GLOBAL_CONFIG || process.env.GLOBAL_CONFIG;
   if (!value) return null;
@@ -46,6 +73,11 @@ export function siteGlobalConfigWriter() {
       signal: AbortSignal.timeout(5000),
       redirect: "error",
     });
-    if (!response.ok) throw new Error(`Site Global Config write failed (${response.status})`);
+    if (!response.ok) {
+      throw new SiteGlobalConfigWriteError(
+        response.status,
+        parseRetryAfterSeconds(response.headers.get("retry-after")),
+      );
+    }
   };
 }

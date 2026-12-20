@@ -36,10 +36,6 @@ export const ADMIN_HOME_ITEM: AdminNavItem = {
 export const ADMIN_SETTINGS_ITEM: AdminNavItem = {
   href: "/admin/operations/settings",
   label: "설정",
-  tabs: [
-    { href: "/admin/operations/settings", label: "병원 정보" },
-    { href: "/admin/operations/accounts", label: "계정 관리" },
-  ],
 };
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [

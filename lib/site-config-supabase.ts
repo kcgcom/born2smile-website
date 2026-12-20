@@ -46,6 +46,7 @@ const SITE_CLINIC_PUBLIC_KEYS = [
   "nameEn",
   "slogan",
   "phone",
+  "fax",
   "address",
   "addressShort",
   "neighborhood",
@@ -117,6 +118,7 @@ export type SiteClinic = {
   nameEn: string;
   slogan: string;
   phone: string;
+  fax?: string;
   address: string;
   addressShort: string;
   neighborhood: string;

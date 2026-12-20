@@ -35,17 +35,7 @@ export function HoursSummaryCard() {
 
   return (
     <AdminSurface tone="white" role="region" aria-label="진료시간" className="h-full space-y-3 rounded-2xl p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-[var(--foreground)]">진료시간 (읽기 전용)</h2>
-        <a
-          href="https://desk.born2smile.co.kr"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-semibold text-blue-700 underline underline-offset-2 hover:text-blue-800"
-        >
-          desk.born2smile.co.kr에서 수정
-        </a>
-      </div>
+      <h2 className="text-lg font-bold text-[var(--foreground)]">진료시간</h2>
       {loading && !data && <LoadingPlaceholder />}
       {(error || (!loading && !data)) && (
         <AdminErrorState message={`진료시간 조회 실패: ${error ?? "설정 데이터를 불러올 수 없습니다."}`} onRetry={refetch} />

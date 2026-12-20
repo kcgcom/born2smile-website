@@ -42,7 +42,7 @@ export function DashboardHeader({ staff, canReturnToAdmin }: DashboardHeaderProp
         setLogoutState("failed");
         return;
       }
-      window.location.replace(staff ? "/staff/login" : "/admin/login");
+      window.location.replace("/admin/login");
     } catch {
       setLogoutState("failed");
     }

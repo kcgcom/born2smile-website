@@ -8,6 +8,7 @@ type ClinicBase = {
   nameEn: string;
   slogan: string;
   phone: string;
+  fax: string;
   address: string;
   addressShort: string;
   neighborhood: string;
@@ -82,6 +83,7 @@ export const CLINIC_BASE: ClinicBase = {
   nameEn: "Seoul Born2Smile Dental Clinic",
   slogan: "꼭 필요한 치료만, 오래오래 편안하게",
   phone: "1833-7552",
+  fax: "",
   address: "경기도 김포시 태장로 820, 엠프라자 2층 (장기동)",
   addressShort: "김포시 태장로 820, 엠프라자 2층",
   neighborhood: "한강신도시 장기동",

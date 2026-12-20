@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import { STAFF_HOME, canOpenStaffPage } from "@/lib/admin-access";
+import { STAFF_HOME } from "@/lib/admin-access";
 
 export function AuthGuard({
   children,
@@ -14,10 +14,8 @@ export function AuthGuard({
 }) {
   const { access, loading, user } = useAdminAuthState();
   const router = useRouter();
-  const pathname = usePathname();
-  const staff = pathname === "/staff" || pathname.startsWith("/staff/");
-  const login = staff ? "/staff/login" : "/admin/login";
-  const allowed = access && (staff ? canOpenStaffPage(pathname) : access.isOwner);
+  const login = "/admin/login";
+  const allowed = Boolean(access?.isOwner);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -32,7 +30,7 @@ export function AuthGuard({
       <div className="flex min-h-screen items-center justify-center bg-[linear-gradient(180deg,#eef4ff_0%,#f8fafc_55%,#f8fafc_100%)]">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-[var(--border)] border-t-[var(--color-primary)]" />
-          <p className="text-base font-medium text-slate-600">{staff ? "권한 확인 중..." : "관리자 권한 확인 중..."}</p>
+          <p className="text-base font-medium text-slate-600">관리자 권한 확인 중...</p>
         </div>
       </div>
     );
@@ -52,7 +50,7 @@ export function AuthGuard({
             </span>
           </div>
           <h1 className="mb-2 text-xl font-bold text-[var(--foreground)]">접근 권한 없음</h1>
-          <p className="mb-2 text-sm font-medium text-slate-600">{staff ? "등록된 직원 계정이 아닙니다." : "등록된 관리자 계정이 아닙니다."}</p>
+          <p className="mb-2 text-sm font-medium text-slate-600">등록된 관리자 계정이 아닙니다.</p>
           <p className="mb-6 text-sm leading-6 text-slate-500">현재 로그인 계정: {user?.email}</p>
           <AdminActionButton
             onClick={() => {

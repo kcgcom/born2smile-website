@@ -17,7 +17,7 @@ test("관리자 플래그가 있는 공개 방문을 제외하고 플래그를 �
     }
   });
 
-  await page.goto("/staff/login");
+  await page.goto("/admin/login");
   expect(await gaDisabled()).toBe(true);
   await page.goto("/faq?admin-flag=1");
   await question.press("Enter");
@@ -36,7 +36,7 @@ test("관리자 플래그가 있는 공개 방문을 제외하고 플래그를 �
   ), { timeout: 12_000 }).toBe(true);
   expect(events.filter(({ properties }) => {
     const url = String(properties.$current_url);
-    return url.includes("/staff/login") || url.includes("admin-flag=1");
+    return url.includes("/admin/login") || url.includes("admin-flag=1");
   })).toEqual([]);
 });
 

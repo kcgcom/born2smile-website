@@ -6,7 +6,6 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Settings } from "lucide-react";
 import { DashboardHeader } from "@/components/admin/DashboardHeader";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import { AdminBrowserPresence } from "@/components/admin/AdminBrowserPresence";
 import { AdminSitemapAlertBanner } from "@/components/admin/AdminSitemapAlertBanner";
 import { WorkspaceScrollArea } from "@/components/admin/WorkspaceScrollArea";
 import { ADMIN_HOME } from "@/lib/admin-access";
@@ -342,7 +341,6 @@ export function AdminWorkspaceShell({ children }: AdminWorkspaceShellProps) {
   return (
     <div className="min-h-screen bg-[linear-gradient(180deg,#f5f8ff_0%,#f8fafc_16%,#f8fafc_100%)] lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden print:h-auto print:overflow-visible max-sm:[&_button]:min-h-11 max-sm:[&_summary]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11">
       <DashboardHeader />
-      <AdminBrowserPresence />
       <Suspense fallback={null}>
         <TasksQuerySync pathname={pathname} onSync={setTasksListQuery} />
       </Suspense>

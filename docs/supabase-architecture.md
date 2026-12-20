@@ -21,7 +21,7 @@
 | `research_pages` | `slug` | 검증 상태를 포함한 연구 자료 페이지 | 공개 읽기 + Supabase Admin 쓰기 |
 | `admin_staff_accounts` | `email` | 직원 권한과 사용 여부 | Supabase Admin 전용 |
 | `admin_browser_presence` | `email + browser_id` | 관리자 브라우저의 최근 접속 상태 | Supabase Admin 전용 |
-| Storage `dental-insurance-forms` | 버킷 객체 UUID PDF | 치과 보험 서식 PDF 및 메타데이터(`insurer`, `title`, 출처 URL) | 비공개 버킷, Supabase Admin 전용 |
+| Storage `dental-insurance-forms` | 버킷 객체 UUID PDF | *(이관됨)* 과거 치과 보험 서식 PDF 버킷. 현재 서식 관리·인쇄는 `clinic-ops`, 공개 `/insurance` 목록은 Vercel Global Config(`public_insurance_insurers`) 사용 | 보관/미사용, Supabase Admin 전용 |
 
 ### 콘텐츠 계획
 
@@ -64,7 +64,7 @@ Row Level Security로 보안:
 - `find_admin_staff_auth_user(account_email)`: 직원 비밀번호 설정 시 기존 Supabase Auth 사용자 ID 조회, service_role만 실행
 - `record_admin_browser_presence(...)`: 관리자 브라우저 접속 상태를 3분 간격으로 스로틀 기록, service_role만 실행
 - `record_indexnow_submission(p_slugs, p_run)`: 사이트·게시물별 IndexNow 실행 결과 원자적 기록, service_role만 실행
-- `list_dental_insurance_forms()`: 비공개 Storage 버킷 `dental-insurance-forms`의 PDF 목록과 메타데이터·출처 조회, service_role만 실행
+- `list_dental_insurance_forms()`: *(이관됨)* 비공개 Storage 버킷 `dental-insurance-forms` 조회용 구 RPC (현재 웹사이트에서 미사용)
 - `activate_keyword_taxonomy(...)`: 새 택소노미를 즉시 활성화하고 기존 active 버전을 보관
 - `save_pending_keyword_taxonomy(...)`: 검토 중인 택소노미 버전과 승인 후보 저장
 - `discard_pending_keyword_taxonomy()`: pending 버전을 폐기하고 연결된 후보 상태 복원

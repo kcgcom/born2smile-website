@@ -33,7 +33,7 @@ export async function BlogPreviewPage({
 }) {
   // Validate the session and administrator role before reading unpublished data.
   const access = await getAdminAccessServer();
-  if (!access || (!staff && !access.isOwner)) redirect(staff ? "/staff/login" : access ? "/staff" : "/admin/login");
+  if (!access || (!staff && !access.isOwner)) redirect(access ? "/staff" : "/admin/login");
 
   const { category, slug } = await params;
 

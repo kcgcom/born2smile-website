@@ -29,7 +29,6 @@ const COMPACT_JWT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 const READ_ONLY_METHODS = new Set(["GET", "HEAD"]);
 const LIVE_SESSION_CHECK_PATHS = [
   "/api/admin/auth-check",
-  "/api/admin/accounts",
   "/api/dev/env-value",
 ] as const;
 

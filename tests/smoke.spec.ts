@@ -87,20 +87,16 @@ test.describe('Smoke Tests', () => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
 
-  test('원장과 직원 로그인 화면의 인증 방식을 분리한다', async ({ page }) => {
-    await page.goto('/admin/login');
-    await expect(page.getByText('관리자 전용', { exact: true })).toBeVisible();
-    await expect(page.getByText('등록된 관리자 계정만 접근 가능합니다', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Google 로그인', exact: true })).toBeVisible();
-    await expect(page.getByLabel('이메일', { exact: true })).toHaveCount(0);
+  test("원장 로그인 화면과 직원 이전 안내 화면을 구분한다", async ({ page }) => {
+    await page.goto("/admin/login");
+    await expect(page.getByText("관리자 전용", { exact: true })).toBeVisible();
+    await expect(page.getByText("등록된 관리자 계정만 접근 가능합니다", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Google 로그인", exact: true })).toBeVisible();
+    await expect(page.getByLabel("이메일", { exact: true })).toHaveCount(0);
 
-    await page.goto('/staff/posts');
-    await expect(page).toHaveURL(/\/staff\/login$/);
-    await expect(page.getByText('직원 전용', { exact: true })).toBeVisible();
-    await expect(page.getByText('등록된 직원 계정만 접근 가능합니다', { exact: true })).toBeVisible();
-    await expect(page.getByLabel('이메일', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: '로그인', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Google 로그인', exact: true })).toHaveCount(0);
+    await page.goto("/staff/posts");
+    await expect(page.getByText("직원 페이지가 이전되었습니다", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "desk.born2smile.co.kr 열기", exact: true })).toHaveAttribute("href", "https://desk.born2smile.co.kr");
   });
 
   test('콘텐츠 워크스페이스 핵심 경로는 로그인으로 보호된다', async ({ page }) => {
@@ -115,60 +111,41 @@ test.describe('Smoke Tests', () => {
     }
   });
 
-  test('사용하지 않는 관리자·직원 주소는 404를 반환한다', async ({ request }) => {
+  test("사용하지 않는 관리자 주소는 404를 반환한다", async ({ request }) => {
     const retiredPaths = [
-      '/admin/operations',
-      '/admin/system/devtools',
-      '/admin/system/devtools/project',
-      '/admin/system/devtools/ref',
-      '/admin/system/closures',
-      '/admin/analysis/search',
-      '/admin/analysis/traffic',
-      '/admin/analysis/business-profile',
-      '/admin/system/settings',
-      '/admin/analysis/indexing',
-      '/admin/operations/indexnow',
-      '/admin/system/errors',
-      '/admin/content/planner',
-      '/admin/content/review',
-      '/admin/content/strategy',
-      '/admin/content/strategy/rules',
-      '/admin/content/strategy/evidence',
-      '/admin/content/stats',
-      '/staff/system/settings',
-      '/staff/system/hours',
-      '/staff/system/first-visit',
-      '/staff/system/first-visit/review',
-      '/staff/system/insurance-forms',
-      '/staff/content/posts',
-      '/staff/content/posts/example?from=schedule',
-      '/staff/content/tasks',
-      '/staff/content/review',
-      '/staff/content/revisions/example',
-      '/staff/content/schedule',
-      '/staff/content/images',
-      '/staff/first-visit',
-      '/staff/posts/new',
-      '/staff/tasks',
-      '/staff/review',
-      '/staff/schedule',
-      '/staff/images',
-      '/staff/revisions/example',
+      "/admin/operations",
+      "/admin/system/devtools",
+      "/admin/system/devtools/project",
+      "/admin/system/devtools/ref",
+      "/admin/system/closures",
+      "/admin/analysis/search",
+      "/admin/analysis/traffic",
+      "/admin/analysis/business-profile",
+      "/admin/system/settings",
+      "/admin/analysis/indexing",
+      "/admin/operations/indexnow",
+      "/admin/system/errors",
+      "/admin/content/planner",
+      "/admin/content/review",
+      "/admin/content/strategy",
+      "/admin/content/strategy/rules",
+      "/admin/content/strategy/evidence",
+      "/admin/content/stats",
     ];
     for (const path of retiredPaths) {
       const response = await request.get(path, {
         maxRedirects: 0,
-        headers: { Cookie: 'sb-ui-test-auth-token=test-marker' },
+        headers: { Cookie: "sb-ui-test-auth-token=test-marker" },
       });
       expect(response.status(), path).toBe(404);
     }
   });
 
-  test('현재 직원 주소는 로그인으로 보호된다', async ({ request }) => {
-    for (const path of ['/staff', '/staff/closures', '/staff/first-visit/review', '/staff/insurance-forms', '/staff/posts']) {
+  test("직원 주소는 사내 데스크 이전 안내 화면으로 연결된다", async ({ request }) => {
+    for (const path of ["/staff", "/staff/closures", "/staff/first-visit/review", "/staff/insurance-forms", "/staff/posts"]) {
       const response = await request.get(path, { maxRedirects: 0 });
-      expect(response.status(), path).toBe(307);
-      expect(new URL(response.headers().location, response.url()).pathname).toBe('/staff/login');
+      expect(response.status(), path).toBe(200);
+      expect(await response.text(), path).toContain("직원 페이지가 이전되었습니다");
     }
   });
 

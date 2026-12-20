@@ -151,66 +151,37 @@ test("색인 상태 사전 조회가 401로 실패해도 화면에 들어가면 
   expect(pageErrors).toEqual([]);
 });
 
-for (const workspace of ["admin", "staff"] as const) {
-  test(`${workspace} 치료 후 안내에서 공개 글을 검색하고 환자용 링크를 복사한다`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await setup(page, undefined, workspace === "admin" ? OWNER_ACCESS : { isOwner: false });
-    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    const published = { ...post, title: "발치 후 안내", slug: "after-tooth-extraction-care", published: true, date: "2025-01-01", tags: ["치료후관리"] };
-    await page.route(url => url.pathname === "/api/admin/blog-posts", route => route.fulfill({ json: { data: [
-      published,
-      { ...published, slug: "implant-care", title: "임플란트 수술 후 안내" },
-      { ...published, slug: "other-guide", title: "다른 주제 안내", tags: ["증상가이드", "기존 태그"] },
-      { ...published, slug: "scheduled", title: "예약 글", date: "2099-01-01" },
-      { ...published, slug: "draft", title: "초안 글", published: false, tags: [] },
-    ] } }));
-    const listResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/admin/blog-posts");
-    await page.goto(workspace === "staff"
-      ? `/staff/posts?status=draft&performance=${published.slug}`
-      : "/admin/content/posts");
-    expect(new URL((await listResponse).url()).searchParams.get("status")).toBe(workspace === "staff" ? "published" : null);
-    await expect(page.getByRole("button", { name: "치료 후 안내", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(3);
-    await page.getByRole("button", { name: /^필터/ }).click();
-    const tag = page.getByRole("combobox", { name: "태그 필터" });
-    await tag.selectOption({ label: "치료 후 관리" });
-    const status = page.getByRole("combobox", { name: "상태 필터" });
-    if (workspace === "admin") {
-      await status.selectOption("published");
-    } else {
-      await expect(status).toHaveCount(0);
-    }
-    await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(2);
-    await expect(page.getByRole("link", { name: /다른 주제 안내|예약 글|초안 글/ })).toHaveCount(0);
-    await page.getByRole("searchbox", { name: "제목 검색" }).fill("발치");
-    const copy = page.getByRole("button", { name: "환자용 링크 복사" });
-    await expect(copy).toHaveCount(1);
-    const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "발치 후 안내", exact: true }) });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    const performance = row.getByRole("button", { name: "발치 후 안내 성과 보기", exact: true });
-    if (workspace === "admin") await expect(performance).toBeVisible();
-    if (workspace === "staff") {
-      await expect(performance).toHaveCount(0);
-      await expect(page.getByRole("dialog", { name: "발치 후 안내 성과", exact: true })).toHaveCount(0);
-      await expect(copy.getByText("환자용 링크 복사", { exact: true })).toBeVisible();
-      for (const width of [414, 390, 360, 320]) {
-        await page.setViewportSize({ width, height: 844 });
-        await expect(copy.getByText("링크 복사", { exact: true })).toBeVisible();
-        const actions = row.getByRole("button");
-        await expect(actions).toHaveCount(3);
-        const boxes = await actions.evaluateAll(buttons => buttons.map(button => {
-          const { x, y, width, height } = button.getBoundingClientRect();
-          return { x, y, width, height };
-        }));
-        const card = (await row.boundingBox())!;
-        for (const box of boxes) {
-          expect(box.width).toBeGreaterThanOrEqual(44);
-          expect(box.height).toBeGreaterThanOrEqual(44);
-          expect(box.y).toBe(boxes[0].y);
-          expect(box.x + box.width).toBeLessThanOrEqual(card.x + card.width);
-        }
-      }
-    }
+test("admin 치료 후 안내에서 공개 글을 검색하고 환자용 링크를 복사한다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page, undefined, OWNER_ACCESS);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const published = { ...post, title: "발치 후 안내", slug: "after-tooth-extraction-care", published: true, date: "2025-01-01", tags: ["치료후관리"] };
+  await page.route(url => url.pathname === "/api/admin/blog-posts", route => route.fulfill({ json: { data: [
+    published,
+    { ...published, slug: "implant-care", title: "임플란트 수술 후 안내" },
+    { ...published, slug: "other-guide", title: "다른 주제 안내", tags: ["증상가이드", "기존 태그"] },
+    { ...published, slug: "scheduled", title: "예약 글", date: "2099-01-01" },
+    { ...published, slug: "draft", title: "초안 글", published: false, tags: [] },
+  ] } }));
+  const listResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/admin/blog-posts");
+  await page.goto("/admin/content/posts");
+  expect(new URL((await listResponse).url()).searchParams.get("status")).toBeNull();
+  await expect(page.getByRole("button", { name: "치료 후 안내", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(3);
+  await page.getByRole("button", { name: /^필터/ }).click();
+  const tag = page.getByRole("combobox", { name: "태그 필터" });
+  await tag.selectOption({ label: "치료 후 관리" });
+  const status = page.getByRole("combobox", { name: "상태 필터" });
+  await status.selectOption("published");
+  await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /다른 주제 안내|예약 글|초안 글/ })).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "제목 검색" }).fill("발치");
+  const copy = page.getByRole("button", { name: "환자용 링크 복사" });
+  await expect(copy).toHaveCount(1);
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "발치 후 안내", exact: true }) });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const performance = row.getByRole("button", { name: "발치 후 안내 성과 보기", exact: true });
+  await expect(performance).toBeVisible();
     await copy.scrollIntoViewIfNeeded();
     const beforeCopy = await copy.boundingBox();
     const rowBefore = await row.boundingBox();
@@ -242,23 +213,14 @@ for (const workspace of ["admin", "staff"] as const) {
     await expect(tag).toHaveValue("기존 태그");
     await page.getByRole("button", { name: "초기화", exact: true }).click();
     await expect(tag).toHaveValue("");
-    if (workspace === "admin") {
-      await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
-    } else {
-      await expect(page.getByRole("link", { name: /예약 글|초안 글/ })).toHaveCount(0);
-    }
+    await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
     await expect(tag.locator('optgroup[label="분류 상태"] option')).toHaveText("미분류");
     await tag.selectOption({ label: "미분류" });
     await expect(page.getByRole("button", { name: "미분류", exact: true })).toBeVisible();
-    if (workspace === "admin") {
-      await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
-    } else {
-      await expect(page.getByText("검색 결과가 없습니다")).toBeVisible();
-    }
+    await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
     await expect(page.getByRole("link", { name: /발치 후 안내|임플란트 수술 후 안내|다른 주제 안내|예약 글/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(0);
   });
-}
 
 test("기준일은 KST와 실제 지연으로 계산하고 공유량을 전환율로 표현하지 않는다", () => {
   expect(dataAgeDays("2026-11-06", new Date("2026-11-12T15:01:00Z"))).toBe(7);
@@ -1355,239 +1317,10 @@ test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐
   await page.screenshot({ path: testInfo.outputPath("operations-warning-summary-320.png") });
 });
 
-test("직원은 원장 화면에 접근하면 직원 홈으로 돌아간다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page, undefined, { isOwner: false });
-  await page.goto("/admin/system/monitoring");
-  await expect(page).toHaveURL("/staff");
-  await expect(page.getByRole("navigation", { name: "관리자 메뉴" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "관리자 보조 도구" })).toHaveCount(0);
-  await page.getByRole("button", { name: "메뉴 열기", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "업무 화면 전환" }).getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
-  await page.goto("/staff/posts");
-  await expect(page).toHaveURL("/staff/posts");
-  await expect(page.getByRole("button", { name: "새 글 작성", exact: true })).toHaveCount(0);
-});
 
-test("직원은 홈과 블로그 공유를 한 줄 메뉴에서 전환한다", async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 640 });
-  await setup(page, undefined, { isOwner: false });
-  await page.goto("/staff/login");
-  await expect(page).toHaveURL("/staff");
-  const nav = page.getByRole("navigation", { name: "직원 업무 메뉴" });
-  const links = nav.getByRole("link");
-  await expect(links).toHaveText(["홈", "휴진일 설정", "환자안내", "블로그 공유", "보험 양식"]);
-  const boxes = await Promise.all((await links.all()).map(link => link.boundingBox()));
-  expect(new Set(boxes.map(box => box?.y)).size).toBe(1);
-  const home = nav.getByRole("link", { name: "홈", exact: true });
-  const blog = nav.getByRole("link", { name: "블로그 공유", exact: true });
-  await expect(home).toHaveAttribute("aria-current", "page");
-  await blog.click();
-  await expect(page).toHaveURL("/staff/posts");
-  await expect(blog).toHaveAttribute("aria-current", "page");
-  await expect(home).not.toHaveAttribute("aria-current", /.+/);
-  await home.click();
-  await expect(page).toHaveURL("/staff");
-});
 
-test("직원은 공개 글 수정안을 보내고 블로그 공유에서 처리 상태를 확인한다", async ({ page }) => {
-  await setup(page, undefined, { isOwner: false });
-  const published = { ...post, published: true, date: "2026-01-01", subtitle: "치료 후 식사 방법", excerpt: "치료 후 식사 방법을 안내하는 공개 글입니다.", blocks: [{ type: "paragraph", text: "치료 후에는 마취가 풀린 다음 식사하세요." }] };
-  const baseRevision = "00000000-0000-4000-8000-000000000001";
-  const createdAt = "2026-11-22T16:00:00.000Z";
-  await page.route("**/api/admin/blog-posts?status=published", route => route.fulfill({ json: { data: [published] } }));
-  await page.route(`**/api/admin/blog-posts/${post.slug}`, route => route.fulfill({ json: { data: published } }));
-  await page.route(`**/api/admin/blog-posts/${post.slug}/source`, route => route.fulfill({
-    json: { data: { ...published, revision: baseRevision, source: "supabase" } },
-  }));
-  let submitted = false;
-  await page.route("**/api/admin/content-revisions", async route => {
-    expect(route.request().method()).toBe("POST");
-    expect(route.request().postDataJSON()).toMatchObject({ slug: post.slug, baseRevision });
-    submitted = true;
-    await route.fulfill({ status: 201, json: { data: { id: "new-revision", status: "created" } } });
-  });
-  await page.route("**/api/admin/content-revisions?scope=mine", route => route.fulfill({
-    json: { data: submitted ? [
-      { id: "new-revision", slug: post.slug, title: published.title, status: "draft", created_at: createdAt },
-      { id: "old-revision", slug: "older-post", title: "이미 반영한 글", status: "applied", created_at: createdAt },
-    ] : [] },
-  }));
 
-  await page.goto("/staff/posts");
-  const revisions = page.getByRole("region", { name: "내 수정안" });
-  await expect(revisions.getByText("보낸 수정안이 없습니다.")).toBeVisible();
-  await page.getByRole("button", { name: `${published.title} 수정` }).click();
-  await page.getByRole("button", { name: "수정안 검토 요청", exact: true }).click();
-  await expect(page).toHaveURL("/staff/posts#my-revisions");
-  const pending = revisions.getByRole("listitem").filter({ hasText: published.title });
-  await expect(pending.getByText("검토 대기")).toBeVisible();
-  await expect(pending.getByText("2026-11-23", { exact: true })).toBeVisible();
-  await expect(revisions.getByRole("listitem").filter({ hasText: "이미 반영한 글" }).getByText("반영 완료")).toBeVisible();
-});
 
-test("직원은 리뷰 안내에서 환자용 주소와 안내 문구를 복사한다", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
-  const path = "/staff/first-visit/review";
-  const unauthenticated = await page.request.get(path, { maxRedirects: 0 });
-  expect(unauthenticated.status()).toBe(307);
-  expect(new URL(unauthenticated.headers().location, unauthenticated.url()).pathname).toBe("/staff/login");
-
-  await setup(page, undefined, { isOwner: false });
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/staff");
-  const guide = page.getByRole("navigation", { name: "직원 업무 메뉴" })
-    .getByRole("link", { name: "환자안내", exact: true });
-  await expect(guide).toHaveAttribute("href", path);
-  await guide.press("Enter");
-  await expect(page).toHaveURL(path, { timeout: 15_000 });
-  await expect(guide).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: "리뷰 안내", exact: true })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "환자안내" })).toHaveCount(0);
-
-  const url = "https://www.born2smile.co.kr/review";
-  await expect(page.getByRole("region", { name: "환자용 리뷰 링크" })).toHaveCount(0);
-  const messageSection = page.getByRole("region", { name: "문자·카카오톡 문구" });
-
-  const preview = await messageSection.getByText(/안녕하세요, 서울본치과입니다/).textContent();
-  await messageSection.getByRole("button", { name: "안내 문구 복사" }).click();
-  await expect(messageSection.getByRole("status")).toHaveText("안내 문구를 복사했습니다.");
-  const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
-  expect(copied).toBe(preview);
-  expect(copied).toContain("네이버와 구글 중 편한 곳");
-  expect(copied).toMatch(/\n\nhttps:\/\/www\.born2smile\.co\.kr\/review$/);
-
-  await expect(messageSection.getByRole("link", { name: /환자 화면 열기/ })).toHaveAttribute("href", url);
-  await messageSection.getByRole("button", { name: "링크만 복사" }).click();
-  await expect(messageSection.getByRole("status")).toHaveText("리뷰 링크를 복사했습니다.");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-});
-
-test("원장은 같은 직원 업무 메뉴를 사용하고 관리자 화면으로 돌아갈 수 있다", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await setup(page);
-  await page.addInitScript(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (keyframes, options) {
-      if (this.hasAttribute("data-workspace-indicator")) {
-        this.setAttribute("data-test-slide", JSON.stringify(keyframes));
-        this.setAttribute("data-test-slide-duration", String(typeof options === "number" ? options : options?.duration));
-      }
-      return animate.call(this, keyframes, options);
-    };
-  });
-  await page.goto("/admin/operations/overview");
-  const switcher = page.getByRole("navigation", { name: "업무 화면 전환" });
-  const indicator = switcher.locator("[data-workspace-indicator]");
-  const clinicName = page.getByRole("link", { name: /서울대학교 엠블럼/ }).locator("span");
-  const admin = switcher.getByRole("link", { name: "Admin", exact: true });
-  const staff = switcher.getByRole("link", { name: "Staff", exact: true });
-  await expect(admin).toHaveAttribute("aria-current", "location");
-  await expect(admin).toHaveCSS("text-decoration-line", "none");
-  await expect(admin).toHaveCSS("font-weight", "700");
-  await expect(indicator).toHaveCSS("background-image", "none");
-  await expect(indicator).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(switcher).toHaveCSS("box-shadow", /inset/);
-  await expect(indicator).toHaveCSS("box-shadow", /inset/);
-  await expect(indicator).not.toHaveAttribute("data-test-slide", /.+/);
-  for (const width of [320, 1280, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
-    await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", width === 1280 ? "stable" : "auto");
-    if (width === 1280) {
-      const headerBar = (await page.locator("[data-workspace-header-bar]").boundingBox())!;
-      expect(headerBar.width).toBe(1280);
-    }
-    const adminBox = (await admin.boundingBox())!;
-    const staffBox = (await staff.boundingBox())!;
-    expect(adminBox.y).toBe(staffBox.y);
-    expect(adminBox.width).toBe(staffBox.width);
-    expect(adminBox.width).toBeGreaterThanOrEqual(44);
-    expect(staffBox.width).toBeGreaterThanOrEqual(44);
-    expect(adminBox.height).toBeGreaterThanOrEqual(44);
-    expect(staffBox.height).toBeGreaterThanOrEqual(44);
-    expect(staffBox.x + staffBox.width).toBeLessThanOrEqual(width);
-    expect(await clinicName.evaluate((name) => name.scrollWidth <= name.clientWidth)).toBe(true);
-  }
-  await staff.click();
-  await expect(page).toHaveURL("/staff", { timeout: 15_000 });
-  await expect(staff).toHaveAttribute("aria-current", "location");
-  await expect(admin).not.toHaveAttribute("aria-current", "location");
-  await expect(indicator).toHaveAttribute("data-test-slide", /translateX\(calc\(-100%/);
-  await expect(indicator).toHaveAttribute("data-test-slide-duration", "280");
-  const account = page.getByRole("button", { name: /^메뉴 (열기|닫기)$/ });
-  const logout = page.getByRole("button", { name: "로그아웃", exact: true });
-  await expect(logout).toBeHidden();
-  await account.click();
-  const mobileMenu = page.getByRole("navigation", { name: "모바일 메뉴", exact: true });
-  await expect(mobileMenu.getByRole("link")).toHaveText(["홈", "병원 소개", "진료 안내", "건강칼럼", "문의·예약"]);
-  const panel = await mobileMenu.boundingBox();
-  expect(panel?.x).toBe(0);
-  expect(panel?.width).toBe(390);
-  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe("hidden");
-  await expect(logout).toBeVisible();
-  await expect(page).toHaveURL("/staff");
-  await logout.press("Escape");
-  await expect(logout).toBeHidden();
-  await expect(account).toBeFocused();
-  await expect.poll(() => page.evaluate(() => document.body.style.overflow)).not.toBe("hidden");
-  await page.setViewportSize({ width: 1280, height: 844 });
-  await expect(page.locator("html")).toHaveCSS("scrollbar-gutter", "auto");
-  await expect(page.locator("[data-workspace-scroll]")).toHaveCSS("scrollbar-gutter", "stable");
-  const staffHeaderWidth = (await page.locator("[data-workspace-header-bar]").boundingBox())!.width;
-  expect(staffHeaderWidth).toBe(1280);
-  const staffViewportWidth = await page.evaluate(() => document.documentElement.clientWidth);
-  const staffScrollWidth = await page.locator("[data-workspace-scroll]").evaluate((el) => el.clientWidth);
-  const menu = page.getByRole("navigation", { name: "직원 업무 메뉴" });
-  await expect(menu.getByRole("link")).toHaveText(["홈", "휴진일 설정", "환자안내", "블로그 공유", "보험 양식"]);
-  await expect(page.getByRole("navigation", { name: "관리자 메뉴" })).toHaveCount(0);
-  await admin.press("Enter");
-  await expect(page).toHaveURL("/admin/operations/overview");
-  await expect(admin).toHaveAttribute("aria-current", "location");
-  await expect(indicator).toHaveAttribute("data-test-slide", /translateX\(calc\(100%/);
-  await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(staffViewportWidth);
-  await expect.poll(() => page.locator("[data-workspace-scroll]").evaluate((el) => el.clientWidth)).toBe(staffScrollWidth);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await staff.click();
-  await expect(staff).toHaveAttribute("aria-current", "location");
-  await expect(indicator).not.toHaveAttribute("data-test-slide", /.+/);
-});
-
-test("원장은 계정 목록과 접속 기록을 보고 설정에서 직원 접근을 중지한다", async ({ page }) => {
-  await setup(page);
-  await page.route("**/api/admin/site-config/*", route => route.fulfill({ status: 503, json: { message: "메뉴 검증용 조회 차단" } }));
-  const email = "desk@example.invalid";
-  let enabled = true;
-  await page.route("**/api/admin/accounts", async (route) => {
-    if (route.request().method() === "PUT") {
-      const body = route.request().postDataJSON();
-      expect(body).toEqual({ email, enabled: false });
-      enabled = body.enabled;
-      return route.fulfill({ json: { data: { email } } });
-    }
-    return route.fulfill({ json: { data: {
-      accounts: [{ email, isOwner: false, enabled }],
-      presence: [{ email, browser_id: "desk-browser", device_name: "데스크", public_ip: "192.0.2.1", last_seen_at: new Date().toISOString() }],
-      checkedAt: Date.now(),
-    } } });
-  });
-  await page.goto("/admin/operations/settings");
-  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
-  const accounts = settingsTabs.getByRole("link", { name: "계정 관리", exact: true });
-  await accounts.click();
-  await expect(page).toHaveURL("/admin/operations/accounts");
-  await expect(accounts).toHaveAttribute("aria-current", "page");
-  await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).not.toHaveAttribute("aria-current", /.+/);
-  await expect(page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "설정", exact: true })).toHaveAttribute("aria-current", "location");
-  await expect(page.getByText("192.0.2.1")).toBeVisible();
-  await expect(page.getByRole("button", { name: "사용 상태 변경" })).toHaveCount(0);
-  await page.getByRole("button", { name: "계정 설정" }).click();
-  await page.getByRole("button", { name: "사용 상태 변경" }).click();
-  await page.getByRole("checkbox", { name: "사용 허용" }).uncheck();
-  await page.getByRole("button", { name: "저장", exact: true }).click();
-  await expect(page.getByText("직원 · 중지", { exact: false })).toBeVisible();
-});
 
 test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 확인한다", async ({ page }) => {
   await setup(page);
@@ -1623,32 +1356,6 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
 });
 
-test("콘텐츠 관리자는 초안을 저장해 원장에게 검토를 요청할 수 있다", async ({ page }) => {
-  await setup(page, undefined, { isOwner: false });
-  const draft = { ...post, subtitle: "치료 후 관리", excerpt: "치료 후 식사 방법을 안내하는 초안입니다.", date: "2026-11-22", blocks: [{ type: "paragraph", text: "치료 후에는 마취가 풀린 다음 식사하세요." }] };
-  const actions: string[] = [];
-  await page.route(`**/api/admin/blog-posts/${post.slug}`, async (route) => {
-    if (route.request().method() === "PUT") {
-      expect(route.request().postDataJSON().published).toBe(false);
-      actions.push("save");
-      return route.fulfill({ json: { data: { slug: post.slug } } });
-    }
-    return route.fulfill({ json: { data: draft } });
-  });
-  await page.route("**/api/admin/publication-review", async (route) => {
-    if (route.request().method() === "POST") {
-      expect(route.request().postDataJSON()).toEqual({ slug: post.slug });
-      actions.push("review");
-      return route.fulfill({ json: { data: { slug: post.slug } } });
-    }
-    return route.fulfill({ json: { data: { drafts: [draft], revisions: [] } } });
-  });
-  await page.goto(`/staff/posts/${post.slug}`);
-  await expect(page.getByRole("button", { name: "저장 후 발행", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "저장 후 검토 요청", exact: true }).click();
-  await expect(page).toHaveURL("/staff/posts", { timeout: 15_000 });
-  expect(actions).toEqual(["save", "review"]);
-});
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -2233,31 +1940,27 @@ test("1024px 사이드바 환경에서 주요 관리자 화면이 가로 넘침 
 });
 
 
-for (const workspace of ["admin", "staff"] as const) {
-  test(`${workspace} 로그아웃 실패 후 재시도`, async ({ page }) => {
-    await setup(page);
-    await page.route("**/api/admin-presence", route => route.fulfill({ status: 204 }));
-    let attempts = 0;
-    await page.route(/\/auth\/v1\/logout(?:\?|$)/, route => {
-      attempts++;
-      return attempts === 1
-        ? route.fulfill({ status: 400, json: { code: "unexpected_failure", message: "Test logout failure" } })
-        : route.fulfill({ status: 204 });
-    });
-    await page.route(`**/${workspace}/login`, route => route.fulfill({ body: "Login" }));
-    await page.goto(workspace === "admin" ? "/admin/operations/overview" : "/staff");
-    const logout = page.getByRole("button", { name: "로그아웃", exact: true });
-    await logout.click();
-    const alert = page.getByRole("alert").filter({ hasText: "로그아웃하지 못했습니다. 다시 시도해 주세요." });
-    await expect(alert).toBeVisible();
-    if (workspace === "admin") {
-      const alertBox = await alert.boundingBox();
-      const sidebarBox = await page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).boundingBox();
-      expect(alertBox!.y + alertBox!.height).toBeLessThanOrEqual(sidebarBox!.y);
-    }
-    await expect(page).not.toHaveURL(`/${workspace}/login`);
-    await logout.click();
-    await expect(page).toHaveURL(`/${workspace}/login`);
-    expect(attempts).toBe(2);
+test("admin 로그아웃 실패 후 재시도", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/admin-presence", route => route.fulfill({ status: 204 }));
+  let attempts = 0;
+  await page.route(/\/auth\/v1\/logout(?:\?|$)/, route => {
+    attempts++;
+    return attempts === 1
+      ? route.fulfill({ status: 400, json: { code: "unexpected_failure", message: "Test logout failure" } })
+      : route.fulfill({ status: 204 });
   });
-}
+  await page.route("**/admin/login", route => route.fulfill({ body: "Login" }));
+  await page.goto("/admin/operations/overview");
+  const logout = page.getByRole("button", { name: "로그아웃", exact: true });
+  await logout.click();
+  const alert = page.getByRole("alert").filter({ hasText: "로그아웃하지 못했습니다. 다시 시도해 주세요." });
+  await expect(alert).toBeVisible();
+  const alertBox = await alert.boundingBox();
+  const sidebarBox = await page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).boundingBox();
+  expect(alertBox!.y + alertBox!.height).toBeLessThanOrEqual(sidebarBox!.y);
+  await expect(page).not.toHaveURL("/admin/login");
+  await logout.click();
+  await expect(page).toHaveURL("/admin/login");
+  expect(attempts).toBe(2);
+});

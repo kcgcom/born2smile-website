@@ -30,7 +30,7 @@ export function SnsLinksEditor() {
   }
 
   return (
-    <div className="space-y-4">
+    <div role="region" aria-label="SNS 링크" className="space-y-4">
       {loadError && <AdminErrorState message={`SNS 링크 조회 실패: ${loadError}`} onRetry={refetch} />}
       <CacheRefreshNotice
         pending={cacheRefreshPending}

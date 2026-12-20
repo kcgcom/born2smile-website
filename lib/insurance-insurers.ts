@@ -145,8 +145,55 @@ export async function readInsuranceInsurers(): Promise<InsurerFormInfo[]> {
   }
 }
 
-export async function publishInsuranceInsurers(items: InsurerFormInfo[]) {
+function normalizeInsuranceInsurers(value: unknown): InsurerFormInfo[] | null {
+  const parsed = insurerDirectorySchema.safeParse(value);
+  if (!parsed.success) return null;
+  return parsed.data.map((item) => ({
+    insurer: item.insurer,
+    forms: item.forms.map((form) => ({
+      title: form.title,
+      officialUrl: form.officialUrl,
+    })),
+  }));
+}
+
+function areInsuranceInsurersEqual(a: InsurerFormInfo[], b: InsurerFormInfo[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((item, i) => {
+    const other = b[i];
+    if (item.insurer !== other.insurer || item.forms.length !== other.forms.length) {
+      return false;
+    }
+    return item.forms.every(
+      (form, j) => form.title === other.forms[j].title && form.officialUrl === other.forms[j].officialUrl,
+    );
+  });
+}
+
+export async function publishInsuranceInsurers(
+  items: InsurerFormInfo[],
+): Promise<{ changed: boolean }> {
   const write = siteGlobalConfigWriter();
   if (!write) throw new Error("Insurance insurers Global Config is missing");
-  await write(KEY, items);
+
+  const normalizedItems = normalizeInsuranceInsurers(items) ?? items;
+
+  let existingRaw: unknown;
+  let hasExisting = false;
+  try {
+    existingRaw = await readSiteGlobalConfigItem(KEY);
+    hasExisting = true;
+  } catch {
+    hasExisting = false;
+  }
+
+  if (hasExisting) {
+    const normalizedExisting = normalizeInsuranceInsurers(existingRaw);
+    if (normalizedExisting && areInsuranceInsurersEqual(normalizedExisting, normalizedItems)) {
+      return { changed: false };
+    }
+  }
+
+  await write(KEY, normalizedItems);
+  return { changed: true };
 }

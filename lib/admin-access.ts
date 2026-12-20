@@ -16,20 +16,9 @@ export const ADMIN_HOME = {
 };
 
 export const STAFF_HOME = "/staff";
-export const STAFF_CLOSURES = "/staff/closures";
-export const STAFF_REVIEW_GUIDE = "/staff/first-visit/review";
-export const STAFF_POSTS = "/staff/posts";
-
-export function canOpenStaffPage(pathname: string) {
-  return pathname === STAFF_HOME || pathname === STAFF_POSTS || pathname === STAFF_CLOSURES
-    || pathname === STAFF_REVIEW_GUIDE
-    || /^\/staff\/(?:posts\/(?!new$)[^/]+|preview\/[^/]+\/[^/]+)$/.test(pathname);
-}
 
 export function canUseAdminApi(access: AdminAccess, method: string, pathname: string) {
   if (access.isOwner || pathname === "/api/admin/auth-check") return true;
-  if (pathname === "/api/admin/emergency-notice") return ["GET", "PUT", "DELETE"].includes(method);
-  if (pathname === "/api/admin-presence" && method === "POST") return true;
   if (method === "GET") {
     return /^\/api\/admin\/(?:blog-posts(?:\/[a-z0-9-]+(?:\/(?:source|performance))?)?|blog-analytics|blog-feedback|content-planner|content-tasks(?:\/[a-f0-9-]+)?|content-revisions(?:\/[a-f0-9-]+)?|publication-review|images|site-config\/(?:clinic|hours|schedule))$/.test(pathname);
   }

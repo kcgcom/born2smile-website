@@ -3,8 +3,10 @@ import { after } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { tryRevalidateSiteConfigCaches } from "@/app/api/admin/_lib/public-cache";
 import {
+  siteClinicSchema,
   siteHoursExceptionsSchema,
   siteHoursSchema,
+  siteLinksSchema,
   siteRegularHoursSchema,
 } from "@/lib/blog-validation";
 import {
@@ -19,7 +21,15 @@ import {
 import { submitSiteConfigPagesToIndexNow } from "@/lib/indexnow";
 import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
-import { getSiteHours, updateSiteHours } from "@/lib/site-config-supabase";
+import {
+  getSiteClinicDraft,
+  getSiteHours,
+  getSiteLinksDraft,
+  updateSiteClinic,
+  updateSiteHours,
+  updateSiteLinks,
+} from "@/lib/site-config-supabase";
+import { SiteGlobalConfigWriteError } from "@/lib/site-global-config";
 
 export const dynamic = "force-dynamic";
 
@@ -53,12 +63,14 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const [hours, emergencyNotice] = await Promise.all([
+    const [hours, emergencyNotice, clinic, links] = await Promise.all([
       getSiteHours(),
       readEmergencyNotice().catch((err) => {
         Sentry.captureException(err);
         return null;
       }),
+      getSiteClinicDraft(),
+      getSiteLinksDraft(),
     ]);
 
     return Response.json(
@@ -66,6 +78,8 @@ export async function GET(request: Request) {
         updatedAt: new Date().toISOString(),
         hours,
         emergencyNotice,
+        clinic,
+        links,
       },
       { headers: NO_STORE_HEADERS },
     );
@@ -116,6 +130,28 @@ export async function POST(request: Request) {
       await publishEmergencyNotice(parsed.data);
     } else if (body.action === "clearNotice") {
       await publishEmergencyNotice(null);
+    } else if (body.action === "updateClinic") {
+      const parsed = siteClinicSchema.safeParse(body.data);
+      if (!parsed.success) {
+        return Response.json(
+          { error: "병원 기본정보 형식이 올바르지 않습니다." },
+          { status: 400, headers: NO_STORE_HEADERS },
+        );
+      }
+      await updateSiteClinic(parsed.data, "clinic-ops@internal");
+      tryRevalidateSiteConfigCaches(["clinic"], "site-config-clinic");
+      after(() => submitSiteConfigPagesToIndexNow());
+    } else if (body.action === "updateLinks") {
+      const parsed = siteLinksSchema.safeParse(body.data);
+      if (!parsed.success) {
+        return Response.json(
+          { error: "SNS 링크 형식이 올바르지 않습니다." },
+          { status: 400, headers: NO_STORE_HEADERS },
+        );
+      }
+      await updateSiteLinks(parsed.data, "clinic-ops@internal");
+      tryRevalidateSiteConfigCaches(["links"], "site-config-links");
+      after(() => submitSiteConfigPagesToIndexNow());
     } else if (body.action === "updateInsuranceInsurers") {
       const parsed = insurerDirectorySchema.safeParse(body.data);
       if (!parsed.success) {
@@ -124,8 +160,10 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      await publishInsuranceInsurers(parsed.data);
-      revalidatePath("/insurance");
+      const { changed } = await publishInsuranceInsurers(parsed.data);
+      if (changed) {
+        revalidatePath("/insurance");
+      }
     } else {
       return Response.json(
         { error: "Unsupported action" },
@@ -133,12 +171,14 @@ export async function POST(request: Request) {
       );
     }
 
-    const [hours, emergencyNotice] = await Promise.all([
+    const [hours, emergencyNotice, clinic, links] = await Promise.all([
       getSiteHours(),
       readEmergencyNotice().catch((err) => {
         Sentry.captureException(err);
         return null;
       }),
+      getSiteClinicDraft(),
+      getSiteLinksDraft(),
     ]);
 
     return Response.json(
@@ -147,11 +187,23 @@ export async function POST(request: Request) {
         updatedAt: new Date().toISOString(),
         hours,
         emergencyNotice,
+        clinic,
+        links,
       },
       { headers: NO_STORE_HEADERS },
     );
   } catch (error) {
     Sentry.captureException(error);
+    if (error instanceof SiteGlobalConfigWriteError && error.status === 429) {
+      const headers: HeadersInit =
+        error.retryAfterSeconds !== null
+          ? { ...NO_STORE_HEADERS, "Retry-After": String(error.retryAfterSeconds) }
+          : NO_STORE_HEADERS;
+      return Response.json(
+        { error: "Upstream rate limit exceeded" },
+        { status: 429, headers },
+      );
+    }
     return Response.json(
       { error: "Failed to update clinic status" },
       { status: 500, headers: NO_STORE_HEADERS },

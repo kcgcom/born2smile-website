@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { canOpenStaffPage, canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS, STAFF_ACCESS, type AdminAccess } from "../lib/admin-access";
+import { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS, STAFF_ACCESS, type AdminAccess } from "../lib/admin-access";
 import { siteHoursExceptionsSchema, siteHoursSchema, siteRegularHoursSchema } from "../lib/blog-validation";
 import { HOURS } from "../lib/constants";
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-storage";
@@ -17,31 +17,8 @@ test("Google 세션과 인증 수단이 누락된 세션은 직원 비밀번호 
 
 test("직원은 콘텐츠·행정 업무를 사용하고 원장 전용 화면과 API는 차단된다", () => {
   const staff = STAFF_ACCESS;
-  assert.equal(canOpenStaffPage("/staff/posts/draft"), true);
-  assert.equal(canOpenStaffPage("/admin/system/monitoring"), false);
-  for (const path of [
-    "/staff", "/staff/closures", "/staff/first-visit/review", "/staff/insurance-forms",
-    "/staff/posts", "/staff/preview/restorative/draft",
-  ]) {
-    assert.equal(canOpenStaffPage(path), true, path);
-  }
-  for (const retiredPath of [
-    "/staff/tasks", "/staff/review", "/staff/revisions/example",
-    "/staff/schedule", "/staff/images", "/staff/posts/new",
-  ]) {
-    assert.equal(canOpenStaffPage(retiredPath), false, retiredPath);
-  }
-  assert.equal(canOpenStaffPage("/staff/operations/accounts"), false);
-  assert.equal(canOpenStaffPage("/staff/posts/draft/unknown"), false);
-  assert.equal(canOpenStaffPage("/admin/operations/insurance-forms"), false);
-  assert.equal(canOpenStaffPage("/staff/first-visit"), false);
-  assert.equal(canOpenStaffPage("/admin/content/posts"), false);
   assert.equal(canUseAdminApi(staff, "GET", "/api/admin/site-config/clinic"), true);
   assert.equal(canUseAdminApi(staff, "GET", "/api/admin/site-config/hours"), true);
-  for (const method of ["GET", "PUT", "DELETE"]) {
-    assert.equal(canUseAdminApi(staff, method, "/api/admin/emergency-notice"), true);
-  }
-  assert.equal(canUseAdminApi(staff, "POST", "/api/admin/emergency-notice"), false);
   assert.equal(canUseAdminApi(staff, "PUT", "/api/admin/site-config/clinic"), false);
   assert.equal(canUseAdminApi(staff, "PUT", "/api/admin/site-config/hours"), false);
   assert.equal(canUseAdminApi(staff, "PATCH", "/api/admin/site-config/clinic"), false);
@@ -57,13 +34,6 @@ test("직원은 콘텐츠·행정 업무를 사용하고 원장 전용 화면과
   assert.equal(canUseAdminApi(staff, "POST", "/api/admin/publication-review"), true);
   assert.equal(canUseAdminApi(staff, "POST", "/api/admin/content-revisions/123/apply"), false);
   assert.equal(canUseAdminApi(staff, "GET", "/api/dev/pagespeed"), false);
-  assert.equal(canUseAdminApi(staff, "GET", "/api/admin/accounts"), false);
-  assert.equal(canUseAdminApi(staff, "GET", "/api/admin/insurance-forms"), true);
-  assert.equal(canUseAdminApi(staff, "GET", "/api/admin/insurance-forms/00000000-0000-4000-8000-000000000001"), true);
-  assert.equal(canUseAdminApi(staff, "POST", "/api/admin/insurance-forms"), true);
-  assert.equal(canUseAdminApi(staff, "POST", "/api/admin/insurance-forms/00000000-0000-4000-8000-000000000001"), false);
-  assert.equal(canUseAdminApi(staff, "DELETE", "/api/admin/insurance-forms/00000000-0000-4000-8000-000000000001"), false);
-  assert.equal(canUseAdminApi(staff, "PUT", "/api/admin/accounts"), false);
   assert.equal(canUseAdminApi(OWNER_ACCESS, "POST", "/api/admin/content-revisions/123/apply"), true);
 });
 
@@ -311,7 +281,7 @@ test("verifyAdminRequest는 읽기 GET은 getClaims 로컬 검증을, 쓰기·�
     new Request(`https://example.invalid${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
 
   for (const invalidToken of ["test-only-access-token", "wrong-secret", "two.parts", "a.b.c.d", "a..c", "bad!.pay.sig"]) {
-    const result = await verify(makeRequest(invalidToken, "/api/admin-presence"));
+    const result = await verify(makeRequest(invalidToken, "/api/admin/blog-posts"));
     assert.equal(result.ok, false, invalidToken);
     assert.equal(result.status, 401, invalidToken);
   }
@@ -359,8 +329,6 @@ test("verifyAdminRequest는 읽기 GET은 getClaims 로컬 검증을, 쓰기·�
   for (const [path, method] of [
     ["/api/admin/blog-posts", "POST"],
     ["/api/admin/auth-check", "GET"],
-    ["/api/admin/accounts", "GET"],
-    ["/api/admin/accounts/password", "GET"],
     ["/api/dev/env-value?key=SITE_URL", "GET"],
   ] as const) {
     const previousUserCalls: number = getUserCalls;

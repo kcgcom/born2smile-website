@@ -111,6 +111,11 @@ const nextConfig: NextConfig = {
         destination: "/admin/system/sitemap",
         permanent: false,
       },
+      {
+        source: "/admin/operations/accounts",
+        destination: "/admin/operations/settings",
+        permanent: false,
+      },
     ];
   },
   experimental: {
