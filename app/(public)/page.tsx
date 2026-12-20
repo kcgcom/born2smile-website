@@ -18,7 +18,7 @@ import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { HeroStatusLink } from "@/components/clinic-status/HeroStatusLink";
-import { HeroChristmasAtmosphere, GreetingChristmasSeal } from "@/components/ui/ChristmasSeason";
+import { HeroChristmasSection, HeroChristmasAtmosphere, HeroChristmasBadge, GreetingChristmasTopAccent, GreetingChristmasSeal } from "@/components/ui/ChristmasSeason";
 
 const WHO_WE_SERVE = [
   {
@@ -103,19 +103,20 @@ export default async function Home() {
       />
       {/* ───────────── 히어로 섹션 ───────────── */}
       <section id="hero">
-        <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0">
+        <HeroChristmasSection>
           <HeroChristmasAtmosphere />
           <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
             <EmergencyNoticeBanner />
-            <p className="mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
+            <HeroChristmasBadge />
+            <p className="hero-christmas-eyebrow mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
               우리가족 평생주치의
             </p>
-            <h1 className="font-headline mb-4 text-[2rem] font-bold leading-tight text-[var(--foreground)] min-[360px]:text-4xl sm:mb-6 md:text-5xl lg:text-6xl">
+            <h1 className="hero-christmas-title font-headline mb-4 text-[2rem] font-bold leading-tight text-[var(--foreground)] min-[360px]:text-4xl sm:mb-6 md:text-5xl lg:text-6xl">
               꼭! 필요한 치료만
               <br />
               오래오래 편안하게
             </h1>
-            <p className="mx-auto mb-6 max-w-2xl break-keep text-sm leading-relaxed text-[var(--muted)] min-[360px]:text-[15px] sm:mb-8 sm:text-lg md:text-xl">
+            <p className="hero-christmas-subtitle mx-auto mb-6 max-w-2xl break-keep text-sm leading-relaxed text-[var(--muted)] min-[360px]:text-[15px] sm:mb-8 sm:text-lg md:text-xl">
               서울대 출신의 전문의가 정성을 다해 진료합니다.
               <br />
               자연치아를 지키는 치료, 서울본치과에서 시작하세요.
@@ -126,7 +127,7 @@ export default async function Home() {
           </div>
 
           <ScrollIndicator href="#greeting" />
-        </div>
+        </HeroChristmasSection>
       </section>
 
       {/* ───────────── 인사말 (편지 스타일) ───────────── */}
@@ -141,9 +142,11 @@ export default async function Home() {
             </h2>
           </FadeIn>
           <FadeIn delay={0.15}>
-            <div className="greeting-letter">
-              {/* 골드 상단 라인 */}
-              <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
+            <div className="relative">
+              <GreetingChristmasTopAccent />
+              <div className="greeting-letter">
+                {/* 골드 상단 라인 */}
+                <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
 
               <div className="px-6 py-10 sm:px-10 md:px-14 md:py-14">
                 {/* 첫 인사 (고운바탕 포인트) */}
@@ -193,8 +196,9 @@ export default async function Home() {
                 </div>
               </div>
 
-              {/* 골드 하단 라인 */}
-              <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
+                {/* 골드 하단 라인 */}
+                <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
+              </div>
             </div>
           </FadeIn>
         </div>

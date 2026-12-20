@@ -277,6 +277,7 @@ h1, h2, h3, h4 {
 /* 편지 스타일 카드 */
 .greeting-letter {
   background: linear-gradient(135deg, #FFFEF9 0%, #FFF9EE 50%, #FFFEF9 100%);
+  border: 1px solid rgba(212, 184, 105, 0.28);
   border-radius: 12px;
   box-shadow:
     0 4px 24px rgba(0, 0, 0, 0.06),
@@ -284,34 +285,93 @@ h1, h2, h3, h4 {
   overflow: hidden;
 }
 
-/* 성탄절 시즌 히어로 눈 내림 애니메이션 */
-@keyframes christmasSnowFall {
+/* 설계안 B: 겨울 밤하늘 히어로 텍스트 및 상태 뱃지 가독성 */
+[data-christmas-night="1"] .hero-christmas-eyebrow {
+  color: #E6CC80;
+}
+
+[data-christmas-night="1"] .hero-christmas-title {
+  color: #FFFFFF;
+  text-shadow: 0 2px 18px rgba(7, 22, 51, 0.45);
+}
+
+[data-christmas-night="1"] .hero-christmas-subtitle {
+  color: rgba(226, 232, 240, 0.92);
+}
+
+[data-christmas-night="1"] [data-hero-status-anchor] a {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  box-shadow: 0 6px 20px rgba(7, 22, 51, 0.32);
+}
+
+[data-christmas-night="1"] .scroll-indicator {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+[data-christmas-night="1"] .scroll-indicator:hover {
+  color: #FDE68A;
+}
+
+/* 우상단 금빛 십자 별빛: 평소 고요하다가 유성 직전에 맑게 반짝임 */
+@keyframes christmasBethlehemPulse {
   0% {
-    transform: translate3d(0, -16px, 0);
-    opacity: 0;
+    transform: scale(0.92);
+    opacity: 0.56;
+    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
   }
-  12% {
-    opacity: var(--snow-opacity, 0.4);
-  }
-  85% {
-    opacity: var(--snow-opacity, 0.4);
+  42% {
+    transform: scale(1.26);
+    opacity: 1;
+    filter: drop-shadow(0 0 15px rgba(254, 240, 138, 0.96));
   }
   100% {
-    transform: translate3d(var(--snow-drift, 14px), 105vh, 0);
-    opacity: 0;
+    transform: scale(0.92);
+    opacity: 0.56;
+    filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
   }
 }
 
-.christmas-snowflake {
-  animation-name: christmasSnowFall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform, opacity;
+@keyframes christmasBethlehemHalo {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.25;
+  }
+  42% {
+    transform: scale(1.4);
+    opacity: 0.88;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.25;
+  }
+}
+
+.christmas-bethlehem-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.56;
+  transform: scale(0.92);
+  filter: drop-shadow(0 0 4px rgba(253, 224, 71, 0.35));
+}
+
+.christmas-bethlehem-halo {
+  opacity: 0.25;
+  transform: scale(0.8);
+}
+
+.christmas-bethlehem-wrap.is-twinkling .christmas-bethlehem-star {
+  animation: christmasBethlehemPulse 2.1s ease-in-out 1;
+}
+
+.christmas-bethlehem-wrap.is-twinkling .christmas-bethlehem-halo {
+  animation: christmasBethlehemHalo 2.1s ease-in-out 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas-snowflake {
+  .christmas-bethlehem-star,
+  .christmas-bethlehem-halo {
     animation: none !important;
-    opacity: 0 !important;
   }
 }
