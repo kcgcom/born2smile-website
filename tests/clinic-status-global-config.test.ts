@@ -21,11 +21,16 @@ const insurersCode = transpileFile("lib/insurance-insurers.ts");
 const routeCode = transpileFile("app/api/internal/clinic-status/route.ts");
 
 function loadHarness(options: {
-  fetchImpl: typeof fetch;
+  fetchImpl?: typeof fetch;
   env?: Record<string, string | undefined>;
+  existingInsurers?: unknown[] | null | Error;
+  publishNoticeImpl?: (notice: unknown) => Promise<void>;
+  updateInsurersImpl?: (items: unknown[], updatedBy: string) => Promise<void>;
 }) {
   const revalidatedPaths: string[] = [];
   const capturedErrors: unknown[] = [];
+  const updatedInsurersCalls: Array<{ items: unknown[]; updatedBy: string }> = [];
+  let readInsurersCalls = 0;
 
   const env = {
     INTERNAL_SYNC_WRITE_TOKEN: "test-write-token",
@@ -42,7 +47,7 @@ function loadHarness(options: {
       exports: mod.exports,
       require: customRequire,
       process: { ...process, env },
-      fetch: options.fetchImpl,
+      fetch: options.fetchImpl ?? (async () => Response.json({})),
       Response,
       Request,
       Headers,
@@ -63,14 +68,37 @@ function loadHarness(options: {
     throw new Error(`Unexpected require in site-global-config: ${id}`);
   });
 
-  const insurersMod = runModule(insurersCode, (id) => {
-    if (id === "zod/v4") return zodV4;
-    if (id === "./site-global-config") return globalConfigMod;
-    throw new Error(`Unexpected require in insurance-insurers: ${id}`);
-  });
-
   const updatedClinics: unknown[] = [];
   const updatedLinks: unknown[] = [];
+  const siteConfigSupabaseMock = {
+    getSiteHours: async () => ({ schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" }),
+    updateSiteHours: async () => {},
+    getSiteClinicDraft: async () => ({ name: "서울본치과의원", fax: "031-988-2876" }),
+    updateSiteClinic: async (data: unknown) => { updatedClinics.push(data); },
+    getSiteLinksDraft: async () => ({ kakaoChannel: "", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" }),
+    updateSiteLinks: async (data: unknown) => { updatedLinks.push(data); },
+    getSiteInsuranceInsurers: async () => {
+      if (options.existingInsurers instanceof Error) throw options.existingInsurers;
+      return options.existingInsurers ?? null;
+    },
+    getSiteInsuranceInsurersDraft: async () => {
+      readInsurersCalls += 1;
+      if (options.existingInsurers instanceof Error) throw options.existingInsurers;
+      return options.existingInsurers ?? null;
+    },
+    updateSiteInsuranceInsurers: async (items: unknown[], updatedBy: string) => {
+      updatedInsurersCalls.push({ items, updatedBy });
+      if (options.updateInsurersImpl) {
+        await options.updateInsurersImpl(items, updatedBy);
+      }
+    },
+  };
+
+  const insurersMod = runModule(insurersCode, (id) => {
+    if (id === "zod/v4") return zodV4;
+    if (id === "./site-config-supabase") return siteConfigSupabaseMock;
+    throw new Error(`Unexpected require in insurance-insurers: ${id}`);
+  });
 
   const routeMod = runModule(routeCode, (id) => {
     if (id === "next/cache") {
@@ -85,20 +113,21 @@ function loadHarness(options: {
     if (id === "@/lib/insurance-insurers") return insurersMod;
     if (id === "@/lib/site-global-config") return globalConfigMod;
     if (id === "@/lib/secret-compare") return { extractBearerToken, timingSafeStringEqual };
-    if (id === "@/lib/site-config-supabase") {
+    if (id === "@/lib/site-config-supabase") return siteConfigSupabaseMock;
+    if (id === "@/lib/korean-holidays-sync") {
       return {
-        getSiteHours: async () => ({ schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" }),
-        updateSiteHours: async () => {},
-        getSiteClinicDraft: async () => ({ name: "서울본치과의원" }),
-        updateSiteClinic: async (data: unknown) => { updatedClinics.push(data); },
-        getSiteLinksDraft: async () => ({ kakaoChannel: "", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" }),
-        updateSiteLinks: async (data: unknown) => { updatedLinks.push(data); },
+        getSyncedKoreanHolidays: async () => ({
+          holidays: { "2026-12-25": "성탄절" },
+          source: "kasi",
+          syncedAt: "2026-12-20T00:00:00.000Z",
+          years: [2026],
+        }),
       };
     }
     if (id === "@/lib/emergency-notice") {
       return {
         emergencyNoticeSchema: zodV4.z.object({ message: zodV4.z.string(), expiresAt: zodV4.z.string() }),
-        publishEmergencyNotice: async () => {},
+        publishEmergencyNotice: options.publishNoticeImpl ?? (async () => {}),
         readEmergencyNotice: async () => null,
       };
     }
@@ -132,6 +161,8 @@ function loadHarness(options: {
     capturedErrors,
     updatedClinics,
     updatedLinks,
+    updatedInsurersCalls,
+    getReadInsurersCalls: () => readInsurersCalls,
   };
 }
 
@@ -229,24 +260,14 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     },
   ];
 
-  test("기존 Global Config 값과 정규화 비교 시 동일하면 PATCH와 revalidatePath를 생략한다", async () => {
-    const methods: string[] = [];
-    const { POST, revalidatedPaths } = loadHarness({
-      fetchImpl: (async (_input, init) => {
-        const method = init?.method ?? "GET";
-        methods.push(method);
-        if (method === "GET") {
-          return Response.json({
-            public_insurance_insurers: [
-              {
-                forms: [{ officialUrl: "https://example.com/samsung.pdf", title: " 치과치료확인서 " }],
-                insurer: " 삼성화재 ",
-              },
-            ],
-          });
-        }
-        throw new Error("PATCH should not be called for unchanged data");
-      }) as typeof fetch,
+  test("기존 Supabase 값과 정규화 비교 시 동일하면 저장과 revalidatePath를 생략한다", async () => {
+    const { POST, revalidatedPaths, updatedInsurersCalls, getReadInsurersCalls } = loadHarness({
+      existingInsurers: [
+        {
+          forms: [{ officialUrl: "https://example.com/samsung.pdf", title: " 치과치료확인서 " }],
+          insurer: " 삼성화재 ",
+        },
+      ],
     });
 
     const response = await POST(
@@ -266,21 +287,14 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     assert.equal(response.status, 200);
     const body = (await response.json()) as { ok: boolean };
     assert.equal(body.ok, true);
-    assert.deepEqual(methods, ["GET"]);
+    assert.equal(getReadInsurersCalls(), 1);
+    assert.deepEqual(updatedInsurersCalls, []);
     assert.deepEqual(revalidatedPaths, []);
   });
 
-  test("초기 read 실패 시에도 PATCH를 진행하고 변경 시 revalidatePath를 호출한다", async () => {
-    const methods: string[] = [];
-    const { POST, revalidatedPaths } = loadHarness({
-      fetchImpl: (async (_input, init) => {
-        const method = init?.method ?? "GET";
-        methods.push(method);
-        if (method === "GET") {
-          return new Response("upstream read error", { status: 503 });
-        }
-        return Response.json({ status: "ok" });
-      }) as typeof fetch,
+  test("초기 read 실패 시에도 Supabase 저장을 진행하고 변경 시 revalidatePath를 호출한다", async () => {
+    const { POST, revalidatedPaths, updatedInsurersCalls, getReadInsurersCalls } = loadHarness({
+      existingInsurers: new Error("upstream read error"),
     });
 
     const response = await POST(
@@ -298,23 +312,19 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     );
 
     assert.equal(response.status, 200);
-    assert.deepEqual(methods, ["GET", "PATCH"]);
+    assert.equal(getReadInsurersCalls(), 1);
+    assert.equal(updatedInsurersCalls.length, 1);
+    assert.equal(updatedInsurersCalls[0]?.updatedBy, "clinic-ops@internal");
     assert.deepEqual(revalidatedPaths, ["/insurance"]);
   });
 
-  test("업스트림 PATCH가 429를 반환하면 429 상태 코드와 Retry-After 헤더로 응답한다", async () => {
-    const { POST, revalidatedPaths, capturedErrors } = loadHarness({
-      fetchImpl: (async (_input, init) => {
-        const method = init?.method ?? "GET";
-        if (method === "GET") {
-          return Response.json({ public_insurance_insurers: [] });
-        }
-        return new Response("Too Many Requests", {
-          status: 429,
-          headers: { "Retry-After": "30" },
-        });
-      }) as typeof fetch,
+  test("긴급 공지 Global Config 쓰기가 429를 반환하면 429 상태 코드와 Retry-After 헤더로 응답한다", async () => {
+    const harness = loadHarness({
+      publishNoticeImpl: async () => {
+        throw new harness.globalConfigMod.SiteGlobalConfigWriteError(429, 30);
+      },
     });
+    const { POST, revalidatedPaths, capturedErrors } = harness;
 
     const response = await POST(
       new Request("http://localhost/api/internal/clinic-status", {
@@ -324,8 +334,8 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          action: "updateInsuranceInsurers",
-          data: sampleInsurers,
+          action: "publishNotice",
+          data: { message: "임시 휴진", expiresAt: "2099-12-31T23:59:59+09:00" },
         }),
       }),
     );
@@ -337,17 +347,14 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     assert.equal(capturedErrors.length, 1);
   });
 
-  test("업스트림 PATCH가 Retry-After 없는 429를 반환해도 429로 응답하고 500 에러는 500을 유지한다", async () => {
-    const { POST: post429NoHeader } = loadHarness({
-      fetchImpl: (async (_input, init) => {
-        if ((init?.method ?? "GET") === "GET") {
-          return Response.json({ public_insurance_insurers: [] });
-        }
-        return new Response("Too Many Requests", { status: 429 });
-      }) as typeof fetch,
+  test("Retry-After 없는 429는 429로 응답하고 일반 500 에러는 500을 유지한다", async () => {
+    const h429 = loadHarness({
+      publishNoticeImpl: async () => {
+        throw new h429.globalConfigMod.SiteGlobalConfigWriteError(429, null);
+      },
     });
 
-    const res429 = await post429NoHeader(
+    const res429 = await h429.POST(
       new Request("http://localhost/api/internal/clinic-status", {
         method: "POST",
         headers: {
@@ -355,8 +362,8 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          action: "updateInsuranceInsurers",
-          data: sampleInsurers,
+          action: "publishNotice",
+          data: { message: "임시 휴진", expiresAt: "2099-12-31T23:59:59+09:00" },
         }),
       }),
     );
@@ -364,16 +371,13 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     assert.equal(res429.status, 429);
     assert.equal(res429.headers.get("retry-after"), null);
 
-    const { POST: post500 } = loadHarness({
-      fetchImpl: (async (_input, init) => {
-        if ((init?.method ?? "GET") === "GET") {
-          return Response.json({ public_insurance_insurers: [] });
-        }
-        return new Response("Internal Server Error", { status: 500 });
-      }) as typeof fetch,
+    const h500 = loadHarness({
+      updateInsurersImpl: async () => {
+        throw new Error("Supabase write failed");
+      },
     });
 
-    const res500 = await post500(
+    const res500 = await h500.POST(
       new Request("http://localhost/api/internal/clinic-status", {
         method: "POST",
         headers: {
@@ -390,12 +394,10 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     assert.equal(res500.status, 500);
   });
 
-  test("updateClinic and updateLinks actions update site config and return clinic/links", async () => {
-    const { POST, GET, updatedClinics, updatedLinks } = loadHarness({
-      fetchImpl: (async () => Response.json({})) as typeof fetch,
-    });
+  test("updateClinic(fax 포함) and updateLinks actions update site config and return clinic/links/holidays", async () => {
+    const { POST, GET, updatedClinics, updatedLinks } = loadHarness({});
 
-    const clinicPayload = { name: "서울본치과의원", phone: "031-988-2875" };
+    const clinicPayload = { name: "서울본치과의원", phone: "031-988-2875", fax: "031-988-2876" };
     const resClinic = await POST(
       new Request("http://localhost/api/internal/clinic-status", {
         method: "POST",
@@ -430,8 +432,14 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
       }),
     );
     assert.equal(resGet.status, 200);
-    const body = (await resGet.json()) as { clinic?: { name?: string }; links?: Record<string, string> };
+    const body = (await resGet.json()) as {
+      clinic?: { name?: string; fax?: string };
+      links?: Record<string, string>;
+      holidays?: Record<string, string>;
+    };
     assert.equal(body.clinic?.name, "서울본치과의원");
+    assert.equal(body.clinic?.fax, "031-988-2876");
     assert.equal(typeof body.links, "object");
+    assert.equal(body.holidays?.["2026-12-25"], "성탄절");
   });
 });

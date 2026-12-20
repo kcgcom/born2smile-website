@@ -21,7 +21,7 @@
 | `research_pages` | `slug` | 검증 상태를 포함한 연구 자료 페이지 | 공개 읽기 + Supabase Admin 쓰기 |
 | `admin_staff_accounts` | `email` | 직원 권한과 사용 여부 | Supabase Admin 전용 |
 | `admin_browser_presence` | `email + browser_id` | 관리자 브라우저의 최근 접속 상태 | Supabase Admin 전용 |
-| Storage `dental-insurance-forms` | 버킷 객체 UUID PDF | *(이관됨)* 과거 치과 보험 서식 PDF 버킷. 현재 서식 관리·인쇄는 `clinic-ops`, 공개 `/insurance` 목록은 Vercel Global Config(`public_insurance_insurers`) 사용 | 보관/미사용, Supabase Admin 전용 |
+| Storage `dental-insurance-forms` | 버킷 객체 UUID PDF | *(이관됨)* 과거 치과 보험 서식 PDF 버킷. 현재 서식 관리·인쇄는 `clinic-ops`, 공개 `/insurance` 목록은 Supabase `site_config(insurance-insurers)` 사용 | 보관/미사용, Supabase Admin 전용 |
 
 ### 콘텐츠 계획
 

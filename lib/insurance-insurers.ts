@@ -1,7 +1,9 @@
 import { z } from "zod/v4";
-import { readSiteGlobalConfigItem, siteGlobalConfigWriter } from "./site-global-config";
-
-const KEY = "public_insurance_insurers";
+import {
+  getSiteInsuranceInsurers,
+  getSiteInsuranceInsurersDraft,
+  updateSiteInsuranceInsurers,
+} from "./site-config-supabase";
 
 export const insurerFormSummarySchema = z.object({
   title: z.string().trim().min(1).max(120),
@@ -134,7 +136,7 @@ export const DEFAULT_INSURERS_IN_CLINIC: InsurerFormInfo[] = [
 
 export async function readInsuranceInsurers(): Promise<InsurerFormInfo[]> {
   try {
-    const item = await readSiteGlobalConfigItem(KEY);
+    const item = await getSiteInsuranceInsurers();
     if (item == null) return DEFAULT_INSURERS_IN_CLINIC;
     const parsed = insurerDirectorySchema.safeParse(item);
     return parsed.success && parsed.data.length > 0
@@ -173,16 +175,13 @@ function areInsuranceInsurersEqual(a: InsurerFormInfo[], b: InsurerFormInfo[]): 
 export async function publishInsuranceInsurers(
   items: InsurerFormInfo[],
 ): Promise<{ changed: boolean }> {
-  const write = siteGlobalConfigWriter();
-  if (!write) throw new Error("Insurance insurers Global Config is missing");
-
   const normalizedItems = normalizeInsuranceInsurers(items) ?? items;
 
   let existingRaw: unknown;
   let hasExisting = false;
   try {
-    existingRaw = await readSiteGlobalConfigItem(KEY);
-    hasExisting = true;
+    existingRaw = await getSiteInsuranceInsurersDraft();
+    hasExisting = existingRaw !== null;
   } catch {
     hasExisting = false;
   }
@@ -194,6 +193,6 @@ export async function publishInsuranceInsurers(
     }
   }
 
-  await write(KEY, normalizedItems);
+  await updateSiteInsuranceInsurers(normalizedItems, "clinic-ops@internal");
   return { changed: true };
 }

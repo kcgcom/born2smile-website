@@ -32,13 +32,16 @@ const CACHE_TAG_LINKS = "site-config-links";
 const CACHE_TAG_CLINIC = "site-config-clinic";
 const CACHE_TAG_HOURS = "site-config-hours";
 const CACHE_TAG_HOLIDAYS = "site-config-holidays";
+const CACHE_TAG_INSURANCE_INSURERS = "site-config-insurance-insurers";
 const CACHE_TAG_SCHEDULE = "site-config-schedule";
+export const INSURANCE_INSURERS_TYPE = "insurance-insurers";
 const SITE_CONFIG_CACHE_TAGS = {
   links: CACHE_TAG_LINKS,
   clinic: CACHE_TAG_CLINIC,
   hours: CACHE_TAG_HOURS,
   [HOURS_EXCEPTIONS_TYPE]: CACHE_TAG_HOURS,
   holidays: CACHE_TAG_HOLIDAYS,
+  [INSURANCE_INSURERS_TYPE]: CACHE_TAG_INSURANCE_INSURERS,
   schedule: CACHE_TAG_SCHEDULE,
 };
 
@@ -64,6 +67,7 @@ const SITE_CLINIC_PUBLIC_KEYS = [
 ] as const;
 const SITE_CLINIC_ADMIN_KEYS = [
   ...SITE_CLINIC_PUBLIC_KEYS,
+  "fax",
   "insurancePhone",
   "licenseNumber",
   "institutionNumber",
@@ -168,7 +172,7 @@ export type SiteClinic = {
   representative: string;
 };
 
-export type AdminSiteClinic = SiteClinic & ClinicInsuranceFields;
+export type AdminSiteClinic = SiteClinic & ClinicInsuranceFields & { fax: string };
 
 export type ResolvedSiteClinic = SiteClinic & ClinicContactFields;
 
@@ -232,7 +236,7 @@ const getPublicSiteConfigLive = cache(unstable_cache(
 // =============================================================
 
 async function upsertSiteConfigRow(
-  type: "links" | "clinic" | "schedule" | "holidays",
+  type: "links" | "clinic" | "schedule" | "holidays" | typeof INSURANCE_INSURERS_TYPE,
   merge: (current: Record<string, unknown>) => unknown,
   updatedBy: string,
   cacheTag: string,
@@ -395,6 +399,18 @@ export async function updateSiteHolidays(
   );
 }
 
+export async function updateSiteInsuranceInsurers(
+  insurers: unknown[],
+  updatedBy: string,
+): Promise<void> {
+  return upsertSiteConfigRow(
+    INSURANCE_INSURERS_TYPE,
+    () => ({ insurers }),
+    updatedBy,
+    CACHE_TAG_INSURANCE_INSURERS,
+  );
+}
+
 
 // Fallbacks run outside unstable_cache: a transient database failure must not
 // replace the persistent cache with code defaults. Existing stale values can
@@ -504,6 +520,43 @@ export const getSiteHolidays = cache(async (): Promise<SiteHolidays> => {
     defaultSiteHolidays,
   );
 });
+
+async function readSiteInsuranceInsurersLive(): Promise<unknown[] | null> {
+  const { data: row, error } = await getSupabaseAdmin()
+    .from(TABLE)
+    .select("data")
+    .eq("type", INSURANCE_INSURERS_TYPE)
+    .maybeSingle();
+  if (error) throw new Error("Site config insurance insurers read failed");
+  const payload = row?.data as { insurers?: unknown } | null | undefined;
+  return Array.isArray(payload?.insurers) ? payload.insurers : null;
+}
+
+const getSiteInsuranceInsurersLive = cache(unstable_cache(
+  readSiteInsuranceInsurersLive,
+  ["site-config-insurance-insurers-v1"],
+  { revalidate: CACHE_TTL, tags: [CACHE_TAG_INSURANCE_INSURERS] },
+));
+
+export const getSiteInsuranceInsurers = cache(async (): Promise<unknown[] | null> => {
+  const local = localSiteConfig();
+  if (local !== null) {
+    return Array.isArray(local.insuranceInsurers?.insurers)
+      ? local.insuranceInsurers.insurers
+      : null;
+  }
+  return readLiveOrDefaults("insurance-insurers", getSiteInsuranceInsurersLive, () => null);
+});
+
+export async function getSiteInsuranceInsurersDraft(): Promise<unknown[] | null> {
+  const local = localSiteConfig();
+  if (local !== null) {
+    return Array.isArray(local.insuranceInsurers?.insurers)
+      ? local.insuranceInsurers.insurers
+      : null;
+  }
+  return readSiteInsuranceInsurersLive();
+}
 
 export async function getSiteHolidaysDraft(): Promise<SiteHolidays> {
   const source = siteConfigSource();

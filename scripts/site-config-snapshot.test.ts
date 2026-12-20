@@ -51,6 +51,7 @@ test("expiry refreshes all settings in one request and strips private keys", () 
       { type: "hours", data: { notice: "진료 안내", exceptions: [{ date: "2026-12-31", time: "휴진", open: false }] } },
       { type: "hours-exceptions", data: { exceptions: [] } },
       { type: "holidays", data: { holidays: { "2027-05-03": "노동절 대체공휴일" }, source: "kasi", syncedAt: "2026-11-16T12:00:00.000Z", years: [2027] } },
+      { type: "insurance-insurers", data: { insurers: [{ insurer: "삼성화재", forms: [{ title: "치과치료확인서", officialUrl: null }] }] } },
       { type: "schedule", data: {} },
       { type: "private", data: { key: "must-not-save" } },
     ]);
@@ -63,6 +64,9 @@ test("expiry refreshes all settings in one request and strips private keys", () 
     source: "kasi",
     syncedAt: "2026-11-16T12:00:00.000Z",
     years: [2027],
+  });
+  assert.deepEqual(JSON.parse(content).data.insuranceInsurers, {
+    insurers: [{ insurer: "삼성화재", forms: [{ title: "치과치료확인서", officialUrl: null }] }],
   });
   assert.equal(
     JSON.parse(content).data.clinic.landmarks,
@@ -212,6 +216,7 @@ test("public getters and save guards make zero HTTP requests in fixture mode", a
     assert.equal(typeof clinicDraft.licenseNumber, "string");
     assert.equal(typeof clinicDraft.institutionNumber, "string");
     assert.equal(typeof clinicDraft.insurancePhone, "string");
+    assert.equal(typeof clinicDraft.fax, "string");
     assert.equal(Array.isArray(hours.schedule), true);
     assert.equal(typeof links.naverMap, "string");
     assert.equal(Array.isArray(schedule.publishDays), true);

@@ -5,7 +5,8 @@ import { siteConfigDataSchema, siteConfigSnapshotSchema, SITE_CONFIG_SNAPSHOT_PA
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-storage";
 
 const SNAPSHOT_TYPES = ["clinic", "links", "hours", "schedule"];
-const OPTIONAL_SNAPSHOT_TYPES = [HOURS_EXCEPTIONS_TYPE, "holidays"];
+const INSURANCE_INSURERS_TYPE = "insurance-insurers";
+const OPTIONAL_SNAPSHOT_TYPES = [HOURS_EXCEPTIONS_TYPE, "holidays", INSURANCE_INSURERS_TYPE];
 
 export async function prepareSiteConfigSnapshot(options: {
   force?: boolean; required?: boolean; offline?: boolean; output?: string;
@@ -51,6 +52,9 @@ export async function prepareSiteConfigSnapshot(options: {
     }
     if (!SNAPSHOT_TYPES.every(type => type in data)) throw new Error("Incomplete snapshot");
     data.hours = mergeStoredSiteHours(data.hours, data[HOURS_EXCEPTIONS_TYPE]);
+    if (INSURANCE_INSURERS_TYPE in data) {
+      data.insuranceInsurers = data[INSURANCE_INSURERS_TYPE];
+    }
     const snapshot = siteConfigSnapshotSchema.parse({
       version: 1, fetchedAt: new Date(now).toISOString(), sourceOrigin: origin,
       data: siteConfigDataSchema.parse(data),

@@ -23,8 +23,28 @@ const holidays = z.object({
   syncedAt: z.string().nullable(),
   years: z.array(z.number().int()),
 }).partial();
+const insuranceInsurers = z.object({
+  insurers: z.array(
+    z.object({
+      insurer: z.string(),
+      forms: z.array(
+        z.object({
+          title: z.string(),
+          officialUrl: z.string().nullable(),
+        }),
+      ),
+    }),
+  ),
+}).partial();
 
-export const siteConfigDataSchema = z.object({ clinic, links, hours, schedule, holidays }).partial();
+export const siteConfigDataSchema = z.object({
+  clinic,
+  links,
+  hours,
+  schedule,
+  holidays,
+  insuranceInsurers,
+}).partial();
 export const siteConfigSnapshotSchema = z.object({
   version: z.literal(1), fetchedAt: z.string().datetime(),
   sourceOrigin: z.string().url(), data: siteConfigDataSchema,
