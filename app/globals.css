@@ -283,3 +283,35 @@ h1, h2, h3, h4 {
     0 1px 4px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
+
+/* 성탄절 시즌 히어로 눈 내림 애니메이션 */
+@keyframes christmasSnowFall {
+  0% {
+    transform: translate3d(0, -16px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--snow-opacity, 0.4);
+  }
+  85% {
+    opacity: var(--snow-opacity, 0.4);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 14px), 105vh, 0);
+    opacity: 0;
+  }
+}
+
+.christmas-snowflake {
+  animation-name: christmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

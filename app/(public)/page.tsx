@@ -18,6 +18,7 @@ import { GoogleIcon, NaverIcon } from "@/components/ui/ReviewPlatformIcons";
 import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { HeroStatusLink } from "@/components/clinic-status/HeroStatusLink";
+import { HeroChristmasAtmosphere, GreetingChristmasSeal } from "@/components/ui/ChristmasSeason";
 
 const WHO_WE_SERVE = [
   {
@@ -102,8 +103,9 @@ export default async function Home() {
       />
       {/* ───────────── 히어로 섹션 ───────────── */}
       <section id="hero">
-        <div className="relative flex min-h-[100dvh] items-center justify-center bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0">
-          <div className="mx-auto max-w-4xl px-4 text-center">
+        <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0">
+          <HeroChristmasAtmosphere />
+          <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
             <EmergencyNoticeBanner />
             <p className="mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
               우리가족 평생주치의
@@ -178,8 +180,9 @@ export default async function Home() {
                 </div>
 
                 {/* 서명 */}
-                <div className="mt-10 text-right">
-                  <div className="inline-block text-right">
+                <div className="mt-10 flex items-end justify-between gap-4">
+                  <GreetingChristmasSeal />
+                  <div className="ml-auto inline-block text-right">
                     <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">
                       {clinicDisplayName}
                     </p>
