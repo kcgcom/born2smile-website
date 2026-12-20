@@ -21,6 +21,7 @@ import {
   syncBusinessProfileSpecialHours,
   type SpecialHoursSyncResult,
 } from "@/lib/business-profile-special-hours";
+import { syncKoreanHolidaysToSupabase } from "@/lib/korean-holidays-sync";
 import { addDaysYMD, getTodayKST } from "@/lib/date";
 
 export async function GET(request: Request) {
@@ -132,6 +133,29 @@ export async function GET(request: Request) {
     console.warn("[cron] cache webhook health check failed:", error);
   }
 
+  let holidaySync: { ok: boolean; source: string; count: number; preservedPrevious?: boolean } | null = null;
+  try {
+    const synced = await syncKoreanHolidaysToSupabase("cron-rebuild");
+    holidaySync = {
+      ok: synced.ok,
+      source: synced.data.source,
+      count: Object.keys(synced.data.holidays).length,
+      ...(synced.preservedPrevious !== undefined ? { preservedPrevious: synced.preservedPrevious } : {}),
+    };
+    if (!synced.ok) {
+      Sentry.captureMessage("Korean holiday upstream sync unavailable; preserved previous Supabase cache", {
+        level: "warning",
+        tags: { area: "korean-holidays", source: "cron-rebuild" },
+        extra: holidaySync,
+      });
+    }
+  } catch (error) {
+    Sentry.captureException(error, {
+      tags: { area: "korean-holidays", source: "cron-rebuild" },
+    });
+    console.warn("[cron] korean holiday sync failed:", error);
+  }
+
   let businessProfileSpecialHours: SpecialHoursSyncResult | { status: "error"; message: string } | null = null;
   try {
     businessProfileSpecialHours = await syncBusinessProfileSpecialHours();
@@ -158,6 +182,7 @@ export async function GET(request: Request) {
     indexNowOk: indexNow.status === "accepted" || indexNow.status === "pending_validation",
     indexNow,
     webhookHealth,
+    holidaySync,
     businessProfileSpecialHours,
     ...(indexNow.status === "failed" && { warning: "캐시는 갱신했지만 IndexNow 제출에 실패했습니다" }),
     timestamp: new Date().toISOString(),

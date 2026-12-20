@@ -5,6 +5,7 @@ import { siteConfigDataSchema, siteConfigSnapshotSchema, SITE_CONFIG_SNAPSHOT_PA
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-storage";
 
 const SNAPSHOT_TYPES = ["clinic", "links", "hours", "schedule"];
+const OPTIONAL_SNAPSHOT_TYPES = [HOURS_EXCEPTIONS_TYPE, "holidays"];
 
 export async function prepareSiteConfigSnapshot(options: {
   force?: boolean; required?: boolean; offline?: boolean; output?: string;
@@ -31,7 +32,7 @@ export async function prepareSiteConfigSnapshot(options: {
     }
     const url = new URL("/rest/v1/site_config", origin);
     url.searchParams.set("select", "type,data");
-    const types = [...SNAPSHOT_TYPES, HOURS_EXCEPTIONS_TYPE];
+    const types = [...SNAPSHOT_TYPES, ...OPTIONAL_SNAPSHOT_TYPES];
     url.searchParams.set("type", `in.(${types.join(",")})`);
     const response = await (options.fetcher ?? fetch)(url, {
       headers: { apikey: options.key, Authorization: `Bearer ${options.key}` },

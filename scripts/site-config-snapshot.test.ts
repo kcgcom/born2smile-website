@@ -50,6 +50,7 @@ test("expiry refreshes all settings in one request and strips private keys", () 
       { type: "links", data: {} },
       { type: "hours", data: { notice: "진료 안내", exceptions: [{ date: "2026-12-31", time: "휴진", open: false }] } },
       { type: "hours-exceptions", data: { exceptions: [] } },
+      { type: "holidays", data: { holidays: { "2027-05-03": "노동절 대체공휴일" }, source: "kasi", syncedAt: "2026-11-16T12:00:00.000Z", years: [2027] } },
       { type: "schedule", data: {} },
       { type: "private", data: { key: "must-not-save" } },
     ]);
@@ -57,6 +58,12 @@ test("expiry refreshes all settings in one request and strips private keys", () 
   assert.equal(result, "refreshed"); assert.equal(calls, 1);
   const content = await readFile(output, "utf8");
   assert.deepEqual(JSON.parse(content).data.hours, { notice: "진료 안내", exceptions: [] });
+  assert.deepEqual(JSON.parse(content).data.holidays, {
+    holidays: { "2027-05-03": "노동절 대체공휴일" },
+    source: "kasi",
+    syncedAt: "2026-11-16T12:00:00.000Z",
+    years: [2027],
+  });
   assert.equal(
     JSON.parse(content).data.clinic.landmarks,
     "한강센트럴자이 아파트 101동 대각선\n커피빈(김포장기DT점) 맞은편",

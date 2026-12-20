@@ -242,6 +242,6 @@ test("public settings share a single read for clinic, hours, and links", async (
   assert.equal(links.instagram, "https://example.com/");
   assert.deepEqual(state.reads, [{
     table: "site_config", fields: "type, data",
-    filters: [["type", ["links", "clinic", "hours", "hours-exceptions"]]],
+    filters: [["type", ["links", "clinic", "hours", "hours-exceptions", "holidays"]]],
   }]);
 });

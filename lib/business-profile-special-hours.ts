@@ -4,7 +4,7 @@ import {
   getBusinessProfileConfig,
 } from "./admin-business-profile";
 import { addDaysYMD, getTodayKST } from "./date";
-import { fetchSyncedKoreanHolidaysLive } from "./korean-holidays-sync";
+import { getSyncedKoreanHolidays } from "./korean-holidays-sync";
 import { getSiteHours, type SiteHours } from "./site-config-supabase";
 import {
   SPECIAL_HOURS_HORIZON_DAYS,
@@ -326,7 +326,7 @@ export async function getSpecialHoursSyncPreview(
 
   const [hours, holidayResult] = await Promise.all([
     getSiteHours(),
-    fetchSyncedKoreanHolidaysLive(),
+    getSyncedKoreanHolidays(),
   ]);
 
   const desiredItems = buildDesiredSpecialHours({
@@ -403,7 +403,7 @@ export async function syncBusinessProfileSpecialHours(options?: {
 
   const [hours, holidayResult] = await Promise.all([
     getSiteHours(),
-    fetchSyncedKoreanHolidaysLive(),
+    getSyncedKoreanHolidays(),
   ]);
 
   const desiredItems = buildDesiredSpecialHours({

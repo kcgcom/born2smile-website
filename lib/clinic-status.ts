@@ -129,26 +129,42 @@ export function isRedundantPublicHolidayClosure(
   );
 }
 
+function addDaysIso(ymd: string, days: number): string {
+  const date = new Date(`${ymd}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** 푸터에서 노출할 예정 임시 휴진·변경 진료 최대 기간 (일) */
+export const FOOTER_EXCEPTION_HORIZON_DAYS = 30;
+
 /**
  * 공개 UI("임시 휴진 · 변경 진료")에 표시할 실제 예외 일정만 추려 날짜순으로 반환한다.
  * - 정기휴일인 공휴일 휴진(open=false)은 제외한다(공휴일 단축·특별 진료 open=true는 유지).
  * - todayYmd가 주어지면 이미 지난 과거 날짜는 제외한다.
+ * - todayYmd와 maxDaysAhead가 함께 주어지면 지정 일수 이내의 가까운 일정만 반환한다.
  */
 export function getVisibleScheduleExceptions(
   hours: Pick<SiteHours, "closedDays" | "exceptions">,
   options?: {
     todayYmd?: string | null;
     dynamicHolidays?: DynamicHolidayMap | null;
+    maxDaysAhead?: number | null;
   },
 ): SiteHours["exceptions"] {
   const todayYmd = options?.todayYmd ?? null;
   const dynamicHolidays = options?.dynamicHolidays ?? null;
+  const maxDate =
+    todayYmd && typeof options?.maxDaysAhead === "number" && options.maxDaysAhead >= 0
+      ? addDaysIso(todayYmd, options.maxDaysAhead)
+      : null;
 
   return hours.exceptions
     .filter((exception) => {
       if (isRedundantPublicHolidayClosure(hours, exception, dynamicHolidays)) return false;
-      if (todayYmd && /^\d{4}-\d{2}-\d{2}$/.test(exception.date) && exception.date < todayYmd) {
-        return false;
+      if (todayYmd && /^\d{4}-\d{2}-\d{2}$/.test(exception.date)) {
+        if (exception.date < todayYmd) return false;
+        if (maxDate && exception.date > maxDate) return false;
       }
       return true;
     })

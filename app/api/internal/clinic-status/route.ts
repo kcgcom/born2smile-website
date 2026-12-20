@@ -19,6 +19,7 @@ import {
   publishInsuranceInsurers,
 } from "@/lib/insurance-insurers";
 import { submitSiteConfigPagesToIndexNow } from "@/lib/indexnow";
+import { getSyncedKoreanHolidays } from "@/lib/korean-holidays-sync";
 import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import {
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
   if (authError) return authError;
 
   try {
-    const [hours, emergencyNotice, clinic, links] = await Promise.all([
+    const [hours, emergencyNotice, clinic, links, holidayResult] = await Promise.all([
       getSiteHours(),
       readEmergencyNotice().catch((err) => {
         Sentry.captureException(err);
@@ -71,6 +72,10 @@ export async function GET(request: Request) {
       }),
       getSiteClinicDraft(),
       getSiteLinksDraft(),
+      getSyncedKoreanHolidays().catch((err) => {
+        Sentry.captureException(err);
+        return null;
+      }),
     ]);
 
     return Response.json(
@@ -80,6 +85,7 @@ export async function GET(request: Request) {
         emergencyNotice,
         clinic,
         links,
+        holidays: holidayResult?.holidays ?? {},
       },
       { headers: NO_STORE_HEADERS },
     );
@@ -171,7 +177,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const [hours, emergencyNotice, clinic, links] = await Promise.all([
+    const [hours, emergencyNotice, clinic, links, holidayResult] = await Promise.all([
       getSiteHours(),
       readEmergencyNotice().catch((err) => {
         Sentry.captureException(err);
@@ -179,6 +185,10 @@ export async function POST(request: Request) {
       }),
       getSiteClinicDraft(),
       getSiteLinksDraft(),
+      getSyncedKoreanHolidays().catch((err) => {
+        Sentry.captureException(err);
+        return null;
+      }),
     ]);
 
     return Response.json(
@@ -189,6 +199,7 @@ export async function POST(request: Request) {
         emergencyNotice,
         clinic,
         links,
+        holidays: holidayResult?.holidays ?? {},
       },
       { headers: NO_STORE_HEADERS },
     );

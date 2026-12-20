@@ -5,9 +5,15 @@ import {
   safeRevalidateTag as revalidateTagSafe,
   type CacheTagProfile,
 } from "./cache-tags";
-import { localSiteConfig, assertLiveSiteConfigWrite, readSiteConfigSnapshot } from "./site-config-local";
+import { localSiteConfig, assertLiveSiteConfigWrite, readSiteConfigSnapshot, siteConfigSource } from "./site-config-local";
 import { getTodayKST } from "./date";
 import { siteHoursSchema } from "./blog-validation";
+import {
+  FIXTURE_KOREAN_HOLIDAYS,
+  type DynamicHolidayMap,
+  type HolidaySyncSource,
+  type SiteHolidays,
+} from "./korean-holidays";
 import { readGlobalConfigHours, syncGlobalConfigHours } from "./site-hours-global-config";
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "./site-hours-storage";
 import { getSupabaseAdmin } from "./supabase-admin";
@@ -25,12 +31,14 @@ const TABLE = "site_config";
 const CACHE_TAG_LINKS = "site-config-links";
 const CACHE_TAG_CLINIC = "site-config-clinic";
 const CACHE_TAG_HOURS = "site-config-hours";
+const CACHE_TAG_HOLIDAYS = "site-config-holidays";
 const CACHE_TAG_SCHEDULE = "site-config-schedule";
 const SITE_CONFIG_CACHE_TAGS = {
   links: CACHE_TAG_LINKS,
   clinic: CACHE_TAG_CLINIC,
   hours: CACHE_TAG_HOURS,
   [HOURS_EXCEPTIONS_TYPE]: CACHE_TAG_HOURS,
+  holidays: CACHE_TAG_HOLIDAYS,
   schedule: CACHE_TAG_SCHEDULE,
 };
 
@@ -101,6 +109,39 @@ function pickSiteLinks(data: Record<string, unknown> | null | undefined): Partia
   }, {});
 }
 
+function defaultSiteHolidays(): SiteHolidays {
+  return {
+    holidays: {},
+    source: "static",
+    syncedAt: null,
+    years: [],
+  };
+}
+
+function pickSiteHolidays(data: Record<string, unknown> | null | undefined): SiteHolidays {
+  if (!data) return defaultSiteHolidays();
+  const rawMap = data.holidays;
+  const holidays: DynamicHolidayMap = {};
+  if (rawMap && typeof rawMap === "object" && !Array.isArray(rawMap)) {
+    for (const [date, name] of Object.entries(rawMap as Record<string, unknown>)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(date) && typeof name === "string" && name.trim()) {
+        holidays[date] = name.trim();
+      }
+    }
+  }
+  const source: HolidaySyncSource =
+    data.source === "kasi" || data.source === "google-ics" || data.source === "static"
+      ? data.source
+      : Object.keys(holidays).length > 0
+        ? "kasi"
+        : "static";
+  const syncedAt = typeof data.syncedAt === "string" ? data.syncedAt : null;
+  const years = Array.isArray(data.years)
+    ? data.years.filter((y): y is number => typeof y === "number" && Number.isInteger(y))
+    : [];
+  return { holidays, source, syncedAt, years };
+}
+
 // =============================================================
 // Type Definitions
 // =============================================================
@@ -153,7 +194,7 @@ async function readSiteConfigLive() {
   const { data, error } = await getSupabaseAdmin()
     .from(TABLE)
     .select("type, data")
-    .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE]);
+    .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "holidays"]);
   if (error) throw new Error("Site config read failed");
 
   const rows = Object.fromEntries(data.map((row) => [row.type, row.data]));
@@ -161,6 +202,7 @@ async function readSiteConfigLive() {
     links: { ...LINKS, ...pickSiteLinks(rows.links) },
     clinic: { ...CLINIC_BASE, ...pickPublicSiteClinic(rows.clinic as Record<string, unknown> | undefined) },
     hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
+    holidays: pickSiteHolidays(rows.holidays as Record<string, unknown> | undefined),
   };
 }
 
@@ -181,8 +223,8 @@ async function readSiteClinicDraftLive(): Promise<AdminSiteClinic> {
 
 const getPublicSiteConfigLive = cache(unstable_cache(
   readSiteConfigLive,
-  ["site-config-public-v2"],
-  { revalidate: CACHE_TTL, tags: [CACHE_TAG_LINKS, CACHE_TAG_CLINIC, CACHE_TAG_HOURS] },
+  ["site-config-public-v3"],
+  { revalidate: CACHE_TTL, tags: [CACHE_TAG_LINKS, CACHE_TAG_CLINIC, CACHE_TAG_HOURS, CACHE_TAG_HOLIDAYS] },
 ));
 
 // =============================================================
@@ -190,7 +232,7 @@ const getPublicSiteConfigLive = cache(unstable_cache(
 // =============================================================
 
 async function upsertSiteConfigRow(
-  type: "links" | "clinic" | "schedule",
+  type: "links" | "clinic" | "schedule" | "holidays",
   merge: (current: Record<string, unknown>) => unknown,
   updatedBy: string,
   cacheTag: string,
@@ -341,6 +383,18 @@ export async function updateSiteSchedule(
   );
 }
 
+export async function updateSiteHolidays(
+  data: SiteHolidays,
+  updatedBy: string,
+): Promise<void> {
+  return upsertSiteConfigRow(
+    "holidays",
+    () => data,
+    updatedBy,
+    CACHE_TAG_HOLIDAYS,
+  );
+}
+
 
 // Fallbacks run outside unstable_cache: a transient database failure must not
 // replace the persistent cache with code defaults. Existing stale values can
@@ -428,4 +482,42 @@ export async function getSiteSchedule(): Promise<SiteSchedule> {
   return local === null
     ? getSiteScheduleLive()
     : { ...DEFAULT_SCHEDULE, ...local.schedule };
+}
+
+export const getSiteHolidays = cache(async (): Promise<SiteHolidays> => {
+  const source = siteConfigSource();
+  if (source === "fixture") {
+    return {
+      holidays: { ...FIXTURE_KOREAN_HOLIDAYS },
+      source: "static",
+      syncedAt: null,
+      years: [2026, 2027],
+    };
+  }
+  const local = localSiteConfig();
+  if (local !== null) {
+    return pickSiteHolidays(local.holidays as Record<string, unknown> | undefined);
+  }
+  return readLiveOrDefaults(
+    "holidays",
+    async () => (await getPublicSiteConfigLive()).holidays,
+    defaultSiteHolidays,
+  );
+});
+
+export async function getSiteHolidaysDraft(): Promise<SiteHolidays> {
+  const source = siteConfigSource();
+  if (source === "fixture") {
+    return {
+      holidays: { ...FIXTURE_KOREAN_HOLIDAYS },
+      source: "static",
+      syncedAt: null,
+      years: [2026, 2027],
+    };
+  }
+  const local = localSiteConfig();
+  if (local !== null) {
+    return pickSiteHolidays(local.holidays as Record<string, unknown> | undefined);
+  }
+  return (await readSiteConfigLive()).holidays;
 }

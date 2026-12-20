@@ -17,8 +17,14 @@ const hours = z.object({
   lunchTime: z.string(), closedDays: z.string(), notice: z.string(),
 }).partial();
 const schedule = z.object({ publishDays: z.array(z.number().int().min(0).max(6)) }).partial();
+const holidays = z.object({
+  holidays: z.record(z.string(), z.string()),
+  source: z.enum(["kasi", "google-ics", "static"]),
+  syncedAt: z.string().nullable(),
+  years: z.array(z.number().int()),
+}).partial();
 
-export const siteConfigDataSchema = z.object({ clinic, links, hours, schedule }).partial();
+export const siteConfigDataSchema = z.object({ clinic, links, hours, schedule, holidays }).partial();
 export const siteConfigSnapshotSchema = z.object({
   version: z.literal(1), fetchedAt: z.string().datetime(),
   sourceOrigin: z.string().url(), data: siteConfigDataSchema,

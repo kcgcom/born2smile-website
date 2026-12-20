@@ -1,15 +1,22 @@
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
-import {
-  IMMEDIATE_REVALIDATE_PROFILE,
-  safeRevalidateTag,
-} from "./cache-tags";
 import { getTodayKST } from "./date";
-import type { DynamicHolidayMap } from "./korean-holidays";
+import {
+  normalizeHolidayDisplayName,
+  type DynamicHolidayMap,
+  type HolidaySyncSource,
+  type SiteHolidays,
+} from "./korean-holidays";
 import { siteConfigSource } from "./site-config-local";
+import {
+  expireSiteConfigCache,
+  getSiteHolidays,
+  getSiteHolidaysDraft,
+  updateSiteHolidays,
+} from "./site-config-supabase";
 
-export const CACHE_TAG_KOREAN_HOLIDAYS = "korean-holidays";
-const CACHE_TTL_SECONDS = 12 * 60 * 60; // 12시간
+export type { HolidaySyncSource };
+export type SyncedHolidaysResult = SiteHolidays;
+
 const FETCH_TIMEOUT_MS = 5_000;
 
 const KASI_REST_DE_ENDPOINT =
@@ -17,28 +24,10 @@ const KASI_REST_DE_ENDPOINT =
 const GOOGLE_OFFICIAL_KR_HOLIDAY_ICS =
   "https://calendar.google.com/calendar/ical/ko.south_korea.official%23holiday%40group.v.calendar.google.com/public/basic.ics";
 
-export type HolidaySyncSource = "kasi" | "google-ics" | "static";
-
-export interface SyncedHolidaysResult {
-  holidays: DynamicHolidayMap;
-  source: HolidaySyncSource;
-  syncedAt: string | null;
-  years: number[];
-}
-
 function normalizeYmdDigits(digits: string): string | null {
   const clean = digits.trim();
   if (!/^\d{8}$/.test(clean)) return null;
   return `${clean.slice(0, 4)}-${clean.slice(4, 6)}-${clean.slice(6, 8)}`;
-}
-
-function normalizeHolidayName(raw: string): string {
-  return raw
-    .replace(/\\,/g, ",")
-    .replace(/\\;/g, ";")
-    .replace(/\\n/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** 한국천문연구원 특일 정보(getRestDeInfo) JSON 응답에서 공휴일만 추출한다. */
@@ -56,7 +45,7 @@ export function parseKasiHolidayResponse(payload: unknown): DynamicHolidayMap {
     const record = item as { isHoliday?: unknown; locdate?: unknown; dateName?: unknown };
     if (String(record.isHoliday ?? "").toUpperCase() !== "Y") continue;
     const ymd = normalizeYmdDigits(String(record.locdate ?? ""));
-    const name = normalizeHolidayName(String(record.dateName ?? ""));
+    const name = normalizeHolidayDisplayName(String(record.dateName ?? ""));
     if (ymd && name) {
       result[ymd] = result[ymd] && !result[ymd].includes(name)
         ? `${result[ymd]} · ${name}`
@@ -89,9 +78,9 @@ export function parseKoreanHolidayIcs(icsText: string, allowedYears: number[]): 
         const value = line.slice(line.indexOf(":") + 1);
         endYmd = normalizeYmdDigits(value.slice(0, 8));
       } else if (line.startsWith("SUMMARY")) {
-        summary = normalizeHolidayName(line.slice(line.indexOf(":") + 1));
+        summary = normalizeHolidayDisplayName(line.slice(line.indexOf(":") + 1));
       } else if (line.startsWith("DESCRIPTION")) {
-        description = normalizeHolidayName(line.slice(line.indexOf(":") + 1));
+        description = line.slice(line.indexOf(":") + 1).trim();
       }
     }
 
@@ -146,21 +135,37 @@ async function fetchGoogleKoreanHolidays(years: number[]): Promise<DynamicHolida
   return parseKoreanHolidayIcs(text, years);
 }
 
-/** 올해·내년 대한민국 공휴일(임시공휴일 포함)을 실시간 조회한다. */
+function collectPresentYears(holidays: DynamicHolidayMap): number[] {
+  const set = new Set<number>();
+  for (const date of Object.keys(holidays)) {
+    const year = Number(date.slice(0, 4));
+    if (Number.isInteger(year)) set.add(year);
+  }
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+/** 올해~내후년 대한민국 공휴일(법정·대체·임시공휴일)을 KASI(폴백: Google ICS)에서 실시간 조회한다. */
 export async function fetchSyncedKoreanHolidaysLive(
   now = new Date(),
 ): Promise<SyncedHolidaysResult> {
   const currentYear = Number(getTodayKST(now).slice(0, 4));
-  const years = [currentYear, currentYear + 1];
+  const targetYears = [currentYear, currentYear + 1, currentYear + 2];
   const serviceKey = process.env.DATA_GO_KR_SERVICE_KEY?.trim();
 
   if (serviceKey) {
     try {
       const perYear = await Promise.all(
-        years.map((year) => fetchKasiYearHolidays(year, serviceKey)),
+        targetYears.map((year) =>
+          fetchKasiYearHolidays(year, serviceKey).catch((err) => {
+            // 아직 미공개된 내후년 연도 오류는 무시하되 올해/내년은 상위에서 검증한다.
+            if (year === currentYear) throw err;
+            return {} as DynamicHolidayMap;
+          }),
+        ),
       );
       const merged: DynamicHolidayMap = Object.assign({}, ...perYear);
-      if (Object.keys(merged).length > 0) {
+      const years = collectPresentYears(merged);
+      if (years.includes(currentYear) && Object.keys(merged).length > 0) {
         return {
           holidays: merged,
           source: "kasi",
@@ -177,8 +182,9 @@ export async function fetchSyncedKoreanHolidaysLive(
   }
 
   try {
-    const merged = await fetchGoogleKoreanHolidays(years);
-    if (Object.keys(merged).length > 0) {
+    const merged = await fetchGoogleKoreanHolidays(targetYears);
+    const years = collectPresentYears(merged);
+    if (years.includes(currentYear) && Object.keys(merged).length > 0) {
       return {
         holidays: merged,
         source: "google-ics",
@@ -188,7 +194,7 @@ export async function fetchSyncedKoreanHolidaysLive(
     }
   } catch (error) {
     console.warn(
-      "[korean-holidays] Google ICS sync failed; using static holiday table:",
+      "[korean-holidays] Google ICS sync failed; keeping existing cached holidays:",
       error instanceof Error ? error.message : "unknown",
     );
   }
@@ -197,56 +203,107 @@ export async function fetchSyncedKoreanHolidaysLive(
     holidays: {},
     source: "static",
     syncedAt: null,
-    years,
+    years: [],
   };
 }
 
-const getCachedKoreanHolidaysLive = cache(
-  unstable_cache(
-    async () => {
-      const result = await fetchSyncedKoreanHolidaysLive();
-      // 외부 동기화가 모두 실패한 경우 빈 폴백을 12시간 캐시에 고착하지 않는다.
-      if (result.source === "static") {
-        throw new Error("Korean holiday upstream sync unavailable");
-      }
-      return result;
-    },
-    ["korean-holidays-sync-v1"],
-    { revalidate: CACHE_TTL_SECONDS, tags: [CACHE_TAG_KOREAN_HOLIDAYS] },
-  ),
-);
+/**
+ * 새 공휴일 응답을 기존 Supabase 캐시와 안전하게 병합한다.
+ * - 새 응답에 포함된 연도는 새 응답으로 교체한다.
+ * - 올해 이상 연도 중 새 응답에 없는 연도는 기존 캐시 값을 보존한다(미공개 연도/일시 누락 방어).
+ */
+export function mergeHolidaySnapshots(
+  existing: DynamicHolidayMap,
+  incoming: DynamicHolidayMap,
+  currentYear: number,
+): DynamicHolidayMap {
+  const incomingYears = new Set(collectPresentYears(incoming));
+  const merged: DynamicHolidayMap = {};
 
-/** 공개 페이지·관리자 화면에서 사용하는 캐시된 공휴일 동기화 조회 함수 */
+  for (const [date, name] of Object.entries(existing)) {
+    const year = Number(date.slice(0, 4));
+    if (!Number.isInteger(year) || year < currentYear) continue;
+    if (!incomingYears.has(year)) {
+      merged[date] = name;
+    }
+  }
+
+  for (const [date, name] of Object.entries(incoming)) {
+    const year = Number(date.slice(0, 4));
+    if (!Number.isInteger(year) || year < currentYear) continue;
+    merged[date] = name;
+  }
+
+  return Object.fromEntries(
+    Object.entries(merged).sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
+
+/** KASI(폴백: Google ICS)에서 공휴일을 받아 Supabase `site_config.holidays` 단일 원천에 저장한다. */
+export async function syncKoreanHolidaysToSupabase(
+  updatedBy: string,
+  now = new Date(),
+): Promise<{
+  ok: boolean;
+  data: SyncedHolidaysResult;
+  preservedPrevious?: boolean;
+}> {
+  const fetched = await fetchSyncedKoreanHolidaysLive(now);
+  const currentYear = Number(getTodayKST(now).slice(0, 4));
+
+  if (fetched.source === "static" || Object.keys(fetched.holidays).length === 0) {
+    const existing = await getSiteHolidaysDraft().catch(() => fetched);
+    return {
+      ok: false,
+      data: existing,
+      preservedPrevious: Object.keys(existing.holidays).length > 0,
+    };
+  }
+
+  const existing = await getSiteHolidaysDraft().catch(() => null);
+  const mergedHolidays = mergeHolidaySnapshots(
+    existing?.holidays ?? {},
+    fetched.holidays,
+    currentYear,
+  );
+  const nextData: SyncedHolidaysResult = {
+    holidays: mergedHolidays,
+    source: fetched.source,
+    syncedAt: fetched.syncedAt ?? new Date().toISOString(),
+    years: collectPresentYears(mergedHolidays),
+  };
+
+  await updateSiteHolidays(nextData, updatedBy);
+  return { ok: true, data: nextData };
+}
+
+/**
+ * 공개 페이지·내부 API·관리자 화면에서 사용하는 단일 원천 공휴일 조회 함수.
+ * - snapshot/fixture 모드: 로컬 스냅샷 또는 테스트 픽스처를 네트워크 없이 반환한다.
+ * - live 모드: Supabase `site_config.holidays`를 읽으며, 최초 미초기화 상태일 때만 1회 실시간 조회로 보완한다.
+ */
 export const getSyncedKoreanHolidays = cache(async (): Promise<SyncedHolidaysResult> => {
-  const currentYear = Number(getTodayKST().slice(0, 4));
-  const years = [currentYear, currentYear + 1];
-
-  // 개발 스냅샷·테스트 fixture·오프라인 빌드에서는 외부 네트워크를 호출하지 않는다.
-  if (siteConfigSource() !== "live") {
-    return {
-      holidays: {},
-      source: "static",
-      syncedAt: null,
-      years,
-    };
+  const stored = await getSiteHolidays();
+  if (siteConfigSource() !== "live" || Object.keys(stored.holidays).length > 0) {
+    return stored;
   }
 
+  // 최초 1회 부트스트랩: Supabase에 아직 holidays row가 없으면 실시간 조회 후 저장을 시도한다.
   try {
-    return await getCachedKoreanHolidaysLive();
+    const live = await fetchSyncedKoreanHolidaysLive();
+    if (live.source !== "static" && Object.keys(live.holidays).length > 0) {
+      await updateSiteHolidays(live, "auto-bootstrap").catch(() => {
+        // 쓰기 실패 시에도 이번 요청의 실시간 결과는 그대로 반환한다.
+      });
+      return live;
+    }
   } catch {
-    return {
-      holidays: {},
-      source: "static",
-      syncedAt: null,
-      years,
-    };
+    // 조회 실패 시 빈 폴백 유지
   }
+
+  return stored;
 });
 
 export function revalidateKoreanHolidaysCache() {
-  return safeRevalidateTag(
-    CACHE_TAG_KOREAN_HOLIDAYS,
-    "korean-holidays-sync",
-    IMMEDIATE_REVALIDATE_PROFILE,
-  );
+  expireSiteConfigCache("holidays");
 }

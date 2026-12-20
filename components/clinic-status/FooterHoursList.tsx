@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { Clock } from "lucide-react";
-import { getVisibleScheduleExceptions } from "@/lib/clinic-status";
+import {
+  FOOTER_EXCEPTION_HORIZON_DAYS,
+  getVisibleScheduleExceptions,
+} from "@/lib/clinic-status";
 import type { PublicSiteHours } from "@/lib/site-config-supabase";
 import { useClinicStatus } from "./ClinicStatusProvider";
 import { ClinicStatusBadge } from "./ClinicStatusBadge";
@@ -12,10 +15,13 @@ const FOOTER_MAX_EXCEPTIONS = 2;
 export function FooterHoursList({ hours }: { hours: PublicSiteHours }) {
   const { status, dynamicHolidays } = useClinicStatus();
   const visibleStatus = status && !status.hideBadge ? status : null;
-  const visibleExceptions = getVisibleScheduleExceptions(hours, {
-    todayYmd: status?.todayYmd,
-    dynamicHolidays,
-  });
+  const visibleExceptions = status
+    ? getVisibleScheduleExceptions(hours, {
+        todayYmd: status.todayYmd,
+        dynamicHolidays,
+        maxDaysAhead: FOOTER_EXCEPTION_HORIZON_DAYS,
+      })
+    : [];
   const displayedExceptions = visibleExceptions.slice(0, FOOTER_MAX_EXCEPTIONS);
   const remainingExceptionCount = visibleExceptions.length - displayedExceptions.length;
 
