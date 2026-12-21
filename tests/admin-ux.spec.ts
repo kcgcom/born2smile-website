@@ -1356,6 +1356,50 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
 });
 
+test("모바일에서 수정안 검토 시 변경점 비교를 기본으로 표시하고 무변경 블록을 접어둔다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  const original = {
+    title: "아이가 치과 치료 받고 왔다면",
+    subtitle: "보호자가 꼭 알아야 할 치료 후 주의사항",
+    excerpt: "기존 요약",
+    category: "pediatric",
+    tags: ["환자 안내"],
+    blocks: [
+      { type: "heading", level: 2, text: "마취 후 입술과 볼 깨물기에 주의해 주세요" },
+      { type: "paragraph", text: "변경 없는 문단입니다." },
+    ],
+  };
+  const candidate = {
+    ...original,
+    excerpt: "새 요약",
+    blocks: [
+      { type: "heading", level: 2, text: "마취 후 입술·볼·혀 깨물기에 주의해 주세요" },
+      { type: "paragraph", text: "변경 없는 문단입니다." },
+    ],
+  };
+  await page.route(url => url.pathname === "/api/admin/content-revisions/rev-mobile", route => route.fulfill({
+    json: { data: { id: "rev-mobile", slug: "after-child-dental-treatment-care", reason: "모바일 비교 테스트", status: "draft", base_revision: "v1", original, candidate } },
+  }));
+  await page.route(url => url.pathname === "/api/admin/blog-posts/after-child-dental-treatment-care/source", route => route.fulfill({
+    json: { data: { revision: "v1", published: true, date: "2025-10-22" } },
+  }));
+
+  await page.goto("/admin/content/revisions/rev-mobile");
+  await expect(page.getByRole("button", { name: "변경점 비교", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "나란히 보기", exact: true })).toBeHidden();
+  await expect(page.getByText("변경 2건")).toBeVisible();
+  await expect(page.getByRole("region", { name: "기본 정보 변경점" })).toBeVisible();
+  const toggleUnchanged = page.getByRole("button", { name: /변경 없는 1개 블록/ });
+  await expect(toggleUnchanged).toHaveAttribute("aria-expanded", "false");
+  await toggleUnchanged.click();
+  await expect(toggleUnchanged).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("변경 없는 문단입니다.")).toBeVisible();
+  await page.getByRole("button", { name: "수정 후", exact: true }).click();
+  await expect(page.getByRole("region", { name: "수정 후 내용" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

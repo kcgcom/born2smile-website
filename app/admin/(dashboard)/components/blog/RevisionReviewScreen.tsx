@@ -9,10 +9,12 @@ import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/a
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { renderBlocks } from "@/components/blog/BlogPostRenderer";
 import type { RevisionContent } from "@/lib/content-revisions";
+import { diffBlocks, getMetadataDiffs } from "@/lib/revision-diff";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { revisionReturnHref } from "../planner/work-inbox";
+import { RevisionDiffView } from "./RevisionDiffView";
 
 interface Proposal {
   id: string; slug: string; base_revision: string; original: RevisionContent; candidate: RevisionContent;
@@ -26,7 +28,7 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const source = useAdminApi<{ revision: string; published: boolean; date: string }>(proposal.data ? `/api/admin/blog-posts/${encodeURIComponent(proposal.data.slug)}/source` : "", Boolean(proposal.data));
   const { mutate, loading: applying, error } = useAdminMutation<{ cacheRefreshPending?: boolean }>();
   const { mutate: mutateCacheRevalidate } = useAdminMutation();
-  const [view, setView] = useState<"original" | "candidate">("candidate");
+  const [view, setView] = useState<"diff" | "original" | "candidate" | "split">("diff");
   const [confirmed, setConfirmed] = useState(false);
   const [applied, setApplied] = useState(false);
   const [cachePending, setCachePending] = useState(false);
@@ -38,7 +40,10 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const item = proposal.data;
   const done = applied || item.status === "applied";
   const conflict = Boolean(source.data && source.data.revision !== item.base_revision);
-  const preview = item[view];
+  const metadataChangeCount = getMetadataDiffs(item.original, item.candidate).length;
+  const blockChangeCount = diffBlocks(item.original.blocks, item.candidate.blocks).filter(entry => entry.kind !== "unchanged").length;
+  const totalChanges = metadataChangeCount + blockChangeCount;
+  const preview = view === "original" ? item.original : item.candidate;
   const apply = async () => {
     if (!confirmed || conflict || !source.data || done || applying) return;
     const result = await mutate(`/api/admin/content-revisions/${id}/apply`, "POST", { confirm: true });
@@ -113,17 +118,48 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
       : conflict ? <AdminNotice tone="warning">원본이 변경됐습니다. 최신 원본을 바탕으로 수정안을 다시 작성해 주세요.</AdminNotice>
         : source.error ? <AdminErrorState message={source.error} onRetry={source.refetch} /> : null}
     {error && <AdminNotice tone="error">{error}</AdminNotice>}
-    <AdminSurface tone="white" className="rounded-2xl p-5">
-      <div role="group" aria-label="수정 전후 보기" className="mb-5 flex gap-2">
-        <AdminActionButton tone={view === "original" ? "primary" : "dark"} aria-pressed={view === "original"} onClick={() => setView("original")}>수정 전</AdminActionButton>
-        <AdminActionButton tone={view === "candidate" ? "primary" : "dark"} aria-pressed={view === "candidate"} onClick={() => setView("candidate")}>수정 후</AdminActionButton>
+    <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-5">
+      <div className="sticky top-2 z-20 mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xs backdrop-blur">
+        <div role="group" aria-label="수정 전후 보기" className="flex flex-wrap gap-1.5">
+          <AdminActionButton tone={view === "diff" ? "primary" : "dark"} aria-pressed={view === "diff"} onClick={() => setView("diff")}>변경점 비교</AdminActionButton>
+          <AdminActionButton tone={view === "original" ? "primary" : "dark"} aria-pressed={view === "original"} onClick={() => setView("original")}>수정 전</AdminActionButton>
+          <AdminActionButton tone={view === "candidate" ? "primary" : "dark"} aria-pressed={view === "candidate"} onClick={() => setView("candidate")}>수정 후</AdminActionButton>
+          <span className="hidden lg:inline-flex">
+            <AdminActionButton tone={view === "split" ? "primary" : "dark"} aria-pressed={view === "split"} onClick={() => setView("split")}>나란히 보기</AdminActionButton>
+          </span>
+        </div>
+        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+          {totalChanges > 0 ? `변경 ${totalChanges}건` : "변경 없음"}
+        </span>
       </div>
-      <section aria-label={view === "original" ? "수정 전 내용" : "수정 후 내용"}>
-        <h2 className="text-2xl font-bold">{preview.title}</h2><p className="mt-2 text-slate-600">{preview.subtitle}</p>
-        <p className="mt-3 text-sm text-slate-600">요약: {preview.excerpt}</p>
-        <p className="mt-2 text-xs text-slate-500">카테고리: {preview.category} · 태그: {preview.tags.join(", ") || "없음"}</p>
-        <div className="mt-6 space-y-5">{renderBlocks(preview.blocks)}</div>
-      </section>
+      {view === "diff" ? (
+        <RevisionDiffView original={item.original} candidate={item.candidate} />
+      ) : view === "split" ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {(["original", "candidate"] as const).map(side => {
+            const sideContent = item[side];
+            return (
+              <section key={side} aria-label={side === "original" ? "수정 전 내용" : "수정 후 내용"} className="rounded-xl border border-slate-200 p-4">
+                <div className="mb-3 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                  {side === "original" ? "수정 전" : "수정 후"}
+                </div>
+                <h2 className="text-xl font-bold">{sideContent.title}</h2>
+                <p className="mt-2 text-sm text-slate-600">{sideContent.subtitle}</p>
+                <p className="mt-3 text-sm text-slate-600">요약: {sideContent.excerpt}</p>
+                <p className="mt-2 text-xs text-slate-500">카테고리: {sideContent.category} · 태그: {sideContent.tags.join(", ") || "없음"}</p>
+                <div className="mt-6 space-y-5">{renderBlocks(sideContent.blocks)}</div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <section aria-label={view === "original" ? "수정 전 내용" : "수정 후 내용"}>
+          <h2 className="text-2xl font-bold">{preview.title}</h2><p className="mt-2 text-slate-600">{preview.subtitle}</p>
+          <p className="mt-3 text-sm text-slate-600">요약: {preview.excerpt}</p>
+          <p className="mt-2 text-xs text-slate-500">카테고리: {preview.category} · 태그: {preview.tags.join(", ") || "없음"}</p>
+          <div className="mt-6 space-y-5">{renderBlocks(preview.blocks)}</div>
+        </section>
+      )}
     </AdminSurface>
     {!done && canApply && <AdminSurface tone="white" className="rounded-2xl p-5">
       <p className="mb-3 text-sm text-slate-700">공개 중인 글에는 즉시 반영되며, 초안·예약 상태와 발행 날짜는 유지됩니다.</p>
