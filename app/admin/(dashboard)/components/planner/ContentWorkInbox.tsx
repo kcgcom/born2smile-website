@@ -43,7 +43,15 @@ export function ContentWorkInbox() {
     { label: "진행 중인 작업", href: `${ADMIN_HOME.content}?stage=working`, count: hasTasks ? items.filter(item => workStage(item) === "working").length : undefined, loading: tasks.loading },
   ];
   const requestedItem = opportunity ? items.find(item => item.opportunityKey === opportunity) : null;
-  const stage: WorkStage = stageParam === "working" || stageParam === "review" || stageParam === "done" || stageParam === "archive" || stageParam === "proposals" ? stageParam : requestedItem ? workStage(requestedItem) : "proposals";
+  const hasPendingReviews = (ownerWorkspace && (publicationReview.data?.revisions?.length ?? 0) > 0)
+    || items.some(item => workStage(item) === "review");
+  const stage: WorkStage = stageParam === "working" || stageParam === "review" || stageParam === "done" || stageParam === "archive" || stageParam === "proposals"
+    ? stageParam
+    : requestedItem
+      ? workStage(requestedItem)
+      : hasPendingReviews
+        ? "review"
+        : "proposals";
   const filtered = items.filter(item => (
     (attention ? needsWorkAttention(item, attention.id) : workStage(item) === stage)
     && (type === "all" || item.itemType === type)
@@ -133,18 +141,25 @@ function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: Conte
     <p className="mt-2 break-all text-xs text-slate-500">대상: {item.targetPage}</p>
     {workflow?.workerId && <p className="mt-2 text-xs text-slate-600">담당: {workflow.workerId}</p>}
     {workflow?.blockedReason ? <div className="mt-3"><AdminNotice tone="warning">진행 보류: {workflow.blockedReason}</AdminNotice></div> : workflow?.message && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">{workflow.message}</p>}
-    <div className="mt-3 flex flex-wrap gap-2 lg:mt-2">
+    <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-2">
       {item.status === "deferred" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("approved")}>승인</AdminActionButton>}
       {item.status === "approved" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("in_progress")}>작업 시작</AdminActionButton>}
       {item.status === "in_progress" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("review")}>검토 요청</AdminActionButton>}
-      {item.status === "review" && <><AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("published")}>결과 확인·완료 처리</AdminActionButton><AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("in_progress")}>작업으로 돌리기</AdminActionButton></>}
+      {result.revisionId && <AdminActionLink tone={item.status === "review" ? "primary" : "dark"} href={revisionHref(workspaceHref(`/admin/content/revisions/${result.revisionId}`), returnTo)}>연결된 수정안 검토</AdminActionLink>}
+      {submitted?.kind === "code" && <AdminActionLink tone={item.status === "review" && !result.revisionId ? "primary" : "dark"} href={submitted.pullRequestUrl} target="_blank" rel="noopener noreferrer">코드 변경안 검토 (새 창)</AdminActionLink>}
+      {item.status === "review" && <>
+        <AdminActionButton tone={result.revisionId || submitted?.kind === "code" ? "dark" : "primary"} disabled={busy} onClick={() => onUpdate("published")}>결과 확인·완료 처리</AdminActionButton>
+        <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("in_progress")}>작업으로 돌리기</AdminActionButton>
+      </>}
       {item.status !== "published" && item.status !== "deferred" && item.status !== "dismissed" && <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("deferred")}>보류</AdminActionButton>}
       {item.status === "deferred" && <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("dismissed")}>제외</AdminActionButton>}
       {item.status === "dismissed" && <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("deferred")}>제안 대기로 복원</AdminActionButton>}
-      {result.revisionId && <AdminActionLink tone="primary" href={revisionHref(workspaceHref(`/admin/content/revisions/${result.revisionId}`), returnTo)}>연결된 수정안 검토</AdminActionLink>}
-      {submitted?.kind === "code" && <AdminActionLink tone="primary" href={submitted.pullRequestUrl} target="_blank" rel="noopener noreferrer">코드 변경안 검토 (새 창)</AdminActionLink>}
-      {result.postSlug ? <AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts/${encodeURIComponent(result.postSlug)}`)}>포스트 검토</AdminActionLink> : item.itemType === "blog" && <AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts?q=${encodeURIComponent(item.title)}`)}>관련 포스트 찾기</AdminActionLink>}
-      {target && <AdminActionLink tone="dark" href={target} target="_blank" rel="noopener noreferrer">대상 페이지 (새 창)</AdminActionLink>}
+      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 sm:ml-auto">
+        {result.postSlug
+          ? <a href={workspaceHref(`/admin/content/posts/${encodeURIComponent(result.postSlug)}`)} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">포스트 검토</a>
+          : item.itemType === "blog" && <a href={workspaceHref(`/admin/content/posts?q=${encodeURIComponent(item.title)}`)} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">관련 포스트 찾기</a>}
+        {target && <a href={target} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">대상 페이지 (새 창)</a>}
+      </div>
     </div>
     {submitted?.kind === "code" && <p className="mt-3 break-words text-xs text-slate-500">변경 파일: {submitted.files.join(", ")}</p>}
     {item.status === "scheduled" && <p className="mt-3 text-sm text-slate-600">예약·반영 예정 작업입니다. <a href={workspaceHref("/admin/content/schedule")} className="underline">발행 일정</a></p>}

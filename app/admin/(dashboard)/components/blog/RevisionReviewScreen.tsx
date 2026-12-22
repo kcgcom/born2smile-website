@@ -9,11 +9,13 @@ import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/a
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { renderBlocks } from "@/components/blog/BlogPostRenderer";
 import type { RevisionContent } from "@/lib/content-revisions";
+import type { ContentPlannerItem } from "@/lib/content-planner";
 import { diffBlocks, getMetadataDiffs } from "@/lib/revision-diff";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
-import { revisionReturnHref } from "../planner/work-inbox";
+import { revisionHref, revisionReturnHref, workResult } from "../planner/work-inbox";
+import { PUBLICATION_REVIEW_ENDPOINT, type ReviewQueue } from "./PublicationReviewQueue";
 import { RevisionDiffView } from "./RevisionDiffView";
 
 interface Proposal {
@@ -26,13 +28,17 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const canApply = useOwnerWorkspace();
   const proposal = useAdminApi<Proposal>(`/api/admin/content-revisions/${encodeURIComponent(id)}`);
   const source = useAdminApi<{ revision: string; published: boolean; date: string }>(proposal.data ? `/api/admin/blog-posts/${encodeURIComponent(proposal.data.slug)}/source` : "", Boolean(proposal.data));
+  const publicationReview = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT, canApply);
+  const plannerTasks = useAdminApi<ContentPlannerItem[]>("/api/admin/content-planner", canApply);
   const { mutate, loading: applying, error } = useAdminMutation<{ cacheRefreshPending?: boolean }>();
   const { mutate: mutateDiscard, loading: discarding, error: discardError } = useAdminMutation();
+  const { mutate: mutateTask, loading: completingTask, error: taskCompleteError } = useAdminMutation<ContentPlannerItem>();
   const { mutate: mutateCacheRevalidate } = useAdminMutation();
   const [view, setView] = useState<"diff" | "original" | "candidate">("diff");
   const [confirmed, setConfirmed] = useState(false);
   const [applied, setApplied] = useState(false);
   const [discarded, setDiscarded] = useState(false);
+  const [taskCompleted, setTaskCompleted] = useState(false);
   const [cachePending, setCachePending] = useState(false);
   const [retryingCache, setRetryingCache] = useState(false);
   const [cacheRetryError, setCacheRetryError] = useState<string | null>(null);
@@ -49,6 +55,13 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const blockChangeCount = diffBlocks(item.original.blocks, item.candidate.blocks).filter(entry => entry.kind !== "unchanged").length;
   const totalChanges = metadataChangeCount + blockChangeCount;
   const preview = view === "original" ? item.original : item.candidate;
+  const remainingRevisions = (publicationReview.data?.revisions ?? []).filter(rev => rev.id !== id);
+  const nextRevision = remainingRevisions[0] ?? null;
+  const linkedTask = (plannerTasks.data ?? []).find(task => {
+    if (task.status === "published" || task.status === "dismissed") return false;
+    const res = workResult(task);
+    return res.revisionId === id || (task.status === "review" && res.postSlug === item.slug);
+  }) ?? null;
   const apply = async () => {
     if (!confirmed || conflict || !source.data || closed || applying || discarding) return;
     const result = await mutate(`/api/admin/content-revisions/${id}/apply`, "POST", { confirm: true });
@@ -60,6 +73,18 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     void refreshCache(`/api/admin/blog-posts/${item.slug}`).catch(() => {});
     proposal.refetch();
     source.refetch();
+    if (canApply) publicationReview.refetch();
+  };
+  const completeLinkedTask = async () => {
+    if (!linkedTask || completingTask || taskCompleted) return;
+    const result = await mutateTask(`/api/admin/content-planner/${encodeURIComponent(linkedTask.id)}`, "PUT", {
+      status: "published",
+      baseUpdatedAt: linkedTask.updatedAt,
+    });
+    if (!result.error) {
+      setTaskCompleted(true);
+      plannerTasks.refetch();
+    }
   };
   const discard = async () => {
     if (closed || applying || discarding) return;
@@ -100,6 +125,25 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     {done ? (
       <div className="space-y-3">
         <AdminNotice tone="success">수정안을 반영했습니다.</AdminNotice>
+        {canApply && (linkedTask || nextRevision || taskCompleted) && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+            {linkedTask && !taskCompleted && (
+              <AdminActionButton tone="primary" disabled={completingTask} onClick={completeLinkedTask}>
+                {completingTask ? "완료 처리 중…" : "연결된 작업도 완료 처리"}
+              </AdminActionButton>
+            )}
+            {taskCompleted && <span className="text-xs font-semibold text-emerald-700">연결된 작업을 완료 처리했습니다.</span>}
+            {nextRevision && (
+              <AdminActionLink
+                tone="dark"
+                href={revisionHref(workspaceHref(`/admin/content/revisions/${encodeURIComponent(nextRevision.id)}`), returnTo)}
+              >
+                다음 수정안 검토 ({remainingRevisions.length}건 남음) →
+              </AdminActionLink>
+            )}
+          </div>
+        )}
+        {taskCompleteError && <AdminNotice tone="error">작업 완료 처리 실패: {taskCompleteError}</AdminNotice>}
         {cachePending && canApply && (
           <div
             role="alert"

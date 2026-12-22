@@ -1404,6 +1404,62 @@ test("모바일에서 수정안 검토 시 변경점 비교를 기본으로 표�
   await expect(page.getByRole("region", { name: "본문 변경점" })).toBeVisible();
 });
 
+test("작업함은 검토 대기가 있으면 검토 필요 탭을 우선 열고, 수정안 반영 화면에서 작업 완료와 다음 수정안 이동을 제공한다", async ({ page }) => {
+  await setup(page);
+  let completedTask = false;
+  await page.route("**/api/admin/content-planner", route => route.fulfill({
+    json: {
+      data: [{
+        id: "task-1",
+        itemType: "blog",
+        title: "어린이 치료 후 주의사항 보완",
+        targetPage: "/blog/pediatric/after-child-dental-treatment-care",
+        status: completedTask ? "published" : "review",
+        rationale: "알림톡 안내 일치화",
+        brief: {
+          result: { kind: "revision", postSlug: "after-child-dental-treatment-care", revisionId: "11111111-1111-4111-8111-111111111111", summary: "보완" },
+        },
+        sourceSnapshot: {
+          taskWorkflow: {
+            result: { kind: "revision", postSlug: "after-child-dental-treatment-care", revisionId: "11111111-1111-4111-8111-111111111111", summary: "보완" },
+          },
+        },
+        updatedAt: "2026-12-22T00:00:00Z",
+      }],
+    },
+  }));
+  await page.route("**/api/admin/content-planner/task-1", route => {
+    completedTask = true;
+    return route.fulfill({ json: { data: { id: "task-1", status: "published", updatedAt: "2026-12-22T00:01:00Z" } } });
+  });
+  await page.route("**/api/admin/publication-review", route => route.fulfill({
+    json: {
+      data: {
+        drafts: [],
+        revisions: [
+          { id: "11111111-1111-4111-8111-111111111111", slug: "after-child-dental-treatment-care", reason: "알림톡 보완" },
+          { id: "22222222-2222-4222-8222-222222222222", slug: "fluoride-treatment-children", reason: "불소 안내 보완" },
+        ],
+      },
+    },
+  }));
+  const content = { ...post, blocks: [] };
+  await page.route("**/api/admin/content-revisions/11111111-1111-4111-8111-111111111111", route => route.fulfill({
+    json: { data: { id: "11111111-1111-4111-8111-111111111111", slug: "after-child-dental-treatment-care", reason: "알림톡 보완", status: "applied", base_revision: "v1", original: content, candidate: content } },
+  }));
+  await page.route("**/api/admin/blog-posts/after-child-dental-treatment-care/source", route => route.fulfill({
+    json: { data: { revision: "v2", published: true, date: "2025-10-22" } },
+  }));
+
+  await page.goto("/admin/content/tasks");
+  await expect(page.getByRole("button", { name: /^검토 필요/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", { name: "연결된 수정안 검토" }).click();
+  await expect(page.getByRole("button", { name: "연결된 작업도 완료 처리" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /다음 수정안 검토 \(1건 남음\)/ })).toBeVisible();
+  await page.getByRole("button", { name: "연결된 작업도 완료 처리" }).click();
+  await expect(page.getByText("연결된 작업을 완료 처리했습니다.")).toBeVisible();
+});
+
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
