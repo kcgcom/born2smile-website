@@ -23,7 +23,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     const proposal = await getContentRevision(id);
     if (!proposal) return revisionResult({ status: "not_found" });
-    if (proposal.status !== "draft") return revisionResult({ status: "already_applied" });
+    if (proposal.status === "applied") return revisionResult({ status: "already_applied" });
+    if (proposal.status !== "draft") return revisionResult({ status: "already_closed" });
     const source = await getRevisionSource(proposal.slug);
     if (!source) return revisionResult({ status: "not_found" });
     if (source.revision !== proposal.base_revision) return revisionResult({ status: "conflict" });

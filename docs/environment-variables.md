@@ -60,7 +60,7 @@
 | `INDEXNOW_KEY` | IndexNow 제출 키 | 자동/수동 IndexNow 제출 시 권장 |
 | `DATA_GO_KR_SERVICE_KEY` | 공공데이터포털 한국천문연구원 특일 정보 API 키 | `site_config.holidays` 공휴일 자동 동기화 권장(미설정 시 Google 공식 공휴일·기존 Supabase 캐시 폴백) |
 
-통합 에이전트 키 `AGENT_CONTENT_SECRET`과 원장용 `ADMIN_CLI_SECRET`에는 각각 다른 값을 사용한다. 에이전트 키는 허용된 경로와 메서드에만 사용한다. `/api/admin/content-revisions/{id}/apply`는 관리자 Supabase 로그인 토큰으로 인증한다.
+통합 에이전트 키 `AGENT_CONTENT_SECRET`과 원장용 `ADMIN_CLI_SECRET`에는 각각 다른 값을 사용한다. 에이전트 키는 허용된 경로와 메서드에만 사용한다. `/api/admin/content-revisions/{id}/apply`와 `/discard`는 관리자 Supabase 로그인 토큰으로 인증한다.
 
 ## 운영 자동화 메모
 

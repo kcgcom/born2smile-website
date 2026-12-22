@@ -18,7 +18,7 @@ import { RevisionDiffView } from "./RevisionDiffView";
 
 interface Proposal {
   id: string; slug: string; base_revision: string; original: RevisionContent; candidate: RevisionContent;
-  reason: string; status: "draft" | "applied"; created_at: string;
+  reason: string; status: "draft" | "applied" | "superseded" | "discarded"; created_at: string;
 }
 
 export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: string }) {
@@ -27,10 +27,12 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const proposal = useAdminApi<Proposal>(`/api/admin/content-revisions/${encodeURIComponent(id)}`);
   const source = useAdminApi<{ revision: string; published: boolean; date: string }>(proposal.data ? `/api/admin/blog-posts/${encodeURIComponent(proposal.data.slug)}/source` : "", Boolean(proposal.data));
   const { mutate, loading: applying, error } = useAdminMutation<{ cacheRefreshPending?: boolean }>();
+  const { mutate: mutateDiscard, loading: discarding, error: discardError } = useAdminMutation();
   const { mutate: mutateCacheRevalidate } = useAdminMutation();
   const [view, setView] = useState<"diff" | "original" | "candidate" | "split">("diff");
   const [confirmed, setConfirmed] = useState(false);
   const [applied, setApplied] = useState(false);
+  const [discarded, setDiscarded] = useState(false);
   const [cachePending, setCachePending] = useState(false);
   const [retryingCache, setRetryingCache] = useState(false);
   const [cacheRetryError, setCacheRetryError] = useState<string | null>(null);
@@ -39,13 +41,16 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   if (proposal.error || !proposal.data) return <AdminErrorState message={proposal.error ?? "수정안을 찾을 수 없습니다."} onRetry={proposal.refetch} />;
   const item = proposal.data;
   const done = applied || item.status === "applied";
+  const isSuperseded = item.status === "superseded";
+  const isDiscarded = discarded || item.status === "discarded";
+  const closed = done || isSuperseded || isDiscarded;
   const conflict = Boolean(source.data && source.data.revision !== item.base_revision);
   const metadataChangeCount = getMetadataDiffs(item.original, item.candidate).length;
   const blockChangeCount = diffBlocks(item.original.blocks, item.candidate.blocks).filter(entry => entry.kind !== "unchanged").length;
   const totalChanges = metadataChangeCount + blockChangeCount;
   const preview = view === "original" ? item.original : item.candidate;
   const apply = async () => {
-    if (!confirmed || conflict || !source.data || done || applying) return;
+    if (!confirmed || conflict || !source.data || closed || applying || discarding) return;
     const result = await mutate(`/api/admin/content-revisions/${id}/apply`, "POST", { confirm: true });
     if (result.error) { source.refetch(); return; }
     setApplied(true);
@@ -55,6 +60,15 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     void refreshCache(`/api/admin/blog-posts/${item.slug}`).catch(() => {});
     proposal.refetch();
     source.refetch();
+  };
+  const discard = async () => {
+    if (closed || applying || discarding) return;
+    const result = await mutateDiscard(`/api/admin/content-revisions/${id}/discard`, "POST");
+    if (result.error) { proposal.refetch(); return; }
+    setDiscarded(true);
+    void refreshCache("/api/admin/publication-review").catch(() => {});
+    void refreshCache(`/api/admin/content-revisions?slug=${encodeURIComponent(item.slug)}`).catch(() => {});
+    proposal.refetch();
   };
   const retryCacheRefresh = async () => {
     if (retryingCache) return;
@@ -115,9 +129,11 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
         {cacheRetriedOk && <AdminNotice tone="success">공개 캐시를 갱신했습니다.</AdminNotice>}
       </div>
     )
-      : conflict ? <AdminNotice tone="warning">원본이 변경됐습니다. 최신 원본을 바탕으로 수정안을 다시 작성해 주세요.</AdminNotice>
-        : source.error ? <AdminErrorState message={source.error} onRetry={source.refetch} /> : null}
-    {error && <AdminNotice tone="error">{error}</AdminNotice>}
+      : isSuperseded ? <AdminNotice tone="warning">더 최신 수정안이 제출되었거나 원본 글이 반영되어 대체된 수정안입니다.</AdminNotice>
+        : isDiscarded ? <AdminNotice tone="warning">폐기된 수정안입니다. 검토 대기 목록에서 제외되었습니다.</AdminNotice>
+          : conflict ? <AdminNotice tone="warning">원본이 변경됐습니다. 최신 원본을 바탕으로 수정안을 다시 작성해 주세요.</AdminNotice>
+            : source.error ? <AdminErrorState message={source.error} onRetry={source.refetch} /> : null}
+    {(error || discardError) && <AdminNotice tone="error">{error ?? discardError}</AdminNotice>}
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-5">
       <div className="sticky top-2 z-20 mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white/95 p-2 shadow-xs backdrop-blur">
         <div role="group" aria-label="수정 전후 보기" className="flex flex-wrap gap-1.5">
@@ -161,10 +177,13 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
         </section>
       )}
     </AdminSurface>
-    {!done && canApply && <AdminSurface tone="white" className="rounded-2xl p-5">
+    {!closed && canApply && <AdminSurface tone="white" className="rounded-2xl p-5">
       <p className="mb-3 text-sm text-slate-700">공개 중인 글에는 즉시 반영되며, 초안·예약 상태와 발행 날짜는 유지됩니다.</p>
-      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={applying || conflict} onChange={event => setConfirmed(event.target.checked)} />수정 전후 내용을 검토했으며 원본 반영에 동의합니다.</label>
-      <AdminActionButton tone="primary" onClick={apply} disabled={!confirmed || applying || conflict || !source.data || Boolean(source.error)}>{applying ? "반영 중…" : "검토한 수정안 반영"}</AdminActionButton>
+      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={applying || discarding || conflict} onChange={event => setConfirmed(event.target.checked)} />수정 전후 내용을 검토했으며 원본 반영에 동의합니다.</label>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <AdminActionButton tone="primary" onClick={apply} disabled={!confirmed || applying || discarding || conflict || !source.data || Boolean(source.error)}>{applying ? "반영 중…" : "검토한 수정안 반영"}</AdminActionButton>
+        <AdminActionButton tone="dark" onClick={discard} disabled={applying || discarding}>{discarding ? "폐기 중…" : "수정안 폐기"}</AdminActionButton>
+      </div>
     </AdminSurface>}
   </div>;
 }

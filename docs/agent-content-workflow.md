@@ -154,12 +154,12 @@ bun run verify:agent-context
 
 1. 최신 `/source` 응답에서 `slug`, `revision`과 본문을 읽는다. 그 본문을 바탕으로 다음 JSON을 만든다. `candidate`에는 `title`, `subtitle`, `excerpt`, `category`, `tags`, `blocks`만 허용된다. 발행 상태·날짜·slug 변경은 거부한다.
 2. 로컬 파일의 형태는 `{ "slug": "대상-slug", "baseRevision": "조회한-UUID", "reason": "근거와 변경 이유", "candidate": { "title": "...", "subtitle": "...", "excerpt": "...", "category": "implant", "tags": [], "blocks": [] } }`이다. 이 예시는 필드 설명용이며 실제 본문은 기존 검증 조건을 충족해야 한다.
-3. `bun run agent:revision --file .tmp/proposal.json --check`로 입력만 검증한다. `--check`를 빼면 `AGENT_CONTENT_SECRET`으로 수정안만 저장한다. 원본 글과 공개 캐시는 바꾸지 않는다. 결과의 `reviewUrl`을 사용자에게 제공한다. 기본 서버는 localhost이며 다른 서버에는 `--base-url`을 지정한다.
-4. 관리자는 `/admin/content/revisions/{id}`에서 수정 전후를 읽고 동의 체크 후 반영한다. 원본 편집 화면의 접힌 **에이전트 수정안**에서도 최근 50건을 찾을 수 있다. 반영 전의 수정 후 화면은 관리자 내부 미리보기이며 공개 페이지가 아니다.
-5. 생성과 적용 모두 DB에서 원본 버전을 검사한다. 모든 `blog_posts` UPDATE가 UUID를 회전시킨다. 적용 함수는 수정안과 원본 행을 잠그고 원본 변경과 적용 기록을 같은 트랜잭션으로 처리한다. 충돌에는 409를 반환하며 자동 재시도·원본 덮어쓰기는 하지 않는다. 이미 적용된 수정안도 재적용하지 않는다.
+3. `bun run agent:revision --file .tmp/proposal.json --check`로 입력만 검증한다. `--check`를 빼면 `AGENT_CONTENT_SECRET`으로 수정안만 저장한다. 원본 글과 공개 캐시는 바꾸지 않는다. 같은 `(slug, baseRevision)`에 새 수정안을 올리면 기존 `draft`는 자동으로 `superseded`로 전환된다. 결과의 `reviewUrl`을 사용자에게 제공한다. 기본 서버는 localhost이며 다른 서버에는 `--base-url`을 지정한다.
+4. 관리자는 `/admin/content/revisions/{id}`에서 수정 전후를 읽고 동의 체크 후 반영하거나, 필요 없는 수정안은 **수정안 폐기**(`discarded`)로 검토 대기 목록에서 제외한다. 원본 편집 화면의 접힌 **에이전트 수정안**에서도 최근 50건을 찾을 수 있다. 반영 전의 수정 후 화면은 관리자 내부 미리보기이며 공개 페이지가 아니다.
+5. 생성과 적용 모두 DB에서 원본 버전을 검사한다. 모든 `blog_posts` UPDATE가 UUID를 회전시킨다. 적용 함수는 수정안과 원본 행을 잠그고 원본 변경과 적용 기록을 같은 트랜잭션으로 처리하며, 같은 글의 나머지 `draft`를 `superseded`로 전환한다. 충돌에는 409를 반환하며 자동 재시도·원본 덮어쓰기는 하지 않는다. 이미 적용·폐기·대체된 수정안도 재적용하지 않는다.
 6. 적용은 로그인한 관리자만 가능하다. 에이전트 키와 기존 CLI 키는 적용 API에서 거부한다. 적용해도 초안/예약/공개 상태와 발행일은 유지된다. 공개 중인 글의 내용은 즉시 변경된다. 적용 후 캐시 갱신 실패는 성공 응답의 `cacheRefreshPending`으로 알리며 운영자가 재확인한다.
 
-`bun run verify:content-revisions`는 스키마·권한 거부·CLI 입력·마이그레이션 잠금 구조를 검사한다. `bun run verify:content-revisions-db`는 외부 DB 연결 없이 임시 PGlite의 PostgreSQL 엔진에서 026을 실행하고 원본 보존·버전 회전·충돌·중복 적용·적용 기록 실패 시 전체 롤백·권한을 검사한다. 이 엔진은 단일 세션이므로 여러 실제 세션의 잠금 경합 검증과 운영 마이그레이션 적용은 별도다. 기존 브라우저 PUT 경로에는 낙관적 충돌 검사를 추가하지 않았으므로 이 보장은 수정안 경로에 한정된다.
+`bun run verify:content-revisions`는 스키마·권한 거부·CLI 입력·마이그레이션 잠금 구조를 검사한다. `bun run verify:content-revisions-db`는 외부 DB 연결 없이 임시 PGlite의 PostgreSQL 엔진에서 026과 후속 생명주기 마이그레이션(`20261222223000`)을 실행하고 원본 보존·버전 회전·충돌·자동 대체·수동 폐기·중복 적용·적용 기록 실패 시 전체 롤백·권한을 검사한다. 이 엔진은 단일 세션이므로 여러 실제 세션의 잠금 경합 검증과 운영 마이그레이션 적용은 별도다. 기존 브라우저 PUT 경로에는 낙관적 충돌 검사를 추가하지 않았으므로 이 보장은 수정안 경로에 한정된다.
 
 DB 검증용 임시 패키지는 앱 의존성에 추가하지 않는다. 최초 실행 전에 PowerShell에서 다음과 같이 별도 임시 workspace를 만든다. 다운로드는 네트워크가 필요하다.
 

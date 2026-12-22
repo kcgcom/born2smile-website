@@ -121,7 +121,7 @@ CRUD 후 즉시 만료(`{ expire: 0 }`) 기준으로 태그·경로 재검증을
 | 수정일 정리·reviewed_date 제거 | `021_cleanup_blog_date_modified.sql`~`023_cleanup_march25_blog_date_modified.sql` |
 | Search Console 색인 모니터 | `024_gsc_index_monitor.sql` |
 | 질문 해결 피드백 및 기존 좋아요 삭제 | `025_blog_question_feedback.sql` |
-| 블로그 수정안과 원본 버전 확인 | `026_blog_content_revisions.sql` |
+| 블로그 수정안과 원본 버전·생명주기 관리 | `026_blog_content_revisions.sql`, `20261222223000_blog_content_revision_lifecycle.sql` |
 | IndexNow 실행·게시물별 접수 상태 | `027_indexnow_runs.sql` |
 | 연구 자료 조회·캐시 페이로드 최적화 | `20261122002356_reduce_cache_and_research_payloads.sql` |
 | 원고 검토·직원 계정·브라우저 접속 관리 | `20261122061923_add_blog_publication_review.sql`, `20261122061940_admin_accounts_and_presence.sql`, `20261122061943_admin_staff_password_lookup.sql` |
