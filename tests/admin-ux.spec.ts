@@ -1387,7 +1387,6 @@ test("모바일에서 수정안 검토 시 변경점 비교를 기본으로 표�
 
   await page.goto("/admin/content/revisions/rev-mobile");
   await expect(page.getByRole("button", { name: "변경점 비교", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "나란히 보기", exact: true })).toBeHidden();
   await expect(page.getByText("변경 2건")).toBeVisible();
   await expect(page.getByRole("region", { name: "기본 정보 변경점" })).toBeVisible();
   const toggleUnchanged = page.getByRole("button", { name: /변경 없는 1개 블록/ });
@@ -1398,6 +1397,11 @@ test("모바일에서 수정안 검토 시 변경점 비교를 기본으로 표�
   await page.getByRole("button", { name: "수정 후", exact: true }).click();
   await expect(page.getByRole("region", { name: "수정 후 내용" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("button", { name: "변경점 비교", exact: true }).click();
+  await expect(page.getByRole("region", { name: "기본 정보 변경점" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "본문 변경점" })).toBeVisible();
 });
 
 

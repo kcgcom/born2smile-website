@@ -29,7 +29,7 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
   const { mutate, loading: applying, error } = useAdminMutation<{ cacheRefreshPending?: boolean }>();
   const { mutate: mutateDiscard, loading: discarding, error: discardError } = useAdminMutation();
   const { mutate: mutateCacheRevalidate } = useAdminMutation();
-  const [view, setView] = useState<"diff" | "original" | "candidate" | "split">("diff");
+  const [view, setView] = useState<"diff" | "original" | "candidate">("diff");
   const [confirmed, setConfirmed] = useState(false);
   const [applied, setApplied] = useState(false);
   const [discarded, setDiscarded] = useState(false);
@@ -140,9 +140,6 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
           <AdminActionButton tone={view === "diff" ? "primary" : "dark"} aria-pressed={view === "diff"} onClick={() => setView("diff")}>변경점 비교</AdminActionButton>
           <AdminActionButton tone={view === "original" ? "primary" : "dark"} aria-pressed={view === "original"} onClick={() => setView("original")}>수정 전</AdminActionButton>
           <AdminActionButton tone={view === "candidate" ? "primary" : "dark"} aria-pressed={view === "candidate"} onClick={() => setView("candidate")}>수정 후</AdminActionButton>
-          <span className="hidden lg:inline-flex">
-            <AdminActionButton tone={view === "split" ? "primary" : "dark"} aria-pressed={view === "split"} onClick={() => setView("split")}>나란히 보기</AdminActionButton>
-          </span>
         </div>
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
           {totalChanges > 0 ? `변경 ${totalChanges}건` : "변경 없음"}
@@ -150,24 +147,6 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
       </div>
       {view === "diff" ? (
         <RevisionDiffView original={item.original} candidate={item.candidate} />
-      ) : view === "split" ? (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {(["original", "candidate"] as const).map(side => {
-            const sideContent = item[side];
-            return (
-              <section key={side} aria-label={side === "original" ? "수정 전 내용" : "수정 후 내용"} className="rounded-xl border border-slate-200 p-4">
-                <div className="mb-3 inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                  {side === "original" ? "수정 전" : "수정 후"}
-                </div>
-                <h2 className="text-xl font-bold">{sideContent.title}</h2>
-                <p className="mt-2 text-sm text-slate-600">{sideContent.subtitle}</p>
-                <p className="mt-3 text-sm text-slate-600">요약: {sideContent.excerpt}</p>
-                <p className="mt-2 text-xs text-slate-500">카테고리: {sideContent.category} · 태그: {sideContent.tags.join(", ") || "없음"}</p>
-                <div className="mt-6 space-y-5">{renderBlocks(sideContent.blocks)}</div>
-              </section>
-            );
-          })}
-        </div>
       ) : (
         <section aria-label={view === "original" ? "수정 전 내용" : "수정 후 내용"}>
           <h2 className="text-2xl font-bold">{preview.title}</h2><p className="mt-2 text-slate-600">{preview.subtitle}</p>

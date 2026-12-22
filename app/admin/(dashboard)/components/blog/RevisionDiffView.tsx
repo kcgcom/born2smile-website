@@ -75,7 +75,7 @@ function ModifiedBlockCard({ before, after }: { before: BlogBlock; after: BlogBl
         <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-semibold text-slate-600">
           수정됨 · {headingTag}
         </div>
-        <div className="space-y-2.5 p-3.5 sm:p-4">
+        <div className="grid grid-cols-1 gap-2.5 p-3.5 sm:p-4 lg:grid-cols-2 lg:gap-3">
           <div className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2.5 text-sm leading-6 text-slate-800">
             <span className="mb-1 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-900">수정 전</span>
             <p className="mt-1 break-keep">
@@ -98,7 +98,7 @@ function ModifiedBlockCard({ before, after }: { before: BlogBlock; after: BlogBl
       <div className="border-b border-slate-200 bg-slate-50 px-3.5 py-1.5 text-[11px] font-semibold text-slate-600">
         수정됨
       </div>
-      <div className="space-y-3 p-3.5 sm:p-4">
+      <div className="grid grid-cols-1 gap-3 p-3.5 sm:p-4 lg:grid-cols-2">
         <div className="rounded-lg border border-rose-200/80 bg-rose-50/60 p-3">
           <span className="mb-2 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-900">수정 전</span>
           <div className="space-y-3">{renderBlocks([before])}</div>
@@ -108,6 +108,14 @@ function ModifiedBlockCard({ before, after }: { before: BlogBlock; after: BlogBl
           <div className="space-y-3">{renderBlocks([after])}</div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function EmptyDiffSlot({ label }: { label: string }) {
+  return (
+    <div className="hidden items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-4 text-xs text-slate-400 lg:flex">
+      {label}
     </div>
   );
 }
@@ -128,6 +136,11 @@ export function RevisionDiffView({ original, candidate }: { original: RevisionCo
 
   return (
     <div className="space-y-5">
+      <div className="hidden grid-cols-2 gap-3 border-b border-slate-200 pb-2 text-xs font-semibold text-slate-600 lg:grid">
+        <div className="px-1">수정 전</div>
+        <div className="px-1">수정 후</div>
+      </div>
+
       {metadataDiffs.length > 0 && (
         <section aria-label="기본 정보 변경점" className="space-y-3">
           <h2 className="text-sm font-bold text-slate-800">기본 정보 변경 ({metadataDiffs.length}건)</h2>
@@ -137,7 +150,7 @@ export function RevisionDiffView({ original, candidate }: { original: RevisionCo
               return (
                 <div key={item.key} className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
                   <div className="mb-2 text-xs font-semibold text-slate-700">{item.label}</div>
-                  <div className="space-y-2 text-sm leading-6">
+                  <div className="grid grid-cols-1 gap-2 text-sm leading-6 lg:grid-cols-2 lg:gap-3">
                     <div className="rounded-lg border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-slate-800">
                       <span className="mr-2 inline-block rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-900">전</span>
                       <TokenHighlightedText tokens={tokens} mode="before" />
@@ -167,16 +180,22 @@ export function RevisionDiffView({ original, candidate }: { original: RevisionCo
               }
               if (entry.kind === "removed") {
                 return (
-                  <div key={index} className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 sm:p-4">
-                    <span className="mb-2 inline-block rounded bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-900">삭제됨</span>
-                    <div className="space-y-3 opacity-85">{renderBlocks([entry.block])}</div>
+                  <div key={index} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3.5 sm:p-4">
+                      <span className="mb-2 inline-block rounded bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-900">삭제됨</span>
+                      <div className="space-y-3 opacity-85">{renderBlocks([entry.block])}</div>
+                    </div>
+                    <EmptyDiffSlot label="수정 후에서 삭제됨" />
                   </div>
                 );
               }
               return (
-                <div key={index} className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 sm:p-4">
-                  <span className="mb-2 inline-block rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">추가됨</span>
-                  <div className="space-y-3">{renderBlocks([entry.block])}</div>
+                <div key={index} className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  <EmptyDiffSlot label="수정 전에는 없음" />
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 sm:p-4">
+                    <span className="mb-2 inline-block rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-900">추가됨</span>
+                    <div className="space-y-3">{renderBlocks([entry.block])}</div>
+                  </div>
                 </div>
               );
             })}
