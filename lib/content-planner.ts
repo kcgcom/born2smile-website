@@ -34,12 +34,35 @@ export interface ContentPlannerItem {
   updatedAt: string;
 }
 
+export const createPlannerItemSchema = z.object({
+  title: z.string().trim().min(2, "제목은 2자 이상 입력하세요.").max(160, "제목은 160자 이하로 입력하세요."),
+  itemType: z.enum(plannerItemTypes),
+  targetPage: z.string().trim().max(240).optional().default(""),
+  rationale: z.string().trim().max(2000).optional().default(""),
+  dueDate: z.iso.date().nullable().optional(),
+  status: z.enum(["approved", "deferred"]).optional().default("approved"),
+}).strict();
+
 export const updatePlannerItemSchema = z.object({
   baseUpdatedAt: z.iso.datetime({ offset: true }).optional(),
   status: z.enum(plannerStatuses).optional(),
   priority: z.enum(plannerPriorities).optional(),
   dueDate: z.iso.date().nullable().optional(),
-}).strict().refine((value) => value.status !== undefined || value.priority !== undefined || value.dueDate !== undefined, "수정할 값이 없습니다");
+  title: z.string().trim().min(2, "제목은 2자 이상 입력하세요.").max(160, "제목은 160자 이하로 입력하세요.").optional(),
+  itemType: z.enum(plannerItemTypes).optional(),
+  targetPage: z.string().trim().max(240).optional(),
+  rationale: z.string().trim().max(2000).optional(),
+}).strict().refine(
+  (value) =>
+    value.status !== undefined
+    || value.priority !== undefined
+    || value.dueDate !== undefined
+    || value.title !== undefined
+    || value.itemType !== undefined
+    || value.targetPage !== undefined
+    || value.rationale !== undefined,
+  "수정할 값이 없습니다",
+);
 
 interface PlannerRow {
   id: string;

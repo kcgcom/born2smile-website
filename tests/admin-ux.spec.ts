@@ -1515,6 +1515,81 @@ test("작업함은 막힌 작업 안내와 에이전트 제안 상세·근거, �
   await expect(page.getByText("[환자 질문] 첫 내원 시기 문의", { exact: true })).toBeVisible();
 });
 
+test("작업함에서 새 작업을 추가하고 내용을 수정·삭제할 수 있다", async ({ page }) => {
+  await setup(page);
+  let items = [
+    {
+      id: "44444444-4444-4444-8444-444444444444",
+      opportunityKey: "manual:existing",
+      itemType: "blog",
+      title: "기존 작업",
+      category: "general",
+      targetPage: "/blog/pediatric/children-dental-care",
+      status: "approved",
+      priority: "now",
+      rationale: "초기 메모",
+      brief: {},
+      sourceSnapshot: { taskWorkflow: { version: 1, proposalPending: false } },
+      dueDate: null,
+      createdBy: "owner@born2smile.co.kr",
+      createdAt: "2026-12-23T00:00:00Z",
+      updatedAt: "2026-12-23T00:00:00Z",
+    },
+  ];
+
+  await page.route("**/api/admin/content-planner", async route => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      const created = {
+        ...items[0],
+        id: "55555555-5555-4555-8555-555555555555",
+        opportunityKey: "manual:new",
+        title: String(body.title ?? ""),
+        itemType: String(body.itemType ?? "blog"),
+        targetPage: String(body.targetPage ?? ""),
+        rationale: String(body.rationale ?? ""),
+        status: String(body.status ?? "approved"),
+      };
+      items = [created, ...items];
+      return route.fulfill({ status: 201, json: { data: created } });
+    }
+    return route.fulfill({ json: { data: items } });
+  });
+  await page.route("**/api/admin/content-planner/*", async route => {
+    const id = route.request().url().split("/").pop();
+    if (route.request().method() === "PUT") {
+      const body = route.request().postDataJSON() as Record<string, unknown>;
+      items = items.map(item => item.id === id ? { ...item, ...body, title: String(body.title ?? item.title), rationale: String(body.rationale ?? item.rationale) } : item);
+      return route.fulfill({ json: { data: items.find(item => item.id === id) } });
+    }
+    if (route.request().method() === "DELETE") {
+      items = items.filter(item => item.id !== id);
+      return route.fulfill({ json: { data: { id, deleted: true } } });
+    }
+    return route.continue();
+  });
+  await page.route("**/api/admin/publication-review", route => route.fulfill({ json: { data: { drafts: [], revisions: [] } } }));
+
+  page.on("dialog", dialog => dialog.accept());
+
+  await page.goto("/admin/content/tasks");
+  await page.getByRole("button", { name: "+ 새 작업", exact: true }).click();
+  await page.getByLabel("제목").fill("어린이 불소 안내 추가");
+  await page.getByLabel("대상 경로 (선택)").fill("/blog/pediatric/fluoride-treatment-children");
+  await page.getByLabel("요청 내용 (선택)").fill("보호자 질문 반영");
+  await page.getByRole("button", { name: "작업 추가", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "어린이 불소 안내 추가" })).toBeVisible();
+
+  await page.getByRole("button", { name: "수정", exact: true }).first().click();
+  await page.getByLabel("제목").fill("어린이 불소 안내 수정됨");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "어린이 불소 안내 수정됨" })).toBeVisible();
+
+  await page.getByRole("button", { name: "수정", exact: true }).first().click();
+  await page.getByRole("button", { name: "이 작업 영구 삭제", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "어린이 불소 안내 수정됨" })).toHaveCount(0);
+});
+
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
