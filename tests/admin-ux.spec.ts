@@ -1460,6 +1460,61 @@ test("작업함은 검토 대기가 있으면 검토 필요 탭을 우선 열고
   await expect(page.getByText("연결된 작업을 완료 처리했습니다.")).toBeVisible();
 });
 
+test("작업함은 막힌 작업 안내와 에이전트 제안 상세·근거, 처리된 수정안 배지를 표시한다", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/admin/content-planner", route => route.fulfill({
+    json: {
+      data: [
+        {
+          id: "task-blocked",
+          itemType: "blog",
+          title: "막힌 작업 항목",
+          targetPage: "/blog/pediatric/children-dental-care",
+          status: "in_progress",
+          rationale: "근거 확인 중",
+          brief: {
+            scope: ["도입부 보강"],
+            acceptanceCriteria: ["보호자 질문 반영"],
+            evidence: [{ source: "환자 질문", summary: "첫 내원 시기 문의" }],
+          },
+          sourceSnapshot: {
+            taskWorkflow: {
+              blockedReason: "의료진 확인 필요",
+            },
+          },
+          updatedAt: "2026-12-22T00:00:00Z",
+        },
+        {
+          id: "task-done-rev",
+          itemType: "blog",
+          title: "수정안 반영 완료된 작업",
+          targetPage: "/blog/pediatric/after-child-dental-treatment-care",
+          status: "review",
+          rationale: "알림톡 일치화",
+          brief: {
+            result: { kind: "revision", postSlug: "after-child-dental-treatment-care", revisionId: "33333333-3333-4333-8333-333333333333", summary: "보완" },
+          },
+          sourceSnapshot: {},
+          updatedAt: "2026-12-22T00:00:00Z",
+        },
+      ],
+    },
+  }));
+  await page.route("**/api/admin/publication-review", route => route.fulfill({
+    json: { data: { drafts: [], revisions: [] } },
+  }));
+
+  await page.goto("/admin/content/tasks");
+  await expect(page.getByText("진행이 막힌 작업이 1건 있습니다.")).toBeVisible();
+  await expect(page.getByText("수정안 처리됨")).toBeVisible();
+  await page.getByRole("link", { name: "막힌 작업 보기" }).click();
+  await expect(page.getByText("막힌 작업 항목")).toBeVisible();
+  await page.getByText("제안 상세·근거").click();
+  await expect(page.getByText("도입부 보강", { exact: true })).toBeVisible();
+  await expect(page.getByText("보호자 질문 반영", { exact: true })).toBeVisible();
+  await expect(page.getByText("[환자 질문] 첫 내원 시기 문의", { exact: true })).toBeVisible();
+});
+
 
 test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 포함해 단일 화면을 표시한다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

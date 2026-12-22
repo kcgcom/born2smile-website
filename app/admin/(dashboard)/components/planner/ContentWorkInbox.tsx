@@ -37,6 +37,12 @@ export function ContentWorkInbox() {
   const [notice, setNotice] = useState<string | null>(null);
   const items = useMemo(() => Array.isArray(tasks.data) ? tasks.data : [], [tasks.data]);
   const hasTasks = !tasks.error && Array.isArray(tasks.data);
+  const pendingRevisionIds = useMemo(
+    () => new Set((publicationReview.data?.revisions ?? []).map(rev => rev.id)),
+    [publicationReview.data],
+  );
+  const reviewQueueLoaded = Boolean(ownerWorkspace && !publicationReview.error && publicationReview.data);
+  const blockedCount = hasTasks ? items.filter(item => needsWorkAttention(item, "blocked")).length : 0;
   const focusLinks = [
     { label: "검토할 수정안", href: `${ADMIN_HOME.content}?stage=review#pending-revisions`, count: publicationReview.error ? undefined : publicationReview.data?.revisions?.length, loading: publicationReview.loading },
     { label: "승인할 제안", href: `${ADMIN_HOME.content}?attention=approval`, count: hasTasks ? items.filter(item => needsWorkAttention(item, "approval")).length : undefined, loading: tasks.loading },
@@ -100,6 +106,12 @@ export function ContentWorkInbox() {
         </AdminActionLink>
       ))}
     </nav>}
+    {ownerWorkspace && blockedCount > 0 && attention?.id !== "blocked" && (
+      <AdminNotice tone="warning">
+        진행이 막힌 작업이 {blockedCount}건 있습니다.{" "}
+        <a href={`${ADMIN_HOME.content}?attention=blocked`} className="font-semibold underline underline-offset-4">막힌 작업 보기</a>
+      </AdminNotice>
+    )}
     {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
     {error && <AdminNotice tone="error">작업 상태 변경 실패: {error}</AdminNotice>}
     <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -121,21 +133,60 @@ export function ContentWorkInbox() {
       {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다.</AdminNotice>}
       {filtered.length ? <ul aria-label="콘텐츠 작업 목록" className="space-y-3">{filtered.map(item => {
         const anchor = `work-item-${item.id}`;
-        return <li key={item.id} id={anchor}><WorkItem item={item} highlighted={item.opportunityKey === opportunity} busy={Boolean(saving)} onUpdate={status => update(item, status)} returnTo={ownerWorkspace ? `${listHref}#${anchor}` : undefined} /></li>;
+        const itemResult = workResult(item);
+        const revisionPending = itemResult.revisionId
+          ? (!reviewQueueLoaded || pendingRevisionIds.has(itemResult.revisionId))
+          : false;
+        return (
+          <li key={item.id} id={anchor}>
+            <WorkItem
+              item={item}
+              highlighted={item.opportunityKey === opportunity}
+              busy={Boolean(saving)}
+              revisionPending={revisionPending}
+              reviewQueueLoaded={reviewQueueLoaded}
+              onUpdate={status => update(item, status)}
+              returnTo={ownerWorkspace ? `${listHref}#${anchor}` : undefined}
+            />
+          </li>
+        );
       })}</ul> : <AdminSurface tone="white" className="rounded-2xl p-6 text-sm text-slate-600">{attention || query || type !== "all" ? "조건에 맞는 작업이 없습니다." : "이 상태의 작업이 없습니다."}</AdminSurface>}
     </>}
   </div>;
 }
 
-function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: ContentPlannerItem; highlighted: boolean; busy: boolean; onUpdate: (status: PlannerStatus) => void; returnTo?: string }) {
+function WorkItem({
+  item,
+  highlighted,
+  busy,
+  revisionPending,
+  reviewQueueLoaded,
+  onUpdate,
+  returnTo,
+}: {
+  item: ContentPlannerItem;
+  highlighted: boolean;
+  busy: boolean;
+  revisionPending: boolean;
+  reviewQueueLoaded: boolean;
+  onUpdate: (status: PlannerStatus) => void;
+  returnTo?: string;
+}) {
   const workspaceHref = useWorkspaceHref();
   const result = workResult(item);
   const target = internalTarget(item.targetPage);
   const workflow = item.sourceSnapshot.taskWorkflow as TaskWorkflow | undefined;
   const parsedResult = taskResultSchema.safeParse(workflow?.result);
   const submitted = parsedResult.success ? parsedResult.data : null;
+  const revisionResolved = Boolean(result.revisionId && reviewQueueLoaded && !revisionPending);
+  const reviewPrimaryIsResult = item.status === "review" && (revisionPending || submitted?.kind === "code");
   return <AdminSurface tone="white" className={`rounded-2xl p-4 sm:p-5 ${highlighted ? "ring-2 ring-blue-700" : ""}`}>
-    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600"><span>{TYPE_LABELS[item.itemType]}</span><span className="rounded-full bg-slate-100 px-2 py-1">{workflow?.proposalPending && item.status === "deferred" ? "승인 대기" : STATUS_LABELS[item.status]}</span>{item.dueDate && <span>기한 {item.dueDate}</span>}</div>
+    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <span>{TYPE_LABELS[item.itemType]}</span>
+      <span className="rounded-full bg-slate-100 px-2 py-1">{workflow?.proposalPending && item.status === "deferred" ? "승인 대기" : STATUS_LABELS[item.status]}</span>
+      {revisionResolved && <span className="rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-800">수정안 처리됨</span>}
+      {item.dueDate && <span>기한 {item.dueDate}</span>}
+    </div>
     <h2 className="mt-2 break-words text-lg font-bold lg:text-base">{item.title}</h2>
     {item.rationale && <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-700">{item.rationale}</p>}
     <p className="mt-2 break-all text-xs text-slate-500">대상: {item.targetPage}</p>
@@ -145,10 +196,10 @@ function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: Conte
       {item.status === "deferred" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("approved")}>승인</AdminActionButton>}
       {item.status === "approved" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("in_progress")}>작업 시작</AdminActionButton>}
       {item.status === "in_progress" && <AdminActionButton tone="primary" disabled={busy} onClick={() => onUpdate("review")}>검토 요청</AdminActionButton>}
-      {result.revisionId && <AdminActionLink tone={item.status === "review" ? "primary" : "dark"} href={revisionHref(workspaceHref(`/admin/content/revisions/${result.revisionId}`), returnTo)}>연결된 수정안 검토</AdminActionLink>}
-      {submitted?.kind === "code" && <AdminActionLink tone={item.status === "review" && !result.revisionId ? "primary" : "dark"} href={submitted.pullRequestUrl} target="_blank" rel="noopener noreferrer">코드 변경안 검토 (새 창)</AdminActionLink>}
+      {result.revisionId && <AdminActionLink tone={item.status === "review" && revisionPending ? "primary" : "dark"} href={revisionHref(workspaceHref(`/admin/content/revisions/${result.revisionId}`), returnTo)}>연결된 수정안 검토</AdminActionLink>}
+      {submitted?.kind === "code" && <AdminActionLink tone={item.status === "review" && !revisionPending ? "primary" : "dark"} href={submitted.pullRequestUrl} target="_blank" rel="noopener noreferrer">코드 변경안 검토 (새 창)</AdminActionLink>}
       {item.status === "review" && <>
-        <AdminActionButton tone={result.revisionId || submitted?.kind === "code" ? "dark" : "primary"} disabled={busy} onClick={() => onUpdate("published")}>결과 확인·완료 처리</AdminActionButton>
+        <AdminActionButton tone={reviewPrimaryIsResult ? "dark" : "primary"} disabled={busy} onClick={() => onUpdate("published")}>결과 확인·완료 처리</AdminActionButton>
         <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("in_progress")}>작업으로 돌리기</AdminActionButton>
       </>}
       {item.status !== "published" && item.status !== "deferred" && item.status !== "dismissed" && <AdminActionButton tone="dark" disabled={busy} onClick={() => onUpdate("deferred")}>보류</AdminActionButton>}
@@ -164,18 +215,51 @@ function WorkItem({ item, highlighted, busy, onUpdate, returnTo }: { item: Conte
     {submitted?.kind === "code" && <p className="mt-3 break-words text-xs text-slate-500">변경 파일: {submitted.files.join(", ")}</p>}
     {item.status === "scheduled" && <p className="mt-3 text-sm text-slate-600">예약·반영 예정 작업입니다. <a href={workspaceHref("/admin/content/schedule")} className="underline">발행 일정</a></p>}
     <div className="mt-3 grid gap-3 lg:mt-2 lg:grid-cols-2 lg:gap-4">
-    <details className="min-w-0 text-sm"><summary className="min-h-11 cursor-pointer py-3 font-medium">제안 상세·근거</summary><StoredBrief brief={item.brief} /><details className="mt-3"><summary className="min-h-11 cursor-pointer py-3 text-xs text-slate-500">저장된 기획·분석 자료 원문</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-3 text-xs">{JSON.stringify({ brief: item.brief, evidence: item.sourceSnapshot }, null, 2)}</pre></details></details>
+    <details className="min-w-0 text-sm"><summary className="min-h-11 cursor-pointer py-3 font-medium">제안 상세·근거</summary><StoredBrief brief={item.brief} sourceSnapshot={item.sourceSnapshot} /><details className="mt-3"><summary className="min-h-11 cursor-pointer py-3 text-xs text-slate-500">저장된 기획·분석 자료 원문</summary><pre className="max-h-80 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-slate-50 p-3 text-xs">{JSON.stringify({ brief: item.brief, evidence: item.sourceSnapshot }, null, 2)}</pre></details></details>
     {result.postSlug && <RevisionList slug={result.postSlug} compact returnTo={returnTo} />}
     </div>
   </AdminSurface>;
 }
 
-function StoredBrief({ brief }: { brief: Record<string, unknown> }) {
-  const fields = { targetKeyword: "핵심 질문·키워드", targetReader: "대상 독자", question: "보강할 질문", answer: "답변", heroCopy: "주요 안내", supportingCopy: "보조 안내", outline: "작성 범위", blocks: "보강 영역", faqQuestions: "추가할 FAQ", checklist: "완료 기준", sourceFiles: "변경 대상 파일", cta: "후속 안내" };
+function formatEvidenceList(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  return value
+    .flatMap(entry => {
+      if (!entry || typeof entry !== "object") return [];
+      const record = entry as Record<string, unknown>;
+      const source = typeof record.source === "string" ? record.source.trim() : "";
+      const summary = typeof record.summary === "string" ? record.summary.trim() : "";
+      if (!source && !summary) return [];
+      return [source && summary ? `[${source}] ${summary}` : source || summary];
+    })
+    .join("\n");
+}
+
+function StoredBrief({ brief, sourceSnapshot }: { brief: Record<string, unknown>; sourceSnapshot?: Record<string, unknown> }) {
+  const fields = {
+    scope: "작업 범위",
+    acceptanceCriteria: "완료 기준",
+    targetKeyword: "핵심 질문·키워드",
+    targetReader: "대상 독자",
+    question: "보강할 질문",
+    answer: "답변",
+    heroCopy: "주요 안내",
+    supportingCopy: "보조 안내",
+    outline: "작성 범위",
+    blocks: "보강 영역",
+    faqQuestions: "추가할 FAQ",
+    checklist: "완료 기준",
+    sourceFiles: "변경 대상 파일",
+    cta: "후속 안내",
+  };
   const entries = Object.entries(fields).flatMap(([key, label]) => {
     const value = brief[key];
     const text = typeof value === "string" ? value : Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string").join("\n") : "";
     return text ? [{ key, label, text }] : [];
   });
+  const evidenceText = formatEvidenceList(brief.evidence) || formatEvidenceList(sourceSnapshot?.evidence);
+  if (evidenceText) {
+    entries.push({ key: "evidence", label: "근거 자료", text: evidenceText });
+  }
   return entries.length ? <dl className="grid gap-3 sm:grid-cols-2">{entries.map(entry => <div key={entry.key} className="rounded-xl bg-slate-50 p-3"><dt className="font-semibold">{entry.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{entry.text}</dd></div>)}</dl> : <p className="text-sm text-slate-500">등록된 상세 내용이 없습니다.</p>;
 }
