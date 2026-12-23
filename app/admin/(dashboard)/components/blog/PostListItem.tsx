@@ -73,7 +73,7 @@ function InlineRescheduleControl({
           setDateValue(event.target.value);
         }}
         onKeyDown={(event) => {
-          if (saving) return;
+          if (saving || event.nativeEvent.isComposing || event.keyCode === 229) return;
           if (event.key === "Enter") {
             event.preventDefault();
             void handleSave();

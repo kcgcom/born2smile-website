@@ -1,8 +1,9 @@
 "use client";
 
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
+import { useSyncedSearchQuery } from "@/hooks/useSyncedSearchQuery";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
@@ -40,8 +41,26 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
   const cacheStatus = useAdminApi<{ webhookHealth: CacheWebhookHealth }>("/api/admin/revalidate", !publishedOnly && canPublish);
   const { mutate } = useAdminMutation();
 
-  const searchQuery = searchParams.get("q") ?? "";
-  const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
+  const updateFilters = (changes: Record<string, string>) => {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value && (key === "q" || key === "tag" || value !== "all")) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    window.history.replaceState(null, "", url);
+  };
+
+  const urlSearchQuery = searchParams.get("q") ?? "";
+  const {
+    query: searchQuery,
+    debouncedQuery,
+    setQuery: setSearchQuery,
+    flush: flushSearchQuery,
+    resetLocal: resetLocalSearchQuery,
+  } = useSyncedSearchQuery({
+    urlQuery: urlSearchQuery,
+    onSyncUrl: (q) => updateFilters({ q }),
+  });
   const categoryParam = searchParams.get("category");
   const categoryFilter: BlogCategoryFilter = BLOG_CATEGORY_SLUGS.includes(categoryParam as typeof BLOG_CATEGORY_SLUGS[number]) ? categoryParam as BlogCategoryFilter : "all";
   const statusParam = searchParams.get("status");
@@ -71,24 +90,12 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
   const tagParam = searchParams.get("tag") ?? "";
   const tagFilter = tagParam === UNTAGGED_FILTER || tagOptions.includes(tagParam) ? tagParam : "";
 
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedQuery(searchQuery), 250);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
-
-  const updateFilters = (changes: Record<string, string>) => {
-    const url = new URL(window.location.href);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value && (key === "q" || key === "tag" || value !== "all")) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    }
-    window.history.replaceState(null, "", url);
-  };
   const handleStatusFilterChange = (next: StatusFilter) => {
     updateFilters({ status: next, sort: next === "draft" ? "recommended" : sortKey === "recommended" ? "newest" : sortKey });
   };
 
   const handleResetFilters = () => {
+    resetLocalSearchQuery("");
     updateFilters({ q: "", category: "", status: "", sort: "", tag: "" });
   };
 
@@ -123,6 +130,8 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
 
   const handleEdit = (post: AdminBlogPost) => {
     const query = new URLSearchParams(window.location.search);
+    if (searchQuery) query.set("q", searchQuery);
+    else query.delete("q");
     query.delete("performance");
     query.delete("performanceEnd");
     const suffix = query.size ? `?list=${encodeURIComponent(query.toString())}` : "";
@@ -235,7 +244,8 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
             tagOptions={tagOptions}
             statusFilter={statusFilter}
             sortKey={sortKey}
-            onSearchQueryChange={(value) => updateFilters({ q: value })}
+            onSearchQueryChange={setSearchQuery}
+            onSearchQueryBlur={flushSearchQuery}
             onCategoryFilterChange={(value) => updateFilters({ category: value })}
             onTagFilterChange={(value) => updateFilters({ tag: value })}
             onStatusFilterChange={publishedOnly ? undefined : handleStatusFilterChange}

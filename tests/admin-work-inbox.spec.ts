@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./helpers/hydrated-test";
 import { mockAdminSession } from "./helpers/admin-auth";
+import { typeKoreanViaIme } from "./helpers/ime";
 import type { ContentPlannerItem, PlannerStatus } from "../lib/content-planner";
 import { workStage, internalTarget, workResult } from "../app/admin/(dashboard)/components/planner/work-inbox";
 
@@ -148,3 +149,27 @@ for (const width of [360, 1280]) {
     await page.screenshot({ path: testInfo.outputPath(`work-inbox-${width}.png`) });
   });
 }
+
+test("작업함 검색창에서 한글 IME 조합 입력이 깨지지 않고 필터와 URL에 반영된다", async ({ page }) => {
+  const implantTask = { ...tasks[1], id: "task-implant", title: "임플란트 사후관리 안내 보강" };
+  const cavityTask = { ...tasks[2], id: "task-cavity", title: "충치 치료 FAQ 정리" };
+  await openInbox(page, "/admin/content/tasks?stage=working", false, [implantTask, cavityTask]);
+  const searchbox = page.getByRole("searchbox", { name: "작업 검색" });
+
+  await typeKoreanViaIme(
+    page,
+    searchbox,
+    [
+      ["ㅇ", "이", "임"],
+      ["ㅍ", "프", "플"],
+      ["ㄹ", "라", "란"],
+      ["ㅌ", "트"],
+    ],
+    { stepDelayMs: 40, keepLastComposing: true },
+  );
+
+  await expect(searchbox).toHaveValue("임플란트");
+  await expect(page.getByRole("heading", { name: implantTask.title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: cavityTask.title })).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("임플란트");
+});

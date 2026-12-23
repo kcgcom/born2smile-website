@@ -29,6 +29,7 @@ interface PostsFilterPanelProps {
   statusFilter: StatusFilter;
   sortKey: SortKey;
   onSearchQueryChange: (value: string) => void;
+  onSearchQueryBlur?: (value: string) => void;
   onCategoryFilterChange: (value: BlogCategoryFilter) => void;
   onTagFilterChange: (value: string) => void;
   onStatusFilterChange?: (value: StatusFilter) => void;
@@ -92,6 +93,7 @@ export function PostsFilterPanel({
   statusFilter,
   sortKey,
   onSearchQueryChange,
+  onSearchQueryBlur,
   onCategoryFilterChange,
   onTagFilterChange,
   onStatusFilterChange,
@@ -128,6 +130,7 @@ export function PostsFilterPanel({
             placeholder="제목 검색..."
             value={searchQuery}
             onChange={(event) => onSearchQueryChange(event.target.value)}
+            onBlur={(event) => onSearchQueryBlur?.(event.currentTarget.value)}
             className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] pl-9 pr-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
           />
         </label>

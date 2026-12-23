@@ -1,6 +1,7 @@
 "use client";
 
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
+import { useSyncedSearchQuery } from "@/hooks/useSyncedSearchQuery";
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -22,13 +23,34 @@ const STATUS_LABELS: Record<PlannerStatus, string> = { approved: "승인됨", in
 export function ContentWorkInbox() {
   const ownerWorkspace = useOwnerWorkspace();
   const params = useSearchParams();
-  const listQuery = params.toString();
-  const listHref = `${ADMIN_HOME.content}${listQuery ? `?${listQuery}` : ""}`;
+  const updateQuery = (values: Record<string, string>) => {
+    const url = new URL(window.location.href);
+    for (const [key, value] of Object.entries(values)) {
+      if (value && (key === "q" || value !== "all")) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    }
+    url.hash = "";
+    window.history.replaceState(null, "", url);
+  };
   const stageParam = params.get("stage");
   const attention = WORK_ATTENTION.find(entry => entry.id === params.get("attention"));
   const typeParam = params.get("type");
   const type = typeParam === "blog" || typeParam === "page" || typeParam === "faq" ? typeParam : "all";
-  const query = params.get("q") ?? "";
+  const urlQuery = params.get("q") ?? "";
+  const {
+    query,
+    debouncedQuery,
+    setQuery,
+    flush: flushQuery,
+  } = useSyncedSearchQuery({
+    urlQuery,
+    onSyncUrl: (q) => updateQuery({ q }),
+  });
+  const listParams = new URLSearchParams(params.toString());
+  if (query) listParams.set("q", query);
+  else listParams.delete("q");
+  const listQuery = listParams.toString();
+  const listHref = `${ADMIN_HOME.content}${listQuery ? `?${listQuery}` : ""}`;
   const opportunity = params.get("opportunity");
   const tasks = useAdminApi<ContentPlannerItem[]>("/api/admin/content-planner");
   const publicationReview = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT, ownerWorkspace);
@@ -66,13 +88,13 @@ export function ContentWorkInbox() {
     const list = items.filter(item => (
       (attention ? needsWorkAttention(item, attention.id) : workStage(item) === stage)
       && (type === "all" || item.itemType === type)
-      && `${item.title} ${item.targetPage}`.toLowerCase().includes(query.toLowerCase())
+      && `${item.title} ${item.targetPage}`.toLowerCase().includes(debouncedQuery.toLowerCase())
     ));
     if (!attention && stage === "proposals") {
       return [...list].sort((a, b) => Number(needsWorkAttention(b, "approval")) - Number(needsWorkAttention(a, "approval")));
     }
     return list;
-  }, [items, attention, stage, type, query]);
+  }, [items, attention, stage, type, debouncedQuery]);
   useEffect(() => {
     if (tasks.loading || !Array.isArray(tasks.data)) return;
     const anchor = window.location.hash.slice(1);
@@ -80,16 +102,6 @@ export function ContentWorkInbox() {
       document.getElementById(anchor)?.scrollIntoView();
     }
   }, [tasks.data, tasks.loading, listQuery]);
-
-  const updateQuery = (values: Record<string, string>) => {
-    const url = new URL(window.location.href);
-    for (const [key, value] of Object.entries(values)) {
-      if (value && (key === "q" || value !== "all")) url.searchParams.set(key, value);
-      else url.searchParams.delete(key);
-    }
-    url.hash = "";
-    window.history.replaceState(null, "", url);
-  };
   const createTask = async (values: TaskDraftValues & { status: "approved" | "deferred" }) => {
     if (creating) return false;
     setNotice(null);
@@ -209,7 +221,7 @@ export function ContentWorkInbox() {
     </div>
     {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => updateQuery({ q: event.target.value })} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
+      <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => setQuery(event.target.value)} onBlur={event => flushQuery(event.currentTarget.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
       <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-40"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
     </div>
     {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}

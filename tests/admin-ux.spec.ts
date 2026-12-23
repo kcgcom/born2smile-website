@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mockAdminSession } from "./helpers/admin-auth";
+import { typeKoreanViaIme } from "./helpers/ime";
 import { dataAgeDays, formatShareYield } from "../app/admin/(dashboard)/components/analytics-display";
 import { getSearchPageIdentity, getSearchPagePath } from "../lib/search-page";
 import { readingPeriodRange, type ReadingReport } from "../lib/blog/reading-report";
@@ -2197,4 +2198,41 @@ test("admin 로그아웃 실패 후 재시도", async ({ page }) => {
   await logout.click();
   await expect(page).toHaveURL("/admin/login");
   expect(attempts).toBe(2);
+});
+
+test("포스트 검색창에서 한글 IME 조합 입력이 분리되거나 중복되지 않고 URL과 동기화된다", async ({ page }) => {
+  await setup(page);
+  await page.route("**/api/admin/blog-posts", route => route.fulfill({ json: { data: [
+    { ...post, slug: "implant-care", title: "임플란트 수술 후 안내", published: true, date: "2020-01-01" },
+    { ...post, slug: "cavity-care", title: "충치 치료 후 식사 안내", published: true, date: "2020-01-02" },
+  ] } }));
+  await page.goto("/admin/content/posts");
+  const searchbox = page.getByRole("searchbox", { name: "제목 검색" });
+  await expect(searchbox).toBeVisible();
+
+  await typeKoreanViaIme(
+    page,
+    searchbox,
+    [
+      ["ㅇ", "이", "임"],
+      ["ㅍ", "프", "플"],
+      ["ㄹ", "라", "란"],
+      ["ㅌ", "트"],
+    ],
+    { stepDelayMs: 40, keepLastComposing: true },
+  );
+
+  await expect(searchbox).toHaveValue("임플란트");
+  await expect(page.getByRole("link", { name: "임플란트 수술 후 안내" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "충치 치료 후 식사 안내" })).toHaveCount(0);
+  await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("임플란트");
+
+  // 새로고침 후 URL의 검색어가 유지되고, 초기화 버튼으로 즉시 비워져야 한다.
+  await page.reload();
+  await expect(searchbox).toHaveValue("임플란트");
+  await expect(page.getByRole("link", { name: "임플란트 수술 후 안내" })).toBeVisible();
+  await page.getByRole("button", { name: "초기화", exact: true }).click();
+  await expect(searchbox).toHaveValue("");
+  await expect(page.getByRole("link", { name: "충치 치료 후 식사 안내" })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("q")).toBeNull();
 });

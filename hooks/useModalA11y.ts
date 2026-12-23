@@ -32,6 +32,8 @@ export function useModalA11y(onClose: () => void, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
+
       if (e.key === "Escape") {
         e.stopPropagation();
         onClose();
