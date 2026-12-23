@@ -69,22 +69,26 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
       ? "기본 테마 (평상시)"
       : SEASON_THEME_SCHEDULES.find((item) => item.id === previewTheme)?.label ?? previewTheme;
 
+  const focusClass =
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
+
   return (
     <aside
       aria-label="시즌 테마 미리보기"
-      className="fixed bottom-20 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 px-3.5 py-2.5 text-xs text-white shadow-xl backdrop-blur-md md:bottom-5 md:left-5 md:right-auto md:max-w-xl"
+      className="fixed bottom-20 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 px-3 py-2.5 text-xs text-white shadow-xl backdrop-blur-md md:bottom-5 md:left-5 md:right-auto md:max-w-xl md:px-3.5"
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 pl-0.5">
         <Eye className="size-4 shrink-0 text-amber-300" aria-hidden="true" />
-        <span className="font-semibold">미리보기</span>
-        <span className="text-slate-300">{activeLabel}</span>
+        <span className="font-semibold break-keep">미리보기</span>
+        <span className="sr-only">: {activeLabel}</span>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
         <button
           type="button"
+          aria-pressed={previewTheme === "default"}
           onClick={() => updatePreview("default")}
-          className={`min-h-8 rounded-lg px-2.5 py-1 font-medium transition-colors ${
+          className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 font-medium break-keep transition-colors md:min-h-8 md:px-2.5 md:py-1 ${focusClass} ${
             previewTheme === "default"
               ? "bg-white text-slate-950"
               : "bg-white/10 text-slate-200 hover:bg-white/20"
@@ -96,8 +100,9 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
           <button
             key={item.id}
             type="button"
+            aria-pressed={previewTheme === item.id}
             onClick={() => updatePreview(item.id)}
-            className={`min-h-8 rounded-lg px-2.5 py-1 font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 font-medium break-keep transition-colors md:min-h-8 md:px-2.5 md:py-1 ${focusClass} ${
               previewTheme === item.id
                 ? "bg-amber-300 text-slate-950"
                 : "bg-white/10 text-slate-200 hover:bg-white/20"
@@ -108,18 +113,18 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
         ))}
         <Link
           href="/admin/operations/settings/theme"
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 font-medium text-slate-200 transition-colors hover:bg-white/20"
+          className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
         >
-          <Settings className="size-3.5" aria-hidden="true" />
+          <Settings className="size-3.5 shrink-0" aria-hidden="true" />
           <span>설정</span>
         </Link>
         <button
           type="button"
           onClick={() => updatePreview(null)}
           aria-label="테마 미리보기 종료"
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-white/10 px-2 py-1 font-medium text-slate-200 transition-colors hover:bg-white/20"
+          className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
         >
-          <X className="size-3.5" aria-hidden="true" />
+          <X className="size-3.5 shrink-0" aria-hidden="true" />
           <span>종료</span>
         </button>
       </div>

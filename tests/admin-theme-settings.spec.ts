@@ -72,12 +72,16 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
     "/?theme-preview=default",
   );
 
-  // 4) 강제 활성 모드 전환 및 기간 수정 후 저장
+  // 4) 기본 기간 상태에서는 복원 버튼이 숨겨져 있으며, 기간 수정 시 노출됨
+  await expect(page.getByRole("button", { name: /기본 기간 복원/ })).toHaveCount(0);
+
+  // 강제 활성 모드 전환 및 기간 수정 후 저장
   await page.getByRole("radio", { name: /강제 활성/ }).check();
   await expect(page.getByLabel("강제 적용할 테마")).toBeVisible();
 
   await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 월").selectOption("11");
   await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 일").selectOption("20");
+  await expect(page.getByRole("button", { name: /기본 기간 복원/ })).toBeVisible();
 
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect.poll(() => putPayloads.length).toBe(1);
@@ -94,9 +98,10 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
     },
   });
 
-  // 5) 강제 비활성 전환 후 기본 기간으로 되돌리기 동작 확인
+  // 5) 강제 비활성 전환 후 기본 기간 복원 동작 확인
   await page.getByRole("radio", { name: /강제 비활성/ }).check();
-  await page.getByRole("button", { name: /기본값 \(12월 15일 ~ 12월 31일\)/ }).click();
+  await page.getByRole("button", { name: /기본 기간 복원/ }).click();
+  await expect(page.getByRole("button", { name: /기본 기간 복원/ })).toHaveCount(0);
   await page.getByRole("button", { name: "저장", exact: true }).click();
   await expect.poll(() => putPayloads.length).toBe(2);
   expect(putPayloads[1]).toEqual({
@@ -137,12 +142,15 @@ test("관리자 브라우저에서 홈페이지 테마 미리보기 쿼리가 �
     return route.fulfill({ json: { data: {} } });
   });
 
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/?theme-preview=winter-night");
   await expect(page.locator("html")).toHaveAttribute("data-season-theme", "winter-night");
 
   const previewBanner = page.getByRole("complementary", { name: "시즌 테마 미리보기" });
   await expect(previewBanner).toBeVisible();
-  await expect(previewBanner).toContainText("연말·성탄절 겨울 밤하늘");
+  const activeButton = previewBanner.getByRole("button", { name: "연말·성탄절 겨울 밤하늘", exact: true });
+  await expect(activeButton).toHaveAttribute("aria-pressed", "true");
+  expect((await activeButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await previewBanner.getByRole("button", { name: "기본", exact: true }).click();
   await expect(page).toHaveURL("/?theme-preview=default");
