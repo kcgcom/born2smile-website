@@ -88,7 +88,9 @@ test("병원 설정은 병원 정보·진료시간·SNS 링크를 읽기 전용�
   await expect(page.getByRole("heading", { level: 1, name: "병원 설정", exact: true })).toHaveCount(1);
   const settingsLink = page.getByRole("navigation", { name: "관리자 메뉴", exact: true }).getByRole("link", { name: "설정", exact: true });
   await expect(settingsLink).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "설정 세부 화면", exact: true })).toHaveCount(0);
+  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "시즌 테마"]);
+  await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const clinic = settingsSection(page, "clinic");
   await expect(clinic.getByRole("heading", { name: "테스트 치과", exact: true })).toBeVisible();

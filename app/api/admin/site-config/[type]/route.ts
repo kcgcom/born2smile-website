@@ -9,11 +9,13 @@ import {
   getSiteClinicDraft,
   getSiteHoursDraft,
   getSiteSchedule,
+  getSiteThemeDraft,
   republishSiteHoursFallback,
   updateSiteLinks,
   updateSiteClinic,
   updateSiteHours,
   updateSiteSchedule,
+  updateSiteTheme,
 } from "@/lib/site-config-supabase";
 import {
   siteLinksSchema,
@@ -22,9 +24,10 @@ import {
   siteHoursExceptionsSchema,
   siteRegularHoursSchema,
   siteScheduleSchema,
+  siteThemeSchema,
 } from "@/lib/blog-validation";
 
-const VALID_TYPES = ["links", "clinic", "hours", "schedule"] as const;
+const VALID_TYPES = ["links", "clinic", "hours", "schedule", "theme"] as const;
 type ConfigType = (typeof VALID_TYPES)[number];
 
 function isValidType(type: string): type is ConfigType {
@@ -43,7 +46,7 @@ export async function GET(
   const { type } = await params;
   if (!isValidType(type)) {
     return Response.json(
-      { error: "BAD_REQUEST", message: "유효하지 않은 타입입니다 (links, clinic, hours, schedule)" },
+      { error: "BAD_REQUEST", message: "유효하지 않은 타입입니다 (links, clinic, hours, schedule, theme)" },
       { status: 400, headers: CACHE_HEADERS },
     );
   }
@@ -53,6 +56,7 @@ export async function GET(
     if (type === "links") config = await getSiteLinksDraft();
     else if (type === "clinic") config = await getSiteClinicDraft();
     else if (type === "hours") config = await getSiteHoursDraft();
+    else if (type === "theme") config = await getSiteThemeDraft();
     else config = await getSiteSchedule();
 
     return Response.json({ data: config }, { headers: CACHE_HEADERS });
@@ -75,7 +79,7 @@ async function writeSetting(
   const { type } = await params;
   if (!isValidType(type)) {
     return Response.json(
-      { error: "BAD_REQUEST", message: "유효하지 않은 타입입니다 (links, clinic, hours, schedule)" },
+      { error: "BAD_REQUEST", message: "유효하지 않은 타입입니다 (links, clinic, hours, schedule, theme)" },
       { status: 400, headers: CACHE_HEADERS },
     );
   }
@@ -113,6 +117,9 @@ async function writeSetting(
         : siteHoursExceptionsSchema;
       validated = (isPatch ? patchSchema : siteHoursSchema).parse(body);
       fallbackSync = await updateSiteHours(validated, auth.email);
+    } else if (type === "theme") {
+      validated = siteThemeSchema.parse(body);
+      await updateSiteTheme(validated, auth.email);
     } else {
       validated = siteScheduleSchema.parse(body);
       await updateSiteSchedule(validated, auth.email);
@@ -120,11 +127,13 @@ async function writeSetting(
 
     let cacheRefreshPending = false;
     if (type !== "schedule") {
-      // 공통 레이아웃의 병원 JSON-LD·Header/Footer와 /llms.txt를 함께 갱신합니다.
+      // 공통 레이아웃의 병원 JSON-LD·Header/Footer·시즌 테마를 함께 갱신합니다.
       const cacheTypes = type === "hours" ? (["hours", HOURS_EXCEPTIONS_TYPE] as const) : ([type] as const);
       const { ok } = tryRevalidateSiteConfigCaches(cacheTypes, `site-config-${type}`);
       cacheRefreshPending = !ok;
-      after(() => submitSiteConfigPagesToIndexNow());
+      if (type !== "theme") {
+        after(() => submitSiteConfigPagesToIndexNow());
+      }
     }
 
     return Response.json(

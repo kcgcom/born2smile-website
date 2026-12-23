@@ -21,7 +21,10 @@ test("관리자 메뉴는 단독 홈·3대분류(분석·콘텐츠·점검)·단
   assert.equal(ADMIN_HOME_ITEM.href, "/admin/operations/overview");
   assert.equal(ADMIN_SETTINGS_ITEM.label, "설정");
   assert.equal(ADMIN_SETTINGS_ITEM.href, "/admin/operations/settings");
-  assert.equal(ADMIN_SETTINGS_ITEM.tabs, undefined);
+  assert.deepEqual(
+    ADMIN_SETTINGS_ITEM.tabs?.map((tab) => tab.label),
+    ["병원 정보", "시즌 테마"],
+  );
   assert.deepEqual(
     ADMIN_NAV_GROUPS.map((group) => group.label),
     ["분석", "콘텐츠", "점검"],
@@ -65,7 +68,8 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/system/indexing", groupLabel: "점검", itemLabel: "사이트맵·색인", tabLabel: "색인", tabCount: 2, ariaCurrent: "location" },
     { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "성능", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: null, ariaCurrent: "page" },
+    { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", tabCount: 2, ariaCurrent: "page" },
+    { pathname: "/admin/operations/settings/theme", groupLabel: null, itemLabel: "설정", tabLabel: "시즌 테마", tabCount: 2, ariaCurrent: "location" },
   ];
 
   const allItems = [ADMIN_HOME_ITEM, ...ADMIN_NAV_GROUPS.flatMap((group) => group.items), ADMIN_SETTINGS_ITEM];

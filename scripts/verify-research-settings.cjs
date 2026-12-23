@@ -225,23 +225,49 @@ test("schedule: live read errors reject and the next read recovers without cachi
   assert.equal(persistentCache.size, 0);
 });
 
-test("public settings share a single read for clinic, hours, and links", async () => {
+test("public settings share a single read for clinic, hours, links, and theme", async () => {
   const exceptions = [{ date: "2026-12-25", open: false, time: "휴진" }];
   state.list.data = [
     { type: "clinic", data: { name: "테스트 치과" } },
     { type: "hours", data: { notice: "진료 안내", exceptions: [] } },
     { type: "hours-exceptions", data: { exceptions } },
     { type: "links", data: { instagram: "https://example.com/" } },
+    { type: "theme", data: { mode: "force-active", forcedTheme: "winter-night", schedules: { "winter-night": { startMonth: 12, startDay: 10, endMonth: 12, endDay: 31 } } } },
   ];
-  const [clinic, hours, links] = await Promise.all([
-    settings.getSiteClinic(), settings.getSiteHours(), settings.getSiteLinks(),
+  const [clinic, hours, links, theme] = await Promise.all([
+    settings.getSiteClinic(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteTheme(),
   ]);
   assert.equal(clinic.name, "테스트 치과");
   assert.equal(hours.notice, "진료 안내");
   assert.deepEqual(hours.exceptions, exceptions);
   assert.equal(links.instagram, "https://example.com/");
+  assert.equal(theme.mode, "force-active");
+  assert.equal(theme.schedules["winter-night"].startDay, 10);
   assert.deepEqual(state.reads, [{
     table: "site_config", fields: "type, data",
-    filters: [["type", ["links", "clinic", "hours", "hours-exceptions", "holidays"]]],
+    filters: [["type", ["links", "clinic", "hours", "hours-exceptions", "holidays", "theme"]]],
   }]);
+});
+
+test("theme: live read failures do not cache defaults and saving invalidates cache", async () => {
+  const errorLog = console.error;
+  console.error = () => {};
+  try {
+    state.list.error = new Error("theme read failed");
+    const fallback = await settings.getSiteTheme();
+    assert.equal(fallback.mode, "auto");
+    assert.equal(persistentCache.size, 0);
+    assert.equal(state.noStore, 1);
+  } finally {
+    console.error = errorLog;
+  }
+
+  await settings.updateSiteTheme({
+    mode: "force-off",
+    forcedTheme: "winter-night",
+    schedules: { "winter-night": { startMonth: 12, startDay: 15, endMonth: 12, endDay: 31 } },
+  }, "test");
+  assert.equal(state.writes.length, 1);
+  assert.equal(state.writes[0].type, "theme");
+  assert.deepEqual(state.tags, [["site-config-theme", { expire: 0 }]]);
 });

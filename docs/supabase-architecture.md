@@ -14,7 +14,7 @@
 | `blog_content_revisions` | `id` | 검토용 수정안과 적용 상태 | Supabase Admin 전용 |
 | `blog_question_feedback` | `id`, `slug + visitor_hash` 고유 | 질문 해결 여부·구 클라이언트 호환용 선택 이유 | 서버 API 전용 |
 | `blog_likes` | `slug` | 폐기된 좋아요 저장소, 025에서 기록 삭제 | 기존 조회만 유지 |
-| `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|holidays\|insurance-insurers\|schedule`) | 사이트 설정·공휴일 단일 캐시·공개 보험사 목록·발행 스케줄 | Supabase Admin 전용 |
+| `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|holidays\|insurance-insurers\|schedule\|theme`) | 사이트 설정·공휴일 단일 캐시·공개 보험사 목록·발행 스케줄·시즌 테마 | Supabase Admin 전용 |
 | `api_cache` | `key` | 외부 API 캐시와 관리자 검토 결과 | Supabase Admin 전용 |
 | `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` / `gsc_index_sitemap` | `url` / `id` / `singleton` | URL 색인 상태·검사 결과 링크·변경 이력·검사 작업·활성 사이트맵 목록 | Supabase Admin 전용 |
 | `indexnow_submission_state` | `scope` | 사이트 및 게시물별 IndexNow 최근·접수 실행 상태 | Supabase Admin 전용 |
@@ -134,6 +134,7 @@ CRUD 후 즉시 만료(`{ expire: 0 }`) 기준으로 태그·경로 재검증을
 | DB 캐시 웹훅 트리거·`pg_net` 실패 요약 조회 RPC | `20261202060000_cache_webhook_health_rpc.sql` |
 | 공휴일 단일 원천(`site_config.holidays`) 유형 추가 | `20261220082000_add_site_config_holidays_type.sql` |
 | 공개 보험사 서식 목록(`site_config.insurance-insurers`) 유형 추가 | `20261220091000_add_site_config_insurance_insurers_type.sql` |
+| 시즌 테마 제어(`site_config.theme`) 유형 추가 | `20261223203000_add_site_config_theme_type.sql` |
 
 `003_ai_write_logs.sql`~`006_ai_ops_low_traffic.sql`은 과거 기능의 이력이다. 해당 테이블은 `010_drop_ai_ops.sql`과 `011_drop_ai_write_logs.sql`에서 삭제되므로 현재 스키마에 포함하지 않는다.
 

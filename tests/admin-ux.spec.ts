@@ -1125,7 +1125,7 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(searchTabs).toHaveCount(0);
   await expect(settingsLink).toHaveAttribute("aria-current", "page");
   const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
-  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "계정 관리"]);
+  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "시즌 테마"]);
   await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const health = menu.getByRole("list", { name: "점검", exact: true });

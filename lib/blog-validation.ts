@@ -4,6 +4,7 @@ import { normalizeBlogCategory } from "./blog/category-slugs";
 import { MAX_BLOG_BLOCKS } from "./blog/normalize-blocks";
 import { getCitationQuoteError, isCitationSourceHref, isResearchCitationHref } from "./blog/citations";
 import { splitInsurancePrintPhone } from "./insurance-form-print-fields";
+import { isValidSeasonMonthDay } from "@/components/themes/season-schedules";
 
 export { BLOG_SLUG_REGEX };
 
@@ -215,4 +216,30 @@ export const siteRegularHoursSchema = siteHoursSchema.omit({ exceptions: true })
 
 export const siteScheduleSchema = z.object({
   publishDays: z.array(z.number().int().min(0).max(6)).min(1).max(7),
+});
+
+// ---------------------------------------------------------------------------
+// Season Theme Schema
+// ---------------------------------------------------------------------------
+
+const siteThemePeriodSchema = z
+  .object({
+    startMonth: z.number().int().min(1).max(12),
+    startDay: z.number().int().min(1).max(31),
+    endMonth: z.number().int().min(1).max(12),
+    endDay: z.number().int().min(1).max(31),
+  })
+  .refine(
+    (value) =>
+      isValidSeasonMonthDay(value.startMonth, value.startDay)
+      && isValidSeasonMonthDay(value.endMonth, value.endDay),
+    { message: "유효한 월·일 날짜를 입력해 주세요" },
+  );
+
+export const siteThemeSchema = z.object({
+  mode: z.enum(["auto", "force-active", "force-off"]),
+  forcedTheme: z.enum(["winter-night"]),
+  schedules: z.object({
+    "winter-night": siteThemePeriodSchema,
+  }),
 });

@@ -25,6 +25,7 @@ const configRecord = z.object({
     "holidays",
     INSURANCE_INSURERS_TYPE,
     "schedule",
+    "theme",
   ]),
 });
 

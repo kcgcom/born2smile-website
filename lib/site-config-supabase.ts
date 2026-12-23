@@ -18,6 +18,11 @@ import { readGlobalConfigHours, syncGlobalConfigHours } from "./site-hours-globa
 import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "./site-hours-storage";
 import { getSupabaseAdmin } from "./supabase-admin";
 import {
+  defaultSiteThemeConfig,
+  normalizeSiteThemeConfig,
+  type SiteThemeConfig,
+} from "@/components/themes/season-schedules";
+import {
   CLINIC_BASE,
   CLINIC_INSURANCE_BASE,
   LINKS,
@@ -34,6 +39,7 @@ const CACHE_TAG_HOURS = "site-config-hours";
 const CACHE_TAG_HOLIDAYS = "site-config-holidays";
 const CACHE_TAG_INSURANCE_INSURERS = "site-config-insurance-insurers";
 const CACHE_TAG_SCHEDULE = "site-config-schedule";
+const CACHE_TAG_THEME = "site-config-theme";
 export const INSURANCE_INSURERS_TYPE = "insurance-insurers";
 const SITE_CONFIG_CACHE_TAGS = {
   links: CACHE_TAG_LINKS,
@@ -43,6 +49,7 @@ const SITE_CONFIG_CACHE_TAGS = {
   holidays: CACHE_TAG_HOLIDAYS,
   [INSURANCE_INSURERS_TYPE]: CACHE_TAG_INSURANCE_INSURERS,
   schedule: CACHE_TAG_SCHEDULE,
+  theme: CACHE_TAG_THEME,
 };
 
 export type SiteConfigCacheType = keyof typeof SITE_CONFIG_CACHE_TAGS;
@@ -205,7 +212,7 @@ async function readSiteConfigRowsLive() {
   const { data, error } = await getSupabaseAdmin()
     .from(TABLE)
     .select("type, data")
-    .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "holidays"]);
+    .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "holidays", "theme"]);
   if (error) throw new Error("Site config read failed", { cause: error });
 
   return Object.fromEntries(data.map((row) => [row.type, row.data]));
@@ -218,6 +225,7 @@ async function readSiteConfigLive() {
     clinic: { ...CLINIC_BASE, ...pickPublicSiteClinic(rows.clinic as Record<string, unknown> | undefined) },
     hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
     holidays: pickSiteHolidays(rows.holidays as Record<string, unknown> | undefined),
+    theme: normalizeSiteThemeConfig(rows.theme),
   };
 }
 
@@ -252,8 +260,11 @@ async function readSiteClinicDraftLive(): Promise<AdminSiteClinic> {
 
 const getPublicSiteConfigLive = cache(unstable_cache(
   readSiteConfigLive,
-  ["site-config-public-v3"],
-  { revalidate: CACHE_TTL, tags: [CACHE_TAG_LINKS, CACHE_TAG_CLINIC, CACHE_TAG_HOURS, CACHE_TAG_HOLIDAYS] },
+  ["site-config-public-v4"],
+  {
+    revalidate: CACHE_TTL,
+    tags: [CACHE_TAG_LINKS, CACHE_TAG_CLINIC, CACHE_TAG_HOURS, CACHE_TAG_HOLIDAYS, CACHE_TAG_THEME],
+  },
 ));
 
 // =============================================================
@@ -261,7 +272,7 @@ const getPublicSiteConfigLive = cache(unstable_cache(
 // =============================================================
 
 async function replaceSiteConfigRow(
-  type: "holidays" | typeof INSURANCE_INSURERS_TYPE,
+  type: "holidays" | "theme" | typeof INSURANCE_INSURERS_TYPE,
   data: unknown,
   updatedBy: string,
   cacheTag: string,
@@ -455,6 +466,18 @@ export async function updateSiteInsuranceInsurers(
   );
 }
 
+export async function updateSiteTheme(
+  data: SiteThemeConfig,
+  updatedBy: string,
+): Promise<void> {
+  return replaceSiteConfigRow(
+    "theme",
+    normalizeSiteThemeConfig(data),
+    updatedBy,
+    CACHE_TAG_THEME,
+  );
+}
+
 
 // Fallbacks run outside unstable_cache: a transient database failure must not
 // replace the persistent cache with code defaults. Existing stale values can
@@ -642,4 +665,34 @@ export async function getSiteHolidaysDraft(): Promise<SiteHolidays> {
     return pickSiteHolidays(local.holidays as Record<string, unknown> | undefined);
   }
   return (await readSiteConfigLive()).holidays;
+}
+
+async function readSiteThemeDraftLive(): Promise<SiteThemeConfig> {
+  const { data: row, error } = await getSupabaseAdmin()
+    .from(TABLE)
+    .select("data")
+    .eq("type", "theme")
+    .maybeSingle();
+  if (error) throw new Error("Site config theme read failed", { cause: error });
+  return normalizeSiteThemeConfig(row?.data);
+}
+
+export const getSiteTheme = cache(async (): Promise<SiteThemeConfig> => {
+  const local = localSiteConfig();
+  if (local !== null) {
+    return normalizeSiteThemeConfig(local.theme);
+  }
+  return readLiveOrDefaults(
+    "theme",
+    async () => (await getPublicSiteConfigLive()).theme,
+    defaultSiteThemeConfig,
+  );
+});
+
+export async function getSiteThemeDraft(): Promise<SiteThemeConfig> {
+  const local = localSiteConfig();
+  if (local !== null) {
+    return normalizeSiteThemeConfig(local.theme);
+  }
+  return readSiteThemeDraftLive();
 }

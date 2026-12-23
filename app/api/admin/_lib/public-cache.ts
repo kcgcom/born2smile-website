@@ -16,6 +16,7 @@ export const PUBLIC_SITE_CONFIG_CACHE_TYPES: readonly SiteConfigCacheType[] = [
   HOURS_EXCEPTIONS_TYPE,
   "holidays",
   INSURANCE_INSURERS_TYPE,
+  "theme",
 ];
 
 export function revalidateSiteConfigCaches(
@@ -28,13 +29,21 @@ export function revalidateSiteConfigCaches(
   if (uniqueTypes.has(INSURANCE_INSURERS_TYPE)) {
     revalidatePath("/insurance");
   }
-  if (
-    [...uniqueTypes].some(
-      (configType) => configType !== "schedule" && configType !== INSURANCE_INSURERS_TYPE,
-    )
-  ) {
+  const hasLayoutConfig = [...uniqueTypes].some(
+    (configType) => configType !== "schedule" && configType !== INSURANCE_INSURERS_TYPE,
+  );
+  if (hasLayoutConfig) {
     revalidatePath("/", "layout");
-    revalidatePath("/llms.txt");
+    if (
+      [...uniqueTypes].some(
+        (configType) =>
+          configType !== "schedule"
+          && configType !== INSURANCE_INSURERS_TYPE
+          && configType !== "theme",
+      )
+    ) {
+      revalidatePath("/llms.txt");
+    }
   }
 }
 

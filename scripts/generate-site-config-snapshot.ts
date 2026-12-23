@@ -6,7 +6,7 @@ import { HOURS_EXCEPTIONS_TYPE, mergeStoredSiteHours } from "../lib/site-hours-s
 
 const SNAPSHOT_TYPES = ["clinic", "links", "hours", "schedule"];
 const INSURANCE_INSURERS_TYPE = "insurance-insurers";
-const OPTIONAL_SNAPSHOT_TYPES = [HOURS_EXCEPTIONS_TYPE, "holidays", INSURANCE_INSURERS_TYPE];
+const OPTIONAL_SNAPSHOT_TYPES = [HOURS_EXCEPTIONS_TYPE, "holidays", INSURANCE_INSURERS_TYPE, "theme"];
 
 export async function prepareSiteConfigSnapshot(options: {
   force?: boolean; required?: boolean; offline?: boolean; output?: string;

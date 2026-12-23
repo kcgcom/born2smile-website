@@ -36,6 +36,19 @@ const insuranceInsurers = z.object({
     }),
   ),
 }).partial();
+const themePeriod = z.object({
+  startMonth: z.number().int().min(1).max(12),
+  startDay: z.number().int().min(1).max(31),
+  endMonth: z.number().int().min(1).max(12),
+  endDay: z.number().int().min(1).max(31),
+});
+const theme = z.object({
+  mode: z.enum(["auto", "force-active", "force-off"]),
+  forcedTheme: z.enum(["winter-night"]),
+  schedules: z.object({
+    "winter-night": themePeriod,
+  }).partial(),
+}).partial();
 
 export const siteConfigDataSchema = z.object({
   clinic,
@@ -44,6 +57,7 @@ export const siteConfigDataSchema = z.object({
   schedule,
   holidays,
   insuranceInsurers,
+  theme,
 }).partial();
 export const siteConfigSnapshotSchema = z.object({
   version: z.literal(1), fetchedAt: z.string().datetime(),

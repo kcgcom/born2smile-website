@@ -235,6 +235,12 @@ describe("public-cache helpers", () => {
 
     expiredTypes.length = 0;
     revalidatedPaths.length = 0;
+    exports.revalidateSiteConfigCaches!(["theme"]);
+    assert.deepEqual(expiredTypes, ["theme"]);
+    assert.deepEqual(revalidatedPaths, [["/", "layout"]]);
+
+    expiredTypes.length = 0;
+    revalidatedPaths.length = 0;
     exports.revalidateSiteConfigCaches!(["clinic", "holidays"]);
     assert.deepEqual(expiredTypes, ["clinic", "holidays"]);
     assert.deepEqual(revalidatedPaths, [["/", "layout"], ["/llms.txt", undefined]]);

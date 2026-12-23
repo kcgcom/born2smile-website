@@ -1,0 +1,155 @@
+import { expect, test } from "@playwright/test";
+import { mockAdminSession } from "./helpers/admin-auth";
+
+const INITIAL_THEME_CONFIG = {
+  mode: "auto",
+  forcedTheme: "winter-night",
+  schedules: {
+    "winter-night": {
+      startMonth: 12,
+      startDay: 15,
+      endMonth: 12,
+      endDay: 31,
+    },
+  },
+};
+
+test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 변경해 저장한다", async ({ page }) => {
+  await mockAdminSession(page, { email: "theme-test@example.invalid" });
+
+  let failFirstGet = true;
+  let storedConfig = structuredClone(INITIAL_THEME_CONFIG);
+  const putPayloads: unknown[] = [];
+
+  await page.route("**/api/admin/**", async (route) => {
+    const url = new URL(route.request().url());
+    const pathname = url.pathname;
+    if (pathname.endsWith("/auth-check")) {
+      return route.fulfill({ json: { ok: true, access: { isOwner: true } } });
+    }
+    if (pathname.endsWith("/site-config/theme")) {
+      if (route.request().method() === "GET") {
+        if (failFirstGet) {
+          failFirstGet = false;
+          return route.fulfill({ status: 503, json: { message: "테마 설정 조회 실패 테스트" } });
+        }
+        return route.fulfill({ json: { data: storedConfig } });
+      }
+      if (route.request().method() === "PUT") {
+        const body = route.request().postDataJSON();
+        putPayloads.push(body);
+        storedConfig = body;
+        return route.fulfill({ json: { data: { type: "theme", updated: true } } });
+      }
+    }
+    return route.fulfill({ json: { data: {} } });
+  });
+
+  await page.goto("/admin/operations/settings/theme");
+
+  // 1) 초기 오류 표시 및 재시도 복구
+  const alert = page.getByRole("alert").filter({ hasText: "시즌 테마 조회 실패" });
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("테마 설정 조회 실패 테스트");
+  await alert.getByRole("button", { name: "다시 시도" }).click();
+  await expect(alert).toHaveCount(0);
+
+  // 2) 설정 세부 화면 탭 활성 상태 확인
+  const settingsTabs = page.getByRole("navigation", { name: "설정 세부 화면", exact: true });
+  await expect(settingsTabs.getByRole("link")).toHaveText(["병원 정보", "시즌 테마"]);
+  await expect(settingsTabs.getByRole("link", { name: "시즌 테마", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  // 3) 미리보기 링크 확인
+  await expect(page.getByRole("link", { name: /연말·성탄절 겨울 밤하늘 미리보기/ })).toHaveAttribute(
+    "href",
+    "/?theme-preview=winter-night",
+  );
+  await expect(page.getByRole("link", { name: /기본 테마 미리보기/ })).toHaveAttribute(
+    "href",
+    "/?theme-preview=default",
+  );
+
+  // 4) 강제 활성 모드 전환 및 기간 수정 후 저장
+  await page.getByRole("radio", { name: /강제 활성/ }).check();
+  await expect(page.getByLabel("강제 적용할 테마")).toBeVisible();
+
+  await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 월").selectOption("11");
+  await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 일").selectOption("20");
+
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect.poll(() => putPayloads.length).toBe(1);
+  expect(putPayloads[0]).toEqual({
+    mode: "force-active",
+    forcedTheme: "winter-night",
+    schedules: {
+      "winter-night": {
+        startMonth: 11,
+        startDay: 20,
+        endMonth: 12,
+        endDay: 31,
+      },
+    },
+  });
+
+  // 5) 강제 비활성 전환 후 기본 기간으로 되돌리기 동작 확인
+  await page.getByRole("radio", { name: /강제 비활성/ }).check();
+  await page.getByRole("button", { name: /기본값 \(12월 15일 ~ 12월 31일\)/ }).click();
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect.poll(() => putPayloads.length).toBe(2);
+  expect(putPayloads[1]).toEqual({
+    mode: "force-off",
+    forcedTheme: "winter-night",
+    schedules: INITIAL_THEME_CONFIG.schedules,
+  });
+});
+
+test("모바일(360px) 시즌 테마 관리 화면에서 가로 넘침이 없다", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await mockAdminSession(page, { email: "theme-mobile@example.invalid" });
+  await page.route("**/api/admin/**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith("/auth-check")) {
+      return route.fulfill({ json: { ok: true, access: { isOwner: true } } });
+    }
+    if (pathname.endsWith("/site-config/theme")) {
+      return route.fulfill({ json: { data: INITIAL_THEME_CONFIG } });
+    }
+    return route.fulfill({ json: { data: {} } });
+  });
+
+  await page.goto("/admin/operations/settings/theme");
+  await expect(page.getByRole("heading", { name: "활성화 방식", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test("관리자 브라우저에서 홈페이지 테마 미리보기 쿼리가 즉시 적용되고 종료할 수 있다", async ({ page }) => {
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
+  await mockAdminSession(page, { email: "theme-preview@example.invalid" });
+  await page.route("**/api/admin/**", async (route) => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname.endsWith("/auth-check")) {
+      return route.fulfill({ json: { ok: true, access: { isOwner: true } } });
+    }
+    return route.fulfill({ json: { data: {} } });
+  });
+
+  await page.goto("/?theme-preview=winter-night");
+  await expect(page.locator("html")).toHaveAttribute("data-season-theme", "winter-night");
+
+  const previewBanner = page.getByRole("complementary", { name: "시즌 테마 미리보기" });
+  await expect(previewBanner).toBeVisible();
+  await expect(previewBanner).toContainText("연말·성탄절 겨울 밤하늘");
+
+  await previewBanner.getByRole("button", { name: "기본", exact: true }).click();
+  await expect(page).toHaveURL("/?theme-preview=default");
+  await expect(page.locator("html")).not.toHaveAttribute("data-season-theme", /.+/);
+
+  await previewBanner.getByRole("button", { name: "테마 미리보기 종료" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(previewBanner).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
+});

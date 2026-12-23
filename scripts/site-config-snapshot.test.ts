@@ -52,6 +52,7 @@ test("expiry refreshes all settings in one request and strips private keys", () 
       { type: "hours-exceptions", data: { exceptions: [] } },
       { type: "holidays", data: { holidays: { "2027-05-03": "노동절 대체공휴일" }, source: "kasi", syncedAt: "2026-11-16T12:00:00.000Z", years: [2027] } },
       { type: "insurance-insurers", data: { insurers: [{ insurer: "삼성화재", forms: [{ title: "치과치료확인서", officialUrl: null }] }] } },
+      { type: "theme", data: { mode: "force-active", forcedTheme: "winter-night", schedules: { "winter-night": { startMonth: 12, startDay: 10, endMonth: 12, endDay: 31 } } } },
       { type: "schedule", data: {} },
       { type: "private", data: { key: "must-not-save" } },
     ]);
@@ -205,9 +206,11 @@ test("public getters and save guards make zero HTTP requests in fixture mode", a
     process.env.SITE_CONFIG_DATA_SOURCE = "fixture";
     globalThis.fetch = async () => { calls++; throw new Error("Unexpected HTTP request"); };
     const settings = await import("../lib/site-config-supabase");
-    const [clinic, clinicDraft, hours, links, schedule] = await Promise.all([
-      settings.getSiteClinic(), settings.getSiteClinicDraft(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteSchedule(),
+    const [clinic, clinicDraft, hours, links, schedule, theme, themeDraft] = await Promise.all([
+      settings.getSiteClinic(), settings.getSiteClinicDraft(), settings.getSiteHours(), settings.getSiteLinks(), settings.getSiteSchedule(), settings.getSiteTheme(), settings.getSiteThemeDraft(),
     ]);
+    assert.equal(theme.mode, "auto");
+    assert.equal(themeDraft.mode, "auto");
     assert.equal(typeof clinic.name, "string");
     assert.equal(typeof clinic.landmarks, "string");
     assert.equal("licenseNumber" in clinic, false);

@@ -9,8 +9,9 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
   readOnly?: boolean;
   patch?: (form: T) => Partial<T>;
   draftStorageKey?: string;
+  onSaved?: () => void;
 }) {
-  const { readOnly = false, patch, draftStorageKey } = options ?? {};
+  const { readOnly = false, patch, draftStorageKey, onSaved } = options ?? {};
   const { data, loading, error, refetch } = useAdminApi<T>(endpoint);
   const { mutate, loading: saving } = useAdminMutation<{ fallbackSync?: string; cacheRefreshPending?: boolean }>();
   const [formEdits, setFormEdits] = useState<T | null>(null);
@@ -62,6 +63,7 @@ export function useSettingsEditor<T extends object>(endpoint: string, options?: 
       setFallbackSyncFailed(result?.fallbackSync === "failed");
       setCacheRefreshPending(result?.cacheRefreshPending === true);
       setSaved(true);
+      onSaved?.();
       if (savedTimer.current) clearTimeout(savedTimer.current);
       savedTimer.current = setTimeout(() => setSaved(false), 2000);
     }
