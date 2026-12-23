@@ -127,9 +127,11 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      await updateSiteHours(parsed.data, "clinic-ops@internal");
-      tryRevalidateSiteConfigCaches(["hours", HOURS_EXCEPTIONS_TYPE], "site-config-hours");
-      after(() => submitSiteConfigPagesToIndexNow());
+      const syncResult = await updateSiteHours(parsed.data, "clinic-ops@internal", { skipIfUnchanged: true });
+      if (syncResult !== "unchanged") {
+        tryRevalidateSiteConfigCaches(["hours", HOURS_EXCEPTIONS_TYPE], "site-config-hours");
+        after(() => submitSiteConfigPagesToIndexNow());
+      }
     } else if (body.action === "publishNotice") {
       const parsed = emergencyNoticeSchema.safeParse(body.data);
       if (!parsed.success || Date.parse(parsed.data.expiresAt) <= Date.now()) {
@@ -149,9 +151,11 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      await updateSiteClinic(parsed.data, "clinic-ops@internal");
-      tryRevalidateSiteConfigCaches(["clinic"], "site-config-clinic");
-      after(() => submitSiteConfigPagesToIndexNow());
+      const changed = await updateSiteClinic(parsed.data, "clinic-ops@internal", { skipIfUnchanged: true });
+      if (changed !== false) {
+        tryRevalidateSiteConfigCaches(["clinic"], "site-config-clinic");
+        after(() => submitSiteConfigPagesToIndexNow());
+      }
     } else if (body.action === "updateLinks") {
       const parsed = siteLinksSchema.safeParse(body.data);
       if (!parsed.success) {
@@ -160,9 +164,11 @@ export async function POST(request: Request) {
           { status: 400, headers: NO_STORE_HEADERS },
         );
       }
-      await updateSiteLinks(parsed.data, "clinic-ops@internal");
-      tryRevalidateSiteConfigCaches(["links"], "site-config-links");
-      after(() => submitSiteConfigPagesToIndexNow());
+      const changed = await updateSiteLinks(parsed.data, "clinic-ops@internal", { skipIfUnchanged: true });
+      if (changed !== false) {
+        tryRevalidateSiteConfigCaches(["links"], "site-config-links");
+        after(() => submitSiteConfigPagesToIndexNow());
+      }
     } else if (body.action === "updateInsuranceInsurers") {
       const parsed = insurerDirectorySchema.safeParse(body.data);
       if (!parsed.success) {

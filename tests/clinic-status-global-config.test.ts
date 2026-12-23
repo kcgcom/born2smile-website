@@ -19,6 +19,7 @@ function transpileFile(filePath: string) {
 
 const globalConfigCode = transpileFile("lib/site-global-config.ts");
 const insurersCode = transpileFile("lib/insurance-insurers.ts");
+const siteConfigSupabaseCode = transpileFile("lib/site-config-supabase.ts");
 const routeCode = transpileFile("app/api/internal/clinic-status/route.ts");
 
 function loadHarness(options: {
@@ -27,11 +28,17 @@ function loadHarness(options: {
   existingInsurers?: unknown[] | null | Error;
   publishNoticeImpl?: (notice: unknown) => Promise<void>;
   updateInsurersImpl?: (items: unknown[], updatedBy: string) => Promise<void>;
+  updateClinicResult?: boolean;
+  updateLinksResult?: boolean;
+  updateHoursResult?: "synced" | "failed" | "not-configured" | "unchanged";
   bundleImpl?: () => Promise<unknown>;
 }) {
   const revalidatedPaths: string[] = [];
+  const revalidatedCaches: Array<{ types: unknown; label: string }> = [];
   const capturedErrors: unknown[] = [];
   const updatedInsurersCalls: Array<{ items: unknown[]; updatedBy: string }> = [];
+  const updatedHoursCalls: Array<{ data: unknown; updatedBy: string; options: unknown }> = [];
+  let indexNowCalls = 0;
   let readInsurersCalls = 0;
 
   const env = {
@@ -72,6 +79,8 @@ function loadHarness(options: {
 
   const updatedClinics: unknown[] = [];
   const updatedLinks: unknown[] = [];
+  const updatedClinicOptions: unknown[] = [];
+  const updatedLinkOptions: unknown[] = [];
   const siteConfigSupabaseMock = {
     getSiteConfigDraftBundle: async () => {
       if (options.bundleImpl) return options.bundleImpl();
@@ -88,11 +97,22 @@ function loadHarness(options: {
       };
     },
     getSiteHours: async () => ({ schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" }),
-    updateSiteHours: async () => {},
+    updateSiteHours: async (data: unknown, updatedBy: string, writeOptions?: unknown) => {
+      updatedHoursCalls.push({ data, updatedBy, options: writeOptions });
+      return options.updateHoursResult ?? "synced";
+    },
     getSiteClinicDraft: async () => ({ name: "서울본치과의원", fax: "031-988-2876" }),
-    updateSiteClinic: async (data: unknown) => { updatedClinics.push(data); },
+    updateSiteClinic: async (data: unknown, _updatedBy?: string, writeOptions?: unknown) => {
+      updatedClinics.push(data);
+      updatedClinicOptions.push(writeOptions);
+      return options.updateClinicResult ?? true;
+    },
     getSiteLinksDraft: async () => ({ kakaoChannel: "", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" }),
-    updateSiteLinks: async (data: unknown) => { updatedLinks.push(data); },
+    updateSiteLinks: async (data: unknown, _updatedBy?: string, writeOptions?: unknown) => {
+      updatedLinks.push(data);
+      updatedLinkOptions.push(writeOptions);
+      return options.updateLinksResult ?? true;
+    },
     getSiteInsuranceInsurers: async () => {
       if (options.existingInsurers instanceof Error) throw options.existingInsurers;
       return options.existingInsurers ?? null;
@@ -148,7 +168,14 @@ function loadHarness(options: {
         readEmergencyNotice: async () => null,
       };
     }
-    if (id === "@/app/api/admin/_lib/public-cache") return { tryRevalidateSiteConfigCaches: () => {} };
+    if (id === "@/app/api/admin/_lib/public-cache") {
+      return {
+        tryRevalidateSiteConfigCaches: (types: unknown, label: string) => {
+          revalidatedCaches.push({ types, label });
+          return { ok: true };
+        },
+      };
+    }
     if (id === "@/lib/blog-validation") {
       const anySchema = zodV4.z.any();
       return {
@@ -159,7 +186,13 @@ function loadHarness(options: {
         siteRegularHoursSchema: anySchema,
       };
     }
-    if (id === "@/lib/indexnow") return { submitSiteConfigPagesToIndexNow: async () => {} };
+    if (id === "@/lib/indexnow") {
+      return {
+        submitSiteConfigPagesToIndexNow: async () => {
+          indexNowCalls += 1;
+        },
+      };
+    }
     if (id === "@/lib/site-hours-storage") return { HOURS_EXCEPTIONS_TYPE: "hours_exceptions" };
     if (id === "@/lib/supabase-errors") return { isSupabaseTimeoutError };
     throw new Error(`Unexpected require in route: ${id}`);
@@ -176,10 +209,15 @@ function loadHarness(options: {
     POST: routeMod.POST as (req: Request) => Promise<Response>,
     GET: routeMod.GET as (req: Request) => Promise<Response>,
     revalidatedPaths,
+    revalidatedCaches,
     capturedErrors,
     updatedClinics,
     updatedLinks,
+    updatedClinicOptions,
+    updatedLinkOptions,
+    updatedHoursCalls,
     updatedInsurersCalls,
+    getIndexNowCalls: () => indexNowCalls,
     getReadInsurersCalls: () => readInsurersCalls,
   };
 }
@@ -503,5 +541,346 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     );
     assert.equal(resGet.status, 504);
     assert.equal(hGet.capturedErrors.length, 1);
+  });
+
+  test("clinic/links/hours 변경이 없을 때 POST /api/internal/clinic-status는 skipIfUnchanged를 전달하고 캐시·IndexNow를 생략한다", async () => {
+    const h = loadHarness({
+      updateClinicResult: false,
+      updateLinksResult: false,
+      updateHoursResult: "unchanged",
+    });
+
+    for (const payload of [
+      { action: "updateClinic", data: { name: "서울본치과의원" } },
+      { action: "updateLinks", data: { kakaoChannel: "https://pf.kakao.com/test" } },
+      { action: "updateHours", data: { schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" } },
+    ]) {
+      const res = await h.POST(
+        new Request("http://localhost/api/internal/clinic-status", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer test-write-token",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }),
+      );
+      assert.equal(res.status, 200);
+      const body = (await res.json()) as { ok: boolean };
+      assert.equal(body.ok, true);
+    }
+
+    assert.deepEqual(JSON.parse(JSON.stringify(h.updatedClinicOptions)), [{ skipIfUnchanged: true }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.updatedLinkOptions)), [{ skipIfUnchanged: true }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.updatedHoursCalls[0]?.options)), { skipIfUnchanged: true });
+    assert.deepEqual(h.revalidatedCaches, []);
+    assert.equal(h.getIndexNowCalls(), 0);
+  });
+
+  test("clinic/links/hours가 변경되면 캐시 재검증과 IndexNow 제출을 실행한다", async () => {
+    const h = loadHarness({
+      updateClinicResult: true,
+      updateLinksResult: true,
+      updateHoursResult: "synced",
+    });
+
+    for (const payload of [
+      { action: "updateClinic", data: { name: "서울본치과의원" } },
+      { action: "updateLinks", data: { kakaoChannel: "https://pf.kakao.com/test" } },
+      { action: "updateHours", data: { schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" } },
+    ]) {
+      const res = await h.POST(
+        new Request("http://localhost/api/internal/clinic-status", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer test-write-token",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        }),
+      );
+      assert.equal(res.status, 200);
+    }
+
+    assert.equal(h.revalidatedCaches.length, 3);
+    assert.equal(h.getIndexNowCalls(), 3);
+  });
+});
+
+describe("site-config-supabase skipIfUnchanged write guard", () => {
+  type StoredRow = { type: string; data: unknown; updated_at: string; updated_by?: string };
+
+  function loadSiteConfigHarness(initialRows: StoredRow[]) {
+    const store = new Map<string, StoredRow>(initialRows.map((row) => [row.type, { ...row }]));
+    const upserts: Array<{ rows: StoredRow[] }> = [];
+    const updates: Array<{ type: string; data: unknown }> = [];
+    const revalidatedTags: string[] = [];
+    let globalConfigSyncCalls = 0;
+
+    const adminMock = {
+      from: (table: string) => {
+        assert.equal(table, "site_config");
+        return {
+          select: () => ({
+            eq: (_col: string, val: string) => ({
+              maybeSingle: async () => ({
+                data: store.has(val) ? { ...store.get(val)! } : null,
+                error: null,
+              }),
+            }),
+            in: async (_col: string, vals: string[]) => ({
+              data: vals.flatMap((v) => (store.has(v) ? [{ ...store.get(v)! }] : [])),
+              error: null,
+            }),
+          }),
+          upsert: (payload: StoredRow | StoredRow[]) => {
+            const rows = Array.isArray(payload) ? payload : [payload];
+            upserts.push({ rows });
+            for (const row of rows) {
+              store.set(row.type, { ...row });
+            }
+            const result = { error: null };
+            return Object.assign(Promise.resolve(result), {
+              select: () => ({
+                maybeSingle: async () => ({ data: { type: rows[0]?.type }, error: null }),
+              }),
+            });
+          },
+          update: (change: { data: unknown; updated_at: string; updated_by: string }) => ({
+            eq: (_col1: string, typeVal: string) => ({
+              eq: (_col2: string, updatedAtVal: string) => ({
+                select: () => ({
+                  maybeSingle: async () => {
+                    const existing = store.get(typeVal);
+                    if (!existing || existing.updated_at !== updatedAtVal) {
+                      return { data: null, error: null };
+                    }
+                    const next: StoredRow = { type: typeVal, ...change };
+                    store.set(typeVal, next);
+                    updates.push({ type: typeVal, data: change.data });
+                    return { data: { type: typeVal }, error: null };
+                  },
+                }),
+              }),
+            }),
+          }),
+        };
+      },
+    };
+
+    const mod = { exports: {} as Record<string, unknown> };
+    runInNewContext(siteConfigSupabaseCode, {
+      module: mod,
+      exports: mod.exports,
+      require: (id: string) => {
+        if (id === "react") return { cache: <T>(fn: T) => fn };
+        if (id === "next/cache") {
+          return {
+            unstable_cache: <T>(fn: T) => fn,
+            revalidateTag: (tag: string) => revalidatedTags.push(tag),
+            unstable_noStore: () => {},
+          };
+        }
+        if (id === "./cache-tags") {
+          return {
+            IMMEDIATE_REVALIDATE_PROFILE: { expire: 0 },
+            safeRevalidateTag: (tag: string) => {
+              revalidatedTags.push(tag);
+              return true;
+            },
+          };
+        }
+        if (id === "./site-config-local") {
+          return {
+            localSiteConfig: () => null,
+            assertLiveSiteConfigWrite: () => {},
+            readSiteConfigSnapshot: () => ({ hours: {} }),
+            siteConfigSource: () => "live",
+          };
+        }
+        if (id === "./date") return { getTodayKST: () => "2026-12-23" };
+        if (id === "./blog-validation") return { siteHoursSchema: { parse: <T>(v: T) => v } };
+        if (id === "./korean-holidays") return { FIXTURE_KOREAN_HOLIDAYS: {} };
+        if (id === "./site-hours-global-config") {
+          return {
+            readGlobalConfigHours: async () => null,
+            syncGlobalConfigHours: async () => {
+              globalConfigSyncCalls += 1;
+              return true;
+            },
+          };
+        }
+        if (id === "./site-hours-storage") {
+          return {
+            HOURS_EXCEPTIONS_TYPE: "hours-exceptions",
+            mergeStoredSiteHours: (r: Record<string, unknown> | undefined, e: { exceptions?: unknown } | undefined) =>
+              e?.exceptions === undefined ? { ...r } : { ...r, exceptions: e.exceptions },
+          };
+        }
+        if (id === "./supabase-admin") return { getSupabaseAdmin: () => adminMock };
+        if (id === "@/components/themes/season-schedules") {
+          return { defaultSiteThemeConfig: () => ({}), normalizeSiteThemeConfig: <T>(v: T) => v };
+        }
+        if (id === "./constants") {
+          return {
+            CLINIC_BASE: { name: "서울본치과의원" },
+            CLINIC_INSURANCE_BASE: {},
+            LINKS: { kakaoChannel: "https://pf.kakao.com/default", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" },
+            HOURS: { schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" },
+            enrichClinicWithContact: <T>(v: T) => v,
+          };
+        }
+        throw new Error(`Unexpected require in site-config-supabase: ${id}`);
+      },
+      process,
+      Date,
+      Math,
+      Number,
+      String,
+      Promise,
+      Error,
+      Object,
+      Array,
+      JSON,
+      console,
+    });
+
+    return {
+      updateSiteClinic: mod.exports.updateSiteClinic as (
+        data: Record<string, unknown>,
+        updatedBy: string,
+        options?: { skipIfUnchanged?: boolean },
+      ) => Promise<boolean>,
+      updateSiteLinks: mod.exports.updateSiteLinks as (
+        data: Record<string, unknown>,
+        updatedBy: string,
+        options?: { skipIfUnchanged?: boolean },
+      ) => Promise<boolean>,
+      updateSiteHours: mod.exports.updateSiteHours as (
+        data: Record<string, unknown>,
+        updatedBy: string,
+        options?: { skipIfUnchanged?: boolean },
+      ) => Promise<string>,
+      upserts,
+      updates,
+      revalidatedTags,
+      getGlobalConfigSyncCalls: () => globalConfigSyncCalls,
+    };
+  }
+
+  test("updateSiteClinic/updateSiteLinks는 skipIfUnchanged=true일 때 동일 데이터(키 순서·undefined 차이 포함) 쓰기를 생략한다", async () => {
+    const h = loadSiteConfigHarness([
+      {
+        type: "clinic",
+        data: { name: "서울본치과의원", phone: "031-988-2875", fax: "031-988-2876" },
+        updated_at: "2026-12-23T00:00:00.000Z",
+      },
+      {
+        type: "links",
+        data: { kakaoChannel: "https://pf.kakao.com/default", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" },
+        updated_at: "2026-12-23T00:00:00.000Z",
+      },
+    ]);
+
+    const clinicChanged = await h.updateSiteClinic(
+      { fax: "031-988-2876", phone: "031-988-2875", name: "서울본치과의원", slogan: undefined },
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+    const linksChanged = await h.updateSiteLinks(
+      { kakaoChannel: "https://pf.kakao.com/default" },
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+
+    assert.equal(clinicChanged, false);
+    assert.equal(linksChanged, false);
+    assert.equal(h.upserts.length, 0);
+    assert.deepEqual(h.revalidatedTags, []);
+
+    // 기본 호출(관리자 수동 저장)은 값이 같아도 강제 재저장·재검증을 수행한다.
+    const forcedClinic = await h.updateSiteClinic(
+      { name: "서울본치과의원", phone: "031-988-2875", fax: "031-988-2876" },
+      "admin@clinic",
+    );
+    assert.equal(forcedClinic, true);
+    assert.equal(h.upserts.length, 1);
+    assert.deepEqual(h.revalidatedTags, ["site-config-clinic"]);
+  });
+
+  test("DB 행이 아직 없으면 기본값과 같더라도 skipIfUnchanged=true에서 최초 저장을 수행한다", async () => {
+    const h = loadSiteConfigHarness([]);
+
+    const changed = await h.updateSiteLinks(
+      { kakaoChannel: "https://pf.kakao.com/default" },
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+    assert.equal(changed, true);
+    assert.equal(h.upserts.length, 1);
+    assert.deepEqual(h.revalidatedTags, ["site-config-links"]);
+  });
+
+  test("updateSiteHours는 skipIfUnchanged=true에서 미변경 시 쓰기·Global Config 동기화를 생략하고, 예외만 바뀌면 예외 행만 저장한다", async () => {
+    const regularHours = {
+      schedule: [{ day: "월", time: "09:30 - 18:30", open: true }],
+      lunchTime: "13:00 - 14:00",
+      closedDays: "일요일",
+      notice: "",
+    };
+    const exceptions = [{ date: "2026-12-25", open: false, time: "", note: "성탄절" }];
+
+    const h = loadSiteConfigHarness([
+      { type: "hours", data: regularHours, updated_at: "2026-12-23T00:00:00.000Z" },
+      { type: "hours-exceptions", data: { exceptions }, updated_at: "2026-12-23T00:00:00.000Z" },
+    ]);
+
+    // 1) 정규시간 + 예외 모두 동일 → no-op
+    const statusSame = await h.updateSiteHours(
+      {
+        ...regularHours,
+        schedule: [{ day: "월", time: "09:30 - 18:30", open: true, note: undefined }],
+        exceptions,
+      },
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+    assert.equal(statusSame, "unchanged");
+    assert.equal(h.upserts.length, 0);
+    assert.equal(h.getGlobalConfigSyncCalls(), 0);
+
+    // 2) 정규시간만 단독 전달(동일) → no-op
+    const statusRegularSame = await h.updateSiteHours(
+      regularHours,
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+    assert.equal(statusRegularSame, "unchanged");
+    assert.equal(h.updates.length, 0);
+    assert.equal(h.getGlobalConfigSyncCalls(), 0);
+
+    // 3) 예외만 변경 → hours-exceptions 행만 1건 upsert + Global Config 동기화
+    const nextExceptions = [...exceptions, { date: "2027-01-01", open: false, time: "", note: "신정" }];
+    const statusExceptionChanged = await h.updateSiteHours(
+      { ...regularHours, exceptions: nextExceptions },
+      "clinic-ops@internal",
+      { skipIfUnchanged: true },
+    );
+    assert.equal(statusExceptionChanged, "synced");
+    assert.equal(h.upserts.length, 1);
+    assert.deepEqual(
+      Array.from(h.upserts[0]?.rows ?? [], (row) => row.type),
+      ["hours-exceptions"],
+    );
+    assert.equal(h.getGlobalConfigSyncCalls(), 1);
+
+    // 4) 기본 호출(관리자 수동 저장)은 값이 같아도 재저장·Global Config 재동기화 수행
+    const statusForced = await h.updateSiteHours(
+      { ...regularHours, exceptions: nextExceptions },
+      "admin@clinic",
+    );
+    assert.equal(statusForced, "synced");
+    assert.equal(h.upserts.length, 2);
+    assert.equal(h.getGlobalConfigSyncCalls(), 2);
   });
 });

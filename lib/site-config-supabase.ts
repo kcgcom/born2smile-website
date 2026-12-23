@@ -290,12 +290,40 @@ async function replaceSiteConfigRow(
   safeRevalidateTag(cacheTag);
 }
 
+export type SiteConfigWriteOptions = {
+  skipIfUnchanged?: boolean;
+};
+
+export type SiteHoursSyncStatus = "synced" | "failed" | "not-configured" | "unchanged";
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function areJsonValuesEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, index) => areJsonValuesEqual(item, b[index]));
+  }
+  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+
+  const keysA = Object.keys(a).filter((key) => a[key] !== undefined);
+  const keysB = Object.keys(b).filter((key) => b[key] !== undefined);
+  if (keysA.length !== keysB.length) return false;
+
+  return keysA.every(
+    (key) => Object.prototype.hasOwnProperty.call(b, key) && areJsonValuesEqual(a[key], b[key]),
+  );
+}
+
 async function upsertSiteConfigRow(
   type: "links" | "clinic" | "schedule",
   merge: (current: Record<string, unknown>) => unknown,
   updatedBy: string,
   cacheTag: string,
-): Promise<void> {
+  options?: SiteConfigWriteOptions,
+): Promise<boolean> {
   assertLiveSiteConfigWrite();
   const admin = getSupabaseAdmin();
   const { data: current, error: readError } = await admin
@@ -305,6 +333,9 @@ async function upsertSiteConfigRow(
     .maybeSingle();
   if (readError) throw readError;
   const merged = merge((current?.data ?? {}) as Record<string, unknown>);
+  if (options?.skipIfUnchanged && current !== null && areJsonValuesEqual(current.data, merged)) {
+    return false;
+  }
   const { error: writeError } = await admin
     .from(TABLE)
     .upsert({
@@ -315,12 +346,14 @@ async function upsertSiteConfigRow(
     }, { onConflict: "type" });
   if (writeError) throw writeError;
   safeRevalidateTag(cacheTag);
+  return true;
 }
 
 export async function updateSiteLinks(
   data: Partial<SiteLinks>,
   updatedBy: string,
-): Promise<void> {
+  options?: SiteConfigWriteOptions,
+): Promise<boolean> {
   return upsertSiteConfigRow(
     "links",
     (current) => ({
@@ -330,13 +363,15 @@ export async function updateSiteLinks(
     }),
     updatedBy,
     CACHE_TAG_LINKS,
+    options,
   );
 }
 
 export async function updateSiteClinic(
   data: Partial<AdminSiteClinic>,
   updatedBy: string,
-): Promise<void> {
+  options?: SiteConfigWriteOptions,
+): Promise<boolean> {
   return upsertSiteConfigRow(
     "clinic",
     (current) => ({
@@ -345,23 +380,52 @@ export async function updateSiteClinic(
     }),
     updatedBy,
     CACHE_TAG_CLINIC,
+    options,
   );
 }
 
 export async function updateSiteHours(
   data: Partial<SiteHours>,
   updatedBy: string,
-): Promise<"synced" | "failed" | "not-configured"> {
+  options?: SiteConfigWriteOptions,
+): Promise<SiteHoursSyncStatus> {
   assertLiveSiteConfigWrite();
   const admin = getSupabaseAdmin();
   const { exceptions, ...regularHours } = data;
   if (exceptions !== undefined) {
+    const hasRegularHours = Object.keys(regularHours).length > 0;
     const metadata = { updated_at: new Date().toISOString(), updated_by: updatedBy };
     const exceptionRow = { type: HOURS_EXCEPTIONS_TYPE, data: { exceptions }, ...metadata };
-    const rows = Object.keys(regularHours).length
-      ? [{ type: "hours", data: regularHours, ...metadata }, exceptionRow]
-      : [exceptionRow];
-    const { error } = await admin.from(TABLE).upsert(rows, { onConflict: "type" });
+
+    let rowsToUpsert: Array<{ type: string; data: unknown; updated_at: string; updated_by: string }>;
+    if (options?.skipIfUnchanged) {
+      const targetTypes = hasRegularHours ? ["hours", HOURS_EXCEPTIONS_TYPE] : [HOURS_EXCEPTIONS_TYPE];
+      const { data: existingRows, error: readError } = await admin
+        .from(TABLE)
+        .select("type, data")
+        .in("type", targetTypes);
+      if (readError) throw readError;
+
+      const existingRegular = existingRows?.find((row) => row.type === "hours") ?? null;
+      const existingExceptions = existingRows?.find((row) => row.type === HOURS_EXCEPTIONS_TYPE) ?? null;
+
+      rowsToUpsert = [];
+      if (hasRegularHours && (!existingRegular || !areJsonValuesEqual(existingRegular.data, regularHours))) {
+        rowsToUpsert.push({ type: "hours", data: regularHours, ...metadata });
+      }
+      if (!existingExceptions || !areJsonValuesEqual(existingExceptions.data, { exceptions })) {
+        rowsToUpsert.push(exceptionRow);
+      }
+      if (rowsToUpsert.length === 0) {
+        return "unchanged";
+      }
+    } else {
+      rowsToUpsert = hasRegularHours
+        ? [{ type: "hours", data: regularHours, ...metadata }, exceptionRow]
+        : [exceptionRow];
+    }
+
+    const { error } = await admin.from(TABLE).upsert(rowsToUpsert, { onConflict: "type" });
     if (error) throw error;
     return syncSavedSiteHours();
   }
@@ -374,9 +438,14 @@ export async function updateSiteHours(
       .maybeSingle();
     if (readError) throw readError;
 
+    const mergedRegular = { ...(current?.data ?? {}), ...regularHours };
+    if (options?.skipIfUnchanged && current !== null && areJsonValuesEqual(current.data, mergedRegular)) {
+      return "unchanged";
+    }
+
     const previousTime = current ? Date.parse(current.updated_at) : 0;
     const change = {
-      data: { ...(current?.data ?? {}), ...regularHours },
+      data: mergedRegular,
       updated_at: new Date(Math.max(Date.now(), previousTime + 1)).toISOString(),
       updated_by: updatedBy,
     };
@@ -434,7 +503,7 @@ export async function updateSiteSchedule(
   data: SiteSchedule,
   updatedBy: string,
 ): Promise<void> {
-  return upsertSiteConfigRow(
+  await upsertSiteConfigRow(
     "schedule",
     (current) => ({ ...current, ...data }),
     updatedBy,
