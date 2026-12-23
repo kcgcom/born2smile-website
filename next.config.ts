@@ -111,6 +111,11 @@ const nextConfig: NextConfig = {
         destination: "/admin/operations/settings",
         permanent: false,
       },
+      {
+        source: "/blog/prosthetics/denture-adjustment-guide",
+        destination: "/blog/prosthetics/denture-care-tips",
+        permanent: true,
+      },
     ];
   },
   experimental: {
