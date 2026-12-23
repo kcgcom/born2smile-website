@@ -86,7 +86,7 @@ export default async function FirstVisitPage() {
             <p className="text-xs font-semibold tracking-widest text-[var(--color-gold-text)] uppercase md:text-sm">
               First Visit Guide
             </p>
-            <h1 className="font-headline flex items-center gap-2 text-2xl font-bold leading-tight text-[var(--foreground)] md:justify-center md:text-4xl">
+            <h1 className="font-headline flex items-center gap-2 text-2xl font-bold leading-tight text-[var(--foreground)] break-keep md:justify-center md:text-4xl">
               <ShieldCheck
                 aria-hidden="true"
                 className="h-6 w-6 shrink-0 text-[var(--color-primary)] md:h-8 md:w-8"
@@ -113,7 +113,7 @@ export default async function FirstVisitPage() {
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
                       {badge}
                     </span>
                   </div>
@@ -132,22 +132,22 @@ export default async function FirstVisitPage() {
           </div>
 
           <div className="grid gap-4 md:grid-cols-12">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:col-span-7">
-              <h2 className="mb-3 text-base font-bold text-[var(--foreground)]">진료시간 안내</h2>
-              <ClinicHoursCard hours={hours} showHeading={false} />
-            </div>
+            <ClinicHoursCard hours={hours} className="md:col-span-7" />
 
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/[0.04] p-5 md:col-span-5">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/[0.04] p-5 md:col-span-5">
               <div>
                 <h2 className="text-base font-bold text-[var(--foreground)]">빠른 안내</h2>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] break-keep">
+                <p className="mt-1.5 text-sm font-medium leading-relaxed text-[var(--foreground)] break-keep">
                   {clinic.address}
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] break-keep">
+                  내원 전 위치·주차 정보와 전화 문의를 바로 확인하실 수 있습니다.
                 </p>
               </div>
               <div className="grid gap-2">
                 <Link
                   href="/map"
-                  className="inline-flex items-center justify-between rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-primary-dark)]"
+                  className="inline-flex items-center justify-between rounded-xl bg-[var(--color-primary)] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--color-primary-dark)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -157,7 +157,7 @@ export default async function FirstVisitPage() {
                 </Link>
                 <a
                   href={clinic.phoneHref}
-                  className="inline-flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-slate-50"
+                  className="inline-flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-semibold text-[var(--foreground)] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                 >
                   <span className="inline-flex items-center gap-2">
                     <Phone className="h-4 w-4 text-[var(--color-primary)]" aria-hidden="true" />
