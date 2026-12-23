@@ -93,8 +93,8 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showD
       {loading && <p role="status" className="mt-3 text-sm">검토 대기 목록을 불러오는 중…</p>}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
       {data && !error && (
-        <div className={showDrafts ? "mt-4 grid gap-6 sm:grid-cols-2" : "mt-4"}>
-          {showDrafts && <section>
+        <div className={showDrafts || data.drafts.length > 0 ? "mt-4 grid gap-6 sm:grid-cols-2" : "mt-4"}>
+          {(showDrafts || data.drafts.length > 0) && <section>
             <h2 className="text-base font-bold">발행 요청</h2>
             {data.drafts.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 원고가 없습니다.</p>}
             <ul className="mt-2 space-y-2">
@@ -102,7 +102,7 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showD
             </ul>
           </section>}
           <section className="space-y-3">
-            {showDrafts && <h2 className="text-base font-bold">공개·예약 글 수정안</h2>}
+            {(showDrafts || data.drafts.length > 0) && <h2 className="text-base font-bold">공개·예약 글 수정안</h2>}
             {revisions.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 수정안이 없습니다.</p>}
             {revisions.length > 0 && canApply && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">

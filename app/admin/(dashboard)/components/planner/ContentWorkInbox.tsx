@@ -68,12 +68,8 @@ export function ContentWorkInbox() {
   );
   const reviewQueueLoaded = Boolean(ownerWorkspace && !publicationReview.error && publicationReview.data);
   const blockedCount = hasTasks ? items.filter(item => needsWorkAttention(item, "blocked")).length : 0;
-  const focusLinks = [
-    { label: "검토할 수정안", href: `${ADMIN_HOME.content}?stage=review#pending-revisions`, count: publicationReview.error ? undefined : publicationReview.data?.revisions?.length, loading: publicationReview.loading },
-    { label: "승인할 제안", href: `${ADMIN_HOME.content}?attention=approval`, count: hasTasks ? items.filter(item => needsWorkAttention(item, "approval")).length : undefined, loading: tasks.loading },
-    { label: "진행 중인 작업", href: `${ADMIN_HOME.content}?stage=working`, count: hasTasks ? items.filter(item => workStage(item) === "working").length : undefined, loading: tasks.loading },
-  ];
   const requestedItem = opportunity ? items.find(item => item.opportunityKey === opportunity) : null;
+  const showPlannerSection = tasks.loading || Boolean(tasks.error) || items.length > 0 || Boolean(opportunity) || Boolean(attention) || Boolean(stageParam);
   const hasProposals = items.some(item => workStage(item) === "proposals");
   const hasPendingReviews = (ownerWorkspace && (publicationReview.data?.revisions?.length ?? 0) > 0)
     || items.some(item => workStage(item) === "review");
@@ -170,28 +166,6 @@ export function ContentWorkInbox() {
         onSubmit={createTask}
       />
     )}
-    {ownerWorkspace && <nav aria-label="우선 확인할 콘텐츠 작업" className="flex flex-wrap gap-1.5">
-      {focusLinks.map(({ label, href, count, loading }) => {
-        const isActive =
-          (label === "승인할 제안" && attention?.id === "approval") ||
-          (label === "검토할 수정안" && !attention && stage === "review") ||
-          (label === "진행 중인 작업" && !attention && stage === "working");
-        return (
-          <a
-            key={href}
-            href={href}
-            className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-8 ${
-              isActive
-                ? "border-blue-700 bg-blue-50 font-semibold text-blue-800"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-            }`}
-          >
-            <span>{label}</span>
-            <span className="font-bold tabular-nums">{count === undefined ? (loading ? "확인 중" : "조회 불가") : `${count}건`}</span>
-          </a>
-        );
-      })}
-    </nav>}
     {ownerWorkspace && blockedCount > 0 && attention?.id !== "blocked" && (
       <AdminNotice tone="warning">
         진행이 막힌 작업이 {blockedCount}건 있습니다.{" "}
@@ -200,56 +174,58 @@ export function ContentWorkInbox() {
     )}
     {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
     {(error || deleteError) && <AdminNotice tone="error">작업 처리 실패: {error ?? deleteError}</AdminNotice>}
-    <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-      {WORK_STAGES.map(entry => {
-        const selected = !attention && stage === entry.id;
-        const count = hasTasks ? items.filter(item => workStage(item) === entry.id).length : "—";
-        return <button key={entry.id} type="button" aria-pressed={selected} onClick={() => updateQuery({ stage: entry.id, attention: "" })} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm ${selected ? "border-blue-700 bg-blue-50 font-semibold text-blue-800" : "border-slate-200 bg-white text-slate-700"}`}>{entry.label} <span className="ml-1 inline-block min-w-4 font-bold tabular-nums">{count}</span></button>;
-      })}
-      <button
-        type="button"
-        aria-pressed={!attention && stage === "archive"}
-        onClick={() => updateQuery({ stage: !attention && stage === "archive" ? "proposals" : "archive", attention: "" })}
-        className={`col-span-2 min-h-11 rounded-xl border px-3 py-2.5 text-sm sm:col-span-1 ${
-          !attention && stage === "archive"
-            ? "border-blue-700 bg-blue-50 font-semibold text-blue-800"
-            : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-        }`}
-      >
-        제외한 작업 <span className="ml-1 inline-block min-w-4 font-bold tabular-nums">{hasTasks ? items.filter(item => item.status === "dismissed").length : "—"}</span>
-      </button>
-    </div>
-    {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => setQuery(event.target.value)} onBlur={event => flushQuery(event.currentTarget.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
-      <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-40"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
-    </div>
-    {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
-    {tasks.loading ? <AdminLoadingSkeleton variant="work-card" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>
-      {ownerWorkspace && !attention && stage === "review" && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} />}
-      {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다.</AdminNotice>}
-      {filtered.length ? <ul aria-label="콘텐츠 작업 목록" className="space-y-3">{filtered.map(item => {
-        const anchor = `work-item-${item.id}`;
-        const itemResult = workResult(item);
-        const revisionPending = itemResult.revisionId
-          ? (!reviewQueueLoaded || pendingRevisionIds.has(itemResult.revisionId))
-          : false;
-        return (
-          <li key={item.id} id={anchor}>
-            <WorkItem
-              item={item}
-              highlighted={item.opportunityKey === opportunity}
-              busy={Boolean(saving)}
-              canDelete={ownerWorkspace}
-              revisionPending={revisionPending}
-              reviewQueueLoaded={reviewQueueLoaded}
-              onUpdate={changes => update(item, changes)}
-              onDelete={() => removeTask(item)}
-              returnTo={ownerWorkspace ? `${listHref}#${anchor}` : undefined}
-            />
-          </li>
-        );
-      })}</ul> : <AdminSurface tone="white" className="rounded-2xl p-6 text-sm text-slate-600">{attention || query || type !== "all" ? "조건에 맞는 작업이 없습니다." : "이 상태의 작업이 없습니다."}</AdminSurface>}
+    {ownerWorkspace && !attention && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} />}
+    {showPlannerSection && <>
+      <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {WORK_STAGES.map(entry => {
+          const selected = !attention && stage === entry.id;
+          const count = hasTasks ? items.filter(item => workStage(item) === entry.id).length : "—";
+          return <button key={entry.id} type="button" aria-pressed={selected} onClick={() => updateQuery({ stage: entry.id, attention: "" })} className={`min-h-11 rounded-xl border px-3 py-2.5 text-sm ${selected ? "border-blue-700 bg-blue-50 font-semibold text-blue-800" : "border-slate-200 bg-white text-slate-700"}`}>{entry.label} <span className="ml-1 inline-block min-w-4 font-bold tabular-nums">{count}</span></button>;
+        })}
+        <button
+          type="button"
+          aria-pressed={!attention && stage === "archive"}
+          onClick={() => updateQuery({ stage: !attention && stage === "archive" ? "proposals" : "archive", attention: "" })}
+          className={`col-span-2 min-h-11 rounded-xl border px-3 py-2.5 text-sm sm:col-span-1 ${
+            !attention && stage === "archive"
+              ? "border-blue-700 bg-blue-50 font-semibold text-blue-800"
+              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+          }`}
+        >
+          제외한 작업 <span className="ml-1 inline-block min-w-4 font-bold tabular-nums">{hasTasks ? items.filter(item => item.status === "dismissed").length : "—"}</span>
+        </button>
+      </div>
+      {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => setQuery(event.target.value)} onBlur={event => flushQuery(event.currentTarget.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
+        <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-40"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+      </div>
+      {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
+      {tasks.loading ? <AdminLoadingSkeleton variant="work-card" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>
+        {opportunity && !items.some(item => item.opportunityKey === opportunity) && <AdminNotice tone="info">해당 제안이 작업함에 없습니다.</AdminNotice>}
+        {filtered.length ? <ul aria-label="콘텐츠 작업 목록" className="space-y-3">{filtered.map(item => {
+          const anchor = `work-item-${item.id}`;
+          const itemResult = workResult(item);
+          const revisionPending = itemResult.revisionId
+            ? (!reviewQueueLoaded || pendingRevisionIds.has(itemResult.revisionId))
+            : false;
+          return (
+            <li key={item.id} id={anchor}>
+              <WorkItem
+                item={item}
+                highlighted={item.opportunityKey === opportunity}
+                busy={Boolean(saving)}
+                canDelete={ownerWorkspace}
+                revisionPending={revisionPending}
+                reviewQueueLoaded={reviewQueueLoaded}
+                onUpdate={changes => update(item, changes)}
+                onDelete={() => removeTask(item)}
+                returnTo={ownerWorkspace ? `${listHref}#${anchor}` : undefined}
+              />
+            </li>
+          );
+        })}</ul> : <AdminSurface tone="white" className="rounded-2xl p-6 text-sm text-slate-600">{attention || query || type !== "all" ? "조건에 맞는 작업이 없습니다." : "이 상태의 작업이 없습니다."}</AdminSurface>}
+      </>}
     </>}
   </div>;
 }
