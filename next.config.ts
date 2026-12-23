@@ -144,6 +144,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/first-visit",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
     ];
   },
 };

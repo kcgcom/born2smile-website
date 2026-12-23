@@ -10,7 +10,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { BASE_URL } from "@/lib/constants";
-import { getBreadcrumbJsonLd, serializeJsonLd } from "@/lib/jsonld";
 import { getSiteClinic, getSiteHours } from "@/lib/site-config-supabase";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
@@ -18,12 +17,11 @@ import { ClinicHoursCard } from "@/components/clinic-status/ClinicHoursCard";
 export async function generateMetadata(): Promise<Metadata> {
   const clinic = await getSiteClinic();
   const title = `처음 오시는 분 안내 | ${clinic.name}`;
-  const description = `${clinic.name} 초진·예약 내원 전 확인 사항입니다. 신분증 지참, 복용 약물 확인, 예상 소요시간 및 오시는 길을 안내합니다.`;
+  const description = `${clinic.name} 초진·예약 내원 전 확인 사항입니다. 신분증 지참, 복용 약물 확인, 진행 순서 및 오시는 길을 안내합니다.`;
   return {
     title: { absolute: title },
     description,
-    robots: { index: false, follow: true },
-    alternates: { canonical: `${BASE_URL}/first-visit` },
+    robots: { index: false, follow: false },
     openGraph: {
       title,
       description,
@@ -55,41 +53,32 @@ const CHECKLIST_ITEMS = [
     badge: "필수 준비물",
     title: "신분증 또는 모바일 건강보험증",
     description:
-      "건강보험 본인확인 의무화 제도에 따라 건강보험 진료를 위해 실물 신분증(주민등록증·운전면허증·여권)이나 모바일 신분증·건강보험증 QR을 지참해 주세요.",
-    note: "미성년자·응급환자 등 법령상 예외 대상은 제외됩니다.",
+      "건강보험 진료를 위해 실물 신분증(주민등록증·운전면허증·여권)이나 모바일 신분증·건강보험증 QR을 지참해 주세요. (사진·사본은 사용할 수 없습니다.)",
+    note: "만 19세 미만 미성년자 등은 신분증 확인 대상에서 제외됩니다.",
   },
   {
     icon: Pill,
     badge: "안전한 진료",
     title: "복용 중인 약 · 전신질환 확인",
     description:
-      "혈전용해제(아스피린·와파린 등), 골다공증 약·주사, 혈압·당뇨약, 약물 알레르기가 있다면 복용약 이름이나 처방전 사진을 준비해 주세요.",
-    note: "발치·임플란트·잇몸치료 시 출혈 및 회복 안전을 위해 꼭 필요합니다.",
+      "항혈전제(아스피린·와파린 등 피 묽게 하는 약), 골다공증 약·주사, 혈압·당뇨약, 약물 알레르기가 있다면 약 이름이나 약봉투·처방전 사진을 찍어 오시면 확인이 빠릅니다.",
+    note: "안전한 진료를 위해 꼭 필요하며, 드시는 약은 임의로 중단하지 마세요.",
   },
   {
     icon: Clock,
-    badge: "소요 시간",
-    title: "초진 검진 및 상담 약 30~50분",
+    badge: "진행 안내",
+    title: "초진 검진 및 치료 계획 상담",
     description:
-      "접수 및 문진표 작성, 파노라마·필요 시 3D CT 촬영, 구강검진과 원장님 치료 계획 상담이 순서대로 진행됩니다.",
-    note: "예약 시간 5~10분 전 도착하시면 더욱 여유롭게 안내받으실 수 있습니다.",
+      "접수 및 문진표 작성 후 치과 X-ray(파노라마)·필요 시 3D CT 촬영, 구강검진과 원장님 상담이 순서대로 진행됩니다.",
+    note: "문진표 작성을 위해 예약 시간 5~10분 전 도착을 권장하며, 당일 진료 상황에 따라 소요 시간은 달라질 수 있습니다.",
   },
 ];
 
 export default async function FirstVisitPage() {
   const [clinic, hours] = await Promise.all([getSiteClinic(), getSiteHours()]);
-  const breadcrumbJsonLd = getBreadcrumbJsonLd([
-    { name: "홈", href: "/" },
-    { name: "문의·예약", href: "/contact" },
-    { name: "처음 오시는 분 안내", href: "/first-visit" },
-  ]);
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
-      />
       <section className="bg-gradient-to-b from-blue-50 to-white pt-22 pb-6 md:pt-28 md:pb-10">
         <div className="container-narrow px-4 md:px-6 lg:px-8">
           <EmergencyNoticeBanner />
