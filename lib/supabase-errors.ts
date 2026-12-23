@@ -22,8 +22,11 @@ export function isNoRowsError(error: SupabaseErrorLike | null | undefined): bool
 }
 
 /** Supabase 요청 타임아웃 오류(code: TIMEOUT 또는 TimeoutError) 여부를 반환한다. */
-export function isSupabaseTimeoutError(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as SupabaseErrorLike;
-  return candidate.code === "TIMEOUT" || candidate.name === "TimeoutError";
+export function isSupabaseTimeoutError(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== "object" || depth > 3) return false;
+  const candidate = error as SupabaseErrorLike & { cause?: unknown };
+  if (candidate.code === "TIMEOUT" || candidate.name === "TimeoutError") {
+    return true;
+  }
+  return candidate.cause !== undefined && isSupabaseTimeoutError(candidate.cause, depth + 1);
 }

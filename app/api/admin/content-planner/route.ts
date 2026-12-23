@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { verifyAdminRequest, unauthorizedResponse } from "../_lib/auth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 import { createPlannerItemSchema, mapPlannerRow } from "@/lib/content-planner";
 
 const HEADERS = { "Cache-Control": "private, no-store", Vary: "Authorization" } as const;
@@ -21,9 +22,15 @@ export async function GET(request: NextRequest) {
     return Response.json({ data: items }, { headers: HEADERS });
   } catch (error) {
     Sentry.captureException(error);
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "API_ERROR", message: "작업함 목록을 불러올 수 없습니다" },
-      { status: 500, headers: HEADERS },
+      {
+        error: isTimeout ? "GATEWAY_TIMEOUT" : "API_ERROR",
+        message: isTimeout
+          ? "작업함 목록 조회가 시간 초과되었습니다. 잠시 후 다시 시도해 주세요."
+          : "작업함 목록을 불러올 수 없습니다",
+      },
+      { status: isTimeout ? 504 : 500, headers: HEADERS },
     );
   }
 }
@@ -72,9 +79,15 @@ export async function POST(request: NextRequest) {
     return Response.json({ data: mapPlannerRow(data) }, { status: 201, headers: HEADERS });
   } catch (error) {
     Sentry.captureException(error);
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "API_ERROR", message: "새 작업을 추가할 수 없습니다." },
-      { status: 500, headers: HEADERS },
+      {
+        error: isTimeout ? "GATEWAY_TIMEOUT" : "API_ERROR",
+        message: isTimeout
+          ? "작업 추가가 시간 초과되었습니다. 잠시 후 다시 시도해 주세요."
+          : "새 작업을 추가할 수 없습니다.",
+      },
+      { status: isTimeout ? 504 : 500, headers: HEADERS },
     );
   }
 }

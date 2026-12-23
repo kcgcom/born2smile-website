@@ -140,6 +140,14 @@ test("fetchSupabaseWithTimeout does not retry when caller signal is aborted", as
 test("isSupabaseTimeoutError detects TIMEOUT code and TimeoutError", () => {
   assert.equal(isSupabaseTimeoutError({ code: "TIMEOUT", message: "Request timed out" }), true);
   assert.equal(isSupabaseTimeoutError(new DOMException("Timed out", "TimeoutError")), true);
+  assert.equal(
+    isSupabaseTimeoutError(
+      new Error("Site config clinic read failed", {
+        cause: { code: "TIMEOUT", message: "Request timed out" },
+      }),
+    ),
+    true,
+  );
   assert.equal(isSupabaseTimeoutError({ code: "PGRST116", message: "No rows" }), false);
   assert.equal(isSupabaseTimeoutError(new Error("Other error")), false);
   assert.equal(isSupabaseTimeoutError(null), false);

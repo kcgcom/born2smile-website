@@ -23,14 +23,13 @@ import { getSyncedKoreanHolidays } from "@/lib/korean-holidays-sync";
 import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
 import { HOURS_EXCEPTIONS_TYPE } from "@/lib/site-hours-storage";
 import {
-  getSiteClinicDraft,
-  getSiteHours,
-  getSiteLinksDraft,
+  getSiteConfigDraftBundle,
   updateSiteClinic,
   updateSiteHours,
   updateSiteLinks,
 } from "@/lib/site-config-supabase";
 import { SiteGlobalConfigWriteError } from "@/lib/site-global-config";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -59,41 +58,47 @@ function authorizeInternal(request: Request, write = false): Response | null {
   return null;
 }
 
+async function loadClinicStatusSnapshot() {
+  const [bundle, emergencyNotice] = await Promise.all([
+    getSiteConfigDraftBundle(),
+    readEmergencyNotice().catch((err) => {
+      Sentry.captureException(err);
+      return null;
+    }),
+  ]);
+
+  let holidays = bundle.holidays.holidays;
+  if (Object.keys(holidays).length === 0) {
+    const bootstrapped = await getSyncedKoreanHolidays().catch((err) => {
+      Sentry.captureException(err);
+      return null;
+    });
+    holidays = bootstrapped?.holidays ?? {};
+  }
+
+  return {
+    updatedAt: new Date().toISOString(),
+    hours: bundle.hours,
+    emergencyNotice,
+    clinic: bundle.clinic,
+    links: bundle.links,
+    holidays,
+  };
+}
+
 export async function GET(request: Request) {
   const authError = authorizeInternal(request, false);
   if (authError) return authError;
 
   try {
-    const [hours, emergencyNotice, clinic, links, holidayResult] = await Promise.all([
-      getSiteHours(),
-      readEmergencyNotice().catch((err) => {
-        Sentry.captureException(err);
-        return null;
-      }),
-      getSiteClinicDraft(),
-      getSiteLinksDraft(),
-      getSyncedKoreanHolidays().catch((err) => {
-        Sentry.captureException(err);
-        return null;
-      }),
-    ]);
-
-    return Response.json(
-      {
-        updatedAt: new Date().toISOString(),
-        hours,
-        emergencyNotice,
-        clinic,
-        links,
-        holidays: holidayResult?.holidays ?? {},
-      },
-      { headers: NO_STORE_HEADERS },
-    );
+    const snapshot = await loadClinicStatusSnapshot();
+    return Response.json(snapshot, { headers: NO_STORE_HEADERS });
   } catch (error) {
     Sentry.captureException(error);
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "Failed to load clinic status" },
-      { status: 500, headers: NO_STORE_HEADERS },
+      { error: isTimeout ? "Upstream database timeout" : "Failed to load clinic status" },
+      { status: isTimeout ? 504 : 500, headers: NO_STORE_HEADERS },
     );
   }
 }
@@ -177,29 +182,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const [hours, emergencyNotice, clinic, links, holidayResult] = await Promise.all([
-      getSiteHours(),
-      readEmergencyNotice().catch((err) => {
-        Sentry.captureException(err);
-        return null;
-      }),
-      getSiteClinicDraft(),
-      getSiteLinksDraft(),
-      getSyncedKoreanHolidays().catch((err) => {
-        Sentry.captureException(err);
-        return null;
-      }),
-    ]);
+    const snapshot = await loadClinicStatusSnapshot();
 
     return Response.json(
       {
         ok: true,
-        updatedAt: new Date().toISOString(),
-        hours,
-        emergencyNotice,
-        clinic,
-        links,
-        holidays: holidayResult?.holidays ?? {},
+        ...snapshot,
       },
       { headers: NO_STORE_HEADERS },
     );
@@ -215,9 +203,10 @@ export async function POST(request: Request) {
         { status: 429, headers },
       );
     }
+    const isTimeout = isSupabaseTimeoutError(error);
     return Response.json(
-      { error: "Failed to update clinic status" },
-      { status: 500, headers: NO_STORE_HEADERS },
+      { error: isTimeout ? "Upstream database timeout" : "Failed to update clinic status" },
+      { status: isTimeout ? 504 : 500, headers: NO_STORE_HEADERS },
     );
   }
 }

@@ -4,6 +4,7 @@ import {
   runIndexingMonitor,
   shouldAlertRunFailures,
 } from "@/lib/admin-indexing-monitor";
+import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 
 export const maxDuration = 300;
 
@@ -36,10 +37,15 @@ export async function GET(request: Request) {
     Sentry.captureException(error, {
       tags: { job: "indexing-monitor", reason: "run-failed" },
     });
-    const message = error instanceof Error ? error.message : "색인 상태 검사에 실패했습니다";
+    const isTimeout = isSupabaseTimeoutError(error);
+    const message = isTimeout
+      ? "데이터베이스 응답 시간 초과로 색인 상태 검사에 실패했습니다"
+      : error instanceof Error
+        ? error.message
+        : "색인 상태 검사에 실패했습니다";
     return Response.json(
-      { error: "INDEXING_MONITOR_FAILED", message },
-      { status: 500 },
+      { error: isTimeout ? "GATEWAY_TIMEOUT" : "INDEXING_MONITOR_FAILED", message },
+      { status: isTimeout ? 504 : 500 },
     );
   }
 }

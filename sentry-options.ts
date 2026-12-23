@@ -1,15 +1,23 @@
 import type { ErrorEvent, EventHint } from "@sentry/nextjs";
 
 const API_ROUTE_TRANSACTION_PATTERN = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) \/api\//;
+const API_ROUTE_FRAME_PATTERN = /(?:^|\/)(app\/api\/.+?\/route)(?:\.[cm]?[jt]sx?)?$/;
 
 interface SupabaseLikeError {
   code?: string;
   message: string;
+  fromCause?: boolean;
 }
 
-function extractSupabaseLikeError(candidate: unknown): SupabaseLikeError | null {
-  if (!candidate || typeof candidate !== "object" || candidate instanceof Error) {
+function extractSupabaseLikeError(candidate: unknown, depth = 0): SupabaseLikeError | null {
+  if (!candidate || typeof candidate !== "object" || depth > 3) {
     return null;
+  }
+
+  if (candidate instanceof Error) {
+    const cause = "cause" in candidate ? (candidate as Error & { cause?: unknown }).cause : undefined;
+    const fromCause = extractSupabaseLikeError(cause, depth + 1);
+    return fromCause ? { ...fromCause, fromCause: true } : null;
   }
 
   const record = candidate as Record<string, unknown>;
@@ -29,6 +37,29 @@ function extractSupabaseLikeError(candidate: unknown): SupabaseLikeError | null 
     code: code || undefined,
     message: record.message.trim(),
   };
+}
+
+function extractApiRouteFromStacktrace(event: ErrorEvent): string | null {
+  const frames = event.exception?.values?.[0]?.stacktrace?.frames;
+  if (!frames?.length) return null;
+
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    const frame = frames[index];
+    if (frame.in_app === false) continue;
+
+    for (const raw of [frame.module, frame.filename, frame.abs_path]) {
+      if (typeof raw !== "string" || !raw) continue;
+      const normalized = raw.replaceAll("\\", "/");
+      const match = normalized.match(API_ROUTE_FRAME_PATTERN);
+      if (match) {
+        const routePath = `/${match[1].replace(/^app\//, "").replace(/\/route$/, "")}`;
+        const method = event.request?.method?.trim().toUpperCase();
+        return method ? `${method} ${routePath}` : routePath;
+      }
+    }
+  }
+
+  return null;
 }
 
 export function isSentryEnabled(options?: {
@@ -65,10 +96,18 @@ export function prepareSentryErrorEvent(event: ErrorEvent, hint?: EventHint): Er
     const primaryException = event.exception?.values?.[0];
 
     if (primaryException && (primaryException.mechanism?.synthetic || primaryException.type === "Error")) {
-      primaryException.type = isTimeout ? "SupabaseTimeoutError" : "SupabaseError";
-      primaryException.value = supabaseError.code
+      const formattedSupabaseMessage = supabaseError.code
         ? `[${supabaseError.code}] ${supabaseError.message}`
         : supabaseError.message;
+      const existingValue = primaryException.value?.trim();
+
+      primaryException.type = isTimeout ? "SupabaseTimeoutError" : "SupabaseError";
+      primaryException.value = supabaseError.fromCause && existingValue && !existingValue.includes(formattedSupabaseMessage)
+        ? `${existingValue} (${formattedSupabaseMessage})`
+        : formattedSupabaseMessage;
+      if (primaryException.mechanism?.synthetic) {
+        delete primaryException.mechanism.synthetic;
+      }
     }
 
     if (supabaseError.code) {
@@ -80,8 +119,15 @@ export function prepareSentryErrorEvent(event: ErrorEvent, hint?: EventHint): Er
   }
 
   const transaction = event.transaction?.trim();
-  if (!event.fingerprint?.length && transaction && API_ROUTE_TRANSACTION_PATTERN.test(transaction)) {
-    event.fingerprint = ["{{ default }}", transaction];
+  if (!event.fingerprint?.length) {
+    if (transaction && API_ROUTE_TRANSACTION_PATTERN.test(transaction)) {
+      event.fingerprint = ["{{ default }}", transaction];
+    } else {
+      const fallbackApiRoute = extractApiRouteFromStacktrace(event);
+      if (fallbackApiRoute) {
+        event.fingerprint = ["{{ default }}", fallbackApiRoute];
+      }
+    }
   }
 
   return event;

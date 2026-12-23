@@ -190,21 +190,46 @@ export type SiteSchedule = {
   publishDays: number[]; // 0=일, 1=월, ..., 6=토
 };
 
+export type SiteConfigDraftBundle = {
+  links: SiteLinks;
+  clinic: AdminSiteClinic;
+  hours: SiteHours;
+  holidays: SiteHolidays;
+};
+
 // =============================================================
 // Read Functions
 // =============================================================
 
-async function readSiteConfigLive() {
+async function readSiteConfigRowsLive() {
   const { data, error } = await getSupabaseAdmin()
     .from(TABLE)
     .select("type, data")
     .in("type", ["links", "clinic", "hours", HOURS_EXCEPTIONS_TYPE, "holidays"]);
-  if (error) throw new Error("Site config read failed");
+  if (error) throw new Error("Site config read failed", { cause: error });
 
-  const rows = Object.fromEntries(data.map((row) => [row.type, row.data]));
+  return Object.fromEntries(data.map((row) => [row.type, row.data]));
+}
+
+async function readSiteConfigLive() {
+  const rows = await readSiteConfigRowsLive();
   return {
     links: { ...LINKS, ...pickSiteLinks(rows.links) },
     clinic: { ...CLINIC_BASE, ...pickPublicSiteClinic(rows.clinic as Record<string, unknown> | undefined) },
+    hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
+    holidays: pickSiteHolidays(rows.holidays as Record<string, unknown> | undefined),
+  };
+}
+
+async function readSiteConfigDraftBundleLive(): Promise<SiteConfigDraftBundle> {
+  const rows = await readSiteConfigRowsLive();
+  return {
+    links: { ...LINKS, ...pickSiteLinks(rows.links) },
+    clinic: {
+      ...CLINIC_BASE,
+      ...CLINIC_INSURANCE_BASE,
+      ...pickAdminSiteClinic(rows.clinic as Record<string, unknown> | undefined),
+    },
     hours: { ...defaultSiteHours(), ...mergeStoredSiteHours(rows.hours, rows[HOURS_EXCEPTIONS_TYPE]) },
     holidays: pickSiteHolidays(rows.holidays as Record<string, unknown> | undefined),
   };
@@ -216,7 +241,7 @@ async function readSiteClinicDraftLive(): Promise<AdminSiteClinic> {
     .select("data")
     .eq("type", "clinic")
     .maybeSingle();
-  if (error) throw new Error("Site config clinic read failed");
+  if (error) throw new Error("Site config clinic read failed", { cause: error });
 
   return {
     ...CLINIC_BASE,
@@ -235,8 +260,27 @@ const getPublicSiteConfigLive = cache(unstable_cache(
 // Write Functions
 // =============================================================
 
+async function replaceSiteConfigRow(
+  type: "holidays" | typeof INSURANCE_INSURERS_TYPE,
+  data: unknown,
+  updatedBy: string,
+  cacheTag: string,
+): Promise<void> {
+  assertLiveSiteConfigWrite();
+  const { error: writeError } = await getSupabaseAdmin()
+    .from(TABLE)
+    .upsert({
+      type,
+      data,
+      updated_at: new Date().toISOString(),
+      updated_by: updatedBy,
+    }, { onConflict: "type" });
+  if (writeError) throw writeError;
+  safeRevalidateTag(cacheTag);
+}
+
 async function upsertSiteConfigRow(
-  type: "links" | "clinic" | "schedule" | "holidays" | typeof INSURANCE_INSURERS_TYPE,
+  type: "links" | "clinic" | "schedule",
   merge: (current: Record<string, unknown>) => unknown,
   updatedBy: string,
   cacheTag: string,
@@ -371,7 +415,7 @@ async function getSiteScheduleLive(): Promise<SiteSchedule> {
     .select("data")
     .eq("type", "schedule")
     .maybeSingle();
-  if (error) throw new Error("Site config schedule read failed");
+  if (error) throw new Error("Site config schedule read failed", { cause: error });
   return { ...DEFAULT_SCHEDULE, ...(row?.data as Partial<SiteSchedule> | undefined) };
 }
 
@@ -391,9 +435,9 @@ export async function updateSiteHolidays(
   data: SiteHolidays,
   updatedBy: string,
 ): Promise<void> {
-  return upsertSiteConfigRow(
+  return replaceSiteConfigRow(
     "holidays",
-    () => data,
+    data,
     updatedBy,
     CACHE_TAG_HOLIDAYS,
   );
@@ -403,9 +447,9 @@ export async function updateSiteInsuranceInsurers(
   insurers: unknown[],
   updatedBy: string,
 ): Promise<void> {
-  return upsertSiteConfigRow(
+  return replaceSiteConfigRow(
     INSURANCE_INSURERS_TYPE,
-    () => ({ insurers }),
+    { insurers },
     updatedBy,
     CACHE_TAG_INSURANCE_INSURERS,
   );
@@ -527,7 +571,7 @@ async function readSiteInsuranceInsurersLive(): Promise<unknown[] | null> {
     .select("data")
     .eq("type", INSURANCE_INSURERS_TYPE)
     .maybeSingle();
-  if (error) throw new Error("Site config insurance insurers read failed");
+  if (error) throw new Error("Site config insurance insurers read failed", { cause: error });
   const payload = row?.data as { insurers?: unknown } | null | undefined;
   return Array.isArray(payload?.insurers) ? payload.insurers : null;
 }
@@ -556,6 +600,31 @@ export async function getSiteInsuranceInsurersDraft(): Promise<unknown[] | null>
       : null;
   }
   return readSiteInsuranceInsurersLive();
+}
+
+export async function getSiteConfigDraftBundle(): Promise<SiteConfigDraftBundle> {
+  const source = siteConfigSource();
+  const local = localSiteConfig();
+  if (local !== null) {
+    return {
+      links: { ...LINKS, ...local.links },
+      clinic: {
+        ...CLINIC_BASE,
+        ...CLINIC_INSURANCE_BASE,
+        ...pickAdminSiteClinic(local.clinic as Record<string, unknown> | undefined),
+      },
+      hours: { ...defaultSiteHours(), ...local.hours },
+      holidays: source === "fixture"
+        ? {
+          holidays: { ...FIXTURE_KOREAN_HOLIDAYS },
+          source: "static",
+          syncedAt: null,
+          years: [2026, 2027],
+        }
+        : pickSiteHolidays(local.holidays as Record<string, unknown> | undefined),
+    };
+  }
+  return readSiteConfigDraftBundleLive();
 }
 
 export async function getSiteHolidaysDraft(): Promise<SiteHolidays> {

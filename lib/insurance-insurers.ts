@@ -4,6 +4,7 @@ import {
   getSiteInsuranceInsurersDraft,
   updateSiteInsuranceInsurers,
 } from "./site-config-supabase";
+import { isSupabaseTimeoutError } from "./supabase-errors";
 
 export const insurerFormSummarySchema = z.object({
   title: z.string().trim().min(1).max(120),
@@ -182,7 +183,10 @@ export async function publishInsuranceInsurers(
   try {
     existingRaw = await getSiteInsuranceInsurersDraft();
     hasExisting = existingRaw !== null;
-  } catch {
+  } catch (error) {
+    if (isSupabaseTimeoutError(error)) {
+      throw error;
+    }
     hasExisting = false;
   }
 

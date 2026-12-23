@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import * as zodV4 from "zod/v4";
 import { timingSafeStringEqual, extractBearerToken } from "../lib/secret-compare";
+import { isSupabaseTimeoutError } from "../lib/supabase-errors";
 import {
   SiteGlobalConfigWriteError,
   siteGlobalConfigWriter,
@@ -26,6 +27,7 @@ function loadHarness(options: {
   existingInsurers?: unknown[] | null | Error;
   publishNoticeImpl?: (notice: unknown) => Promise<void>;
   updateInsurersImpl?: (items: unknown[], updatedBy: string) => Promise<void>;
+  bundleImpl?: () => Promise<unknown>;
 }) {
   const revalidatedPaths: string[] = [];
   const capturedErrors: unknown[] = [];
@@ -71,6 +73,20 @@ function loadHarness(options: {
   const updatedClinics: unknown[] = [];
   const updatedLinks: unknown[] = [];
   const siteConfigSupabaseMock = {
+    getSiteConfigDraftBundle: async () => {
+      if (options.bundleImpl) return options.bundleImpl();
+      return {
+        hours: { schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" },
+        clinic: { name: "서울본치과의원", fax: "031-988-2876" },
+        links: { kakaoChannel: "", instagram: "", naverBlog: "", naverMap: "", kakaoMap: "" },
+        holidays: {
+          holidays: { "2026-12-25": "성탄절" },
+          source: "kasi",
+          syncedAt: "2026-12-20T00:00:00.000Z",
+          years: [2026],
+        },
+      };
+    },
     getSiteHours: async () => ({ schedule: [], exceptions: [], lunchTime: "", closedDays: "", notice: "" }),
     updateSiteHours: async () => {},
     getSiteClinicDraft: async () => ({ name: "서울본치과의원", fax: "031-988-2876" }),
@@ -97,6 +113,7 @@ function loadHarness(options: {
   const insurersMod = runModule(insurersCode, (id) => {
     if (id === "zod/v4") return zodV4;
     if (id === "./site-config-supabase") return siteConfigSupabaseMock;
+    if (id === "./supabase-errors") return { isSupabaseTimeoutError };
     throw new Error(`Unexpected require in insurance-insurers: ${id}`);
   });
 
@@ -144,6 +161,7 @@ function loadHarness(options: {
     }
     if (id === "@/lib/indexnow") return { submitSiteConfigPagesToIndexNow: async () => {} };
     if (id === "@/lib/site-hours-storage") return { HOURS_EXCEPTIONS_TYPE: "hours_exceptions" };
+    if (id === "@/lib/supabase-errors") return { isSupabaseTimeoutError };
     throw new Error(`Unexpected require in route: ${id}`);
   });
 
@@ -441,5 +459,49 @@ describe("publishInsuranceInsurers & POST /api/internal/clinic-status", () => {
     assert.equal(body.clinic?.fax, "031-988-2876");
     assert.equal(typeof body.links, "object");
     assert.equal(body.holidays?.["2026-12-25"], "성탄절");
+  });
+
+  test("Supabase 타임아웃 시 GET/POST는 504를 반환하고 보험사 초기 조회 타임아웃은 연쇄 저장을 중단한다", async () => {
+    const timeoutError = new Error("Site config insurance insurers read failed", {
+      cause: { code: "TIMEOUT", message: "Request timed out" },
+    });
+    const hPost = loadHarness({
+      existingInsurers: timeoutError,
+    });
+
+    const resPost = await hPost.POST(
+      new Request("http://localhost/api/internal/clinic-status", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer test-write-token",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          action: "updateInsuranceInsurers",
+          data: sampleInsurers,
+        }),
+      }),
+    );
+
+    assert.equal(resPost.status, 504);
+    assert.equal(hPost.getReadInsurersCalls(), 1);
+    assert.deepEqual(hPost.updatedInsurersCalls, []);
+    assert.equal(hPost.capturedErrors.length, 1);
+
+    const hGet = loadHarness({
+      bundleImpl: async () => {
+        throw new Error("Site config read failed", {
+          cause: { code: "TIMEOUT", message: "Request timed out" },
+        });
+      },
+    });
+    const resGet = await hGet.GET(
+      new Request("http://localhost/api/internal/clinic-status", {
+        method: "GET",
+        headers: { Authorization: "Bearer test-read-token" },
+      }),
+    );
+    assert.equal(resGet.status, 504);
+    assert.equal(hGet.capturedErrors.length, 1);
   });
 });

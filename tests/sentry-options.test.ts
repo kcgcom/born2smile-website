@@ -62,13 +62,88 @@ test("prepareSentryErrorEvent separates API routes and normalizes Supabase timeo
 
   assert.equal(preparedBlogPosts.exception?.values?.[0]?.type, "SupabaseTimeoutError");
   assert.equal(preparedBlogPosts.exception?.values?.[0]?.value, "[TIMEOUT] Request timed out");
+  assert.equal(preparedBlogPosts.exception?.values?.[0]?.mechanism?.synthetic, undefined);
   assert.equal(preparedBlogPosts.tags?.supabase_error_code, "TIMEOUT");
   assert.deepEqual(preparedBlogPosts.fingerprint, ["{{ default }}", "GET /api/admin/blog-posts"]);
 
   assert.equal(preparedPlanner.exception?.values?.[0]?.type, "SupabaseTimeoutError");
   assert.equal(preparedPlanner.exception?.values?.[0]?.value, "[TIMEOUT] Request timed out");
+  assert.equal(preparedPlanner.exception?.values?.[0]?.mechanism?.synthetic, undefined);
   assert.deepEqual(preparedPlanner.fingerprint, ["{{ default }}", "GET /api/admin/content-planner"]);
   assert.notDeepEqual(preparedBlogPosts.fingerprint, preparedPlanner.fingerprint);
+});
+
+test("prepareSentryErrorEvent derives API route fingerprint from stacktrace when transaction is missing", () => {
+  const plannerWithoutTx: ErrorEvent = {
+    type: undefined,
+    exception: {
+      values: [{
+        type: "Error",
+        value: "Request timed out",
+        mechanism: { type: "generic", synthetic: true, handled: true },
+        stacktrace: {
+          frames: [
+            { filename: "node:internal/process/task_queues", in_app: false },
+            { filename: "../../../app/api/admin/content-planner/route.ts", module: "app/api/admin/content-planner/route", in_app: true },
+          ],
+        },
+      }],
+    },
+  };
+  const cronWithoutTx: ErrorEvent = {
+    type: undefined,
+    request: { method: "GET" },
+    exception: {
+      values: [{
+        type: "Error",
+        value: "Request timed out",
+        mechanism: { type: "generic", synthetic: true, handled: true },
+        stacktrace: {
+          frames: [
+            { filename: "../../../app/api/cron/indexing-monitor/route.ts", in_app: true },
+          ],
+        },
+      }],
+    },
+  };
+
+  const preparedPlanner = prepareSentryErrorEvent(plannerWithoutTx, {
+    originalException: { code: "TIMEOUT", message: "Request timed out" },
+  });
+  const preparedCron = prepareSentryErrorEvent(cronWithoutTx, {
+    originalException: { code: "TIMEOUT", message: "Request timed out" },
+  });
+
+  assert.deepEqual(preparedPlanner.fingerprint, ["{{ default }}", "/api/admin/content-planner"]);
+  assert.deepEqual(preparedCron.fingerprint, ["{{ default }}", "GET /api/cron/indexing-monitor"]);
+  assert.notDeepEqual(preparedPlanner.fingerprint, preparedCron.fingerprint);
+});
+
+test("prepareSentryErrorEvent normalizes Error instances wrapping a Supabase timeout cause", () => {
+  const wrappedEvent: ErrorEvent = {
+    type: undefined,
+    transaction: "GET /api/internal/clinic-status",
+    exception: {
+      values: [{
+        type: "Error",
+        value: "Site config clinic read failed",
+        mechanism: { type: "generic", handled: true },
+      }],
+    },
+  };
+
+  const prepared = prepareSentryErrorEvent(wrappedEvent, {
+    originalException: new Error("Site config clinic read failed", {
+      cause: { code: "TIMEOUT", message: "Request timed out" },
+    }),
+  });
+
+  assert.equal(prepared.exception?.values?.[0]?.type, "SupabaseTimeoutError");
+  assert.equal(
+    prepared.exception?.values?.[0]?.value,
+    "Site config clinic read failed ([TIMEOUT] Request timed out)",
+  );
+  assert.equal(prepared.tags?.supabase_error_code, "TIMEOUT");
 });
 
 test("prepareSentryErrorEvent normalizes PostgREST errors and raw TimeoutError objects", () => {
