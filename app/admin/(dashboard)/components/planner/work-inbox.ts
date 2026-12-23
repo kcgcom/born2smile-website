@@ -12,7 +12,7 @@ export function revisionReturnHref(returnTo?: string) {
   if (returnTo === listPath || returnTo?.startsWith(`${listPath}?`) || returnTo?.startsWith(`${listPath}#`)) {
     return returnTo;
   }
-  return `${listPath}?stage=review#pending-revisions`;
+  return `${listPath}#pending-revisions`;
 }
 
 export const WORK_ATTENTION = [

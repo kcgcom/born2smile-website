@@ -3,6 +3,7 @@
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { mutate as refreshCache } from "swr";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
@@ -24,6 +25,7 @@ interface Proposal {
 }
 
 export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: string }) {
+  const router = useRouter();
   const workspaceHref = useWorkspaceHref();
   const canApply = useOwnerWorkspace();
   const proposal = useAdminApi<Proposal>(`/api/admin/content-revisions/${encodeURIComponent(id)}`);
@@ -71,6 +73,10 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     void refreshCache("/api/admin/blog-posts").catch(() => {});
     void refreshCache("/api/admin/publication-review").catch(() => {});
     void refreshCache(`/api/admin/blog-posts/${item.slug}`).catch(() => {});
+    if (!result.data?.cacheRefreshPending && !linkedTask) {
+      router.push(workspaceHref(revisionReturnHref(returnTo)));
+      return;
+    }
     proposal.refetch();
     source.refetch();
     if (canApply) publicationReview.refetch();
@@ -84,6 +90,9 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     if (!result.error) {
       setTaskCompleted(true);
       plannerTasks.refetch();
+      if (!cachePending) {
+        router.push(workspaceHref(revisionReturnHref(returnTo)));
+      }
     }
   };
   const discard = async () => {
@@ -93,6 +102,10 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
     setDiscarded(true);
     void refreshCache("/api/admin/publication-review").catch(() => {});
     void refreshCache(`/api/admin/content-revisions?slug=${encodeURIComponent(item.slug)}`).catch(() => {});
+    if (!linkedTask) {
+      router.push(workspaceHref(revisionReturnHref(returnTo)));
+      return;
+    }
     proposal.refetch();
   };
   const retryCacheRefresh = async () => {

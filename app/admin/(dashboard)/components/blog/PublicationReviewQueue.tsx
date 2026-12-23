@@ -37,7 +37,7 @@ const RISK_BADGE_CLASSES: Record<RevisionRiskTier, string> = {
   review_required: "border-slate-200 bg-slate-100 text-slate-700",
 };
 
-export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showDrafts?: boolean; returnTo?: string }) {
+export function PublicationReviewQueue({ showDrafts = false, returnTo, onRefresh }: { showDrafts?: boolean; returnTo?: string; onRefresh?: () => void }) {
   const workspaceHref = useWorkspaceHref();
   const canApply = useOwnerWorkspace();
   const { data, error, loading, refetch } = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT);
@@ -87,9 +87,21 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showD
 
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-      {showDrafts
-        ? <h1 className="text-xl font-bold">검토 대기 원고</h1>
-        : <h2 id="pending-revisions" className="text-lg font-bold">검토 대기 수정안</h2>}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {showDrafts
+          ? <h1 className="text-xl font-bold">검토 대기 원고</h1>
+          : <h2 id="pending-revisions" className="text-lg font-bold">검토 대기 수정안</h2>}
+        <div className="flex flex-wrap items-center gap-2">
+          {canApply && (autoSafeIds.length > 0 || conflictIds.length > 0) && (
+            <AdminActionButton tone="primary" disabled={batching} onClick={() => executeBatch("auto")}>
+              {batching ? "처리 중…" : "저위험·충돌 자동 정리"}
+            </AdminActionButton>
+          )}
+          <AdminActionButton tone="dark" disabled={loading || batching} onClick={() => { refetch(); onRefresh?.(); }}>
+            새로고침
+          </AdminActionButton>
+        </div>
+      </div>
       {loading && <p role="status" className="mt-3 text-sm">검토 대기 목록을 불러오는 중…</p>}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
       {data && !error && (
@@ -127,14 +139,9 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showD
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {(autoSafeIds.length > 0 || conflictIds.length > 0) && (
-                    <AdminActionButton tone="primary" disabled={batching} onClick={() => executeBatch("auto")}>
-                      {batching ? "처리 중…" : "저위험·충돌 자동 정리"}
-                    </AdminActionButton>
-                  )}
                   {selectedIds.length > 0 && (
                     <>
-                      <AdminActionButton tone="primary" disabled={batching} onClick={() => executeBatch("apply", selectedIds)}>
+                      <AdminActionButton tone="dark" disabled={batching} onClick={() => executeBatch("apply", selectedIds)}>
                         선택 일괄 반영 ({selectedIds.length})
                       </AdminActionButton>
                       <AdminActionButton tone="danger" disabled={batching} onClick={() => executeBatch("discard", selectedIds)}>
@@ -165,7 +172,7 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo }: { showD
                     )}
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {risk && (
+                        {risk && risk.tier !== "review_required" && (
                           <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${RISK_BADGE_CLASSES[risk.tier]}`}>
                             {risk.label}
                           </span>

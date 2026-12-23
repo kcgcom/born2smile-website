@@ -148,10 +148,9 @@ export function ContentWorkInbox() {
 
   return <div className="space-y-4">
     <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-xl font-bold">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">제안을 승인하고 작업 결과를 검토합니다.</p></div>
+      <div><h1 className="text-xl font-bold">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">대기 중인 수정안을 검토하고 일괄 정리합니다.</p></div>
       <div className="flex flex-wrap gap-2">
-        <AdminActionButton tone="primary" onClick={() => setShowCreate(prev => !prev)}>{showCreate ? "추가 닫기" : "+ 새 작업"}</AdminActionButton>
-        <AdminActionButton tone="dark" onClick={() => { tasks.refetch(); if (ownerWorkspace) publicationReview.refetch(); }}>새로고침</AdminActionButton>
+        <AdminActionButton tone="dark" onClick={() => setShowCreate(prev => !prev)}>{showCreate ? "추가 닫기" : "+ 새 작업"}</AdminActionButton>
       </div>
     </header>
     {showCreate && (
@@ -174,7 +173,7 @@ export function ContentWorkInbox() {
     )}
     {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
     {(error || deleteError) && <AdminNotice tone="error">작업 처리 실패: {error ?? deleteError}</AdminNotice>}
-    {ownerWorkspace && !attention && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} />}
+    {ownerWorkspace && !attention && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} onRefresh={() => tasks.refetch()} />}
     {showPlannerSection && <>
       <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {WORK_STAGES.map(entry => {
