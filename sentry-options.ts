@@ -154,9 +154,8 @@ export function getClientSentryOptions() {
       environment,
     }),
     environment,
-    tracesSampleRate: parseSampleRate(
-      process.env.NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE,
-    ),
+    // 클라이언트는 에러 모니터링만 유지하고 브라우저 트레이싱 오버헤드는 끈다(서버 트레이싱은 getServerSentryOptions에서 유지).
+    tracesSampleRate: 0,
     sendDefaultPii: false,
     beforeSend: prepareSentryErrorEvent,
   };
