@@ -90,7 +90,7 @@ export default async function InsurancePage() {
             <p className="text-xs font-semibold tracking-widest text-[var(--color-gold-text)] uppercase md:text-sm">
               Insurance &amp; Documents
             </p>
-            <h1 className="font-headline flex items-center gap-2 text-2xl font-bold leading-tight text-[var(--foreground)] md:justify-center md:text-4xl">
+            <h1 className="font-headline flex items-center gap-2 text-2xl font-bold leading-tight text-[var(--foreground)] break-keep md:justify-center md:text-4xl">
               <FileCheck2
                 aria-hidden="true"
                 className="h-6 w-6 shrink-0 text-[var(--color-primary)] md:h-8 md:w-8"
@@ -119,7 +119,7 @@ export default async function InsurancePage() {
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
+                    <span className="shrink-0 whitespace-nowrap rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[var(--color-primary)]">
                       {badge}
                     </span>
                   </div>
@@ -142,26 +142,28 @@ export default async function InsurancePage() {
             ))}
           </div>
 
-          <div className="grid gap-4 md:grid-cols-12">
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5 md:col-span-7">
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
-                <h2 className="text-base font-bold text-[var(--foreground)]">
-                  방문 발급 시 본인 확인 서류 (의료법 기준)
-                </h2>
-              </div>
-              <div className="mt-3 rounded-xl bg-[var(--surface)] p-3.5">
-                <p className="text-sm font-bold text-[var(--foreground)]">환자 본인 방문 시</p>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] break-keep">
-                  본인 신분증(주민등록증·운전면허증·여권·모바일 신분증) 지참
-                </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Users className="h-5 w-5 text-[var(--color-primary)]" aria-hidden="true" />
+                  <h2 className="text-base font-bold text-[var(--foreground)] break-keep">
+                    방문 발급 시 본인 확인 서류 (의료법 기준)
+                  </h2>
+                </div>
+                <div className="mt-3 rounded-xl bg-[var(--surface)] p-3.5">
+                  <p className="text-sm font-bold text-[var(--foreground)]">환자 본인 방문 시</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--muted)] break-keep">
+                    본인 신분증(주민등록증·운전면허증·여권·모바일 신분증) 지참
+                  </p>
+                </div>
               </div>
               <p className="mt-3 text-xs leading-relaxed text-[var(--muted)] break-keep">
                 가족·대리인 또는 미성년자 서류 발급은 대상별로 구비 서류가 다르므로 방문 전 전화로 먼저 확인해 주세요. 서류 종류에 따라 원장님 확인이 필요할 수 있어 미리 연락하시면 대기 시간을 줄일 수 있습니다.
               </p>
             </div>
 
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/[0.04] p-5 md:col-span-5">
+            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--color-primary)]/20 bg-[var(--color-primary)]/[0.04] p-5">
               <div>
                 <h2 className="text-base font-bold text-[var(--foreground)]">
                   방문 전 미리 연락해 주세요

@@ -20,7 +20,7 @@ export function InsurerLookupCard({ insurers }: { insurers: InsurerFormInfo[] })
             가입하신 보험사를 선택하면 치과에 전용 양식이 구비되어 있는지 바로 확인하실 수 있습니다.
           </p>
         </div>
-        <span className="mt-1 inline-flex w-fit shrink-0 items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 sm:mt-0">
+        <span className="mt-1 inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 sm:mt-0">
           {insurers.length}개 보험사 구비
         </span>
       </div>
@@ -32,8 +32,9 @@ export function InsurerLookupCard({ insurers }: { insurers: InsurerFormInfo[] })
             <button
               key={insurer}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setSelected(insurer)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`min-h-[40px] rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] sm:py-1.5 sm:text-sm ${
                 isSelected
                   ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                   : "border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--color-primary)]/50 hover:bg-blue-50/50"
@@ -45,8 +46,9 @@ export function InsurerLookupCard({ insurers }: { insurers: InsurerFormInfo[] })
         })}
         <button
           type="button"
+          aria-pressed={selected === "OTHER"}
           onClick={() => setSelected("OTHER")}
-          className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+          className={`min-h-[40px] rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 sm:py-1.5 sm:text-sm ${
             selected === "OTHER"
               ? "border-slate-700 bg-slate-700 text-white"
               : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-slate-400"
@@ -82,7 +84,7 @@ export function InsurerLookupCard({ insurers }: { insurers: InsurerFormInfo[] })
                         href={form.officialUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-medium text-[var(--color-primary)] hover:underline"
+                        className="-my-1 inline-flex items-center gap-1 rounded-md px-1.5 py-1 font-medium text-[var(--color-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
                       >
                         보험사 공식 안내
                         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
