@@ -257,7 +257,10 @@ export default async function Home() {
             ].map((item) => (
               <StaggerItem key={item.num}>
                 <div className="relative flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-7 transition-shadow hover:shadow-md">
-                  <span className="absolute top-5 right-5 font-headline text-3xl font-bold text-[var(--color-gold)]/25">
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-5 right-5 font-headline text-3xl font-bold text-[var(--color-gold)]/25"
+                  >
                     {item.num}
                   </span>
                   <h3 className="mb-2 text-lg font-bold text-[var(--foreground)]">
