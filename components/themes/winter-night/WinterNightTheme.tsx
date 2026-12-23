@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useIsSeasonThemeActive } from "@/components/themes/season-registry";
+
+type SnowTier = 0 | 1 | 2;
 
 interface SnowParticle {
   index: number;
@@ -13,7 +15,7 @@ interface SnowParticle {
   driftFreq: number;
   phase: number;
   opacity: number;
-  softEdge: number;
+  tier: SnowTier;
   active: boolean;
 }
 
@@ -79,14 +81,40 @@ function getReducedMotionServerSnapshot() {
   return false;
 }
 
+function createSnowSprites(): HTMLCanvasElement[] {
+  const specs: Array<{ size: number; softEdge: number }> = [
+    { size: 16, softEdge: 0.45 },
+    { size: 24, softEdge: 0.35 },
+    { size: 32, softEdge: 0.2 },
+  ];
+
+  return specs.map(({ size, softEdge }) => {
+    const sprite = document.createElement("canvas");
+    sprite.width = size;
+    sprite.height = size;
+    const sctx = sprite.getContext("2d");
+    if (sctx) {
+      const half = size / 2;
+      const grad = sctx.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+      grad.addColorStop(softEdge, "rgba(250, 253, 255, 0.72)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      sctx.fillStyle = grad;
+      sctx.fillRect(0, 0, size, size);
+    }
+    return sprite;
+  });
+}
+
 function createSnowParticles(width: number, height: number): SnowParticle[] {
-  const count = width < 640 ? 58 : 96;
+  const count = width < 640 ? 38 : 68;
   const particles: SnowParticle[] = [];
 
   for (let i = 0; i < count; i++) {
     const layerRoll = i % 10;
     const isFar = layerRoll < 4;
     const isMid = layerRoll >= 4 && layerRoll < 8;
+    const tier: SnowTier = isFar ? 0 : isMid ? 1 : 2;
 
     const radius = isFar
       ? 1.2 + ((i * 7) % 10) * 0.1
@@ -116,7 +144,7 @@ function createSnowParticles(width: number, height: number): SnowParticle[] {
       driftFreq: isFar ? 0.008 : isMid ? 0.012 : 0.016,
       phase: i * 1.15,
       opacity,
-      softEdge: isFar ? 0.45 : isMid ? 0.35 : 0.2,
+      tier,
       active: i / count <= 0.72,
     });
   }
@@ -128,13 +156,8 @@ function createSnowParticles(width: number, height: number): SnowParticle[] {
  * winter-night 테마용 히어로 섹션 래퍼
  */
 export function WinterNightHeroSection({ children }: { children: ReactNode }) {
-  const isActive = useIsSeasonThemeActive("winter-night");
-
   return (
-    <div
-      data-season-theme={isActive ? "winter-night" : undefined}
-      className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0"
-    >
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-gradient-to-b from-[var(--color-primary)]/5 to-[var(--surface)] pt-22 pb-28 md:pt-18 md:pb-0">
       {children}
     </div>
   );
@@ -153,6 +176,7 @@ export function WinterNightAtmosphere() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bethlehemRef = useRef<HTMLDivElement>(null);
+  const [canvasReady, setCanvasReady] = useState(false);
 
   useEffect(() => {
     if (!isActive || reducedMotion) return;
@@ -164,11 +188,15 @@ export function WinterNightAtmosphere() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const snowSprites = createSnowSprites();
     let width = container.clientWidth;
     let height = container.clientHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     let particles = createSnowParticles(width, height);
     let rafId = 0;
+    let idleId: number | null = null;
+    let startTimeout: ReturnType<typeof setTimeout> | null = null;
+    let started = false;
     let isVisible = true;
     let tick = 0;
     let shootingStar: ShootingStar | null = null;
@@ -180,7 +208,7 @@ export function WinterNightAtmosphere() {
     const resize = () => {
       width = container.clientWidth;
       height = container.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -206,15 +234,10 @@ export function WinterNightAtmosphere() {
     };
 
     const drawParticle = (p: SnowParticle) => {
-      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
-      grad.addColorStop(0, `rgba(255, 255, 255, ${p.opacity})`);
-      grad.addColorStop(p.softEdge, `rgba(250, 253, 255, ${p.opacity * 0.72})`);
-      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-      ctx.fill();
+      const sprite = snowSprites[p.tier];
+      const diameter = p.radius * 2;
+      ctx.globalAlpha = p.opacity;
+      ctx.drawImage(sprite, p.x - p.radius, p.y - p.radius, diameter, diameter);
     };
 
     const drawFrame = () => {
@@ -253,8 +276,6 @@ export function WinterNightAtmosphere() {
         twinkleTriggeredForCycle = true;
         const starEl = bethlehemRef.current;
         if (starEl) {
-          starEl.classList.remove("is-twinkling");
-          void starEl.offsetWidth;
           starEl.classList.add("is-twinkling");
           if (twinkleClearTimeout) clearTimeout(twinkleClearTimeout);
           twinkleClearTimeout = setTimeout(() => {
@@ -351,6 +372,7 @@ export function WinterNightAtmosphere() {
 
         drawParticle(p);
       }
+      ctx.globalAlpha = 1;
 
       rafId = requestAnimationFrame(drawFrame);
     };
@@ -367,7 +389,9 @@ export function WinterNightAtmosphere() {
         const nextVisible = Boolean(entry?.isIntersecting);
         if (nextVisible && !isVisible) {
           isVisible = true;
-          rafId = requestAnimationFrame(drawFrame);
+          if (started) {
+            rafId = requestAnimationFrame(drawFrame);
+          }
         } else if (!nextVisible && isVisible) {
           isVisible = false;
           cancelAnimationFrame(rafId);
@@ -377,47 +401,54 @@ export function WinterNightAtmosphere() {
     );
     visibilityObserver.observe(container);
 
-    rafId = requestAnimationFrame(drawFrame);
+    const startAnimation = () => {
+      if (started) return;
+      started = true;
+      setCanvasReady(true);
+      if (isVisible) {
+        rafId = requestAnimationFrame(drawFrame);
+      }
+    };
+
+    if ("requestIdleCallback" in window) {
+      idleId = window.requestIdleCallback(startAnimation, { timeout: 1200 });
+    } else {
+      startTimeout = setTimeout(startAnimation, 400);
+    }
 
     return () => {
       cancelAnimationFrame(rafId);
+      if (idleId !== null && "cancelIdleCallback" in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (startTimeout) clearTimeout(startTimeout);
       if (twinkleClearTimeout) clearTimeout(twinkleClearTimeout);
       resizeObserver.disconnect();
       visibilityObserver.disconnect();
     };
   }, [isActive, reducedMotion]);
 
-  if (!isActive) return null;
-
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 motion-reduce:transition-none"
+      className="pointer-events-none absolute inset-0 hidden overflow-hidden [[data-season-theme='winter-night']_&]:block"
     >
-      {/* 깊고 차분한 겨울 밤하늘(서울본치과 엠블럼 네이비 계열) 오버레이 */}
+      {/* 깊고 차분한 겨울 밤하늘(서울본치과 엠블럼 네이비 계열) + 은은한 성운 그라데이션 */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(180deg, #071633 0%, #092252 46%, #13377A 82%, #1E468F 100%)",
+            "radial-gradient(circle at 22% 14%, rgba(212, 184, 105, 0.14) 0%, transparent 42%), radial-gradient(circle at 82% 74%, rgba(96, 165, 250, 0.12) 0%, transparent 45%), linear-gradient(180deg, #071633 0%, #092252 46%, #13377A 82%, #1E468F 100%)",
         }}
       />
 
-      {/* 은은한 골드·달빛 성운 보케 */}
-      <div
-        className="absolute -top-20 left-[12%] h-72 w-72 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(212, 184, 105, 0.16) 0%, transparent 70%)" }}
-      />
-      <div
-        className="absolute bottom-12 right-[10%] h-80 w-80 rounded-full blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(96, 165, 250, 0.14) 0%, transparent 70%)" }}
-      />
-
-      {!reducedMotion && (
+      {isActive && !reducedMotion && (
         <canvas
           ref={canvasRef}
-          className="absolute inset-0 h-full w-full"
+          className={`absolute inset-0 h-full w-full transition-opacity duration-700 motion-reduce:transition-none ${
+            canvasReady ? "opacity-100" : "opacity-0"
+          }`}
         />
       )}
 
@@ -516,12 +547,8 @@ export function WinterNightAtmosphere() {
  * 히어로 상단 연말 인사 배지
  */
 export function WinterNightBadge() {
-  const isActive = useIsSeasonThemeActive("winter-night");
-
-  if (!isActive) return null;
-
   return (
-    <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] shadow-sm backdrop-blur-sm sm:text-sm">
+    <div className="mb-4 hidden items-center gap-2 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] shadow-sm backdrop-blur-sm [[data-season-theme='winter-night']_&]:inline-flex sm:text-sm">
       <span className="h-1.5 w-1.5 rounded-full bg-[#F87171]" aria-hidden="true" />
       <span>따뜻한 성탄절 · 행복한 연말 보내세요</span>
       <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
@@ -533,14 +560,10 @@ export function WinterNightBadge() {
  * 인사말 편지 카드 상단 골드 라인 중앙 호랑가시나무(홀리) 포인트
  */
 export function WinterNightLetterTopAccent() {
-  const isActive = useIsSeasonThemeActive("winter-night");
-
-  if (!isActive) return null;
-
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 select-none"
+      className="pointer-events-none absolute -top-3 left-1/2 z-10 hidden -translate-x-1/2 select-none [[data-season-theme='winter-night']_&]:block"
     >
       <svg
         viewBox="0 0 72 30"
@@ -587,14 +610,10 @@ export function WinterNightLetterTopAccent() {
  * 인사말 편지 카드용 버건디 & 골드 크리스마스 씰(봉랍 도장)
  */
 export function WinterNightLetterSeal() {
-  const isActive = useIsSeasonThemeActive("winter-night");
-
-  if (!isActive) return null;
-
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none inline-flex select-none items-center gap-3 transition-opacity duration-700 motion-reduce:transition-none"
+      className="pointer-events-none hidden select-none items-center gap-3 [[data-season-theme='winter-night']_&]:inline-flex"
     >
       <svg
         viewBox="0 0 96 96"

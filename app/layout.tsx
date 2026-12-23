@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { pretendard, notoSerifKR, gowunBatang } from "@/lib/fonts";
 import { SEO, CLINIC, BASE_URL } from "@/lib/constants";
 import { AdminAuthProvider } from "@/components/admin/AdminAuthProvider";
+import { SEASON_THEME_SCHEDULES } from "@/components/themes/season-schedules";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -80,6 +81,14 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var p=location.pathname;if(p.startsWith("/admin")||p==="/staff"||p.startsWith("/staff/")||localStorage.getItem("born2smile-admin")==="1")window["ga-disable-G-3ZDMMFGP6Z"]=true}catch(e){}`,
+          }}
+        />
+        {/* 첫 페인트 전 KST 시즌 테마를 html[data-season-theme]에 적용해 CLS·깜빡임 방지 */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=${JSON.stringify(
+              SEASON_THEME_SCHEDULES.map((t) => [t.id, t.startMonth * 100 + t.startDay, t.endMonth * 100 + t.endDay]),
+            )};var p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric"}).formatToParts(new Date());var m=Number(p.find(function(x){return x.type==="month"}).value);var d=Number(p.find(function(x){return x.type==="day"}).value);var c=m*100+d;for(var i=0;i<s.length;i++){var a=s[i][1],b=s[i][2];if(a<=b?c>=a&&c<=b:c>=a||c<=b){document.documentElement.dataset.seasonTheme=s[i][0];return}}delete document.documentElement.dataset.seasonTheme}catch(e){}})();`,
           }}
         />
         {/* 카카오톡·네이버 등 Android 인앱 WebView의 textZoom만 선별 보정 */}

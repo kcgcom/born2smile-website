@@ -1,15 +1,14 @@
 "use client";
 
-import posthog from "posthog-js";
 import { getAnalyticsPage, getContactChannel } from "@/lib/analytics-events";
 import { isInternalAnalyticsPath } from "@/lib/admin-visitor";
+import {
+  ensurePostHogInitialized,
+  getLoadedPostHog,
+  hasPostHogConfig,
+} from "@/lib/posthog-client";
 
 export type AnalyticsProps = Record<string, string | number | boolean | null | undefined>;
-
-const hasPostHogConfig = Boolean(
-  process.env.NEXT_PUBLIC_POSTHOG_TOKEN &&
-    process.env.NEXT_PUBLIC_POSTHOG_HOST
-);
 
 declare global {
   interface Window {
@@ -25,7 +24,7 @@ export function shouldSkipCapture() {
       isInternalAnalyticsPath(window.location.pathname) ||
       window.location.pathname.startsWith("/api") ||
       localStorage.getItem("born2smile-admin") === "1" ||
-      posthog.has_opted_out_capturing()
+      Boolean(getLoadedPostHog()?.has_opted_out_capturing())
     );
   } catch {
     return true;
@@ -46,13 +45,22 @@ export function registerClinicStatusAnalytics(read: () => AnalyticsProps | null)
 }
 
 export function getAnalyticsSessionId(): string | null {
-  if (!hasPostHogConfig || shouldSkipCapture()) return null;
-  try { return posthog.get_session_id() ?? null; } catch { return null; }
+  if (!hasPostHogConfig() || shouldSkipCapture()) return null;
+  try { return getLoadedPostHog()?.get_session_id() ?? null; } catch { return null; }
 }
 
 export function captureReadingEvent(event: string, properties: AnalyticsProps): boolean {
-  if (!hasPostHogConfig || shouldSkipCapture()) return false;
-  try { return Boolean(posthog.capture(event, compactProperties(properties))); } catch { return false; }
+  if (!hasPostHogConfig() || shouldSkipCapture()) return false;
+  const compacted = compactProperties(properties);
+  const loaded = getLoadedPostHog();
+  if (loaded) {
+    try { return Boolean(loaded.capture(event, compacted)); } catch { return false; }
+  }
+  void ensurePostHogInitialized().then((ph) => {
+    if (!ph || shouldSkipCapture()) return;
+    try { ph.capture(event, compacted); } catch { /* Analytics must not interrupt reading tracking. */ }
+  });
+  return true;
 }
 
 function compactProperties(properties: AnalyticsProps) {
@@ -76,11 +84,21 @@ export function captureEvent(event: string, properties: AnalyticsProps = {}, opt
   });
 
   let submitted = false;
-  if (hasPostHogConfig) {
+  if (hasPostHogConfig()) {
     try {
       const context = properties.surface !== "list_card" && page.page_type === "blog_post"
         && (!properties.blog_slug || properties.blog_slug === page.blog_slug) ? articleContext?.() : null;
-      submitted = Boolean(posthog.capture(event, { ...compacted, ...context }));
+      const payload = { ...compacted, ...context };
+      const loaded = getLoadedPostHog();
+      if (loaded) {
+        submitted = Boolean(loaded.capture(event, payload));
+      } else {
+        void ensurePostHogInitialized().then((ph) => {
+          if (!ph || shouldSkipCapture()) return;
+          try { ph.capture(event, payload); } catch { /* Analytics must not interrupt a click or a successful RPC. */ }
+        });
+        submitted = true;
+      }
     } catch { /* Analytics must not interrupt a click or a successful RPC. */ }
   }
 

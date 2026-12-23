@@ -11,7 +11,6 @@ import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { MobileMenuStatusCard } from "@/components/clinic-status/MobileMenuStatusCard";
 import { HeaderStatusPopover } from "@/components/clinic-status/HeaderStatusPopover";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import { useIsSeasonThemeActive } from "@/components/themes";
 import { STAFF_HOME } from "@/lib/admin-access";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 import type { ResolvedSiteClinic } from "@/lib/site-config-supabase";
@@ -26,7 +25,6 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
   const [heroStatusPassed, setHeroStatusPassed] = useState(false);
   const [isBlogEditMode, setIsBlogEditMode] = useState(false);
   const isHomePage = pathname === "/";
-  const isChristmasSeason = useIsSeasonThemeActive("winter-night");
   const isHomeStatusHidden = isHomePage && !heroStatusPassed;
   const mobileMenu = useMobileNavigation("mobile-menu");
   const mobileClinicName = clinic.name === "서울본치과의원" ? "서울본치과" : clinic.name;
@@ -144,8 +142,8 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
             ? "bg-[var(--surface)]"
             : isScrolled
               ? "bg-[var(--surface)]/95 shadow-sm backdrop-blur-sm border-b border-[var(--color-gold-light)]/30"
-              : isHomePage && isChristmasSeason
-                ? "bg-[var(--surface)]/92 backdrop-blur-md shadow-xs"
+              : isHomePage
+                ? "bg-transparent [[data-season-theme='winter-night']_&]:bg-[var(--surface)]/92 [[data-season-theme='winter-night']_&]:backdrop-blur-md [[data-season-theme='winter-night']_&]:shadow-xs"
                 : "bg-transparent"
         }`}
       >
