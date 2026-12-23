@@ -1,6 +1,7 @@
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod/v4";
 import { BLOG_SLUG_REGEX } from "@/lib/blog-validation";
+import { classifyRevisionRisk, revisionContentSchema } from "@/lib/content-revisions";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { isSupabaseTimeoutError } from "@/lib/supabase-errors";
 import { adminJson, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     db.from("blog_posts").select("slug,title,publication_review_requested_at")
       .eq("published", false).not("publication_review_requested_at", "is", null)
       .order("publication_review_requested_at", { ascending: false }),
-    db.from("blog_content_revisions").select("id,slug,reason,created_at")
+    db.from("blog_content_revisions").select("id,slug,base_revision,original,candidate,reason,created_at")
       .eq("status", "draft").order("created_at", { ascending: false }),
   ]);
   if (drafts.error || revisions.error) {
@@ -32,7 +33,43 @@ export async function GET(request: Request) {
       { status: isTimeout ? 504 : 500 },
     );
   }
-  return adminJson({ data: { drafts: drafts.data, revisions: revisions.data } });
+  const revisionRows = revisions.data ?? [];
+  const slugs = [...new Set(revisionRows.map((row) => row.slug))];
+  const sourceBySlug = new Map<string, { revision: string; published: boolean }>();
+  if (slugs.length > 0) {
+    const { data: sources } = await db
+      .from("blog_posts")
+      .select("slug,revision,published")
+      .in("slug", slugs);
+    for (const src of sources ?? []) {
+      sourceBySlug.set(src.slug, { revision: src.revision, published: Boolean(src.published) });
+    }
+  }
+  const enrichedRevisions = revisionRows.map((row) => {
+    const src = sourceBySlug.get(row.slug);
+    const orig = revisionContentSchema.safeParse(row.original);
+    const cand = revisionContentSchema.safeParse(row.candidate);
+    const risk = src && orig.success && cand.success
+      ? classifyRevisionRisk(orig.data, cand.data, {
+          published: src.published,
+          conflict: src.revision !== row.base_revision,
+        })
+      : {
+          tier: "review_required" as const,
+          label: "검토 필요",
+          autoApplicable: false,
+          autoDiscardable: false,
+          summary: "원본 상태 확인이 필요합니다.",
+        };
+    return {
+      id: row.id,
+      slug: row.slug,
+      reason: row.reason,
+      created_at: row.created_at,
+      risk,
+    };
+  });
+  return adminJson({ data: { drafts: drafts.data, revisions: enrichedRevisions } });
 }
 
 export async function POST(request: Request) {

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { NextRequest } from "next/server";
 import { classifyAgentContentAccess } from "../lib/agent-content-access";
-import { createRevisionSchema, mapRevisionSource, revisionReadTime } from "../lib/content-revisions";
+import { classifyRevisionRisk, createRevisionSchema, mapRevisionSource, revisionReadTime } from "../lib/content-revisions";
 
 const secrets = { content: "test-content", admin: "test-admin" };
 const id = "00000000-0000-4000-8000-000000000001";
@@ -16,16 +16,23 @@ assert(!createRevisionSchema.safeParse({ ...input, published: true }).success);
 for (const field of ["published", "date", "slug", "dateModified"]) assert(!createRevisionSchema.safeParse({ ...input, candidate: { ...candidate, [field]: field === "published" ? true : "2026-11-15" } }).success);
 assert(!createRevisionSchema.safeParse({ ...input, candidate: { ...candidate, title: "짧음" } }).success);
 assert(!createRevisionSchema.safeParse({ ...input, candidate: { ...candidate, category: "constructor" } }).success);
-assert.equal(revisionReadTime(createRevisionSchema.parse(input).candidate), "1분");
+const parsedCandidate = createRevisionSchema.parse(input).candidate;
+assert.equal(revisionReadTime(parsedCandidate), "1분");
+assert.equal(classifyRevisionRisk(parsedCandidate, parsedCandidate, { published: true, conflict: true }).tier, "conflict");
+assert.equal(classifyRevisionRisk(parsedCandidate, { ...parsedCandidate, title: "비공개 초안 제목 변경" }, { published: false, conflict: false }).tier, "draft_post");
+assert.equal(classifyRevisionRisk(parsedCandidate, { ...parsedCandidate, blocks: [...parsedCandidate.blocks, { type: "relatedLinks", items: [{ title: "관련 글", href: "/blog/implant/other", description: "설명 문장입니다." }] }] }, { published: true, conflict: false }).tier, "low_risk");
+assert.equal(classifyRevisionRisk(parsedCandidate, { ...parsedCandidate, tags: ["임플란트"] }, { published: true, conflict: false }).tier, "low_risk");
+assert.equal(classifyRevisionRisk(parsedCandidate, { ...parsedCandidate, blocks: [{ type: "paragraph", text: "공개 본문이 바뀐 경우입니다." }] }, { published: true, conflict: false }).tier, "review_required");
 const row = { ...candidate, slug: input.slug, revision: id, content: candidate.blocks, published: true, date: "2020-01-01", updated_at: "2026-11-15T00:00:00Z" };
 const source = mapRevisionSource(row);
 assert.equal(source.source, "supabase");
 assert.equal(source.revision, id);
 assert.throws(() => mapRevisionSource({ ...row, revision: undefined }));
-for (const path of ["/api/admin/blog-posts", "/api/admin/blog-posts/revision-example/source", "/api/admin/content-revisions", `/api/admin/content-revisions/${id}`, "/api/admin/search-console", "/api/admin/naver-datalab/trend-summary"]) {
+for (const path of ["/api/admin/blog-posts", "/api/admin/blog-posts/revision-example/source", "/api/admin/publication-review", "/api/admin/content-revisions", `/api/admin/content-revisions/${id}`, "/api/admin/search-console", "/api/admin/naver-datalab/trend-summary"]) {
   assert.equal(classifyAgentContentAccess(secrets.content, "GET", path, secrets), "agent:content");
 }
 assert.equal(classifyAgentContentAccess(secrets.content, "POST", "/api/admin/content-revisions", secrets), "agent:content");
+assert.equal(classifyAgentContentAccess(secrets.content, "POST", "/api/admin/content-revisions/batch", secrets), "agent:content");
 assert.equal(classifyAgentContentAccess(secrets.content, "POST", "/api/admin/upload", secrets), "agent:content");
 assert.equal(classifyAgentContentAccess("retired-read", "POST", "/api/admin/upload", secrets), "none");
 for (const [method, path] of [["PUT", "/api/admin/blog-posts/revision-example"], ["POST", "/api/admin/blog-posts"], ["POST", `/api/admin/content-revisions/${id}/apply`], ["POST", "/api/admin/revalidate"], ["GET", "/api/dev/env-value"], ["GET", "/api/admin/site-config/clinic"], ["GET", "/api/admin/images"], ["DELETE", "/api/admin/images"], ["PUT", "/api/admin/upload"], ["POST", "/api/admin/upload/extra"]]) assert.equal(classifyAgentContentAccess(secrets.content, method, path, secrets), "denied");
@@ -39,6 +46,7 @@ async function verifyRoutes() {
   process.env.AGENT_CONTENT_SECRET = secrets.content;
   process.env.ADMIN_EMAILS = "admin@example.invalid";
   const apply = await import("../app/api/admin/content-revisions/[id]/apply/route");
+  const batch = await import("../app/api/admin/content-revisions/batch/route");
   const create = await import("../app/api/admin/content-revisions/route");
   const snapshot = await import("../app/api/admin/blog-posts/[slug]/source/route");
   const upload = await import("../app/api/admin/upload/route");
@@ -72,7 +80,11 @@ async function verifyRoutes() {
     const result = await apply.POST(request(`/api/admin/content-revisions/${id}/apply`, "POST", token, { confirm: true }), { params: Promise.resolve({ id }) });
     assert.equal(result.status, 403);
     assert.equal(result.headers.get("Cache-Control"), "private, no-store");
+    const batchApply = await batch.POST(request("/api/admin/content-revisions/batch", "POST", token, { action: "apply", ids: [id] }));
+    assert.equal(batchApply.status, 403);
+    assert.equal(batchApply.headers.get("Cache-Control"), "private, no-store");
   }
+  assert.equal((await batch.POST(request("/api/admin/content-revisions/batch", "POST", undefined, { action: "auto" }))).status, 401);
   assert.equal((await create.POST(request("/api/admin/content-revisions", "POST", undefined, input))).status, 401);
   assert.equal((await create.POST(request("/api/admin/content-revisions", "POST", secrets.content, { ...input, published: true }))).status, 400);
   assert.equal((await snapshot.GET(request("/api/admin/blog-posts/example/source", "GET"), { params: Promise.resolve({ slug: "example" }) })).status, 401);
