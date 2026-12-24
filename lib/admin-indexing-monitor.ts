@@ -13,11 +13,7 @@ export const INDEXING_MAX_BATCH_SIZE = 200;
 const INDEXING_FULL_CYCLE_DAYS = 30;
 const INDEXING_CONCURRENCY = 5;
 const TABLE = "gsc_index_status";
-const EVENTS_TABLE = "gsc_index_events";
 const RUNS_TABLE = "gsc_index_monitor_runs";
-const INDEXING_EVENT_PAGE_SIZE = 100;
-const INDEXING_EVENT_MAX_ITEMS = 200;
-const INDEXING_EVENT_MAX_PAGES = 10;
 
 export type IndexMonitorStatus =
   | "unchecked"
@@ -93,14 +89,6 @@ interface ActiveSitemap {
   items: IndexStatusRow[];
 }
 
-interface IndexEventRow {
-  id: number;
-  url: string;
-  from_status: string | null;
-  to_status: string;
-  observed_at: string;
-}
-
 export interface IndexingMonitorData {
   summary: Record<IndexMonitorStatus, number> & {
     total: number;
@@ -113,13 +101,6 @@ export interface IndexingMonitorData {
     differences: number | null;
     currentDifferences?: ReturnType<typeof compareSitemapUrls> | null;
   } | null;
-  events: Array<{
-    id: number;
-    url: string;
-    fromStatus: string | null;
-    toStatus: string;
-    observedAt: string;
-  }>;
   lastRun: {
     status: string;
     processed: number;
@@ -390,18 +371,6 @@ async function persistObservation(row: IndexStatusRow, observation: IndexObserva
   }).eq("url", row.url);
   if (error) throw error;
 
-  if (changed && previousStatus !== observation.status) {
-    const { error: eventError } = await admin.from(EVENTS_TABLE).insert({
-      url: row.url,
-      from_status: previousStatus,
-      to_status: observation.status,
-      observed_at: inspectedAt,
-    });
-    if (eventError) {
-      console.error(`[indexing-monitor] 상태 변경 이력 저장 실패: ${eventError.message}`);
-    }
-  }
-
   return {
     confirmedRegression: changed
       && previousStatus === "indexed"
@@ -607,35 +576,6 @@ export async function getSearchConsoleInspectionLink(url: string): Promise<strin
   return link;
 }
 
-async function readIndexEvents(activeUrls: string[]): Promise<IndexEventRow[]> {
-  if (activeUrls.length === 0) return [];
-
-  const active = new Set(activeUrls);
-  const admin = getSupabaseAdmin();
-  const events: IndexEventRow[] = [];
-  let beforeId: number | undefined;
-  for (let page = 0; page < INDEXING_EVENT_MAX_PAGES && events.length < INDEXING_EVENT_MAX_ITEMS; page += 1) {
-    const query = admin.from(EVENTS_TABLE)
-      .select("id,url,from_status,to_status,observed_at")
-      .order("id", { ascending: false })
-      .limit(INDEXING_EVENT_PAGE_SIZE);
-    if (beforeId !== undefined) query.lt("id", beforeId);
-    const { data, error } = await query.returns<IndexEventRow[]>();
-    if (error) throw error;
-    if (!data.length) break;
-    events.push(...data.filter(({ url }) => active.has(url)));
-    if (data.length < INDEXING_EVENT_PAGE_SIZE) break;
-    beforeId = data[data.length - 1].id;
-  }
-
-  return events
-    .sort((a, b) => {
-      if (a.observed_at === b.observed_at) return b.id - a.id;
-      return a.observed_at < b.observed_at ? 1 : -1;
-    })
-    .slice(0, INDEXING_EVENT_MAX_ITEMS);
-}
-
 export type IndexingMonitorSummaryData = Pick<IndexingMonitorData, "summary" | "lastRun">;
 
 async function readIndexingMonitorSummary() {
@@ -704,10 +644,9 @@ export async function getStoredIndexingStatusMap(): Promise<{
 
 export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
   const { activeSitemap, items, summary, lastRun } = await readIndexingMonitorSummary();
-  const [events, currentDifferences] = await Promise.all([
-    readIndexEvents(activeSitemap.urls),
-    activeSitemap.hold_reason === "url_mismatch" ? readCurrentSitemapDifferences() : undefined,
-  ]);
+  const currentDifferences = activeSitemap.hold_reason === "url_mismatch"
+    ? await readCurrentSitemapDifferences()
+    : undefined;
   return {
     summary,
     lastRun,
@@ -718,12 +657,5 @@ export async function getIndexingMonitorData(): Promise<IndexingMonitorData> {
       differences: activeSitemap.hold_differences,
       ...(currentDifferences !== undefined && { currentDifferences }),
     } : null,
-    events: events.map((row) => ({
-      id: row.id,
-      url: row.url,
-      fromStatus: row.from_status,
-      toStatus: row.to_status,
-      observedAt: row.observed_at,
-    })),
   };
 }

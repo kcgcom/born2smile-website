@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock3, Search, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, ShieldAlert } from "lucide-react";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminErrorState } from "./AdminErrorState";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
@@ -28,21 +28,6 @@ const WATCH_LABELS = {
   discovered: "발견됨",
   "crawled-not-indexed": "크롤링 후 미색인",
 } as const;
-
-const STATUS_LABELS: Record<IndexMonitorStatus, string> = {
-  indexed: "색인됨",
-  discovered: "발견됨",
-  "crawled-not-indexed": "크롤링 후 미색인",
-  excluded: "색인 제외",
-  unknown: "미발견",
-  unchecked: "검사 대기",
-  failed: "검사 실패",
-};
-
-function formatStatusLabel(status: string | null): string {
-  if (!status) return "초기 상태";
-  return STATUS_LABELS[status as IndexMonitorStatus] ?? status;
-}
 
 function SitemapDifferenceList({ label, urls }: { label: string; urls: string[] }) {
   if (urls.length === 0) return null;
@@ -197,7 +182,6 @@ function AttentionList({ items }: { items: IndexStatusItem[] }) {
 
 export function IndexingStatusTab() {
   const [filter, setFilter] = useState<StatusGroup | null>(null);
-  const [query, setQuery] = useState("");
   const { data, loading, error, refetch } = useAdminApi<IndexingMonitorData>("/api/admin/indexing-status");
 
   const groupedItems = useMemo(() => {
@@ -213,11 +197,10 @@ export function IndexingStatusTab() {
     return groups;
   }, [data?.items]);
 
-  const needle = query.trim().toLowerCase();
   const visibleGroups = GROUPS.filter(({ id }) => filter === null || filter === id)
     .map((group) => ({
       ...group,
-      items: groupedItems[group.id].filter((item) => item.url.toLowerCase().includes(needle)),
+      items: groupedItems[group.id],
     }))
     .filter(({ items }) => items.length > 0);
   const visibleCount = visibleGroups.reduce((count, { items }) => count + items.length, 0);
@@ -302,30 +285,18 @@ export function IndexingStatusTab() {
           </AdminSurface>
 
           <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="relative block min-w-0 flex-1 lg:max-w-80">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" aria-hidden="true" />
-                <span className="sr-only">URL 검색</span>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="URL 검색"
-                  className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-white pl-9 pr-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                />
-              </label>
-              {filter && (
-                <button type="button" onClick={() => setFilter(null)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
-                  필터 해제
-                </button>
-              )}
-            </div>
-
             <div id="indexing-results">
-              <p role="status" className="mt-4 text-sm tabular-nums text-slate-600">{visibleCount}개 표시</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p role="status" className="text-sm tabular-nums text-slate-600">{visibleCount}개 표시</p>
+                {filter && (
+                  <button type="button" onClick={() => setFilter(null)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9">
+                    필터 해제
+                  </button>
+                )}
+              </div>
               <div className="mt-4 space-y-5">
                 {visibleGroups.map(({ id, label, items, color }) =>
-                  id === "indexed" && filter === null && !needle ? (
+                  id === "indexed" && filter === null ? (
                     <details key={id}>
                       <summary className={`flex min-h-11 cursor-pointer items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${color}`}>
                         {label} · {items.length}개
@@ -346,30 +317,12 @@ export function IndexingStatusTab() {
               </div>
               {visibleCount === 0 && <div className="py-8 text-center text-sm text-slate-700">
                 <p>조건에 맞는 URL이 없습니다.</p>
-                <button type="button" onClick={() => { setQuery(""); setFilter(null); }} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">전체 URL 보기</button>
+                {filter && (
+                  <button type="button" onClick={() => setFilter(null)} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">전체 URL 보기</button>
+                )}
               </div>}
             </div>
           </AdminSurface>
-
-          {data.events.length > 0 && (
-            <AdminSurface tone="white" className="rounded-2xl p-4 sm:px-6 sm:py-3">
-              <details>
-                <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9">
-                  상태 변경 이력 {data.events.length}건
-                </summary>
-                <ul className="mt-4 divide-y divide-[var(--border)]">
-                  {data.events.map((event) => (
-                    <li key={event.id} className="py-3 text-sm">
-                      <p className="break-all font-medium text-[var(--foreground)]">{event.url}</p>
-                      <p className="mt-1 text-xs text-[var(--muted)]">
-                        {formatStatusLabel(event.fromStatus)} → {formatStatusLabel(event.toStatus)} · {formatDateTimeKST(event.observedAt)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            </AdminSurface>
-          )}
         </>
       )}
     </div>

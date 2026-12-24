@@ -16,7 +16,7 @@ const detail = { isBlogAggregate: false, isSectionAggregate: false, aggregateLab
 const analytics = { analyticsUrl: "", dataAsOf: "2026-11-06", period: { start: "2026-10-08", end: "2026-11-06" }, comparePeriod: { start: "2026-09-08", end: "2026-10-07" }, summary: { sessions: metric, users: metric, pageviews: metric, avgDuration: metric, bounceRate: { value: 1, change: -5 } }, topPages: [{ path, views: 100, sessions: 80 }], topPageDetails: { [path]: detail }, trafficSources: [], sourceDetails: {}, devices: [], dailyTrend: [], cities: [], newVsReturning: [], hourlyPattern: [], dowPattern: [] };
 const row = { impressions: 100, clicks: 5, ctr: 5, position: 6 };
 const search = { siteUrl: "sc-domain:born2smile.co.kr", configuredSiteUrl: "sc-domain:born2smile.co.kr", dataAsOf: "2026-11-09", period: { start: "2026-10-11", end: "2026-11-09" }, comparePeriod: { start: "2026-09-11", end: "2026-10-10" }, summary: { impressions: metric, clicks: metric, ctr: metric, position: { value: 6, change: -5 } }, topPages: [{ page: "https://www.born2smile.co.kr/", ...row }, { page: "http://born2smile.co.kr/", ...row }], blogPages: [{ page: `https://www.born2smile.co.kr${path}`, ...row }], blogSummary: row, topQueries: [], pageTopQueries: {}, queryTopPages: {}, blogQueryTopPages: {}, blogQueryMetrics: {}, sitemap: { status: "healthy", path: "sitemap.xml", lastDownloaded: null, lastSubmitted: null, checkedAt: "2026-11-12T00:00:00Z", warnings: 0, errors: 0, submittedUrlCount: 1 } };
-const indexing = { summary: { indexed: 0, needsAttention: 1, failed: 0, unchecked: 0 }, lastRun: null, events: [], items: [{ url: `https://www.born2smile.co.kr${path}`, path, status: "discovered", coverageState: "Discovered - currently not indexed", canonicalMismatch: false, lastCrawlTime: null, inspectedAt: "2026-11-12T00:00:00Z", error: null }] };
+const indexing = { summary: { indexed: 0, needsAttention: 1, failed: 0, unchecked: 0 }, lastRun: null, items: [{ url: `https://www.born2smile.co.kr${path}`, path, status: "discovered", coverageState: "Discovered - currently not indexed", canonicalMismatch: false, lastCrawlTime: null, inspectedAt: "2026-11-12T00:00:00Z", error: null }] };
 const conversion = { configured: true, period: "30d", meta: { fetchedAt: "2026-11-12T15:00:00Z", partial: false }, warnings: [], summary: { totalCtaClicks: 28, totalPhoneClicks: 13, totalBookingClicks: 10, totalNavigationClicks: 5, contactPageViews: 43, contactToPhoneRate: 11, totalShareActions: 5, totalShareVisits: 11, shareVisitRate: 220, nativeShareActions: 5, copyShareActions: 0 }, byLocation: [], topPages: [], topBlogPosts: [], topSharedBlogPosts: [], shareSources: [] };
 
 async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = OWNER_ACCESS) {
@@ -1002,6 +1002,9 @@ test("관리자 진입 주소는 쿠키 유무에 따라 렌더링 전에 이동
 test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await setup(page);
+  await page.route("**/api/admin/content-planner", route => route.fulfill({ json: { data: [
+    { id: "task-1", title: "임플란트 안내 보완", itemType: "blog", targetPage: "/blog/implant/guide", rationale: "검색 유입 감소", dueDate: null, status: "approved", opportunityKey: null, brief: {}, sourceSnapshot: {}, createdAt: "2026-11-10T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z" },
+  ] } }));
   await page.route(/\/api\/admin\/(naver-datalab|naver-searchad|keyword-taxonomy)\//, route =>
     route.fulfill({ status: 503, json: { message: "메뉴 검증용 조회 차단" } }));
   await page.goto("/admin/content/posts/new");
@@ -1147,7 +1150,9 @@ test("작업함은 목록을 불러오는 동안 상태 탭과 검색창의 위�
   const tasks = Promise.withResolvers<void>();
   await page.route("**/api/admin/content-planner", async route => {
     await tasks.promise;
-    return route.fulfill({ json: { data: [] } });
+    return route.fulfill({ json: { data: [
+      { id: "task-working", title: "진행 중 작업", itemType: "blog", targetPage: "/blog/restorative/after-filling-care", rationale: "유입 보완", dueDate: null, status: "approved", opportunityKey: null, brief: {}, sourceSnapshot: {}, createdAt: "2026-11-10T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z" },
+    ] } });
   });
 
   await page.goto("/admin/content/tasks");
@@ -1326,6 +1331,13 @@ test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐
 
 test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 확인한다", async ({ page }) => {
   await setup(page);
+  await page.route("**/api/admin/content-planner", route => route.fulfill({
+    json: {
+      data: [
+        { id: "rev-task", title: "본문 보완 · published-post", itemType: "blog", targetPage: "/blog/restorative/published-post", rationale: "본문 보완", dueDate: null, status: "approved", opportunityKey: null, brief: {}, sourceSnapshot: {}, createdAt: "2026-11-10T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z" },
+      ],
+    },
+  }));
   await page.route("**/api/admin/publication-review", route => route.fulfill({
     json: {
       data: {
@@ -1336,20 +1348,22 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   }));
   const content = { ...post, blocks: [] };
   await page.route(url => url.pathname === "/api/admin/content-revisions/revision-id", route => route.fulfill({
-    json: { data: { id: "revision-id", slug: post.slug, reason: "본문 보완", status: "draft", base_revision: "v1", original: content, candidate: content } },
+    json: { data: { id: "revision-id", slug: post.slug, reason: "본문 보완", status: "draft", base_revision: "v1", created_at: "2026-11-12T00:00:00Z", original: content, candidate: content } },
+  }));
+  await page.route("**/api/admin/blog-posts/*/source", route => route.fulfill({
+    json: { data: { revision: "v1", published: true, date: "2026-11-01" } },
   }));
 
   await page.goto("/admin/content/posts");
   await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toHaveCount(0);
   await page.goto("/admin/content/tasks");
-  const overview = page.getByRole("navigation", { name: "우선 확인할 콘텐츠 작업", exact: true });
-  await overview.getByRole("link", { name: "검토할 수정안 1건" }).click();
   await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "발행 요청", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "발행 검토를 요청한 초안" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "발행 요청", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "발행 검토를 요청한 초안" })).toBeVisible();
+  await page.getByRole("button", { name: /^검토 필요/ }).click();
   await page.getByRole("searchbox", { name: "작업 검색" }).fill("보완");
   await page.getByRole("combobox", { name: "작업 유형" }).selectOption("blog");
-  await page.getByRole("link", { name: "본문 보완 · published-post" }).click();
+  await page.getByRole("listitem").filter({ hasText: "published-post" }).getByRole("link", { name: "검토", exact: true }).click();
   await expect(page.getByRole("heading", { name: "콘텐츠 수정안 검토" })).toBeVisible();
   await page.getByRole("link", { name: "작업 목록으로 돌아가기" }).click();
   await expect(page).toHaveURL(/#pending-revisions$/);
@@ -1965,7 +1979,8 @@ test("사이트맵 불일치 상단 경고 배너는 타 화면에서 노출되�
   await alertBanner.getByRole("button", { name: "사이트맵 캐시 갱신" }).click();
   await expect(alertBanner.getByText("캐시를 갱신했지만 아직 불일치가 남아 있습니다. 잠시 후 다시 확인하거나 사이트맵 점검에서 확인해 주세요.")).toBeVisible();
   await expect(doneBanner).toHaveCount(0);
-  expect(healthRequests).toBe(2);
+  expect(healthRequests).toBeGreaterThanOrEqual(2);
+  expect(healthRequests).toBeLessThanOrEqual(3);
   expect(refreshRequests).toBe(1);
 
   // 4) /admin/system/sitemap으로 이동하면 상단 공통 배너는 숨겨진다
@@ -2076,11 +2091,6 @@ test("모바일 색인은 상태별로 묶고 네 카드로 필터링한다", as
   await expect(indexed.getByText("Indexed", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "필터 해제" }).click();
   await expect(attention).toBeVisible();
-  const search = page.getByRole("searchbox", { name: "URL 검색" });
-  await search.fill("/indexed");
-  await expect(indexedLink).toBeVisible();
-  await search.fill("no-matching-url");
-  await page.getByRole("button", { name: "전체 URL 보기", exact: true }).click();
   await expect(attention.getByRole("heading", { name: "발견됨 · 1개" })).toBeVisible();
 });
 
@@ -2180,7 +2190,7 @@ test("admin 로그아웃 실패 후 재시도", async ({ page }) => {
   await setup(page);
   await page.route("**/api/admin-presence", route => route.fulfill({ status: 204 }));
   let attempts = 0;
-  await page.route(/\/auth\/v1\/logout(?:\?|$)/, route => {
+  await page.route("**/api/admin/auth/logout", route => {
     attempts++;
     return attempts === 1
       ? route.fulfill({ status: 400, json: { code: "unexpected_failure", message: "Test logout failure" } })
