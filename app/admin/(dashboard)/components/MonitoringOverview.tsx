@@ -8,6 +8,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
 import type { RevalidateTarget } from "@/lib/admin-revalidate";
 import { formatDateTimeKST } from "@/lib/date";
+import { ChecklyStatusSection } from "./ChecklyStatusSection";
 import { EnvHealthSection } from "./EnvHealthSection";
 import { SentryIssueHistory } from "./SentryIssueHistory";
 import { useAdminApi, useAdminMutation } from "./useAdminApi";
@@ -107,31 +108,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
 
       <SentryIssueHistory cursor={cursor} />
 
-      <section aria-labelledby="checkly-monitoring-heading">
-        <AdminSurface
-          tone="white"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 sm:px-6 sm:py-4"
-        >
-          <div className="min-w-0 flex-1">
-            <h2 id="checkly-monitoring-heading" className="text-base font-bold text-slate-900">
-              외부 가용성 모니터링 (Checkly)
-            </h2>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
-              홈 가용성(15분) · 핵심 화면 점검(3시간)이 외부에서 자동 실행되며 장애 시 이메일로 알림이 발송됩니다.
-            </p>
-          </div>
-          <a
-            href={CHECKLY_DASHBOARD_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-900/12 bg-slate-950/5 px-3.5 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-950/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-          >
-            <span>Checkly 대시보드</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="sr-only"> (새 탭)</span>
-          </a>
-        </AdminSurface>
-      </section>
+      <ChecklyStatusSection dashboardUrl={CHECKLY_DASHBOARD_URL} />
 
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

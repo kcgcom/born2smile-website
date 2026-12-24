@@ -90,6 +90,8 @@ export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
   { key: "GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN", label: "병원 프로필 갱신 토큰", required: false, scope: "private", group: "google" },
   { key: "CRUX_API_KEY", label: "Chrome UX Report API 키", required: false, scope: "private", group: "google" },
   { key: "SENTRY_READ_TOKEN", label: "Sentry 운영 오류 조회 토큰", required: false, scope: "private", group: "sentry" },
+  { key: "CHECKLY_API_KEY", label: "Checkly API 조회 키", required: false, scope: "private", group: "infra", vercelOnly: true },
+  { key: "CHECKLY_ACCOUNT_ID", label: "Checkly 계정 ID", required: false, scope: "private", group: "infra", vercelOnly: true },
   { key: "DATABASE_WEBHOOK_SECRET", label: "DB 캐시 갱신 웹훅 인증 키", required: false, scope: "private", group: "infra", vercelOnly: true },
   { key: "SITE_HOURS_GLOBAL_CONFIG", label: "진료시간·긴급 공지 사본 연결", required: false, scope: "private", group: "infra", vercelOnly: true },
   { key: "GLOBAL_CONFIG", label: "Global Config 대체 연결", required: false, scope: "private", group: "infra", vercelOnly: true },

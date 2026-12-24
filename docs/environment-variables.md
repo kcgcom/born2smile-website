@@ -146,8 +146,8 @@
 
 - 외부 가용성 모니터링은 Vercel Marketplace의 Checkly 연동(`born2smile` 리소스)으로 운영합니다.
 - `https://www.born2smile.co.kr/` URL 모니터(15분)와 핵심 화면 브라우저 스모크 점검(3시간)이 Checkly에서 자동 실행되며 장애 시 이메일 알림을 보냅니다.
-- 원장 화면의 `점검 → 시스템 상태`(`/admin/system/overview`)에서 Vercel Marketplace SSO 진입 경로로 연결되는 Checkly 대시보드 바로가기를 확인할 수 있습니다.
-- Vercel Production에 등록되는 `CHECKLY_API_KEY`·`CHECKLY_ACCOUNT_ID`는 Marketplace 연동이 자동 관리하는 변수이며 앱 코드에서는 직접 읽지 않습니다.
+- 원장 화면의 `점검 → 시스템 상태`(`/admin/system/overview`)에서 Checkly 모니터 상태·최근 실패 내역(`/api/admin/checkly-status`)과 Vercel Marketplace SSO 진입 경로로 연결되는 Checkly 대시보드 바로가기를 확인할 수 있습니다.
+- Vercel Production에 등록되는 `CHECKLY_API_KEY`·`CHECKLY_ACCOUNT_ID`는 Marketplace 연동이 자동 관리하는 변수이며, 서버 전용 `/api/admin/checkly-status`에서 Checkly REST API 조회에 사용합니다.
 
 ## 빌드·도구 전용 설정
 
