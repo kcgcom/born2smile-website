@@ -18,6 +18,8 @@ interface CacheEntry {
 }
 
 let cachedRevokedBefore: CacheEntry | null = null;
+let inFlightRead: Promise<number | null> | null = null;
+let cacheGeneration = 0;
 
 function parseRevokedBefore(raw: unknown): number | null {
   if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
@@ -27,7 +29,9 @@ function parseRevokedBefore(raw: unknown): number | null {
 }
 
 export function resetAdminSessionRevocationCache(): void {
+  cacheGeneration += 1;
   cachedRevokedBefore = null;
+  inFlightRead = null;
 }
 
 export async function readAdminSessionRevokedBefore(options?: {
@@ -40,24 +44,49 @@ export async function readAdminSessionRevokedBefore(options?: {
     return cachedRevokedBefore.value;
   }
 
-  const readItem = options?.readItem ?? readSiteGlobalConfigItem;
-  try {
-    const raw = await readItem(ADMIN_SESSION_REVOKED_BEFORE_KEY);
-    const parsed = parseRevokedBefore(raw);
-    cachedRevokedBefore = {
-      value: parsed,
-      expiresAt: nowMs + REVOCATION_CACHE_TTL_MS,
-    };
-    return parsed;
-  } catch (error) {
-    console.warn("[admin-session] Global Config revocation read failed; preserving fallback", error);
-    const fallbackValue = cachedRevokedBefore?.value ?? null;
-    cachedRevokedBefore = {
-      value: fallbackValue,
-      expiresAt: nowMs + REVOCATION_ERROR_BACKOFF_MS,
-    };
-    return fallbackValue;
+  const shareInFlight = !options?.forceRefresh;
+  if (shareInFlight && inFlightRead) {
+    return inFlightRead;
   }
+
+  const readItem = options?.readItem ?? readSiteGlobalConfigItem;
+  const generation = cacheGeneration;
+
+  const task = (async () => {
+    try {
+      const raw = await readItem(ADMIN_SESSION_REVOKED_BEFORE_KEY);
+      const parsed = parseRevokedBefore(raw);
+      if (generation !== cacheGeneration) {
+        return cachedRevokedBefore?.value ?? parsed;
+      }
+      cachedRevokedBefore = {
+        value: parsed,
+        expiresAt: nowMs + REVOCATION_CACHE_TTL_MS,
+      };
+      return parsed;
+    } catch (error) {
+      console.warn("[admin-session] Global Config revocation read failed; preserving fallback", error);
+      const fallbackValue = cachedRevokedBefore?.value ?? null;
+      if (generation === cacheGeneration) {
+        cachedRevokedBefore = {
+          value: fallbackValue,
+          expiresAt: nowMs + REVOCATION_ERROR_BACKOFF_MS,
+        };
+      }
+      return fallbackValue;
+    }
+  })();
+
+  if (shareInFlight) {
+    inFlightRead = task;
+    task.finally(() => {
+      if (inFlightRead === task) {
+        inFlightRead = null;
+      }
+    });
+  }
+
+  return task;
 }
 
 export async function isAdminSessionRevoked(
@@ -91,6 +120,8 @@ export async function revokeAdminSessionsBefore(
   }
 
   await write(ADMIN_SESSION_REVOKED_BEFORE_KEY, normalized);
+  cacheGeneration += 1;
+  inFlightRead = null;
   cachedRevokedBefore = {
     value: normalized,
     expiresAt: (options?.nowMs ?? Date.now()) + REVOCATION_CACHE_TTL_MS,

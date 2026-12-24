@@ -3,11 +3,14 @@ import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as vercelGlobalConfig from "@vercel/global-config";
 import * as zodV4 from "zod/v4";
 import { timingSafeStringEqual, extractBearerToken } from "../lib/secret-compare";
 import { isSupabaseTimeoutError } from "../lib/supabase-errors";
 import {
   SiteGlobalConfigWriteError,
+  readSiteGlobalConfigItem,
+  resetSiteGlobalConfigClientCache,
   siteGlobalConfigWriter,
 } from "../lib/site-global-config";
 
@@ -68,12 +71,16 @@ function loadHarness(options: {
       String,
       Promise,
       Error,
+      Set,
+      setTimeout,
+      clearTimeout,
       console,
     });
     return mod.exports;
   }
 
   const globalConfigMod = runModule(globalConfigCode, (id) => {
+    if (id === "@vercel/global-config") return vercelGlobalConfig;
     throw new Error(`Unexpected require in site-global-config: ${id}`);
   });
 
@@ -304,6 +311,73 @@ describe("siteGlobalConfigWriter error handling", () => {
       else process.env.SITE_HOURS_GLOBAL_CONFIG = prevConfig;
       if (prevToken === undefined) delete process.env.SITE_HOURS_GLOBAL_CONFIG_WRITE_TOKEN;
       else process.env.SITE_HOURS_GLOBAL_CONFIG_WRITE_TOKEN = prevToken;
+    }
+  });
+});
+
+describe("readSiteGlobalConfigItem (@vercel/global-config SDK + timeout)", () => {
+  test("SDK createClient().get()으로 단일 키를 읽고 404(미설정 키)는 undefined로 반환한다", async () => {
+    const prevConfig = process.env.SITE_HOURS_GLOBAL_CONFIG;
+    const prevFetch = globalThis.fetch;
+    resetSiteGlobalConfigClientCache();
+
+    process.env.SITE_HOURS_GLOBAL_CONFIG = "https://global-config.vercel.com/ecfg_test123?token=read-token";
+    const requestedUrls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      requestedUrls.push(url);
+      if (url.includes("/item/missing_key")) {
+        return new Response("not found", {
+          status: 404,
+          headers: { "x-edge-config-digest": "digest-1" },
+        });
+      }
+      return new Response(JSON.stringify(1_800_000_500), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    try {
+      const val = await readSiteGlobalConfigItem("admin_session_revoked_before");
+      assert.equal(val, 1_800_000_500);
+      assert.ok(requestedUrls[0]?.includes("/ecfg_test123/item/admin_session_revoked_before"));
+
+      const missing = await readSiteGlobalConfigItem("missing_key");
+      assert.equal(missing, undefined);
+    } finally {
+      resetSiteGlobalConfigClientCache();
+      globalThis.fetch = prevFetch;
+      if (prevConfig === undefined) delete process.env.SITE_HOURS_GLOBAL_CONFIG;
+      else process.env.SITE_HOURS_GLOBAL_CONFIG = prevConfig;
+    }
+  });
+
+  test("SDK 응답이 타임아웃을 초과하면 오류를 던지고 뒤늦은 rejection을 안전하게 무시한다", async () => {
+    const prevConfig = process.env.SITE_HOURS_GLOBAL_CONFIG;
+    const prevFetch = globalThis.fetch;
+    resetSiteGlobalConfigClientCache();
+
+    process.env.SITE_HOURS_GLOBAL_CONFIG = "https://global-config.vercel.com/ecfg_test123?token=read-token";
+    const pendingRejectors: Array<(reason?: unknown) => void> = [];
+    globalThis.fetch = (async () =>
+      new Promise<Response>((_resolve, reject) => {
+        pendingRejectors.push(reject);
+      })) as typeof fetch;
+
+    try {
+      await assert.rejects(
+        () => readSiteGlobalConfigItem("admin_session_revoked_before", { timeoutMs: 25 }),
+        /timed out \(25ms\)/,
+      );
+      // 타임아웃 이후 뒤늦게 reject되어도 unhandledRejection이 발생하지 않아야 함
+      pendingRejectors.shift()?.(new Error("late network failure"));
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    } finally {
+      resetSiteGlobalConfigClientCache();
+      globalThis.fetch = prevFetch;
+      if (prevConfig === undefined) delete process.env.SITE_HOURS_GLOBAL_CONFIG;
+      else process.env.SITE_HOURS_GLOBAL_CONFIG = prevConfig;
     }
   });
 });

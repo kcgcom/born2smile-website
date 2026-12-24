@@ -1,3 +1,15 @@
+import { createClient, type GlobalConfigClient } from "@vercel/global-config";
+
+const ALLOWED_GLOBAL_CONFIG_ORIGINS = new Set([
+  "https://global-config.vercel.com",
+  "https://edge-config.vercel.com",
+]);
+
+export const GLOBAL_CONFIG_READ_TIMEOUT_MS = 1_500;
+const GLOBAL_CONFIG_WRITE_TIMEOUT_MS = 5_000;
+
+let cachedClientEntry: { raw: string; client: GlobalConfigClient } | null = null;
+
 export class SiteGlobalConfigWriteError extends Error {
   readonly status: number;
   readonly retryAfterSeconds: number | null;
@@ -25,33 +37,75 @@ function parseRetryAfterSeconds(header: string | null): number | null {
   return null;
 }
 
-function connection() {
-  const value = process.env.SITE_HOURS_GLOBAL_CONFIG || process.env.GLOBAL_CONFIG;
+function connection(): { raw: string; id: string; token: string } | null {
+  const value = (process.env.SITE_HOURS_GLOBAL_CONFIG || process.env.GLOBAL_CONFIG)?.trim();
   if (!value) return null;
 
   const url = new URL(value);
   const id = url.pathname.slice(1);
   const token = url.searchParams.get("token");
-  if (url.origin !== "https://global-config.vercel.com" || !/^ecfg_[a-zA-Z0-9]+$/.test(id) || !token) {
+  if (
+    !ALLOWED_GLOBAL_CONFIG_ORIGINS.has(url.origin)
+    || !/^ecfg_[a-zA-Z0-9]+$/.test(id)
+    || !token
+  ) {
     throw new Error("Invalid site Global Config connection");
   }
-  return { id, token };
+  return { raw: value, id, token };
 }
 
-export async function readSiteGlobalConfigItem(key: string): Promise<unknown> {
+function getGlobalConfigClient(rawConnectionString: string): GlobalConfigClient {
+  if (cachedClientEntry?.raw === rawConnectionString) {
+    return cachedClientEntry.client;
+  }
+  const client = createClient(rawConnectionString);
+  cachedClientEntry = { raw: rawConnectionString, client };
+  return client;
+}
+
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  message: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(message));
+    }, timeoutMs);
+    if (typeof timer === "object" && timer !== null && "unref" in timer && typeof timer.unref === "function") {
+      timer.unref();
+    }
+  });
+
+  // Prevent late rejections from becoming unhandled if timeout wins the race.
+  promise.catch(() => {});
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+export function resetSiteGlobalConfigClientCache(): void {
+  cachedClientEntry = null;
+}
+
+export async function readSiteGlobalConfigItem(
+  key: string,
+  options?: { timeoutMs?: number },
+): Promise<unknown> {
   const config = connection();
   if (!config) return undefined;
 
-  const response = await fetch(`https://global-config.vercel.com/${config.id}/items`, {
-    headers: { Authorization: `Bearer ${config.token}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(1500),
-    redirect: "error",
-  });
-  if (!response.ok) throw new Error(`Site Global Config read failed (${response.status})`);
-
-  const items = await response.json();
-  return items[key];
+  const client = getGlobalConfigClient(config.raw);
+  const timeoutMs = options?.timeoutMs ?? GLOBAL_CONFIG_READ_TIMEOUT_MS;
+  return withTimeout(
+    client.get(key),
+    timeoutMs,
+    `Site Global Config read timed out (${timeoutMs}ms)`,
+  );
 }
 
 export function siteGlobalConfigWriter() {
@@ -70,7 +124,7 @@ export function siteGlobalConfigWriter() {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ items: [{ operation: "upsert", key, value }] }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(GLOBAL_CONFIG_WRITE_TIMEOUT_MS),
       redirect: "error",
     });
     if (!response.ok) {

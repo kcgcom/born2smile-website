@@ -495,6 +495,52 @@ describe("admin-session-revocation Global Config store", () => {
     );
   });
 
+  test("동시 읽기 요청은 in-flight Promise로 병합되고, 읽기 도중 발생한 revoke 값을 덮어쓰지 않는다", async () => {
+    resetAdminSessionRevocationCache();
+    let reads = 0;
+    let resolveRead!: (value: unknown) => void;
+    const slowRead = () => {
+      reads += 1;
+      return new Promise<unknown>((resolve) => {
+        resolveRead = resolve;
+      });
+    };
+
+    const p1 = readAdminSessionRevokedBefore({ readItem: slowRead, nowMs: 1_000 });
+    const p2 = readAdminSessionRevokedBefore({ readItem: slowRead, nowMs: 1_010 });
+    assert.equal(reads, 1);
+
+    resolveRead(1_800_000_700);
+    assert.deepEqual(await Promise.all([p1, p2]), [1_800_000_700, 1_800_000_700]);
+
+    // 캐시 만료 후 느린 읽기가 진행 중일 때 revoke가 먼저 완료되면 오래된 읽기 결과가 캐시를 덮어쓰지 않음
+    let resolveStaleRead!: (value: unknown) => void;
+    const staleReadPromise = readAdminSessionRevokedBefore({
+      nowMs: 20_000,
+      readItem: () =>
+        new Promise<unknown>((resolve) => {
+          resolveStaleRead = resolve;
+        }),
+    });
+
+    await revokeAdminSessionsBefore(1_800_009_000, {
+      writerFactory: () => async () => {},
+      nowMs: 20_100,
+    });
+
+    resolveStaleRead(1_800_000_700);
+    assert.equal(await staleReadPromise, 1_800_009_000);
+    assert.equal(
+      await readAdminSessionRevokedBefore({
+        nowMs: 20_200,
+        readItem: async () => {
+          throw new Error("should still serve newer revoked cache");
+        },
+      }),
+      1_800_009_000,
+    );
+  });
+
   test("resolveRequestOrigin은 비정상 x-forwarded-host를 거부하고 정상 프록시 호스트만 수용한다", () => {
     const valid = new Request("http://127.0.0.1:3000/api/admin/auth/login", {
       headers: {
