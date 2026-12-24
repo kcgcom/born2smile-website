@@ -50,8 +50,14 @@ export function HeaderStatusPopover({
   if (status?.hideBadge) return null;
 
   if (!status) {
-    if (!desktopSlot || hidden) return null;
-    return <div aria-hidden="true" className="hidden h-11 shrink-0 lg:block lg:w-[8rem]" />;
+    if (!desktopSlot) return null;
+    // 홈('/') ISR 재검증 시 서버·클라이언트 pathname 차이로 DOM 구조가 어긋나지 않도록 빈 슬롯 노드를 유지한다.
+    return (
+      <div
+        aria-hidden="true"
+        className={`hidden h-11 shrink-0 lg:block ${hidden ? "lg:w-0 overflow-hidden" : "lg:w-[8rem]"}`}
+      />
+    );
   }
 
   const tone = getStatusTone(status);
