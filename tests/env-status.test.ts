@@ -3,11 +3,13 @@ import { test } from "node:test";
 import { evaluateEnvStatus } from "../lib/env-status";
 import { ENV_STATUS_ONLY_VARIABLES, ENV_VALUE_VARIABLES } from "../lib/dev-data";
 
+const ALL_ENV_VARIABLES = [...ENV_VALUE_VARIABLES, ...ENV_STATUS_ONLY_VARIABLES];
+
 function buildFullLocalEnv(): Record<string, string> {
   const env: Record<string, string> = {
     GOOGLE_APPLICATION_CREDENTIALS: "C:/local/adc.json",
   };
-  for (const variable of [...ENV_VALUE_VARIABLES, ...ENV_STATUS_ONLY_VARIABLES]) {
+  for (const variable of ALL_ENV_VARIABLES) {
     if (!variable.vercelOnly && variable.key !== "GOOGLE_SERVICE_ACCOUNT_KEY") {
       env[variable.key] = "configured-value";
     }
@@ -20,7 +22,7 @@ function buildFullProductionEnv(): Record<string, string> {
     VERCEL: "1",
     VERCEL_ENV: "production",
   };
-  for (const variable of [...ENV_VALUE_VARIABLES, ...ENV_STATUS_ONLY_VARIABLES]) {
+  for (const variable of ALL_ENV_VARIABLES) {
     if (variable.key !== "GOOGLE_SERVICE_ACCOUNT_KEY" && variable.key !== "GLOBAL_CONFIG") {
       env[variable.key] = "configured-value";
     }
@@ -30,6 +32,7 @@ function buildFullProductionEnv(): Record<string, string> {
 
 test("로컬 개발 환경에서는 운영 전용 키와 로컬 ADC 대체 키를 누락으로 보지 않는다", () => {
   const result = evaluateEnvStatus(buildFullLocalEnv());
+  const expectedVercelOnlyCount = ALL_ENV_VARIABLES.filter((v) => v.vercelOnly).length;
 
   assert.equal(result.runtime.environment, "local");
   assert.equal(result.runtime.label, "로컬 개발");
@@ -37,7 +40,11 @@ test("로컬 개발 환경에서는 운영 전용 키와 로컬 ADC 대체 키�
   assert.equal(result.summary.missingOptional, 0);
   assert.equal(result.summary.applicableConfigured, result.summary.applicableTotal);
   assert.equal(result.summary.satisfied, 1);
-  assert.equal(result.summary.notApplicable, 11);
+  assert.equal(result.summary.notApplicable, expectedVercelOnlyCount);
+  assert.equal(
+    result.variables.filter((v) => v.vercelOnly).every((v) => v.status === "not-applicable"),
+    true,
+  );
 
   const serviceAccount = result.variables.find((v) => v.key === "GOOGLE_SERVICE_ACCOUNT_KEY")!;
   assert.equal(serviceAccount.status, "satisfied");
