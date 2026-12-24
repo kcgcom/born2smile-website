@@ -59,14 +59,17 @@ function getThemeDisplayLabel(themeId: SeasonThemeId): string {
 
 function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
   const isWinterNight = themeId === "winter-night";
+  const isSpringBlossom = themeId === "spring-blossom";
+
+  const surfaceClass = isWinterNight
+    ? "border-[#1E468F] bg-gradient-to-b from-[#071633] via-[#092252] to-[#13377A] text-white"
+    : isSpringBlossom
+      ? "border-[#E8B4C4] bg-gradient-to-b from-[#FDF2F5] via-[#FFF7F9] to-white text-[#1F2430]"
+      : "border-slate-200 bg-gradient-to-b from-blue-50/70 to-white text-slate-900";
 
   return (
     <div
-      className={`relative flex min-h-32 flex-col justify-center overflow-hidden rounded-xl border px-4 py-5 transition-colors ${
-        isWinterNight
-          ? "border-[#1E468F] bg-gradient-to-b from-[#071633] via-[#092252] to-[#13377A] text-white"
-          : "border-slate-200 bg-gradient-to-b from-blue-50/70 to-white text-slate-900"
-      }`}
+      className={`relative flex min-h-32 flex-col justify-center overflow-hidden rounded-xl border px-4 py-5 transition-colors ${surfaceClass}`}
     >
       {isWinterNight ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 h-10 opacity-75" aria-hidden="true">
@@ -77,12 +80,27 @@ function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
         </div>
       ) : null}
 
+      {isSpringBlossom ? (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 opacity-90" aria-hidden="true">
+          <span className="absolute top-3 left-5 size-2 rounded-full bg-[#F9C6D6]" />
+          <span className="absolute top-5 right-7 size-2.5 rounded-full bg-[#F4A5BE]/80" />
+          <span className="absolute top-2.5 left-1/4 size-1.5 rounded-full bg-[#FDE7EF]" />
+          <span className="absolute top-4 right-1/4 size-1.5 rounded-full bg-[#E6C260]/70" />
+        </div>
+      ) : null}
+
       <div className="relative space-y-1.5 text-center">
         {isWinterNight ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-2.5 py-0.5 text-[11px] font-medium text-[#FDE68A]">
             <span className="size-1.5 rounded-full bg-red-400" aria-hidden="true" />
             따뜻한 성탄절 · 행복한 연말 보내세요
             <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+          </span>
+        ) : isSpringBlossom ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B4C4]/75 bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#8B3A52]">
+            <span className="size-1.5 rounded-full bg-[#F493B2]" aria-hidden="true" />
+            따뜻한 봄날 · 건강하고 활짝 웃는 계절 되세요
+            <span className="size-1.5 rounded-full bg-[#D4A351]" aria-hidden="true" />
           </span>
         ) : (
           <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-primary-dark)]">
@@ -91,7 +109,11 @@ function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
         )}
         <p
           className={`text-[11px] font-semibold tracking-widest uppercase ${
-            isWinterNight ? "text-[#E6CC80]" : "text-[var(--color-gold-text)]"
+            isWinterNight
+              ? "text-[#E6CC80]"
+              : isSpringBlossom
+                ? "text-[#9D4E63]"
+                : "text-[var(--color-gold-text)]"
           }`}
         >
           우리가족 평생주치의

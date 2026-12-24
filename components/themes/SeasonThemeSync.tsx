@@ -75,15 +75,36 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
   return (
     <aside
       aria-label="시즌 테마 미리보기"
-      className="fixed bottom-20 left-3 right-3 z-50 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 px-3 py-2.5 text-xs text-white shadow-xl backdrop-blur-md md:bottom-5 md:left-5 md:right-auto md:max-w-xl md:px-3.5"
+      className="fixed bottom-20 left-3 right-3 z-50 flex flex-col gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 px-3 py-2.5 text-xs text-white shadow-xl backdrop-blur-md md:bottom-5 md:left-5 md:right-auto md:max-w-2xl md:flex-row md:items-center md:gap-2.5 md:px-3.5"
     >
-      <div className="flex items-center gap-1.5 pl-0.5">
-        <Eye className="size-4 shrink-0 text-amber-300" aria-hidden="true" />
-        <span className="font-semibold break-keep">미리보기</span>
-        <span className="sr-only">: {activeLabel}</span>
+      <div className="flex items-center justify-between gap-2 md:contents">
+        <div className="flex items-center gap-1.5 pl-0.5">
+          <Eye className="size-4 shrink-0 text-amber-300" aria-hidden="true" />
+          <span className="font-semibold break-keep">미리보기</span>
+          <span className="sr-only">: {activeLabel}</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 md:order-3">
+          <Link
+            href="/admin/operations/settings/theme"
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
+          >
+            <Settings className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>설정</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => updatePreview(null)}
+            aria-label="테마 미리보기 종료"
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
+          >
+            <X className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>종료</span>
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 md:order-2">
         <button
           type="button"
           aria-pressed={previewTheme === "default"}
@@ -104,29 +125,15 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
             onClick={() => updatePreview(item.id)}
             className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 font-medium break-keep transition-colors md:min-h-8 md:px-2.5 md:py-1 ${focusClass} ${
               previewTheme === item.id
-                ? "bg-amber-300 text-slate-950"
+                ? item.id === "spring-blossom"
+                  ? "bg-[#FBCFE8] text-slate-950"
+                  : "bg-amber-300 text-slate-950"
                 : "bg-white/10 text-slate-200 hover:bg-white/20"
             }`}
           >
             {item.label}
           </button>
         ))}
-        <Link
-          href="/admin/operations/settings/theme"
-          className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
-        >
-          <Settings className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>설정</span>
-        </Link>
-        <button
-          type="button"
-          onClick={() => updatePreview(null)}
-          aria-label="테마 미리보기 종료"
-          className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
-        >
-          <X className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>종료</span>
-        </button>
       </div>
     </aside>
   );

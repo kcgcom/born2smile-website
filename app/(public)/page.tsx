@@ -19,11 +19,11 @@ import { ScrollIndicator } from "@/components/ui/ScrollIndicator";
 import { EmergencyNoticeBanner } from "@/components/EmergencyNoticeBanner";
 import { HeroStatusLink } from "@/components/clinic-status/HeroStatusLink";
 import {
-  WinterNightHeroSection,
-  WinterNightAtmosphere,
-  WinterNightBadge,
-  WinterNightLetterTopAccent,
-  WinterNightLetterSeal,
+  SeasonHeroSection,
+  SeasonHeroAtmosphere,
+  SeasonHeroBadge,
+  SeasonLetterTopAccent,
+  SeasonLetterSeal,
 } from "@/components/themes";
 
 const WHO_WE_SERVE = [
@@ -109,20 +109,20 @@ export default async function Home() {
       />
       {/* ───────────── 히어로 섹션 ───────────── */}
       <section id="hero">
-        <WinterNightHeroSection>
-          <WinterNightAtmosphere />
+        <SeasonHeroSection>
+          <SeasonHeroAtmosphere />
           <div className="relative z-10 mx-auto max-w-4xl px-4 text-center">
             <EmergencyNoticeBanner />
-            <WinterNightBadge />
-            <p className="hero-christmas-eyebrow mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
+            <SeasonHeroBadge />
+            <p className="hero-season-eyebrow mb-3 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase min-[360px]:text-base sm:mb-4 md:text-lg">
               우리가족 평생주치의
             </p>
-            <h1 className="hero-christmas-title font-headline mb-4 text-[2rem] font-bold leading-tight text-[var(--foreground)] min-[360px]:text-4xl sm:mb-6 md:text-5xl lg:text-6xl">
+            <h1 className="hero-season-title font-headline mb-4 text-[2rem] font-bold leading-tight text-[var(--foreground)] min-[360px]:text-4xl sm:mb-6 md:text-5xl lg:text-6xl">
               꼭! 필요한 치료만
               <br />
               오래오래 편안하게
             </h1>
-            <p className="hero-christmas-subtitle mx-auto mb-6 max-w-2xl break-keep text-sm leading-relaxed text-[var(--muted)] min-[360px]:text-[15px] sm:mb-8 sm:text-lg md:text-xl">
+            <p className="hero-season-subtitle mx-auto mb-6 max-w-2xl break-keep text-sm leading-relaxed text-[var(--muted)] min-[360px]:text-[15px] sm:mb-8 sm:text-lg md:text-xl">
               서울대 출신의 전문의가 정성을 다해 진료합니다.
               <br />
               자연치아를 지키는 치료, 서울본치과에서 시작하세요.
@@ -133,7 +133,7 @@ export default async function Home() {
           </div>
 
           <ScrollIndicator href="#greeting" />
-        </WinterNightHeroSection>
+        </SeasonHeroSection>
       </section>
 
       {/* ───────────── 인사말 (편지 스타일) ───────────── */}
@@ -149,7 +149,7 @@ export default async function Home() {
           </FadeIn>
           <FadeIn delay={0.15}>
             <div className="relative">
-              <WinterNightLetterTopAccent />
+              <SeasonLetterTopAccent />
               <div className="greeting-letter">
                 {/* 골드 상단 라인 */}
                 <div className="h-[2px] bg-gradient-to-r from-transparent via-[var(--color-gold-light)] to-transparent" />
@@ -190,7 +190,7 @@ export default async function Home() {
 
                 {/* 서명 */}
                 <div className="mt-10 flex items-end justify-between gap-4">
-                  <WinterNightLetterSeal />
+                  <SeasonLetterSeal />
                   <div className="ml-auto inline-block text-right">
                     <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">
                       {clinicDisplayName}

@@ -13,9 +13,23 @@ export {
 export { SeasonThemeSync } from "./SeasonThemeSync";
 
 export {
-  WinterNightHeroSection,
+  SeasonHeroSection,
+  SeasonHeroAtmosphere,
+  SeasonHeroBadge,
+  SeasonLetterTopAccent,
+  SeasonLetterSeal,
+} from "./SeasonThemeSlots";
+
+export {
   WinterNightAtmosphere,
   WinterNightBadge,
   WinterNightLetterTopAccent,
   WinterNightLetterSeal,
 } from "./winter-night/WinterNightTheme";
+
+export {
+  SpringBlossomAtmosphere,
+  SpringBlossomBadge,
+  SpringBlossomLetterTopAccent,
+  SpringBlossomLetterSeal,
+} from "./spring-blossom/SpringBlossomTheme";

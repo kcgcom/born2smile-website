@@ -1,4 +1,4 @@
-export type SeasonThemeId = "default" | "winter-night";
+export type SeasonThemeId = "default" | "winter-night" | "spring-blossom";
 export type ActiveSeasonThemeId = Exclude<SeasonThemeId, "default">;
 export type SeasonThemeMode = "auto" | "force-active" | "force-off";
 
@@ -38,6 +38,15 @@ export const SEASON_THEME_SCHEDULES: readonly SeasonSchedule[] = [
     startDay: 15,
     endMonth: 12,
     endDay: 31,
+  },
+  {
+    id: "spring-blossom",
+    label: "봄 벚꽃",
+    description: "따스한 봄 햇살·벚꽃 가지·흩날리는 꽃잎 배경과 인사말 편지 벚꽃 봉랍 씰을 적용합니다.",
+    startMonth: 3,
+    startDay: 25,
+    endMonth: 4,
+    endDay: 15,
   },
 ];
 

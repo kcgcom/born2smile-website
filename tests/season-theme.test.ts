@@ -82,11 +82,27 @@ describe("season theme config & validation", () => {
       siteThemeSchema.safeParse({
         ...defaults,
         schedules: {
+          ...defaults.schedules,
           "winter-night": { startMonth: 2, startDay: 30, endMonth: 3, endDay: 1 },
         },
       }).success,
       false,
     );
+
+    // 기존 DB에 winter-night만 저장된 구버전 데이터도 spring-blossom 기본 일정으로 안전하게 보완
+    const legacyNormalized = normalizeSiteThemeConfig({
+      mode: "auto",
+      forcedTheme: "winter-night",
+      schedules: {
+        "winter-night": { startMonth: 12, startDay: 10, endMonth: 12, endDay: 31 },
+      },
+    });
+    assert.deepEqual(legacyNormalized.schedules["spring-blossom"], {
+      startMonth: 3,
+      startDay: 25,
+      endMonth: 4,
+      endDay: 15,
+    });
   });
 
   test("자동·강제 활성·강제 비활성 및 연말~연초 기간을 KST 기준으로 정확히 판별한다", () => {
@@ -95,10 +111,15 @@ describe("season theme config & validation", () => {
     assert.equal(resolveActiveSeasonTheme(defaults, new Date("2026-12-14T15:30:00Z")), "winter-night");
     // 2026-12-14 23:30 KST = 2026-12-14 14:30 UTC
     assert.equal(resolveActiveSeasonTheme(defaults, new Date("2026-12-14T14:30:00Z")), "default");
+    // 봄 벚꽃 기간 (3/25 ~ 4/15 KST)
+    assert.equal(resolveActiveSeasonTheme(defaults, new Date("2026-03-25T00:10:00+09:00")), "spring-blossom");
+    assert.equal(resolveActiveSeasonTheme(defaults, new Date("2026-04-15T23:50:00+09:00")), "spring-blossom");
+    assert.equal(resolveActiveSeasonTheme(defaults, new Date("2026-04-16T00:10:00+09:00")), "default");
 
     const yearWrap: SiteThemeConfig = {
       ...defaults,
       schedules: {
+        ...defaults.schedules,
         "winter-night": { startMonth: 12, startDay: 20, endMonth: 1, endDay: 5 },
       },
     };
@@ -110,6 +131,13 @@ describe("season theme config & validation", () => {
       "winter-night",
     );
     assert.equal(
+      resolveActiveSeasonTheme(
+        { ...defaults, mode: "force-active", forcedTheme: "spring-blossom" },
+        new Date("2026-07-01T12:00:00+09:00"),
+      ),
+      "spring-blossom",
+    );
+    assert.equal(
       resolveActiveSeasonTheme({ ...defaults, mode: "force-off" }, new Date("2026-12-25T12:00:00+09:00")),
       "default",
     );
@@ -118,10 +146,14 @@ describe("season theme config & validation", () => {
   test("head 인라인 스크립트는 모드·KST 기간·관리자 경로·관리자 미리보기를 첫 페인트 전에 적용한다", () => {
     const defaults = defaultSiteThemeConfig();
 
-    // auto 모드: 기간 내/외
+    // auto 모드: 기간 내/외 (겨울 밤하늘 · 봄 벚꽃)
     assert.equal(
       runHeadScript(defaults, { dateIso: "2026-12-25T10:00:00+09:00" }),
       "winter-night",
+    );
+    assert.equal(
+      runHeadScript(defaults, { dateIso: "2026-04-05T10:00:00+09:00" }),
+      "spring-blossom",
     );
     assert.equal(
       runHeadScript(defaults, { dateIso: "2026-07-10T10:00:00+09:00", initialTheme: "winter-night" }),
@@ -132,6 +164,13 @@ describe("season theme config & validation", () => {
     assert.equal(
       runHeadScript({ ...defaults, mode: "force-active" }, { dateIso: "2026-07-10T10:00:00+09:00" }),
       "winter-night",
+    );
+    assert.equal(
+      runHeadScript(
+        { ...defaults, mode: "force-active", forcedTheme: "spring-blossom" },
+        { dateIso: "2026-07-10T10:00:00+09:00" },
+      ),
+      "spring-blossom",
     );
     assert.equal(
       runHeadScript({ ...defaults, mode: "force-off" }, { dateIso: "2026-12-25T10:00:00+09:00", initialTheme: "winter-night" }),
@@ -164,6 +203,14 @@ describe("season theme config & validation", () => {
         isAdmin: true,
       }),
       "winter-night",
+    );
+    assert.equal(
+      runHeadScript(defaults, {
+        dateIso: "2026-07-10T10:00:00+09:00",
+        search: "?theme-preview=spring-blossom",
+        isAdmin: true,
+      }),
+      "spring-blossom",
     );
     assert.equal(
       runHeadScript({ ...defaults, mode: "force-active" }, {

@@ -11,6 +11,12 @@ const INITIAL_THEME_CONFIG = {
       endMonth: 12,
       endDay: 31,
     },
+    "spring-blossom": {
+      startMonth: 3,
+      startDay: 25,
+      endMonth: 4,
+      endDay: 15,
+    },
   },
 };
 
@@ -67,6 +73,10 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
     "href",
     "/?theme-preview=winter-night",
   );
+  await expect(page.getByRole("link", { name: /봄 벚꽃 미리보기/ })).toHaveAttribute(
+    "href",
+    "/?theme-preview=spring-blossom",
+  );
   await expect(page.getByRole("link", { name: /기본 테마 미리보기/ })).toHaveAttribute(
     "href",
     "/?theme-preview=default",
@@ -75,9 +85,10 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
   // 4) 기본 기간 상태에서는 복원 버튼이 숨겨져 있으며, 기간 수정 시 노출됨
   await expect(page.getByRole("button", { name: /기본 기간 복원/ })).toHaveCount(0);
 
-  // 강제 활성 모드 전환 및 기간 수정 후 저장
+  // 강제 활성 모드 전환(봄 벚꽃 선택) 및 기간 수정 후 저장
   await page.getByRole("radio", { name: /강제 활성/ }).check();
   await expect(page.getByLabel("강제 적용할 테마")).toBeVisible();
+  await page.getByLabel("강제 적용할 테마").selectOption("spring-blossom");
 
   await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 월").selectOption("11");
   await page.getByLabel("연말·성탄절 겨울 밤하늘 시작 일").selectOption("20");
@@ -87,13 +98,19 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
   await expect.poll(() => putPayloads.length).toBe(1);
   expect(putPayloads[0]).toEqual({
     mode: "force-active",
-    forcedTheme: "winter-night",
+    forcedTheme: "spring-blossom",
     schedules: {
       "winter-night": {
         startMonth: 11,
         startDay: 20,
         endMonth: 12,
         endDay: 31,
+      },
+      "spring-blossom": {
+        startMonth: 3,
+        startDay: 25,
+        endMonth: 4,
+        endDay: 15,
       },
     },
   });
@@ -106,7 +123,7 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
   await expect.poll(() => putPayloads.length).toBe(2);
   expect(putPayloads[1]).toEqual({
     mode: "force-off",
-    forcedTheme: "winter-night",
+    forcedTheme: "spring-blossom",
     schedules: INITIAL_THEME_CONFIG.schedules,
   });
 });
@@ -151,6 +168,10 @@ test("관리자 브라우저에서 홈페이지 테마 미리보기 쿼리가 �
   const activeButton = previewBanner.getByRole("button", { name: "연말·성탄절 겨울 밤하늘", exact: true });
   await expect(activeButton).toHaveAttribute("aria-pressed", "true");
   expect((await activeButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await previewBanner.getByRole("button", { name: "봄 벚꽃", exact: true }).click();
+  await expect(page).toHaveURL("/?theme-preview=spring-blossom");
+  await expect(page.locator("html")).toHaveAttribute("data-season-theme", "spring-blossom");
 
   await previewBanner.getByRole("button", { name: "기본", exact: true }).click();
   await expect(page).toHaveURL("/?theme-preview=default");

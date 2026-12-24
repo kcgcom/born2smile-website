@@ -2,16 +2,16 @@
    연말·성탄절 겨울 밤하늘 테마 (winter-night)
    ============================================================= */
 
-[data-season-theme="winter-night"] .hero-christmas-eyebrow {
+[data-season-theme="winter-night"] .hero-season-eyebrow {
   color: #E6CC80;
 }
 
-[data-season-theme="winter-night"] .hero-christmas-title {
+[data-season-theme="winter-night"] .hero-season-title {
   color: #FFFFFF;
   text-shadow: 0 2px 18px rgba(7, 22, 51, 0.45);
 }
 
-[data-season-theme="winter-night"] .hero-christmas-subtitle {
+[data-season-theme="winter-night"] .hero-season-subtitle {
   color: rgba(226, 232, 240, 0.92);
 }
 

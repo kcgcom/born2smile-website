@@ -238,8 +238,9 @@ const siteThemePeriodSchema = z
 
 export const siteThemeSchema = z.object({
   mode: z.enum(["auto", "force-active", "force-off"]),
-  forcedTheme: z.enum(["winter-night"]),
+  forcedTheme: z.enum(["winter-night", "spring-blossom"]),
   schedules: z.object({
     "winter-night": siteThemePeriodSchema,
+    "spring-blossom": siteThemePeriodSchema,
   }),
 });
