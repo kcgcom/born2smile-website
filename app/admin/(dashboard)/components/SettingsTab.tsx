@@ -2,6 +2,7 @@
 
 import { ClinicInfoEditor } from "./settings/ClinicInfoEditor";
 import { HoursSummaryCard } from "./settings/HoursSummaryCard";
+import { SessionSecurityCard } from "./settings/SessionSecurityCard";
 import { SnsLinksEditor } from "./settings/SnsLinksEditor";
 
 export function SettingsTab() {
@@ -14,6 +15,7 @@ export function SettingsTab() {
           <HoursSummaryCard />
         </div>
         <SnsLinksEditor />
+        <SessionSecurityCard />
       </div>
     </>
   );

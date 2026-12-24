@@ -120,3 +120,34 @@ test("병원 설정은 병원 정보·진료시간·SNS 링크를 읽기 전용�
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test("로그인 세션 보안 카드에서 다른 모든 기기 로그아웃을 2단계 확인 후 실행한다", async ({ page }) => {
+  await mockAdminSession(page, { email: "owner@example.invalid" });
+  let revokeCalls = 0;
+
+  await page.route("**/api/admin/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth-check")) {
+      return route.fulfill({
+        json: { ok: true, email: "owner@example.invalid", access: { isOwner: true }, sessionMode: "trusted" },
+      });
+    }
+    if (path.endsWith("/auth/revoke-others") && route.request().method() === "POST") {
+      revokeCalls += 1;
+      return route.fulfill({ json: { ok: true, data: { revokedBefore: 1_800_000_000, sessionMode: "trusted" } } });
+    }
+    const key = path.split("/").at(-1) as Section;
+    return route.fulfill({ json: { data: FIXTURES[key] ?? {} } });
+  });
+
+  await page.goto("/admin/operations/settings");
+  const securityCard = page.getByRole("region", { name: "로그인 세션 보안", exact: true });
+  await expect(securityCard.getByText("개인 기기 · 30일 자동 연장", { exact: true })).toBeVisible();
+
+  await securityCard.getByRole("button", { name: "다른 모든 기기에서 로그아웃", exact: true }).click();
+  expect(revokeCalls).toBe(0);
+
+  await securityCard.getByRole("button", { name: "지금 모든 다른 기기 로그아웃", exact: true }).click();
+  expect(revokeCalls).toBe(1);
+  await expect(securityCard.getByRole("status")).toContainText("현재 기기를 제외한 모든 브라우저·기기의 관리자 세션을 만료했습니다.");
+});

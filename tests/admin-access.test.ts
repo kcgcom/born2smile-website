@@ -204,6 +204,7 @@ test("verifyAdminRequest는 CLI·에이전트 Bearer 키와 서명 HttpOnly 세�
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
 
+  let revokedBefore: number | null = null;
   const exports: {
     verifyAdminRequest?: (request: Request) => Promise<{ ok: boolean; status?: number; email?: string; session?: { mode: string } }>;
   } = {};
@@ -218,6 +219,10 @@ test("verifyAdminRequest는 CLI·에이전트 Bearer 키와 서명 HttpOnly 세�
       ...adminSession,
       verifyAdminSessionToken: (token: string | null | undefined) =>
         adminSession.verifyAdminSessionToken(token, { secret: sessionSecret }),
+    },
+    "@/lib/admin-session-revocation": {
+      isAdminSessionRevoked: async (session: { iat: number }) =>
+        revokedBefore !== null && session.iat < revokedBefore,
     },
   };
   runInNewContext(compiled, {
@@ -309,4 +314,12 @@ test("verifyAdminRequest는 CLI·에이전트 Bearer 키와 서명 HttpOnly 세�
   }));
   assert.equal(sameOriginPost.ok, true);
   assert.equal(sameOriginPost.email, "owner@example.invalid");
+
+  // 다른 기기에서 회수된 세션(iat < revokedBefore) → 즉시 401 차단
+  revokedBefore = Math.floor(Date.now() / 1000) + 10;
+  const revokedGet = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    headers: { Cookie: cookieHeader },
+  }));
+  assert.equal(revokedGet.ok, false);
+  assert.equal(revokedGet.status, 401);
 });

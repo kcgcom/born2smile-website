@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import * as Sentry from "@sentry/nextjs";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { ADMIN_SESSION_COOKIE_NAME, verifyAdminSessionToken } from "@/lib/admin-session";
+import { isAdminSessionRevoked } from "@/lib/admin-session-revocation";
 import { classifyFeedbackAuth, handleFeedback } from "@/lib/blog-feedback-server";
 import { getTodayKST } from "@/lib/date";
 
@@ -20,7 +21,8 @@ export async function POST(request: Request) {
         resolveToken: async () => null,
         resolveCookie: async () => {
           const session = verifyAdminSessionToken(sessionCookie);
-          return session ? { email: session.email } : null;
+          if (!session || await isAdminSessionRevoked(session)) return null;
+          return { email: session.email };
         },
       });
     },

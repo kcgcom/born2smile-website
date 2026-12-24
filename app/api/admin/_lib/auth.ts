@@ -9,6 +9,7 @@ import {
   verifyAdminSessionToken,
   type AdminSessionPayload,
 } from "@/lib/admin-session";
+import { isAdminSessionRevoked } from "@/lib/admin-session-revocation";
 
 interface AuthSuccess {
   ok: true;
@@ -103,6 +104,10 @@ export async function verifyAdminRequest(
 
   if (!SAFE_METHODS.has(request.method.toUpperCase()) && !isSameOriginStateChange(request)) {
     return forbidden("허용되지 않은 요청 출처입니다");
+  }
+
+  if (await isAdminSessionRevoked(session)) {
+    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "다른 기기에서 로그아웃되어 세션이 만료되었습니다" };
   }
 
   const access = await resolveAdminAccess(session.email);

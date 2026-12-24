@@ -22,6 +22,14 @@ import {
   exchangeGoogleCodeForEmail,
   verifyGoogleIdTokenClaims,
 } from "../lib/admin-google-oauth";
+import {
+  ADMIN_SESSION_REVOKED_BEFORE_KEY,
+  SessionRevocationNotConfiguredError,
+  isAdminSessionRevoked,
+  readAdminSessionRevokedBefore,
+  resetAdminSessionRevocationCache,
+  revokeAdminSessionsBefore,
+} from "../lib/admin-session-revocation";
 
 const TEST_SECRET = "super-secret-admin-session-key-123456";
 
@@ -281,5 +289,77 @@ describe("admin-google-oauth helpers", () => {
         }),
     });
     assert.deepEqual(exchanged, { email: "owner@born2smile.co.kr" });
+  });
+});
+
+describe("admin-session-revocation Global Config store", () => {
+  test("revokedBefore 이전(iat < revokedBefore) 세션은 회수되고, 동일·이후 세션은 유지된다", async () => {
+    resetAdminSessionRevocationCache();
+    let reads = 0;
+    const readItem = async (key: string) => {
+      assert.equal(key, ADMIN_SESSION_REVOKED_BEFORE_KEY);
+      reads += 1;
+      return 1_800_000_500;
+    };
+
+    assert.equal(await isAdminSessionRevoked({ iat: 1_800_000_499 }, { readItem, nowMs: 1000 }), true);
+    assert.equal(await isAdminSessionRevoked({ iat: 1_800_000_500 }, { readItem, nowMs: 2000 }), false);
+    assert.equal(await isAdminSessionRevoked({ iat: 1_800_000_600 }, { readItem, nowMs: 3000 }), false);
+    // 10초 캐시 이내이므로 Global Config 읽기는 1회만 발생
+    assert.equal(reads, 1);
+
+    // 캐시 만료(10초 이후) 후 일시적 읽기 오류 시 직전 캐시 값을 보존하고 5초 백오프 적용
+    let errorAttempts = 0;
+    const failingRead = async () => {
+      errorAttempts += 1;
+      throw new Error("transient timeout");
+    };
+    const fallbackVal = await readAdminSessionRevokedBefore({
+      nowMs: 15_000,
+      readItem: failingRead,
+    });
+    assert.equal(fallbackVal, 1_800_000_500);
+    assert.equal(errorAttempts, 1);
+
+    // 5초 백오프 이내 재요청은 실패한 원격 읽기를 반복 호출하지 않음
+    const backedOffVal = await readAdminSessionRevokedBefore({
+      nowMs: 18_000,
+      readItem: failingRead,
+    });
+    assert.equal(backedOffVal, 1_800_000_500);
+    assert.equal(errorAttempts, 1);
+  });
+
+  test("revokeAdminSessionsBefore는 Global Config에 기록하고 캐시를 즉시 갱신하며 미설정 시 전용 오류를 던진다", async () => {
+    resetAdminSessionRevocationCache();
+    const writes: Array<{ key: string; value: unknown }> = [];
+
+    const written = await revokeAdminSessionsBefore(1_800_001_000, {
+      writerFactory: () => async (key, value) => {
+        writes.push({ key, value });
+      },
+      nowMs: 50_000,
+    });
+    assert.equal(written, 1_800_001_000);
+    assert.deepEqual(writes, [{ key: ADMIN_SESSION_REVOKED_BEFORE_KEY, value: 1_800_001_000 }]);
+
+    // 추가 읽기 없이 즉시 새 회수 기준이 캐시에 반영됨
+    assert.equal(
+      await isAdminSessionRevoked(
+        { iat: 1_800_000_999 },
+        {
+          nowMs: 51_000,
+          readItem: async () => {
+            throw new Error("should use immediate cache");
+          },
+        },
+      ),
+      true,
+    );
+
+    await assert.rejects(
+      () => revokeAdminSessionsBefore(1_800_002_000, { writerFactory: () => null }),
+      (error: unknown) => error instanceof SessionRevocationNotConfiguredError,
+    );
   });
 });

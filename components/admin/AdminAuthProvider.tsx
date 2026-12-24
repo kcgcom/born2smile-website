@@ -13,6 +13,7 @@ import {
 import { usePathname } from "next/navigation";
 import type { AdminAccess } from "@/lib/admin-access";
 import { clearClientAdminState, fetchAdminSession } from "@/lib/admin-auth";
+import type { AdminSessionMode } from "@/lib/admin-session";
 
 interface AdminAuthState {
   isAdmin: boolean;
@@ -20,6 +21,7 @@ interface AdminAuthState {
   authError: boolean;
   user: { email?: string } | null;
   access: AdminAccess | null;
+  sessionMode: AdminSessionMode | null;
   refreshSession: () => void;
 }
 
@@ -29,6 +31,7 @@ const AdminAuthContext = createContext<AdminAuthState>({
   authError: false,
   user: null,
   access: null,
+  sessionMode: null,
   refreshSession: () => {},
 });
 
@@ -63,6 +66,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [authError, setAuthError] = useState(false);
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [access, setAccess] = useState<AdminAccess | null>(null);
+  const [sessionMode, setSessionMode] = useState<AdminSessionMode | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const verifiedOnceRef = useRef(false);
 
@@ -87,6 +91,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         verifiedOnceRef.current = true;
         setUser({ email: result.email });
         setAccess(result.access);
+        setSessionMode(result.sessionMode);
         setVerifiedIsAdmin(result.access.isOwner);
         setAuthError(false);
         try {
@@ -102,6 +107,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         verifiedOnceRef.current = false;
         setUser(null);
         setAccess(null);
+        setSessionMode(null);
         setVerifiedIsAdmin(false);
         setAuthError(false);
         clearClientAdminState();
@@ -120,7 +126,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const loading = hydrated ? (needsVerification ? authLoading : false) : true;
 
   return (
-    <AdminAuthContext value={{ isAdmin, loading, authError, user, access, refreshSession }}>
+    <AdminAuthContext value={{ isAdmin, loading, authError, user, access, sessionMode, refreshSession }}>
       {children}
     </AdminAuthContext>
   );
