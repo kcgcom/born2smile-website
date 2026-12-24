@@ -2,6 +2,7 @@ import {
   isSameOriginStateChange,
   resolveRequestOrigin,
   serializeClearAdminSessionCookie,
+  serializeClearOAuthStateCookie,
   shouldUseSecureCookie,
 } from "@/lib/admin-session";
 
@@ -16,13 +17,11 @@ export async function POST(request: Request) {
   }
 
   const secure = shouldUseSecureCookie(resolveRequestOrigin(request));
-  return Response.json(
-    { ok: true },
-    {
-      headers: {
-        "Cache-Control": "private, no-store",
-        "Set-Cookie": serializeClearAdminSessionCookie(secure),
-      },
-    },
-  );
+  const headers = new Headers({
+    "Cache-Control": "private, no-store",
+  });
+  headers.append("Set-Cookie", serializeClearAdminSessionCookie(secure));
+  headers.append("Set-Cookie", serializeClearOAuthStateCookie(secure));
+
+  return Response.json({ ok: true }, { headers });
 }

@@ -5,6 +5,7 @@ import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import {
+  ADMIN_OAUTH_COOKIE_NAME,
   ADMIN_SESSION_COOKIE_NAME,
   SHORT_SESSION_TTL_SECONDS,
   TRUSTED_REFRESH_THRESHOLD_SECONDS,
@@ -18,6 +19,7 @@ import {
   sanitizeAdminReturnTo,
   serializeAdminSessionCookie,
   serializeClearAdminSessionCookie,
+  serializeClearOAuthStateCookie,
   shouldRefreshAdminSession,
   shouldUseSecureCookie,
   verifyAdminSessionToken,
@@ -579,5 +581,50 @@ describe("admin-session-revocation Global Config store", () => {
     );
     assert.equal(withoutCookie.status, 401);
     assert.equal(withoutCookie.headers.get("set-cookie"), null);
+  });
+
+  test("POST /api/admin/auth/logout은 세션 쿠키와 OAuth 임시 상태 쿠키를 함께 만료시킨다", async () => {
+    const compiled = ts.transpileModule(readFileSync("app/api/admin/auth/logout/route.ts", "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+
+    const exports: { POST?: (request: Request) => Promise<Response> } = {};
+    const adminSessionMod = {
+      isSameOriginStateChange,
+      resolveRequestOrigin,
+      serializeClearAdminSessionCookie,
+      serializeClearOAuthStateCookie,
+      shouldUseSecureCookie,
+    };
+
+    runInNewContext(compiled, {
+      exports,
+      Headers,
+      Response,
+      require: (id: string) => {
+        if (id === "@/lib/admin-session") return adminSessionMod;
+        throw new Error(`Unexpected require in logout: ${id}`);
+      },
+    });
+
+    const crossOrigin = await exports.POST!(
+      new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://evil.example" },
+      }),
+    );
+    assert.equal(crossOrigin.status, 403);
+
+    const okRes = await exports.POST!(
+      new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://www.born2smile.co.kr" },
+      }),
+    );
+    assert.equal(okRes.status, 200);
+    const setCookies = okRes.headers.getSetCookie();
+    assert.equal(setCookies.length, 2);
+    assert.ok(setCookies.some((c) => c.startsWith(`${ADMIN_SESSION_COOKIE_NAME}=`) && c.includes("Path=/;") && c.includes("Max-Age=0")));
+    assert.ok(setCookies.some((c) => c.startsWith(`${ADMIN_OAUTH_COOKIE_NAME}=`) && c.includes("Path=/api/admin/auth;") && c.includes("Max-Age=0")));
   });
 });
