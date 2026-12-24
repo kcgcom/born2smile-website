@@ -28,12 +28,7 @@ test.describe('모바일 터치 영역', () => {
     await expectMinimumTouchTarget(page.getByRole('button', { name: '검색어 지우기' }));
   });
 
-  test('FAQ와 진료 상세의 보조 링크는 최소 44px이다', async ({ page }) => {
-    await page.goto('/faq');
-    const faqLinks = page.getByRole('main').getByRole('link', { name: '진료 안내', exact: true });
-    await expect(faqLinks.first()).toBeVisible();
-    for (const link of await faqLinks.all()) await expectMinimumTouchTarget(link);
-
+  test('진료 상세의 보조 링크는 최소 44px이다', async ({ page }) => {
     await page.goto('/treatments/implant');
     await expectMinimumTouchTarget(page.getByRole('main').getByRole('link', { name: '진료 안내', exact: true }));
     await expectMinimumTouchTarget(

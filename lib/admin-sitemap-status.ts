@@ -141,7 +141,6 @@ const STATIC_TITLES = new Map<string, string>([
   ["/treatments", "진료 안내"],
   ["/blog", "블로그"],
   ["/research", "임상 연구"],
-  ["/faq", "자주 묻는 질문"],
   ["/contact", "오시는 길 · 진료시간"],
   ["/privacy", "개인정보처리방침"],
   ...TREATMENTS.map((treatment) => [normalizeSitemapPath(treatment.href), treatment.name] as const),

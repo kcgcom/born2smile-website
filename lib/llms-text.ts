@@ -68,10 +68,6 @@ ${hours.lunchTime ? `- 점심시간: ${hours.lunchTime}\n` : ""}${hours.closedDa
 - [예방관리 칼럼](${BASE_URL}/blog/prevention): 스케일링·칫솔질·구강위생
 - [건강상식 칼럼](${BASE_URL}/blog/health-tips): 구강 관련 일반 건강 정보
 
-## 자주 묻는 질문
-
-- [자주 묻는 질문 전체 보기](${BASE_URL}/faq): 임플란트, 교정, 소아치료, 신경치료, 스케일링 관련 FAQ
-
 ## 지도 및 외부 링크
 
 ${externalLinks.join("\n")}

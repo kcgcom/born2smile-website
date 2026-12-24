@@ -60,12 +60,6 @@ test.describe('Smoke Tests', () => {
     await expect(page).toHaveURL('/blog/prevention/electric-vs-manual-toothbrush');
   });
 
-  test('FAQ 페이지', async ({ page }) => {
-    const response = await page.goto('/faq');
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('h1')).toBeVisible();
-    await expect(page.locator('body')).toContainText('자주 묻는 질문');
-  });
 
   test('404 페이지', async ({ page }) => {
     const hydrationErrors: string[] = [];

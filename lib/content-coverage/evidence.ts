@@ -129,7 +129,7 @@ export function collectTreatmentEvidence(details: Record<string, TreatmentDetail
       detail.faq.forEach((faq, index) => units.push(unit({
         id: `${documentId}:faq:${hash(faq.q).slice(0, 12)}`, documentId, kind: "faq", role: "primary", headingPath: [detail.name, "자주 묻는 질문", faq.q], text: `${faq.q}\n${faq.a}`,
         fragments: [{ source: "treatment-field", treatmentId: detail.id, fieldPath: `faq[${index}]` }],
-        placements: [...treatmentPlacements(detail.id, "faq-section"), { surface: "faq", region: "main", path: "/faq", anchor: detail.id, visible: true, indexable: true }],
+        placements: treatmentPlacements(detail.id, "faq-section"),
         references: faq.source ? [{ url: faq.source.href, label: faq.source.label }] : [], order: order++,
       })));
       const revision = hash(JSON.stringify(units.map((item) => item.contentHash)));

@@ -30,9 +30,8 @@ const CATEGORY_ORDER = new Map<string, number>(
   ALL_CATEGORY_SLUGS.map((slug, index) => [slug, index]),
 );
 const OTHER_ORDER = new Map<string, number>([
-  ["/faq", 0],
-  ["/contact", 1],
-  ["/privacy", 2],
+  ["/contact", 0],
+  ["/privacy", 1],
 ]);
 
 export function isSitemapItemUnindexed(item: SitemapStatusItem): boolean {
@@ -249,7 +248,7 @@ export function buildSitemapTree(items: readonly SitemapStatusItem[]): SitemapTr
     );
   }
 
-  // 5. 기타 페이지 (/faq, /contact, /privacy 및 그 외 미분류/초과 경로)
+  // 5. 기타 페이지 (/contact, /privacy 및 그 외 미분류/초과 경로)
   const remainingItems = items
     .filter((item) => !consumed.has(normalizeSitemapPath(item.path)))
     .sort((a, b) => {

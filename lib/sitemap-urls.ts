@@ -7,7 +7,6 @@ export const SITEMAP_CORE_PAGES = [
   { url: `${BASE_URL}/treatments`, changeFrequency: "monthly", priority: 0.8 },
 ] as const;
 export const SITEMAP_OTHER_PAGES = [
-  { url: `${BASE_URL}/faq`, changeFrequency: "monthly", priority: 0.6 },
   { url: `${BASE_URL}/contact`, changeFrequency: "monthly", priority: 0.8 },
   { url: `${BASE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
 ] as const;
