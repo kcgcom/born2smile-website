@@ -1,6 +1,7 @@
 "use client";
 
 import { AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { SENTRY_ISSUE_HISTORY_PATH, type SentryIssuesData } from "@/lib/admin-sentry-issues";
 import { formatDateTimeKST } from "@/lib/date";
 import { AdminErrorState } from "./AdminErrorState";
@@ -18,11 +19,11 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
   return (
     <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
       <header>
-        <h2 className="text-lg font-bold text-slate-900">오류 기록</h2>
-        <p className="mt-1 text-xs leading-5 text-slate-600">미해결 운영 오류 · 최근 발생순 · 한국시간</p>
+        <h2 className="text-lg font-bold break-keep text-slate-900">오류 기록</h2>
+        <p className="mt-1 text-xs leading-5 break-keep text-slate-600">미해결 운영 오류 · 최근 발생순 · 한국시간</p>
       </header>
 
-      {loading && <p role="status" className="text-sm text-slate-600">Sentry 이슈 확인 중…</p>}
+      {loading && <AdminLoadingSkeleton variant="table" />}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
       {!error && data?.configured === false && (
         <p className="text-sm text-slate-600">Sentry 이슈 조회 설정이 필요합니다.</p>
@@ -35,7 +36,7 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
                 <li key={issue.id} className="grid min-w-0 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-4">
                   <div className="min-w-0">
                     <p className="break-words font-medium text-slate-900">{issue.label}</p>
-                    <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+                    <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-slate-600">
                       <div className="flex flex-wrap gap-x-1.5">
                         <dt>최근 발생</dt>
                         <dd><time dateTime={issue.lastSeen}>{formatDateTimeKST(issue.lastSeen)}</time></dd>

@@ -65,13 +65,13 @@ function EnvSectionHeader({ runtime }: { runtime?: EnvStatusData["runtime"] }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="env-health-heading" className="text-lg font-bold text-slate-900">
+        <h2 id="env-health-heading" className="text-lg font-bold break-keep text-slate-900">
           환경변수 상태
         </h2>
         {runtime && (
           <span
             aria-label={`현재 환경: ${runtime.label}`}
-            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getRuntimeBadgeStyle(runtime.environment)}`}
+            className={`inline-flex shrink-0 whitespace-nowrap break-keep items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getRuntimeBadgeStyle(runtime.environment)}`}
           >
             {runtime.label}
           </span>
@@ -160,7 +160,7 @@ export function EnvHealthSection() {
         >
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-              hasMissingRequired ? "bg-red-100 text-red-600" : "bg-green-100 text-green-600"
+              hasMissingRequired ? "bg-rose-100 text-rose-600" : "bg-emerald-100 text-emerald-600"
             }`}
           >
             {hasMissingRequired ? (
@@ -169,19 +169,19 @@ export function EnvHealthSection() {
               <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
             )}
           </span>
-          <span className="flex-1 text-left text-[var(--foreground)]">
+          <span className="flex-1 text-left text-slate-900">
             {hasMissingRequired ? (
               <>
-                <strong className="text-red-700">필수 설정 {missingRequired.length}건 누락</strong>
-                <span className="ml-1.5 text-xs text-[var(--muted)]">
+                <strong className="tabular-nums text-rose-700">필수 설정 {missingRequired.length}건 누락</strong>
+                <span className="ml-1.5 text-xs tabular-nums text-slate-500">
                   ({applicableConfigured}/{applicableTotal} 설정됨)
                 </span>
               </>
             ) : (
               <>
-                <strong>{applicableConfigured}/{applicableTotal}</strong> 설정됨
+                <strong className="tabular-nums">{applicableConfigured}/{applicableTotal}</strong> 설정됨
                 {inactiveSummary && (
-                  <span className="ml-1.5 inline-block text-xs text-[var(--muted)]">
+                  <span className="ml-1.5 inline-block text-xs tabular-nums text-slate-500">
                     ({inactiveSummary})
                   </span>
                 )}
@@ -189,7 +189,7 @@ export function EnvHealthSection() {
             )}
           </span>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-[var(--muted)] transition-transform ${expanded ? "rotate-180" : ""}`}
+            className={`h-4 w-4 shrink-0 text-slate-500 transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         </button>
@@ -212,15 +212,15 @@ export function EnvHealthSection() {
               return (
                 <div key={group}>
                   <p className={`mb-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold ${
-                    groupHealthy ? "text-green-700" : "text-red-700"
+                    groupHealthy ? "text-emerald-700" : "text-rose-700"
                   }`}>
                     <span className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[11px] ${
-                      groupHealthy ? "bg-green-100 text-green-600" : "bg-red-100 text-red-600"
+                      groupHealthy ? "bg-emerald-100 text-emerald-600" : "bg-rose-100 text-rose-600"
                     }`}>
                       {groupHealthy ? "✓" : groupRequiredMissing}
                     </span>
                     {label}
-                    <span className="font-normal text-[var(--muted)]">
+                    <span className="font-normal tabular-nums text-slate-500">
                       ({groupConfigured}/{groupApplicableTotal}
                       {groupInactiveNote ? ` · ${groupInactiveNote}` : ""})
                     </span>
@@ -234,19 +234,19 @@ export function EnvHealthSection() {
                       const rowBg = isConfigured
                         ? "bg-slate-50/70"
                         : isRequiredMissing
-                          ? "bg-red-50"
+                          ? "bg-rose-50"
                           : "bg-slate-50";
 
                       const iconStyle = isConfigured
-                        ? "bg-green-100 text-green-600"
+                        ? "bg-emerald-100 text-emerald-600"
                         : isRequiredMissing
-                          ? "bg-red-100 text-red-600"
+                          ? "bg-rose-100 text-rose-600"
                           : "bg-slate-200/80 text-slate-500";
 
                       const badgeStyle = isConfigured
                         ? v.scope === "public" ? "bg-blue-100 text-blue-700" : "bg-white/90 text-slate-600 ring-1 ring-slate-200/80"
                         : isRequiredMissing
-                          ? "bg-red-100 text-red-700"
+                          ? "bg-rose-100 text-rose-700"
                           : "bg-slate-200/70 text-slate-600";
 
                       const badgeLabel = isConfigured
@@ -271,16 +271,16 @@ export function EnvHealthSection() {
                           </span>
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:items-baseline sm:gap-x-2">
                             <span className="order-1 font-medium text-[var(--foreground)]">{v.label}</span>
-                            <span className={`order-2 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium sm:order-4 sm:ml-auto sm:px-2 ${badgeStyle}`}>
+                            <span className={`order-2 shrink-0 whitespace-nowrap break-keep rounded-md px-1.5 py-0.5 text-[11px] font-medium sm:order-4 sm:ml-auto sm:px-2 ${badgeStyle}`}>
                               {badgeLabel}
                             </span>
-                            <code className="order-3 basis-full break-all font-mono text-[11px] leading-4 text-[var(--muted)] sm:order-2 sm:basis-auto">
+                            <code className="order-3 basis-full break-all font-mono text-[11px] leading-4 text-slate-500 sm:order-2 sm:basis-auto">
                               {v.key}
                             </code>
                             {isCopying && (
                               <span
                                 role="status"
-                                className={`order-4 basis-full text-[11px] font-medium sm:order-3 sm:basis-auto ${copyState.status === "error" ? "text-red-700" : "text-green-800"}`}
+                                className={`order-4 basis-full text-[11px] font-medium sm:order-3 sm:basis-auto ${copyState.status === "error" ? "text-rose-700" : "text-emerald-800"}`}
                               >
                                 {copyState.status === "success" ? "복사 완료" : copyState.status === "error" ? "복사 실패" : "복사 중…"}
                               </span>
@@ -293,10 +293,10 @@ export function EnvHealthSection() {
                               disabled={copyState?.status === "pending"}
                               aria-label={`${v.label} 값 복사`}
                               title="값 복사"
-                              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] transition-colors hover:bg-white/80 hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] disabled:opacity-50 sm:min-h-8 sm:min-w-8"
+                              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-white/80 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)] disabled:opacity-50 sm:min-h-8 sm:min-w-8"
                             >
                               {isCopying && copyState.status === "success" ? (
-                                <CheckCheck className="h-4 w-4 text-green-600" aria-hidden="true" />
+                                <CheckCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                               ) : (
                                 <Copy className="h-4 w-4" aria-hidden="true" />
                               )}
@@ -314,7 +314,7 @@ export function EnvHealthSection() {
 
         {/* 미설정 키 목록 (아코디언 닫혀있을 때만 1줄 표시) */}
         {!expanded && hasMissingRequired && (
-          <p className="text-xs text-red-700">
+          <p className="text-xs text-rose-700">
             누락 키: {missingRequired.map((v) => v.key).join(", ")}
           </p>
         )}

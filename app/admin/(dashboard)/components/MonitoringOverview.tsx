@@ -21,7 +21,7 @@ const CHECKLY_DASHBOARD_URL =
 const DEV_SERVICE_LINKS: ReadonlyArray<{ label: string; description: string; href: string }> = [
   { label: "GitHub 저장소", description: "코드 · PR · 커밋", href: "https://github.com/kcgcom/born2smile-website" },
   { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/" },
-  { label: "Supabase", description: "DB · Auth · 웹훅", href: "https://supabase.com/dashboard" },
+  { label: "Supabase", description: "DB · Storage · 웹훅", href: "https://supabase.com/dashboard" },
   { label: "Sentry", description: "오류 추적 · 이슈", href: "https://sentry.io/" },
   { label: "PostHog", description: "행동 분석 · 리플레이", href: "https://us.posthog.com/" },
   { label: "Google Cloud", description: "OIDC · API 자격 증명", href: "https://console.cloud.google.com/" },
@@ -167,8 +167,8 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
       <EnvHealthSection />
 
       <section aria-labelledby="dev-service-links-heading">
-        <AdminSurface tone="white" className="rounded-2xl p-3.5 sm:p-6">
-          <h2 id="dev-service-links-heading" className="mb-2.5 text-base font-bold text-slate-900 sm:mb-4 sm:text-lg">
+        <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+          <h2 id="dev-service-links-heading" className="mb-3 text-lg font-bold break-keep text-slate-900 sm:mb-4">
             개발·운영 서비스 바로가기
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
@@ -178,7 +178,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 transition-colors hover:border-[var(--color-primary)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:px-3.5 sm:py-2.5"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 transition-colors hover:border-[var(--color-primary)] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:rounded-xl sm:px-3.5 sm:py-2.5"
               >
                 <div className="min-w-0">
                   <p className="text-xs font-semibold leading-tight break-keep text-slate-900 sm:text-sm">{item.label}</p>
