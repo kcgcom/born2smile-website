@@ -13,6 +13,7 @@ const MIN_SECRET_LENGTH = 16;
 const CLOCK_SKEW_SECONDS = 60;
 const TOKEN_VERSION = 1;
 const TOKEN_PREFIX = `v${TOKEN_VERSION}`;
+const SAFE_HOST_PATTERN = /^(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?::(\d{1,5}))?$/;
 
 export type AdminSessionMode = "short" | "trusted";
 
@@ -220,6 +221,12 @@ export function verifyOAuthStateToken(
   };
 }
 
+export function hasCookie(cookieHeader: string | null | undefined, name: string): boolean {
+  if (!cookieHeader) return false;
+  const prefix = `${name}=`;
+  return cookieHeader.split(";").some((part) => part.trim().startsWith(prefix));
+}
+
 export function extractCookieValue(cookieHeader: string | null | undefined, name: string): string | null {
   if (!cookieHeader) return null;
   const prefix = `${name}=`;
@@ -305,12 +312,30 @@ export function serializeClearOAuthStateCookie(secure: boolean): string {
   return parts.join("; ");
 }
 
+function isValidForwardedHost(host: string): boolean {
+  const match = host.match(SAFE_HOST_PATTERN);
+  if (!match) return false;
+  if (match[1] !== undefined) {
+    const port = Number(match[1]);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
+  }
+  return true;
+}
+
 export function resolveRequestOrigin(request: Request): string {
   const parsed = new URL(request.url);
   const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
   const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  if (forwardedHost && (forwardedProto === "http" || forwardedProto === "https")) {
-    return `${forwardedProto}://${forwardedHost}`;
+  if (
+    forwardedHost
+    && (forwardedProto === "http" || forwardedProto === "https")
+    && isValidForwardedHost(forwardedHost)
+  ) {
+    try {
+      return new URL(`${forwardedProto}://${forwardedHost}`).origin;
+    } catch {
+      return parsed.origin;
+    }
   }
   return parsed.origin;
 }

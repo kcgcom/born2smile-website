@@ -40,4 +40,9 @@ test('분석 서비스의 실제 수집 엔드포인트를 CSP에서 허용한�
   expect(imageSrc).toContain('https://www.googletagmanager.com');
   expect(imageSrc).toContain('https://*.g.doubleclick.net');
   expect(imageSrc).toContain('https://www.google.co.kr');
+  expect(imageSrc).toContain('https://*.supabase.co');
+
+  expect(connectSrc).not.toContain('https://*.supabase.co');
+  expect(connectSrc).not.toContain('https://accounts.google.com');
+  expect(getDirectiveSources(csp, 'frame-src')).toEqual(["'self'"]);
 });

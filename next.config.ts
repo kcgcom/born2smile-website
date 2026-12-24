@@ -57,8 +57,6 @@ const CSP = [
   ].join(" "),
   [
     "connect-src 'self'",
-    "https://*.supabase.co",
-    "https://accounts.google.com",
     "https://apis.google.com",
     "https://www.googleapis.com",
     "https://dapi.kakao.com",
@@ -80,7 +78,7 @@ const CSP = [
     ...sentryConnectSrc,
   ].join(" "),
   "font-src 'self'",
-  "frame-src 'self' https://accounts.google.com",
+  "frame-src 'self'",
   "frame-ancestors 'none'",
 ].join("; ");
 

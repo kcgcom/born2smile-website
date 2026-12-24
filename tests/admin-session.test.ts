@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { runInNewContext } from "node:vm";
+import ts from "typescript";
 import {
   ADMIN_SESSION_COOKIE_NAME,
   SHORT_SESSION_TTL_SECONDS,
@@ -8,11 +11,14 @@ import {
   createAdminSessionToken,
   createOAuthStateToken,
   extractCookieValue,
+  hasCookie,
   isSameOriginStateChange,
+  resolveRequestOrigin,
   sanitizeAdminReturnTo,
   serializeAdminSessionCookie,
   serializeClearAdminSessionCookie,
   shouldRefreshAdminSession,
+  shouldUseSecureCookie,
   verifyAdminSessionToken,
   verifyOAuthStateToken,
 } from "../lib/admin-session";
@@ -361,5 +367,104 @@ describe("admin-session-revocation Global Config store", () => {
       () => revokeAdminSessionsBefore(1_800_002_000, { writerFactory: () => null }),
       (error: unknown) => error instanceof SessionRevocationNotConfiguredError,
     );
+  });
+
+  test("resolveRequestOrigin은 비정상 x-forwarded-host를 거부하고 정상 프록시 호스트만 수용한다", () => {
+    const valid = new Request("http://127.0.0.1:3000/api/admin/auth/login", {
+      headers: {
+        "x-forwarded-proto": "https",
+        "x-forwarded-host": "born2smile.dev.born2smile.co.kr",
+      },
+    });
+    assert.equal(resolveRequestOrigin(valid), "https://born2smile.dev.born2smile.co.kr");
+
+    const validWithPort = new Request("http://127.0.0.1:3000/api/admin/auth/login", {
+      headers: {
+        "x-forwarded-proto": "http",
+        "x-forwarded-host": "localhost:3000",
+      },
+    });
+    assert.equal(resolveRequestOrigin(validWithPort), "http://localhost:3000");
+
+    for (const badHost of [
+      "user@evil.example",
+      "evil.example/path",
+      "evil..example",
+      "evil.example:99999",
+      "evil.example:0",
+      "evil.example\\foo",
+      "evil.example evil2.example",
+    ]) {
+      const req = new Request("https://www.born2smile.co.kr/api/admin/auth/login", {
+        headers: {
+          "x-forwarded-proto": "https",
+          "x-forwarded-host": badHost,
+        },
+      });
+      assert.equal(resolveRequestOrigin(req), "https://www.born2smile.co.kr", badHost);
+    }
+  });
+
+  test("GET /api/admin/auth-check는 만료·회수된 세션 쿠키가 있으면 401과 함께 Set-Cookie Max-Age=0으로 정리한다", async () => {
+    const compiled = ts.transpileModule(readFileSync("app/api/admin/auth-check/route.ts", "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+
+    const exports: { GET?: (request: Request) => Promise<Response> } = {};
+    const adminSessionMod = {
+      ADMIN_SESSION_COOKIE_NAME,
+      createAdminSessionToken,
+      hasCookie,
+      resolveRequestOrigin,
+      serializeAdminSessionCookie,
+      serializeClearAdminSessionCookie,
+      shouldRefreshAdminSession,
+      shouldUseSecureCookie,
+    };
+    const authLibMock = {
+      ADMIN_HEADERS: { "Cache-Control": "private, no-store", Vary: "Cookie, Authorization" },
+      adminJson: (body: unknown, init?: ResponseInit) => {
+        const headers = new Headers({ "Cache-Control": "private, no-store" });
+        if (init?.headers) new Headers(init.headers).forEach((v, k) => headers.set(k, v));
+        return Response.json(body, { ...init, headers });
+      },
+      verifyAdminRequest: async () => ({
+        ok: false,
+        status: 401,
+        error: "UNAUTHORIZED",
+        message: "세션이 만료되었거나 유효하지 않습니다",
+      }),
+    };
+
+    runInNewContext(compiled, {
+      exports,
+      Headers,
+      Response,
+      require: (id: string) => {
+        if (id === "next/server") return { NextResponse: { json: Response.json.bind(Response) } };
+        if (id === "@/lib/admin-session") return adminSessionMod;
+        if (id === "../_lib/auth") return authLibMock;
+        throw new Error(`Unexpected require in auth-check: ${id}`);
+      },
+    });
+
+    // 쿠키가 있었던 401 → Max-Age=0으로 쿠키 삭제
+    const withStaleCookie = await exports.GET!(
+      new Request("https://www.born2smile.co.kr/api/admin/auth-check", {
+        headers: { Cookie: `${ADMIN_SESSION_COOKIE_NAME}=v1.expired.sig` },
+      }),
+    );
+    assert.equal(withStaleCookie.status, 401);
+    const setCookie = withStaleCookie.headers.get("set-cookie") ?? "";
+    assert.ok(setCookie.includes(`${ADMIN_SESSION_COOKIE_NAME}=`));
+    assert.ok(setCookie.includes("Max-Age=0"));
+    assert.ok(setCookie.includes("Secure"));
+
+    // 쿠키가 없던 401 → 불필요한 Set-Cookie 미전송
+    const withoutCookie = await exports.GET!(
+      new Request("https://www.born2smile.co.kr/api/admin/auth-check"),
+    );
+    assert.equal(withoutCookie.status, 401);
+    assert.equal(withoutCookie.headers.get("set-cookie"), null);
   });
 });
