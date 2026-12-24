@@ -1,5 +1,7 @@
+import { requireAdminServer } from "@/lib/server-admin-check";
 import { TaxonomySubTab } from "../../components/insight/TaxonomySubTab";
 
-export default function AdminContentTrendsPage() {
+export default async function AdminContentTrendsPage() {
+  await requireAdminServer();
   return <TaxonomySubTab />;
 }
