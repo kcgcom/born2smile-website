@@ -50,7 +50,7 @@ export function BlogSearchTab() {
           <PeriodSelector periods={REPORT_PERIODS} selected={period} onChange={setPeriod} />
           {data?.siteUrl && (
             <details className="relative text-xs text-[var(--muted)]">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium lg:min-h-9">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-9">
                 데이터 정보
               </summary>
               <div className="mt-2 max-w-full rounded-2xl border border-[var(--border)] bg-white p-4 sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-80 sm:max-w-none sm:shadow-lg">
@@ -74,7 +74,7 @@ export function BlogSearchTab() {
       </ReportToolbar>
 
       {error && <AdminErrorState message={error} onRetry={refetch} />}
-      {loading && <AdminLoadingSkeleton variant="metrics" />}
+      {loading && <AdminLoadingSkeleton variant="full" />}
 
       {!loading && !error && data && (
         <BlogSearchConsoleSection

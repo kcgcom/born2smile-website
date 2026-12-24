@@ -102,7 +102,7 @@ export function SearchTab() {
           <PeriodSelector periods={REPORT_PERIODS} selected={period} onChange={handlePeriodChange} />
           {data?.siteUrl && (
             <details className="relative text-xs text-[var(--muted)]">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium lg:min-h-9">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-[var(--background)] px-2.5 py-1 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-9">
                 데이터 정보
               </summary>
               <div className="mt-2 max-w-full rounded-2xl border border-[var(--border)] bg-white p-4 sm:absolute sm:right-0 sm:top-full sm:z-20 sm:w-80 sm:max-w-none sm:shadow-lg">
@@ -117,7 +117,7 @@ export function SearchTab() {
       </ReportToolbar>
 
       {error && <AdminErrorState message={error} onRetry={refetch} />}
-      {loading && <AdminLoadingSkeleton variant="metrics" />}
+      {loading && <AdminLoadingSkeleton variant="full" />}
 
       {!loading && !error && data && (
         <>
@@ -171,12 +171,12 @@ export function SearchTab() {
             <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-[var(--muted)] sm:gap-3">
               <Link
                 href="/admin/system/sitemap"
-                className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline lg:min-h-8 lg:border-0 lg:bg-transparent lg:px-0"
+                className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-semibold text-[var(--color-primary)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-8 lg:border-0 lg:bg-transparent lg:px-0"
               >
                 사이트맵 점검
               </Link>
               <details className="relative">
-                <summary className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium hover:text-[var(--foreground)] lg:inline lg:min-h-0 lg:min-w-0 lg:border-0 lg:bg-transparent lg:px-0">상세</summary>
+                <summary className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:inline lg:min-h-0 lg:min-w-0 lg:border-0 lg:bg-transparent lg:px-0">상세</summary>
                 <div className="mt-2 space-y-1 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:w-96 lg:shadow-lg">
                   <p className="break-all">{data.sitemap.path}</p>
                   <p>마지막 제출 {formatSitemapDate(data.sitemap.lastSubmitted)}</p>
@@ -260,7 +260,7 @@ export function SearchTab() {
                     type="button"
                     onClick={() => setClustered((v) => !v)}
                     aria-pressed={clustered}
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-9 ${
                       clustered
                         ? "bg-blue-100 text-blue-700"
                         : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--border)]"
@@ -297,7 +297,7 @@ export function SearchTab() {
                                   current === query ? null : query,
                                 )
                               }
-                              className={`block max-w-[220px] truncate text-left sm:max-w-xs ${
+                              className={`block max-w-[220px] truncate text-left focus-visible:outline-2 focus-visible:outline-blue-700 sm:max-w-xs ${
                                 isSelected
                                   ? "font-medium text-[var(--color-primary)]"
                                   : "text-[var(--foreground)] hover:text-[var(--color-primary)]"

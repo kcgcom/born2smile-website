@@ -100,7 +100,7 @@ export function BlogSharingTab() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <ConversionSectionTitle icon={Route} title="블로그 공유 성과" className="mb-0" />
               <details className="group relative text-xs text-[var(--muted)]">
-                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600 transition-colors hover:bg-slate-50 lg:min-h-8 [&::-webkit-details-marker]:hidden">
+                <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-8 [&::-webkit-details-marker]:hidden">
                   공유 지표 정의
                   <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
@@ -179,23 +179,23 @@ export function BlogSharingTab() {
                       <div className="truncate font-medium text-[var(--foreground)]">
                         {slugToTitleMap.get(row.slug) ?? row.slug}
                       </div>
-                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs md:mt-1 md:text-[11px]">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs md:text-[11px]">
                         {slugToCategoryMap.get(row.slug) ? (
                           <a
                             href={`/blog/${slugToCategoryMap.get(row.slug)}/${row.slug}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium text-[var(--color-primary)] hover:underline md:min-h-0 md:min-w-0 md:border-0 md:bg-transparent md:px-0 md:font-normal"
+                            className="inline-flex min-h-11 items-center font-medium text-[var(--color-primary)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700 md:min-h-0 md:font-normal"
                           >
                             글 보기
                           </a>
                         ) : (
                           <span className="text-[var(--muted)]">글 경로 없음</span>
                         )}
-                        <span aria-hidden="true" className="hidden text-[var(--border)] md:inline">·</span>
+                        <span aria-hidden="true" className="text-[var(--border)]">·</span>
                         <a
                           href={`/admin/content/posts/${encodeURIComponent(row.slug)}`}
-                          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 font-medium text-[var(--color-gold-dark)] hover:underline md:min-h-0 md:min-w-0 md:border-0 md:bg-transparent md:px-0 md:font-normal"
+                          className="inline-flex min-h-11 items-center font-medium text-[var(--color-gold-dark)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700 md:min-h-0 md:font-normal"
                         >
                           수정
                         </a>

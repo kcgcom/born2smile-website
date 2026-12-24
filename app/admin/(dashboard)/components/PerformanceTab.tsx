@@ -149,8 +149,8 @@ function ScoreGauge({
           y={size / 2}
           textAnchor="middle"
           dominantBaseline="central"
-          className="text-lg font-bold"
-          fill={color}
+          className="text-lg font-bold tabular-nums"
+          fill="#0f172a"
         >
           {score ?? "—"}
         </text>
@@ -171,7 +171,7 @@ export function PerformanceTab() {
     <div className="space-y-5">
       <ApiSourceBadge sources={["pagespeedInsights"]} />
       <header>
-        <h1 className="text-xl font-bold text-slate-900">사이트 성능</h1>
+        <h1 className="text-xl font-bold break-keep text-slate-900">사이트 성능</h1>
       </header>
       <PageSpeedResults page={page} onPageChange={setPage} strategy={strategy} setStrategy={setStrategy} />
       <CruxPanel />
@@ -323,7 +323,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
       {result && <>
         {/* Lighthouse 카테고리 점수 */}
         <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
-          <h2 className="mb-4 text-lg font-bold text-[var(--foreground)]">
+          <h2 className="mb-4 text-lg font-bold break-keep text-[var(--foreground)]">
             Lighthouse 점수
           </h2>
           <p className="mb-4 text-xs leading-5 text-slate-600">기준: 90+ 양호 · 50~89 개선 필요 · 49 이하 낮음</p>
@@ -334,7 +334,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
           </div>
           {result.metrics && result.metrics.length > 0 && (
             <div className="mt-5 border-t border-slate-100 pt-4">
-              <h3 className="text-sm font-medium text-slate-900">핵심 실험실 지표</h3>
+              <h3 className="text-sm font-medium break-keep text-slate-900">핵심 실험실 지표</h3>
               <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {result.metrics.map((metric) => (
                   <div key={metric.id} className="rounded-lg bg-slate-50 p-2 sm:p-3">
@@ -342,7 +342,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
                       <span className={`inline-block h-2 w-2 rounded-full ${scoreDot(metric.score)}`} aria-hidden="true" />
                       {metric.label}
                     </dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900">{metric.displayValue}</dd>
+                    <dd className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{metric.displayValue}</dd>
                   </div>
                 ))}
               </dl>
@@ -352,70 +352,76 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
 
         {/* 개선 기회 */}
         {result.audits.length > 0 && (
-          <AdminSurface tone="white" className="rounded-2xl px-4 py-2 sm:px-6">
+          <AdminSurface tone="white" className="rounded-2xl px-4 py-3 sm:px-6">
             <details key={currentKey} className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
-                <h2 className="text-lg font-bold">개선 항목 ({result.audits.length}개)</h2>
+                <h2 className="text-lg font-bold break-keep">개선 항목 ({result.audits.length}개)</h2>
                 <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
               </summary>
               <div className="space-y-2 pb-4 pt-2">
                 {result.audits.map((audit) => {
                   const isExpanded = expandedAudit === audit.id;
-                  const hasDetails =
-                    audit.description || audit.savingsMs || audit.savingsBytes || audit.items?.length;
+                  const hasDetails = Boolean(
+                    audit.description || audit.savingsMs || audit.savingsBytes || audit.items?.length
+                  );
+                  const rowContent = (
+                    <>
+                      <div className="flex min-w-0 items-center gap-2">
+                        {hasDetails && (
+                          <ChevronDown
+                            size={14}
+                            className={`shrink-0 text-[var(--muted)] transition-transform ${
+                              isExpanded ? "rotate-180" : ""
+                            }`}
+                          />
+                        )}
+                        <span className="min-w-0 break-words text-sm font-medium leading-6 text-[var(--foreground)]">
+                          {audit.title}
+                        </span>
+                      </div>
+                      <div className="flex min-w-0 flex-wrap items-center gap-2 tabular-nums sm:shrink-0 sm:justify-end">
+                        {audit.savingsMs != null && audit.savingsMs > 0 && (
+                          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                            -{audit.savingsMs >= 1000
+                              ? `${(audit.savingsMs / 1000).toFixed(1)}s`
+                              : `${audit.savingsMs}ms`}
+                          </span>
+                        )}
+                        {audit.savingsBytes != null && audit.savingsBytes > 0 && (
+                          <span className="rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
+                            -{formatBytes(audit.savingsBytes)}
+                          </span>
+                        )}
+                        {audit.displayValue && (
+                          <span className="w-full break-words text-xs text-[var(--muted)] sm:w-auto">
+                            {audit.displayValue}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${scoreBg(audit.score)}`}
+                        >
+                          점수 {audit.score ?? "—"}
+                        </span>
+                      </div>
+                    </>
+                  );
 
                   return (
                     <div key={audit.id} className="overflow-hidden rounded-xl bg-[var(--background)]">
-                      {/* 헤더 행 */}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          hasDetails &&
-                          setExpandedAudit(isExpanded ? null : audit.id)
-                        }
-                        aria-expanded={hasDetails ? isExpanded : undefined}
-                        className={`flex w-full flex-col items-stretch gap-2 px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${
-                            hasDetails ? "cursor-pointer hover:bg-[var(--background)]/50" : "cursor-default"
-                          }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          {hasDetails && (
-                            <ChevronDown
-                              size={14}
-                              className={`shrink-0 text-[var(--muted)] transition-transform ${
-                                isExpanded ? "rotate-180" : ""
-                              }`}
-                            />
-                          )}
-                          <span className="min-w-0 break-words text-sm font-medium leading-6 text-[var(--foreground)]">
-                            {audit.title}
-                          </span>
+                      {hasDetails ? (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedAudit(isExpanded ? null : audit.id)}
+                          aria-expanded={isExpanded}
+                          className="flex w-full cursor-pointer flex-col items-stretch gap-2 px-4 py-3 text-left hover:bg-[var(--background)]/50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-700 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        >
+                          {rowContent}
+                        </button>
+                      ) : (
+                        <div className="flex w-full flex-col items-stretch gap-2 px-4 py-3 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                          {rowContent}
                         </div>
-                        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
-                          {audit.savingsMs != null && audit.savingsMs > 0 && (
-                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-                              -{audit.savingsMs >= 1000
-                                ? `${(audit.savingsMs / 1000).toFixed(1)}s`
-                                : `${audit.savingsMs}ms`}
-                            </span>
-                          )}
-                          {audit.savingsBytes != null && audit.savingsBytes > 0 && (
-                            <span className="rounded-full bg-purple-50 px-2 py-0.5 text-xs font-medium text-purple-700">
-                              -{formatBytes(audit.savingsBytes)}
-                            </span>
-                          )}
-                          {audit.displayValue && (
-                            <span className="w-full break-words text-xs text-[var(--muted)] sm:w-auto">
-                              {audit.displayValue}
-                            </span>
-                          )}
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${scoreBg(audit.score)}`}
-                          >
-                            점수 {audit.score ?? "—"}
-                          </span>
-                        </div>
-                      </button>
+                      )}
 
                       {/* 확장 상세 */}
                       {isExpanded && hasDetails && (

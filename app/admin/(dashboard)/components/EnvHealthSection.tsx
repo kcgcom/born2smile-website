@@ -250,7 +250,7 @@ export function EnvHealthSection() {
                           : "bg-slate-200/70 text-slate-600";
 
                       const badgeLabel = isConfigured
-                        ? v.scope
+                        ? (v.scope === "public" ? "공개" : "서버 전용")
                         : isRequiredMissing
                           ? (v.statusNote ?? "필수 누락")
                           : (v.statusNote ?? "선택 미설정");

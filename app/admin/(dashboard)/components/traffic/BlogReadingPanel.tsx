@@ -47,7 +47,7 @@ export function BlogReadingPanel({ period, titles }: { period: ReadingPeriod; ti
         </p>}
         {data.warnings?.map(warning => <p key={warning} role="status" className="my-2 text-sm text-amber-700">{warning}</p>)}
         {Boolean(data.warnings?.length) && !isValidating && !error && (
-          <button type="button" onClick={retry} className="mb-3 min-h-11 rounded-lg border px-3 py-2 text-sm">읽기 데이터 다시 조회</button>
+          <button type="button" onClick={retry} className="mb-3 min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">읽기 데이터 다시 조회</button>
         )}
         {!summary && isValidating && <p role="status">읽기 요약을 불러오는 중…</p>}
         {summary && <>
@@ -66,21 +66,21 @@ export function BlogReadingPanel({ period, titles }: { period: ReadingPeriod; ti
         {!data.rows && isValidating && <p role="status">글별 목록을 불러오는 중…</p>}
         {data.rows && <DataTable mobileCards
           columns={[
-            { key: "slug", label: "글", render: row => <a href={row.path} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center text-blue-800 underline">{titles.get(row.slug) ?? row.slug}<span className="sr-only"> (새 창)</span></a> },
-            { key: "eligibleVisits", label: "상세 / 읽기 표본", render: row => <>{row.visits} / {row.eligibleVisits}{row.eligibleVisits < 30 && <span className="block text-xs text-slate-500">표본 부족</span>}</> },
-            { key: "qualified", label: "유효 읽기", render: row => readingRate(row.qualified, row.eligibleVisits) },
-            { key: "solved", label: "해결 / 미해결", render: row => <>{row.solved} / {row.unresolved}건</> },
-            { key: "shares", label: "공유", render: row => readingRate(row.shares, row.visits) },
-            { key: "inquiries", label: "문의 연관", render: row => <>{row.inquiries}건</> },
+            { key: "slug", label: "글", align: "left", render: row => <a href={row.path} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-blue-800 underline focus-visible:outline-2 focus-visible:outline-blue-700 md:min-h-0">{titles.get(row.slug) ?? row.slug}<span className="sr-only"> (새 창)</span></a> },
+            { key: "eligibleVisits", label: "상세 / 읽기 표본", align: "right", render: row => <>{row.visits} / {row.eligibleVisits}{row.eligibleVisits < 30 && <span className="block text-xs text-slate-500">표본 부족</span>}</> },
+            { key: "qualified", label: "유효 읽기", align: "right", render: row => readingRate(row.qualified, row.eligibleVisits) },
+            { key: "solved", label: "해결 / 미해결", align: "right", render: row => <>{row.solved} / {row.unresolved}건</> },
+            { key: "shares", label: "공유", align: "right", render: row => readingRate(row.shares, row.visits) },
+            { key: "inquiries", label: "문의 연관", align: "right", render: row => <>{row.inquiries}건</> },
           ]}
           rows={data.rows} keyField="slug" emptyMessage="선택 기간에 표시할 글별 읽기 데이터가 없습니다."
         />}
 
-        <details className="mt-3 text-xs text-[var(--muted)]"><summary className="min-h-11 cursor-pointer py-3 font-medium">독자 반응 해석 기준</summary><p className="pb-3 leading-5">글 길이별 활성 시간·도달 깊이로 읽기를 추정하며(세션·글당 1회), 표본 30건 미만은 참고용입니다. 질문 해결은 마지막 선택 기준(미응답 제외), 문의 연관은 같은 세션의 네이버 예약·전화 클릭 기준(실제 예약·통화 완료와 다름)입니다.</p></details>
+        <details className="mt-3 text-xs text-[var(--muted)]"><summary className="inline-flex min-h-11 cursor-pointer items-center rounded py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">독자 반응 해석 기준</summary><p className="pb-3 leading-5">글 길이별 활성 시간·도달 깊이로 읽기를 추정하며(세션·글당 1회), 표본 30건 미만은 참고용입니다. 질문 해결은 마지막 선택 기준(미응답 제외), 문의 연관은 같은 세션의 네이버 예약·전화 클릭 기준(실제 예약·통화 완료와 다름)입니다.</p></details>
         <div className="mt-4 flex items-center gap-3 text-sm">
-          <button type="button" disabled={page <= 1} onClick={() => setCursors(value => value.slice(0, -1))} className="rounded-lg border px-3 py-2 disabled:opacity-40">이전 글 목록</button>
+          <button type="button" disabled={page <= 1} onClick={() => setCursors(value => value.slice(0, -1))} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 lg:min-h-9 lg:py-1.5">이전 글 목록</button>
           <span>{page}{data.totalPosts !== undefined && data.pageSize ? ` / ${Math.max(1, Math.ceil(data.totalPosts / data.pageSize))}` : ""}</span>
-          <button type="button" disabled={!data.nextCursor} onClick={() => setCursors(value => [...value, data.nextCursor ?? null])} className="rounded-lg border px-3 py-2 disabled:opacity-40">다음 글 목록</button>
+          <button type="button" disabled={!data.nextCursor} onClick={() => setCursors(value => [...value, data.nextCursor ?? null])} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-40 lg:min-h-9 lg:py-1.5">다음 글 목록</button>
         </div>
       </>}
     </SectionCard>

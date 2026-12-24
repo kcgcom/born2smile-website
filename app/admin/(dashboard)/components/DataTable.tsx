@@ -65,12 +65,12 @@ export function DataTable<T extends object>({
         {onSort && <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex min-w-0 items-center gap-2">
             정렬
-            <select aria-label="정렬 기준" value={sortKey ?? ""} onChange={event => onSort(event.target.value)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2">
+            <select aria-label="정렬 기준" value={sortKey ?? ""} onChange={event => onSort(event.target.value)} className="min-h-11 rounded-lg border border-slate-300 bg-white px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
               <option value="" disabled>기준 선택</option>
               {columns.filter(column => column.sortable).map(column => <option key={column.key} value={column.key}>{column.label}</option>)}
             </select>
           </label>
-          {sortKey && <button type="button" onClick={() => onSort(sortKey)} className="min-h-11 rounded-lg border border-slate-300 px-3">{sortDirection === "asc" ? "오름차순 ↑" : "내림차순 ↓"}</button>}
+          {sortKey && <button type="button" onClick={() => onSort(sortKey)} className="min-h-11 rounded-lg border border-slate-300 px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{sortDirection === "asc" ? "오름차순 ↑" : "내림차순 ↓"}</button>}
         </div>}
         <ul aria-label="성과 요약" className="space-y-3">
           {rows.map(row => {

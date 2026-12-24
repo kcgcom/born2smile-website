@@ -345,7 +345,7 @@ function TreeNodeItem({
   return (
     <li className="relative">
       <div
-        className={`group grid grid-cols-1 gap-1.5 py-2 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_82px_94px_88px_144px] md:items-center md:gap-2.5 md:py-1.5 ${indentClass} ${
+        className={`group grid grid-cols-1 gap-1.5 py-2 pr-3 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,1fr)_82px_94px_88px_164px] md:items-center md:gap-2.5 md:py-1.5 ${indentClass} ${
           hasChildren && depth === 0 ? "bg-slate-50/40" : ""
         }`}
       >
@@ -654,7 +654,7 @@ export function SitemapStatusTab() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                  <h1 className="text-xl font-bold text-slate-900">사이트맵 점검</h1>
+                  <h1 className="text-xl font-bold break-keep text-slate-900">사이트맵 점검</h1>
                   <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${syncDisplay.textClass}`}>
                     <span className={`h-2 w-2 rounded-full ${syncDisplay.dotClass}`} aria-hidden="true" />
                     {syncDisplay.label}
@@ -822,7 +822,7 @@ export function SitemapStatusTab() {
               )}
               {missingItems.length > 0 && (
                 <details className="mt-2" open>
-                  <summary className="cursor-pointer text-sm font-semibold text-amber-950">
+                  <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 md:min-h-8">
                     사이트맵에 누락된 URL · {missingItems.length}개
                   </summary>
                   <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-amber-950">
@@ -834,7 +834,7 @@ export function SitemapStatusTab() {
               )}
               {extraItems.length > 0 && (
                 <details className="mt-2" open>
-                  <summary className="cursor-pointer text-sm font-semibold text-amber-950">
+                  <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-amber-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700 md:min-h-8">
                     사이트맵에만 남아 있는 URL · {extraItems.length}개
                   </summary>
                   <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-amber-950">
@@ -848,11 +848,11 @@ export function SitemapStatusTab() {
           )}
 
           <AdminSurface tone="white" className="overflow-hidden rounded-2xl">
-            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 pt-3 pb-3 sm:px-5 sm:pt-2 xl:flex-row xl:items-center xl:justify-between xl:pt-3">
+            <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:px-5 xl:flex-row xl:items-center xl:justify-between">
               <div
                 role="group"
                 aria-label="사이트맵 상태 필터"
-                className="grid grid-cols-2 gap-1.5 sm:-mx-5 sm:flex sm:flex-nowrap sm:gap-1 sm:overflow-x-auto sm:border-b sm:border-slate-100 sm:px-5 xl:mx-0 xl:-mb-3 xl:overflow-visible xl:border-b-0 xl:px-0"
+                className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:gap-1.5"
               >
                 {([
                   { id: "all", label: "전체", count: counts.all },
@@ -867,17 +867,17 @@ export function SitemapStatusTab() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setQuickFilter(option.id)}
-                      className={`inline-flex min-h-11 shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:-mb-px sm:justify-start sm:rounded-none sm:border-0 sm:border-b-2 sm:bg-transparent sm:px-2.5 sm:text-sm ${
+                      className={`inline-flex min-h-11 shrink-0 items-center justify-between gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8 ${
                         active
-                          ? "border-slate-900 bg-slate-900 font-semibold text-white sm:border-slate-900 sm:bg-transparent sm:text-slate-900"
-                          : "border-slate-200 bg-slate-50/80 font-medium text-slate-700 hover:bg-slate-100 sm:border-transparent sm:bg-transparent sm:text-slate-500 sm:hover:bg-transparent sm:hover:text-slate-800"
+                          ? "border-slate-900 bg-slate-900 font-semibold text-white"
+                          : "border-slate-200 bg-slate-50/80 font-medium text-slate-700 hover:bg-slate-100"
                       }`}
                     >
                       <span className="truncate">{option.label}</span>
                       <span
                         className={`text-xs tabular-nums ${
                           active
-                            ? "text-slate-200 sm:text-slate-900"
+                            ? "text-slate-200"
                             : option.id === "mismatch" && option.count > 0
                               ? "font-semibold text-amber-700"
                               : "text-slate-500"
@@ -899,7 +899,7 @@ export function SitemapStatusTab() {
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="제목 또는 경로 검색"
-                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[var(--color-primary)] md:min-h-8"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8"
                   />
                 </label>
 
@@ -940,7 +940,7 @@ export function SitemapStatusTab() {
               <div>
                 <div
                   aria-hidden="true"
-                  className="hidden border-b border-slate-200 bg-slate-50/40 py-1.5 pl-9 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_82px_94px_88px_144px] md:gap-2.5"
+                  className="hidden border-b border-slate-200 bg-slate-50/40 py-1.5 pl-9 pr-3 text-[11px] font-semibold tracking-wide text-slate-500 md:grid md:grid-cols-[minmax(0,1fr)_82px_94px_88px_164px] md:gap-2.5"
                 >
                   <span>구조 / 페이지</span>
                   <span>lastmod</span>
@@ -964,9 +964,9 @@ export function SitemapStatusTab() {
             )}
           </AdminSurface>
 
-          <AdminSurface tone="white" className="rounded-2xl px-4 py-3 sm:px-5">
+          <AdminSurface tone="white" className="rounded-2xl px-4 py-2 sm:px-5">
             <details>
-              <summary className="cursor-pointer text-xs font-semibold text-slate-700">
+              <summary className="flex min-h-11 cursor-pointer items-center rounded text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">
                 robots.txt 설정 요약
               </summary>
               <div className="mt-2.5 space-y-1.5 text-xs text-slate-600">

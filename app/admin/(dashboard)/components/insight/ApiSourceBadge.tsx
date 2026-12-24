@@ -47,7 +47,7 @@ interface ApiSourceBadgeProps {
 
 export function ApiSourceBadge({ sources, urlOverrides }: ApiSourceBadgeProps) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
+    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]">
       <span className="sr-only">데이터 소스:</span>
       {sources.map((key) => {
         const src = API_SOURCES[key];
@@ -58,7 +58,7 @@ export function ApiSourceBadge({ sources, urlOverrides }: ApiSourceBadgeProps) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--muted)] hover:border-[var(--color-primary-light)] hover:text-[var(--color-primary)] transition-colors"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--background)] px-2.5 py-1 text-xs text-[var(--muted)] transition-colors hover:border-[var(--color-primary-light)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-7"
           >
             {src.name}
             <ExternalLink className="h-3 w-3" aria-hidden="true" />

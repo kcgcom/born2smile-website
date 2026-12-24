@@ -49,7 +49,7 @@ function SitemapDifferenceList({ label, urls }: { label: string; urls: string[] 
 
   return (
     <details>
-      <summary className="min-h-11 cursor-pointer py-3 font-semibold">{label} · {urls.length}개</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center rounded py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9">{label} · {urls.length}개</summary>
       <ul className="list-disc space-y-1 pl-4">
         {urls.map((url) => <li key={url} className="break-all">{url}</li>)}
       </ul>
@@ -81,7 +81,7 @@ function getStatusGroup(item: IndexStatusItem): StatusGroup {
   return "attention";
 }
 
-const inspectionActionClassName = "inline-flex min-h-11 items-center rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-8";
+const inspectionActionClassName = "inline-flex min-h-11 items-center rounded-md bg-blue-700 px-3 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8";
 
 function SearchConsoleInspectionButton({ url, savedLink }: { url: string; savedLink?: string | null }) {
   const [loading, setLoading] = useState(false);
@@ -223,7 +223,7 @@ export function IndexingStatusTab() {
   const visibleCount = visibleGroups.reduce((count, { items }) => count + items.length, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <ApiSourceBadge sources={["searchConsole"]} />
 
       {error && <AdminErrorState message={error} onRetry={refetch} />}
@@ -234,9 +234,9 @@ export function IndexingStatusTab() {
           <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0">
-                <h1 className="text-xl font-bold text-[var(--foreground)]">색인 현황</h1>
-                <p className="mt-1 text-sm text-slate-600">관리 대상 URL {data.items.length.toLocaleString("ko-KR")}개</p>
-                <details className="text-xs text-slate-600"><summary className="min-h-11 cursor-pointer py-3">검사 방식</summary><p>신규·문제 URL 우선 · 하루 50~200개 검사 · 30일 순환 목표</p></details>
+                <h1 className="text-xl font-bold break-keep text-[var(--foreground)]">색인 현황</h1>
+                <p className="mt-1 text-sm text-slate-600">관리 대상 URL <span className="tabular-nums">{data.items.length.toLocaleString("ko-KR")}</span>개</p>
+                <details className="text-xs text-slate-600"><summary className="inline-flex min-h-11 cursor-pointer items-center rounded py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">검사 방식</summary><p className="pb-1">신규·문제 URL 우선 · 하루 50~200개 검사 · 30일 순환 목표</p></details>
                 {data.lastRun && (
                   <div className="mt-2 text-xs text-[var(--muted-light)]">
                     <p>
@@ -311,23 +311,23 @@ export function IndexingStatusTab() {
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="URL 검색"
-                  className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-white pl-9 pr-3 text-sm outline-none focus:border-[var(--color-primary)]"
+                  className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-white pl-9 pr-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 />
               </label>
               {filter && (
-                <button type="button" onClick={() => setFilter(null)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium">
+                <button type="button" onClick={() => setFilter(null)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                   필터 해제
                 </button>
               )}
             </div>
 
             <div id="indexing-results">
-              <p role="status" className="mt-4 text-sm text-slate-600">{visibleCount}개 표시</p>
+              <p role="status" className="mt-4 text-sm tabular-nums text-slate-600">{visibleCount}개 표시</p>
               <div className="mt-4 space-y-5">
                 {visibleGroups.map(({ id, label, items, color }) =>
                   id === "indexed" && filter === null && !needle ? (
                     <details key={id}>
-                      <summary className={`min-h-11 cursor-pointer rounded-lg px-3 py-3 text-sm font-semibold ${color}`}>
+                      <summary className={`flex min-h-11 cursor-pointer items-center rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${color}`}>
                         {label} · {items.length}개
                       </summary>
                       <IndexRows items={items} showLastCrawl />
@@ -346,15 +346,15 @@ export function IndexingStatusTab() {
               </div>
               {visibleCount === 0 && <div className="py-8 text-center text-sm text-slate-700">
                 <p>조건에 맞는 URL이 없습니다.</p>
-                <button type="button" onClick={() => { setQuery(""); setFilter(null); }} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium">전체 URL 보기</button>
+                <button type="button" onClick={() => { setQuery(""); setFilter(null); }} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">전체 URL 보기</button>
               </div>}
             </div>
           </AdminSurface>
 
           {data.events.length > 0 && (
-            <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
+            <AdminSurface tone="white" className="rounded-2xl p-4 sm:px-6 sm:py-3">
               <details>
-                <summary className="cursor-pointer text-sm font-semibold text-[var(--foreground)]">
+                <summary className="flex min-h-11 cursor-pointer items-center rounded text-sm font-semibold text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9">
                   상태 변경 이력 {data.events.length}건
                 </summary>
                 <ul className="mt-4 divide-y divide-[var(--border)]">

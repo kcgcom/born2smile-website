@@ -46,9 +46,24 @@ function TableSkeleton() {
 }
 
 export function AdminLoadingSkeleton({ variant }: AdminLoadingSkeletonProps) {
-  if (variant === "metrics") return <MetricsSkeleton />;
-  if (variant === "chart") return <ChartSkeleton />;
-  if (variant === "table") return <TableSkeleton />;
+  if (variant === "metrics") return (
+    <div role="status">
+      <span className="sr-only">지표를 불러오는 중…</span>
+      <div aria-hidden="true"><MetricsSkeleton /></div>
+    </div>
+  );
+  if (variant === "chart") return (
+    <div role="status">
+      <span className="sr-only">차트를 불러오는 중…</span>
+      <div aria-hidden="true"><ChartSkeleton /></div>
+    </div>
+  );
+  if (variant === "table") return (
+    <div role="status">
+      <span className="sr-only">목록을 불러오는 중…</span>
+      <div aria-hidden="true"><TableSkeleton /></div>
+    </div>
+  );
   if (variant === "work-card") return (
     <AdminSurface tone="white" role="status" className="rounded-2xl p-4 sm:p-5">
       <span className="sr-only">작업 목록을 불러오는 중…</span>
@@ -64,19 +79,22 @@ export function AdminLoadingSkeleton({ variant }: AdminLoadingSkeletonProps) {
 
   // full: metrics + chart grid + table
   return (
-    <div className="space-y-6">
-      <MetricsSkeleton />
-      <div className="grid gap-6 lg:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <AdminSurface key={i} tone="white" className="rounded-2xl p-5">
-            <Bone className="mb-4 h-5 w-32" />
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, j) => (
-                <Bone key={j} className="h-8 w-full" />
-              ))}
-            </div>
-          </AdminSurface>
-        ))}
+    <div role="status" className="space-y-6">
+      <span className="sr-only">화면 데이터를 불러오는 중…</span>
+      <div aria-hidden="true" className="space-y-6">
+        <MetricsSkeleton />
+        <div className="grid gap-6 lg:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <AdminSurface key={i} tone="white" className="rounded-2xl p-5">
+              <Bone className="mb-4 h-5 w-32" />
+              <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, j) => (
+                  <Bone key={j} className="h-8 w-full" />
+                ))}
+              </div>
+            </AdminSurface>
+          ))}
+        </div>
       </div>
     </div>
   );

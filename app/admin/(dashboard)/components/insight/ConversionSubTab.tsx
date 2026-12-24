@@ -119,25 +119,25 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
 
           {healthData && (
             <details open={!healthData.summary.healthy} className="rounded-2xl border border-[var(--border)] bg-[var(--background)] px-4">
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 py-2">
+              <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
                 <Activity className="h-4 w-4 text-[var(--color-primary)]" />
                 <span className="text-sm font-semibold text-[var(--foreground)]">계측 상태 · 상세</span>
                 <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-medium ${healthData.summary.healthy ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
                   {healthData.summary.healthy ? "정상" : "이벤트 없음"}
                 </span>
               </summary>
-              <div className="grid grid-cols-3 gap-3 pb-4">
+              <div className="grid grid-cols-1 gap-3 pb-4 sm:grid-cols-3">
                 <div className="rounded-xl bg-[var(--surface)] px-3 py-2">
                   <div className="text-xs text-[var(--muted)]">24시간 이벤트</div>
-                  <div className="mt-0.5 text-base font-semibold text-[var(--foreground)]">{healthData.summary.events24h?.toLocaleString("ko-KR") ?? "—"}</div>
+                  <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--foreground)]">{healthData.summary.events24h?.toLocaleString("ko-KR") ?? "—"}</div>
                 </div>
                 <div className="rounded-xl bg-[var(--surface)] px-3 py-2">
                   <div className="text-xs text-[var(--muted)]">24시간 CTA</div>
-                  <div className="mt-0.5 text-base font-semibold text-[var(--foreground)]">{healthData.summary.ctaEvents24h?.toLocaleString("ko-KR") ?? "—"}</div>
+                  <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--foreground)]">{healthData.summary.ctaEvents24h?.toLocaleString("ko-KR") ?? "—"}</div>
                 </div>
                 <div className="rounded-xl bg-[var(--surface)] px-3 py-2">
                   <div className="text-xs text-[var(--muted)]">마지막 이벤트</div>
-                  <div className="mt-0.5 text-base font-semibold text-[var(--foreground)]">{healthData.summary.lastEventAt ? formatCompactDate(healthData.summary.lastEventAt) : "—"}</div>
+                  <div className="mt-0.5 text-base font-semibold tabular-nums text-[var(--foreground)]">{healthData.summary.lastEventAt ? formatCompactDate(healthData.summary.lastEventAt) : "—"}</div>
                 </div>
               </div>
             </details>
@@ -148,7 +148,7 @@ export function ConversionSubTab({ initialMobileLocations = false }: { initialMo
               <div className="mb-3 flex min-h-7 flex-wrap items-center justify-between gap-2">
                 <ConversionSectionTitle icon={MousePointerClick} title="CTA 위치별 성과" className="mb-0" />
                 <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 lg:min-h-7">
-                  <input type="checkbox" checked={mobileLocations} onChange={event => setMobileLocations(event.target.checked)} />
+                  <input type="checkbox" checked={mobileLocations} onChange={event => setMobileLocations(event.target.checked)} className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" />
                   모바일 전용 버튼만 보기
                 </label>
               </div>

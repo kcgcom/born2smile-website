@@ -30,10 +30,11 @@ const ACTION_LABELS = {
 } as const;
 
 function formatChecklistText(preview: SpecialHoursSyncPreview): string {
-  if (preview.desiredItems.length === 0) {
+  const desiredItems = preview.desiredItems ?? [];
+  if (desiredItems.length === 0) {
     return `${preview.today} ~ ${preview.horizonEnd} 기간 내 등록된 휴진·변경 일정이 없습니다.`;
   }
-  return preview.desiredItems
+  return desiredItems
     .map((item) => {
       const status = item.closed ? "휴진" : `${item.openTime} - ${item.closeTime}`;
       return `${item.date} (${item.label}): ${status}`;
@@ -94,12 +95,15 @@ export function BusinessProfileSpecialHoursSection() {
     }
   };
 
+  const desiredItems = data?.desiredItems ?? [];
+  const diffs = data?.diffs ?? [];
+
   const pill = (() => {
     if (loading || !data) return null;
     if (!data.configured) return <AdminPill tone="white">구글 미연결</AdminPill>;
     if (data.error) return <AdminPill tone="warning">조회 오류</AdminPill>;
     if (!data.holidaySyncSafe) return <AdminPill tone="warning">공휴일 폴백(보류)</AdminPill>;
-    if (data.hasChanges) return <AdminPill tone="warning">반영 필요 {data.diffs.length}건</AdminPill>;
+    if (data.hasChanges) return <AdminPill tone="warning">반영 필요 {diffs.length}건</AdminPill>;
     return <AdminPill tone="success">구글 일치</AdminPill>;
   })();
 
@@ -173,7 +177,7 @@ export function BusinessProfileSpecialHoursSection() {
               </p>
             ) : data.hasChanges ? (
               <ul className="mt-3 divide-y divide-slate-200/70 rounded-lg border border-slate-200 bg-white">
-                {data.diffs.slice(0, 8).map((diff) => (
+                {diffs.slice(0, 8).map((diff) => (
                   <li key={diff.date} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-semibold tabular-nums text-slate-900">{diff.date}</span>
@@ -184,15 +188,15 @@ export function BusinessProfileSpecialHoursSection() {
                     </span>
                   </li>
                 ))}
-                {data.diffs.length > 8 && (
+                {diffs.length > 8 && (
                   <li className="px-3 py-2 text-xs text-slate-500">
-                    외 {data.diffs.length - 8}건 더 있음
+                    외 {diffs.length - 8}건 더 있음
                   </li>
                 )}
               </ul>
             ) : (
               <p className="mt-2.5 text-xs text-slate-600">
-                향후 180일 기준 {data.desiredItems.length}건이 구글 비즈니스 프로필과 일치합니다.
+                향후 180일 기준 {desiredItems.length}건이 구글 비즈니스 프로필과 일치합니다.
               </p>
             )}
           </div>
@@ -203,7 +207,7 @@ export function BusinessProfileSpecialHoursSection() {
               <AdminActionButton
                 tone="dark"
                 onClick={handleCopyChecklist}
-                disabled={data.desiredItems.length === 0}
+                disabled={desiredItems.length === 0}
                 className="min-h-9 px-3 text-xs"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -215,9 +219,9 @@ export function BusinessProfileSpecialHoursSection() {
               네이버 예약을 쓰신다면 예약 휴무일도 함께 확인해 주세요.
             </p>
 
-            {data.desiredItems.length > 0 ? (
+            {desiredItems.length > 0 ? (
               <ul className="mt-3 max-h-40 divide-y divide-slate-200/70 overflow-y-auto rounded-lg border border-slate-200 bg-white">
-                {data.desiredItems.map((item) => (
+                {desiredItems.map((item) => (
                   <li key={item.date} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
                     <div className="min-w-0">
                       <span className="font-semibold tabular-nums text-slate-900">{item.date}</span>

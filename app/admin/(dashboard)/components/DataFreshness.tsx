@@ -38,7 +38,7 @@ export function DataFreshness({ dataAsOf, period, comparePeriod, updatedAt, isVa
       </div>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2 lg:mt-0 lg:shrink-0">
         <details className="min-w-0 flex-1 text-xs open:basis-full lg:flex-none lg:open:basis-auto">
-          <summary className="min-h-11 cursor-pointer py-2.5 font-medium lg:min-h-9 lg:py-2">집계·해석 기준</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center rounded-md py-2.5 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-9 lg:py-2">집계·해석 기준</summary>
           <div className="space-y-2 pb-2 lg:absolute lg:right-0 lg:top-full lg:z-20 lg:mt-1 lg:w-96 lg:max-w-[calc(100vw-3rem)] lg:rounded-xl lg:border lg:border-slate-200 lg:bg-white lg:p-4 lg:text-slate-700 lg:shadow-lg">
             {updatedAt && <p>응답 확인: {new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }).format(updatedAt)} KST (원천 서비스 반영 지연 가능)</p>}
             {!updatedAt && <p>원천 서비스 반영 지연이 있을 수 있습니다.</p>}

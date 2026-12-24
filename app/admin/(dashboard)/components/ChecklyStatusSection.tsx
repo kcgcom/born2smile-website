@@ -68,7 +68,7 @@ export function ChecklyStatusSection({ dashboardUrl }: { dashboardUrl: string })
               href={dashboardUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-900/12 bg-slate-950/5 px-3.5 py-2 text-sm font-medium break-keep text-slate-800 transition-colors hover:bg-slate-950/8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium break-keep text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
               <span>Checkly 대시보드</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

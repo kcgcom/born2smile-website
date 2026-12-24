@@ -99,7 +99,7 @@ export function BlogSearchConsoleSection({
                     <button
                       type="button"
                       onClick={() => setSelectedPage((current) => (current === page ? null : page))}
-                      className={`block max-w-[220px] truncate text-left sm:max-w-xs ${
+                      className={`block max-w-[220px] truncate text-left focus-visible:outline-2 focus-visible:outline-blue-700 sm:max-w-xs ${
                         isSelected
                           ? "font-medium text-[var(--color-primary)]"
                           : "text-[var(--foreground)] hover:text-[var(--color-primary)]"
@@ -149,7 +149,7 @@ export function BlogSearchConsoleSection({
             type="button"
             onClick={() => setClustered((v) => !v)}
             aria-pressed={clustered}
-            className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-9 ${
               clustered
                 ? "bg-blue-100 text-blue-700"
                 : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--border)]"

@@ -25,7 +25,7 @@ export function PeriodSelector({
             onClick={() => onChange(period.value)}
             aria-label={`${period.label} 기간 선택`}
             aria-pressed={isSelected}
-            className={`min-h-11 rounded px-3 py-2 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`min-h-11 rounded-lg px-3 py-2 text-sm font-medium break-keep transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9 lg:py-1.5 ${
               isSelected
                 ? "bg-[var(--color-primary)] text-white"
                 : "bg-[var(--background)] text-[var(--muted)] hover:bg-[var(--border)]"

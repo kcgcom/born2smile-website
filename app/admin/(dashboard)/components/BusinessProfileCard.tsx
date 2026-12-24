@@ -66,7 +66,7 @@ export function BusinessProfileCard() {
 
       <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-xl font-bold text-slate-900">구글 지도·병원 프로필</h1>
+          <h1 className="text-xl font-bold break-keep text-slate-900">구글 지도·병원 프로필</h1>
         </div>
 
         {error ? (
@@ -118,7 +118,7 @@ export function BusinessProfileCard() {
             {(ready.deviceBreakdown || ready.actionSummary) && (
               <div className="mt-4 grid gap-3 md:grid-cols-3">
                 {ready.deviceBreakdown && (
-                  <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
                     <p className="text-xs font-medium text-slate-600">노출 기기 비중</p>
                     <p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
                       {ready.deviceBreakdown.mobileShare !== null
@@ -131,7 +131,7 @@ export function BusinessProfileCard() {
                   </div>
                 )}
                 {ready.deviceBreakdown && (
-                  <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
                     <p className="text-xs font-medium text-slate-600">노출 채널 비중</p>
                     <p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
                       {ready.deviceBreakdown.mapsShare !== null
@@ -144,7 +144,7 @@ export function BusinessProfileCard() {
                   </div>
                 )}
                 {ready.actionSummary && (
-                  <div className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-3">
+                  <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-3">
                     <p className="text-xs font-medium text-slate-600">고객 행동 합계 · 행동률</p>
                     <p className="mt-1 text-sm font-semibold tabular-nums text-slate-900">
                       {COUNT.format(ready.actionSummary.totalActions)}회

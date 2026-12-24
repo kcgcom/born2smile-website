@@ -44,7 +44,7 @@ export function CruxPanel() {
   return (
     <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
       <div>
-        <h2 className="text-lg font-bold text-slate-900">실사용 성능 추세</h2>
+        <h2 className="text-lg font-bold break-keep text-slate-900">실사용 성능 추세</h2>
         <p className="mt-1 text-xs text-slate-600">전체 사이트 · 모든 기기 통합 · Chrome 실사용 데이터(CrUX)</p>
       </div>
       {loading && !data && <p role="status" className="text-sm text-slate-600">CrUX 데이터 불러오는 중…</p>}
@@ -63,7 +63,7 @@ export function CruxPanel() {
                 {METRICS.map(metric => (
                   <div key={metric.id} className="rounded-lg bg-slate-50 p-2 sm:p-3">
                     <dt className="text-xs text-slate-600">{metric.label}</dt>
-                    <dd className="mt-1 text-sm font-semibold text-slate-900">{formatMetric(data.latest?.[metric.id], metric.unit)}</dd>
+                    <dd className="mt-1 text-sm font-semibold tabular-nums text-slate-900">{formatMetric(data.latest?.[metric.id], metric.unit)}</dd>
                   </div>
                 ))}
               </dl>
@@ -86,9 +86,9 @@ export function CruxPanel() {
                 ))}
               </div>
               <details className="text-sm text-slate-700">
-                <summary className="cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-blue-700">기간별 수치 보기</summary>
+                <summary className="inline-flex min-h-11 cursor-pointer items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">기간별 수치 보기</summary>
                 <div className="mt-2 overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full text-left text-xs tabular-nums">
                     <thead><tr><th scope="col" className="whitespace-nowrap py-2 pr-3">수집 기간</th>{METRICS.map(metric => <th key={metric.id} scope="col" className="whitespace-nowrap p-2">{metric.label}</th>)}</tr></thead>
                     <tbody>
                       {history.toReversed().map(point => (
