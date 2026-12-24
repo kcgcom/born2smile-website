@@ -16,6 +16,6 @@ export const restorativeHub = defineCategoryHub({
   sections: [
     section("충치와 초기 손상", "충치 단계와 함께 치료 후 식사 시간, 인레이 후 주의사항까지 한 번에 확인할 수 있습니다.", ["cavity-stages-and-treatment", "after-filling-care", "cracked-tooth-syndrome"]),
     section("재료 선택과 비교", "치료 범위와 재료 선택 기준을 비교해 보세요.", ["resin-vs-inlay-comparison", "old-amalgam-replacement", "cracked-tooth-syndrome"]),
-    section("신경치료와 응급상황", "통증과 파절 상황에서 무엇을 확인해야 하는지 정리했습니다.", ["root-canal-and-crown", "root-canal-pain-truth", "after-root-canal-care", "resin-vs-inlay-comparison"]),
+    section("신경치료와 응급상황", "통증과 파절 상황에서 무엇을 확인해야 하는지 정리했습니다.", ["root-canal-and-crown", "root-canal-pain-truth", "after-root-canal-care", "root-canal-after-pain-guide"]),
   ],
 });
