@@ -160,4 +160,15 @@ test.describe('Smoke Tests', () => {
       expect(new URL(response.headers().location, response.url()).pathname).toBe('/admin/login');
     }
   });
+
+  test('위조된 세션 쿠키로 관리자 대시보드에 접근하면 서버가 307로 로그인 화면에 리다이렉트한다', async ({ request }) => {
+    const response = await request.get('/admin/operations/settings?tab=security', {
+      maxRedirects: 0,
+      headers: { Cookie: 'born2smile-admin-session=forged-invalid-token' },
+    });
+    expect(response.status()).toBe(307);
+    const redirected = new URL(response.headers().location, response.url());
+    expect(redirected.pathname).toBe('/admin/login');
+    expect(redirected.searchParams.get('next')).toBe('/admin/operations/settings?tab=security');
+  });
 });

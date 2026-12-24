@@ -13,12 +13,14 @@ import {
 import { usePathname } from "next/navigation";
 import type { AdminAccess } from "@/lib/admin-access";
 import { clearClientAdminState, fetchAdminSession } from "@/lib/admin-auth";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "@/lib/admin-fetch";
 import type { AdminSessionMode } from "@/lib/admin-session";
 
 interface AdminAuthState {
   isAdmin: boolean;
   loading: boolean;
   authError: boolean;
+  sessionExpired: boolean;
   user: { email?: string } | null;
   access: AdminAccess | null;
   sessionMode: AdminSessionMode | null;
@@ -29,6 +31,7 @@ const AdminAuthContext = createContext<AdminAuthState>({
   isAdmin: false,
   loading: true,
   authError: false,
+  sessionExpired: false,
   user: null,
   access: null,
   sessionMode: null,
@@ -64,6 +67,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [verifiedIsAdmin, setVerifiedIsAdmin] = useState<boolean | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [access, setAccess] = useState<AdminAccess | null>(null);
   const [sessionMode, setSessionMode] = useState<AdminSessionMode | null>(null);
@@ -75,6 +79,15 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     setAuthLoading(true);
     setAuthError(false);
     setRetryCount((count) => count + 1);
+  }, []);
+
+  useEffect(() => {
+    function handleSessionExpired() {
+      setSessionExpired(true);
+      clearClientAdminState();
+    }
+    window.addEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleSessionExpired);
+    return () => window.removeEventListener(ADMIN_SESSION_EXPIRED_EVENT, handleSessionExpired);
   }, []);
 
   useEffect(() => {
@@ -94,6 +107,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
         setSessionMode(result.sessionMode);
         setVerifiedIsAdmin(result.access.isOwner);
         setAuthError(false);
+        setSessionExpired(false);
         try {
           if (result.access.isOwner) {
             localStorage.setItem("born2smile-admin", "1");
@@ -126,7 +140,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const loading = hydrated ? (needsVerification ? authLoading : false) : true;
 
   return (
-    <AdminAuthContext value={{ isAdmin, loading, authError, user, access, sessionMode, refreshSession }}>
+    <AdminAuthContext value={{ isAdmin, loading, authError, sessionExpired, user, access, sessionMode, refreshSession }}>
       {children}
     </AdminAuthContext>
   );

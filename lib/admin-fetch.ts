@@ -1,3 +1,5 @@
+export const ADMIN_SESSION_EXPIRED_EVENT = "born2smile-admin-session-expired";
+
 export async function adminFetch(
   input: string,
   init: RequestInit = {},
@@ -6,11 +8,15 @@ export async function adminFetch(
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  return fetch(input, {
+  const response = await fetch(input, {
     ...init,
     credentials: "same-origin",
     headers,
   });
+  if (response.status === 401 && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+  }
+  return response;
 }
 
 export async function adminFetchJson<T = unknown>(

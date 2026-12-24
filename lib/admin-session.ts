@@ -341,12 +341,25 @@ export function resolveRequestOrigin(request: Request): string {
 }
 
 export function isSameOriginStateChange(request: Request): boolean {
+  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin") {
+    return false;
+  }
+
   const expectedOrigin = resolveRequestOrigin(request);
   const origin = request.headers.get("origin")?.trim();
   if (origin) {
     return origin === expectedOrigin;
   }
 
-  const secFetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  const referer = request.headers.get("referer")?.trim();
+  if (referer) {
+    try {
+      return new URL(referer).origin === expectedOrigin;
+    } catch {
+      return false;
+    }
+  }
+
   return secFetchSite === "same-origin";
 }

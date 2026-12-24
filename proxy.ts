@@ -34,6 +34,17 @@ export function proxy(request: NextRequest) {
       }
       return NextResponse.redirect(loginUrl);
     }
+
+    if (pathname === "/admin") {
+      return NextResponse.redirect(new URL(ADMIN_HOME.operations, request.url));
+    }
+
+    // 서버 컴포넌트(대시보드 layout)가 세션 만료/위조 시 ?next= 경로를 보존할 수 있도록 요청 경로 전달
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-admin-pathname", `${pathname}${search}`);
+    return NextResponse.next({
+      request: { headers: requestHeaders },
+    });
   }
 
   if (pathname === "/admin") {

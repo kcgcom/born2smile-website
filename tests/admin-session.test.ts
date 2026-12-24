@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { runInNewContext } from "node:vm";
@@ -23,10 +24,13 @@ import {
   verifyOAuthStateToken,
 } from "../lib/admin-session";
 import {
+  GOOGLE_JWKS_ENDPOINT,
   buildGoogleAuthorizationUrl,
   createPkcePair,
   exchangeGoogleCodeForEmail,
+  resetGoogleJwksCache,
   verifyGoogleIdTokenClaims,
+  verifyGoogleIdTokenSignature,
 } from "../lib/admin-google-oauth";
 import {
   ADMIN_SESSION_REVOKED_BEFORE_KEY,
@@ -43,6 +47,26 @@ function makeFakeIdToken(payload: Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${header}.${body}.signature`;
+}
+
+function createTestRsaJwkPair(kid: string) {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+  const jwk = { ...(publicKey.export({ format: "jwk" }) as Record<string, unknown>), kid, use: "sig", alg: "RS256" };
+  return {
+    jwk,
+    signIdToken(payload: Record<string, unknown>, headerOverride?: Record<string, unknown>): string {
+      const encodedHeader = Buffer.from(
+        JSON.stringify({ alg: "RS256", typ: "JWT", kid, ...headerOverride }),
+      ).toString("base64url");
+      const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
+      const signature = sign(
+        "RSA-SHA256",
+        Buffer.from(`${encodedHeader}.${encodedPayload}`, "utf8"),
+        privateKey,
+      ).toString("base64url");
+      return `${encodedHeader}.${encodedPayload}.${signature}`;
+    },
+  };
 }
 
 describe("admin-session signed HttpOnly cookie tokens", () => {
@@ -203,6 +227,37 @@ describe("admin-session signed HttpOnly cookie tokens", () => {
     assert.equal(
       isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
         method: "POST",
+        headers: {
+          Origin: "https://www.born2smile.co.kr",
+          "Sec-Fetch-Site": "cross-site",
+        },
+      })),
+      false,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Referer: "https://www.born2smile.co.kr/admin/operations/settings" },
+      })),
+      true,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Referer: "https://evil.example/admin" },
+      })),
+      false,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Referer: "not-a-valid-url" },
+      })),
+      false,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
       })),
       false,
     );
@@ -274,7 +329,69 @@ describe("admin-google-oauth helpers", () => {
       }),
     );
 
-    // exchangeGoogleCodeForEmail 통합 확인
+    // JWKS RS256 서명 검증 + 캐시 + 키 로테이션 + 변조 차단
+    resetGoogleJwksCache();
+    const key1 = createTestRsaJwkPair("kid-1");
+    const key2 = createTestRsaJwkPair("kid-2");
+    let jwksFetchCount = 0;
+    let activeKeys = [key1.jwk];
+
+    const jwksFetch: typeof fetch = async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url === GOOGLE_JWKS_ENDPOINT) {
+        jwksFetchCount += 1;
+        return Response.json(
+          { keys: activeKeys },
+          { headers: { "Cache-Control": "public, max-age=3600" } },
+        );
+      }
+      throw new Error(`Unexpected fetch URL: ${url}`);
+    };
+
+    const signedByKey1 = key1.signIdToken({
+      iss: "https://accounts.google.com",
+      aud: "google-client-id",
+      nonce: "expected-nonce",
+      email: "owner@born2smile.co.kr",
+      email_verified: true,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+
+    await verifyGoogleIdTokenSignature(signedByKey1, { fetchImpl: jwksFetch, nowMs: 1_000 });
+    await verifyGoogleIdTokenSignature(signedByKey1, { fetchImpl: jwksFetch, nowMs: 2_000 });
+    assert.equal(jwksFetchCount, 1);
+
+    // 페이로드 변조 → 서명 불일치 거부
+    const [hdr, , sig] = signedByKey1.split(".");
+    const forgedPayload = Buffer.from(
+      JSON.stringify({ email: "attacker@evil.example", email_verified: true }),
+    ).toString("base64url");
+    await assert.rejects(
+      () => verifyGoogleIdTokenSignature(`${hdr}.${forgedPayload}.${sig}`, { fetchImpl: jwksFetch, nowMs: 3_000 }),
+      /Invalid Google ID token signature/,
+    );
+
+    // 허용되지 않는 알고리즘 거부
+    const wrongAlgToken = key1.signIdToken({ email: "owner@born2smile.co.kr" }, { alg: "HS256" });
+    await assert.rejects(
+      () => verifyGoogleIdTokenSignature(wrongAlgToken, { fetchImpl: jwksFetch, nowMs: 3_000 }),
+      /Unsupported Google ID token algorithm/,
+    );
+
+    // 키 로테이션(kid-2) → 캐시 미스 시 JWKS 1회 재조회 후 통과
+    activeKeys = [key1.jwk, key2.jwk];
+    const signedByKey2 = key2.signIdToken({
+      iss: "https://accounts.google.com",
+      aud: "google-client-id",
+      nonce: "expected-nonce",
+      email: "owner@born2smile.co.kr",
+      email_verified: true,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+    await verifyGoogleIdTokenSignature(signedByKey2, { fetchImpl: jwksFetch, nowMs: 4_000 });
+    assert.equal(jwksFetchCount, 2);
+
+    // exchangeGoogleCodeForEmail 통합 확인 (토큰 교환 + JWKS 서명 검증 + 클레임 검증)
     const exchanged = await exchangeGoogleCodeForEmail({
       code: "auth-code",
       codeVerifier: "verifier",
@@ -282,17 +399,13 @@ describe("admin-google-oauth helpers", () => {
       expectedNonce: "expected-nonce",
       clientId: "google-client-id",
       clientSecret: "google-client-secret",
-      fetchImpl: async () =>
-        Response.json({
-          id_token: makeFakeIdToken({
-            iss: "https://accounts.google.com",
-            aud: "google-client-id",
-            nonce: "expected-nonce",
-            email: "owner@born2smile.co.kr",
-            email_verified: true,
-            exp: Math.floor(Date.now() / 1000) + 3600,
-          }),
-        }),
+      fetchImpl: async (input) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        if (url === GOOGLE_JWKS_ENDPOINT) {
+          return Response.json({ keys: [key2.jwk] });
+        }
+        return Response.json({ id_token: signedByKey2 });
+      },
     });
     assert.deepEqual(exchanged, { email: "owner@born2smile.co.kr" });
   });

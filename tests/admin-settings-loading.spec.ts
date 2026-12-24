@@ -151,3 +151,39 @@ test("로그인 세션 보안 카드에서 다른 모든 기기 로그아웃을 
   expect(revokeCalls).toBe(1);
   await expect(securityCard.getByRole("status")).toContainText("현재 기기를 제외한 모든 브라우저·기기의 관리자 세션을 만료했습니다.");
 });
+
+test("열어 둔 대시보드에서 API가 401을 반환하면 세션 만료 배너를 표시하고 현재 경로를 보존해 재로그인한다", async ({ page }) => {
+  await mockAdminSession(page, { email: "owner@example.invalid" });
+
+  await page.route("**/api/admin/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth-check")) {
+      return route.fulfill({
+        json: { ok: true, email: "owner@example.invalid", access: { isOwner: true }, sessionMode: "short" },
+      });
+    }
+    if (path.endsWith("/auth/revoke-others") && route.request().method() === "POST") {
+      return route.fulfill({
+        status: 401,
+        json: { error: "UNAUTHORIZED", message: "다른 기기에서 로그아웃되어 세션이 만료되었습니다" },
+      });
+    }
+    const key = path.split("/").at(-1) as Section;
+    return route.fulfill({ json: { data: FIXTURES[key] ?? {} } });
+  });
+
+  await page.goto("/admin/operations/settings");
+  const securityCard = page.getByRole("region", { name: "로그인 세션 보안", exact: true });
+  await securityCard.getByRole("button", { name: "다른 모든 기기에서 로그아웃", exact: true }).click();
+  await securityCard.getByRole("button", { name: "지금 모든 다른 기기 로그아웃", exact: true }).click();
+
+  const expiredBanner = page.getByRole("alert").filter({ hasText: "관리자 세션이 만료되었거나" });
+  await expect(expiredBanner).toBeVisible();
+  // 작업 중인 화면은 강제로 지워지지 않고 유지된다
+  await expect(settingsSection(page, "clinic")).toBeVisible();
+
+  // 쿠키가 무효화된 상태를 가정해 다시 로그인 클릭 시 ?next= 경로 보존 확인
+  await page.context().clearCookies();
+  await expiredBanner.getByRole("button", { name: "다시 로그인", exact: true }).click();
+  await expect(page).toHaveURL("/admin/login?next=%2Fadmin%2Foperations%2Fsettings");
+});

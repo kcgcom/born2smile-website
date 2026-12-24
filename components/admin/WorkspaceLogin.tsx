@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
-import { ADMIN_HOME } from "@/lib/admin-access";
-import { fetchAdminSession } from "@/lib/admin-auth";
+import { clearClientAdminState } from "@/lib/admin-auth";
 import { CLINIC } from "@/lib/constants";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -15,63 +14,30 @@ const ERROR_MESSAGES: Record<string, string> = {
   failed: "Google 로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.",
 };
 
-const subscribeNoop = () => () => {};
-
-function readLocationSearch(): string {
-  return typeof window === "undefined" ? "" : window.location.search;
+interface WorkspaceLoginProps {
+  initialErrorCode?: string | null;
+  nextPath?: string | null;
+  isAuthenticated?: boolean;
 }
 
-function getSafeNextPath(raw: string | null): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed.startsWith("/admin")) return null;
-  if (trimmed.startsWith("//") || trimmed.includes("\\")) return null;
-  if (trimmed === "/admin/login" || trimmed.startsWith("/admin/login?")) return null;
-  if (trimmed !== "/admin" && !trimmed.startsWith("/admin/")) return null;
-  return trimmed;
-}
-
-export function WorkspaceLogin() {
-  const locationSearch = useSyncExternalStore(subscribeNoop, readLocationSearch, () => "");
-  const params = new URLSearchParams(locationSearch);
-  const urlErrorCode = params.get("error");
-  const nextPath = getSafeNextPath(params.get("next"));
-
+export function WorkspaceLogin({
+  initialErrorCode = null,
+  nextPath = null,
+  isAuthenticated = false,
+}: WorkspaceLoginProps) {
   const [dismissedError, setDismissedError] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [sessionChecked, setSessionChecked] = useState(false);
   const [rememberDevice, setRememberDevice] = useState(false);
 
-  const error = !dismissedError && urlErrorCode
-    ? (ERROR_MESSAGES[urlErrorCode] ?? ERROR_MESSAGES.failed)
+  const error = !dismissedError && initialErrorCode
+    ? (ERROR_MESSAGES[initialErrorCode] ?? ERROR_MESSAGES.failed)
     : null;
-  const checking = !urlErrorCode && !sessionChecked;
 
   useEffect(() => {
-    if (urlErrorCode) return;
-    let cancelled = false;
-
-    (async () => {
-      const result = await fetchAdminSession();
-      if (cancelled) return;
-
-      if (result.status === "authenticated" && result.access.isOwner) {
-        try {
-          localStorage.setItem("born2smile-admin", "1");
-        } catch {
-          // ignore storage failures
-        }
-        window.location.replace(nextPath ?? ADMIN_HOME.operations);
-        return;
-      }
-
-      setSessionChecked(true);
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [nextPath, urlErrorCode]);
+    if (!isAuthenticated) {
+      clearClientAdminState();
+    }
+  }, [isAuthenticated]);
 
   const handleLogin = () => {
     setDismissedError(true);
@@ -85,14 +51,6 @@ export function WorkspaceLogin() {
     }
     window.location.assign(loginUrl.toString());
   };
-
-  if (checking) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[linear-gradient(180deg,#eef4ff_0%,#f8fafc_55%,#f8fafc_100%)]">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-[var(--border)] border-t-[var(--color-primary)]" />
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[linear-gradient(180deg,#eef4ff_0%,#f8fafc_55%,#f8fafc_100%)] px-4">

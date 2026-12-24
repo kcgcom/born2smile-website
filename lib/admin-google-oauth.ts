@@ -1,9 +1,129 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createPublicKey, randomBytes, verify } from "node:crypto";
+
+type PublicJwk = Extract<Parameters<typeof createPublicKey>[0], { format: "jwk" }>["key"];
 
 const GOOGLE_AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+export const GOOGLE_JWKS_ENDPOINT = "https://www.googleapis.com/oauth2/v3/certs";
 const VALID_GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 const OAUTH_FETCH_TIMEOUT_MS = 10_000;
+const DEFAULT_JWKS_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
+const MIN_JWKS_CACHE_TTL_MS = 60 * 1000; // 1 minute
+const MAX_JWKS_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+interface GoogleJwksCacheEntry {
+  keys: Map<string, PublicJwk>;
+  expiresAt: number;
+}
+
+let cachedGoogleJwks: GoogleJwksCacheEntry | null = null;
+
+export function resetGoogleJwksCache(): void {
+  cachedGoogleJwks = null;
+}
+
+function parseJwksCacheTtlMs(cacheControl: string | null): number {
+  if (!cacheControl) return DEFAULT_JWKS_CACHE_TTL_MS;
+  const match = cacheControl.match(/max-age=(\d+)/i);
+  if (!match) return DEFAULT_JWKS_CACHE_TTL_MS;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds) || seconds <= 0) return DEFAULT_JWKS_CACHE_TTL_MS;
+  const ms = seconds * 1000;
+  return Math.min(Math.max(ms, MIN_JWKS_CACHE_TTL_MS), MAX_JWKS_CACHE_TTL_MS);
+}
+
+async function fetchGoogleJwks(options?: {
+  forceRefresh?: boolean;
+  fetchImpl?: typeof fetch;
+  nowMs?: number;
+}): Promise<Map<string, PublicJwk>> {
+  const nowMs = options?.nowMs ?? Date.now();
+  if (!options?.forceRefresh && cachedGoogleJwks && nowMs < cachedGoogleJwks.expiresAt) {
+    return cachedGoogleJwks.keys;
+  }
+
+  const fetchFn = options?.fetchImpl ?? fetch;
+  const response = await fetchFn(GOOGLE_JWKS_ENDPOINT, {
+    method: "GET",
+    cache: "no-store",
+    signal: AbortSignal.timeout(OAUTH_FETCH_TIMEOUT_MS),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Google JWKS (${response.status})`);
+  }
+
+  const body = (await response.json()) as { keys?: unknown };
+  if (!Array.isArray(body.keys)) {
+    throw new Error("Invalid Google JWKS response");
+  }
+
+  const keys = new Map<string, PublicJwk>();
+  for (const entry of body.keys) {
+    if (!entry || typeof entry !== "object") continue;
+    const jwk = entry as PublicJwk & { kid?: unknown; kty?: unknown };
+    if (typeof jwk.kid === "string" && jwk.kid.trim() && jwk.kty === "RSA") {
+      keys.set(jwk.kid, jwk);
+    }
+  }
+
+  if (keys.size === 0) {
+    throw new Error("Google JWKS response contained no RSA keys");
+  }
+
+  cachedGoogleJwks = {
+    keys,
+    expiresAt: nowMs + parseJwksCacheTtlMs(response.headers.get("cache-control")),
+  };
+  return keys;
+}
+
+export async function verifyGoogleIdTokenSignature(
+  idToken: string,
+  options?: {
+    fetchImpl?: typeof fetch;
+    nowMs?: number;
+  },
+): Promise<void> {
+  const parts = idToken.split(".");
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    throw new Error("Invalid Google ID token format");
+  }
+
+  const [encodedHeader, encodedPayload, encodedSignature] = parts;
+
+  let header: Record<string, unknown>;
+  try {
+    header = JSON.parse(Buffer.from(encodedHeader, "base64url").toString("utf8")) as Record<string, unknown>;
+  } catch {
+    throw new Error("Failed to decode Google ID token header");
+  }
+
+  if (header.alg !== "RS256") {
+    throw new Error("Unsupported Google ID token algorithm");
+  }
+  if (typeof header.kid !== "string" || !header.kid.trim()) {
+    throw new Error("Google ID token missing kid header");
+  }
+
+  let keys = await fetchGoogleJwks({ fetchImpl: options?.fetchImpl, nowMs: options?.nowMs });
+  let jwk = keys.get(header.kid);
+  if (!jwk) {
+    keys = await fetchGoogleJwks({ forceRefresh: true, fetchImpl: options?.fetchImpl, nowMs: options?.nowMs });
+    jwk = keys.get(header.kid);
+  }
+  if (!jwk) {
+    throw new Error("Unknown Google ID token signing key");
+  }
+
+  const publicKey = createPublicKey({ key: jwk, format: "jwk" });
+  const signingInput = Buffer.from(`${encodedHeader}.${encodedPayload}`, "utf8");
+  const signature = Buffer.from(encodedSignature, "base64url");
+
+  if (!verify("RSA-SHA256", signingInput, publicKey, signature)) {
+    throw new Error("Invalid Google ID token signature");
+  }
+}
 
 export interface GoogleOAuthConfig {
   clientId: string;
@@ -127,6 +247,10 @@ export async function exchangeGoogleCodeForEmail(params: {
   if (typeof payload.id_token !== "string" || !payload.id_token) {
     throw new Error("Google token response missing id_token");
   }
+
+  await verifyGoogleIdTokenSignature(payload.id_token, {
+    fetchImpl: fetchFn,
+  });
 
   return verifyGoogleIdTokenClaims(payload.id_token, {
     clientId: params.clientId,
