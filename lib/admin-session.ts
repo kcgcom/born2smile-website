@@ -361,5 +361,5 @@ export function isSameOriginStateChange(request: Request): boolean {
     }
   }
 
-  return secFetchSite === "same-origin";
+  return false;
 }

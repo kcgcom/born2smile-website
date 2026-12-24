@@ -219,10 +219,21 @@ describe("admin-session signed HttpOnly cookie tokens", () => {
       })),
       false,
     );
+    // Origin/Referer 없이 Sec-Fetch-Site: same-origin만 있는 요청은 거부
     assert.equal(
       isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
         method: "POST",
         headers: { "Sec-Fetch-Site": "same-origin" },
+      })),
+      false,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: {
+          Origin: "https://www.born2smile.co.kr",
+          "Sec-Fetch-Site": "same-origin",
+        },
       })),
       true,
     );
