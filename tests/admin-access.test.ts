@@ -137,35 +137,25 @@ test("원장 이메일 환경변수만 원장 권한을 부여하고 구 직원 
   assert.equal(access("unknown@example.invalid"), null);
 });
 
-test("직원 권한은 DB 계정 상태를 따르며 원장은 DB 장애와 관계없이 접근할 수 있다", async () => {
+test("resolveAdminAccess는 DB 조회 없이 ADMIN_EMAILS 원장 화이트리스트만 허용한다", async () => {
   const code = ts.transpileModule(readFileSync("lib/admin-account-store.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
-  let result: { data: unknown; error: unknown } = { data: { enabled: false, permissions: ["staff"] }, error: null };
-  let reads = 0;
-  const query = {
-    select: () => query, eq: () => query,
-    maybeSingle: async () => { reads++; return result; },
-  };
   const exports: { resolveAdminAccess?: (email: string) => Promise<AdminAccess | null> } = {};
   runInNewContext(code, {
     exports,
-    require: (id: string) => id === "./admin-role-server" ? {
-      getAdminAccess: (email: string) => email === "owner@example.invalid" ? OWNER_ACCESS : null,
-    } : id === "./admin-access" ? { STAFF_ACCESS }
-      : id === "./supabase-errors" ? { isMissingTableError: (error?: { code?: string | null } | null) => error?.code === "42P01" || error?.code === "PGRST205" }
-      : { getSupabaseAdmin: () => ({ from: () => query }) },
+    require: (id: string) => {
+      if (id === "./admin-role-server") {
+        return {
+          getAdminAccess: (email: string) => email === "owner@example.invalid" ? OWNER_ACCESS : null,
+        };
+      }
+      throw new Error(`Unexpected require in admin-account-store: ${id}`);
+    },
   });
   const resolve = exports.resolveAdminAccess!;
-  assert.equal(await resolve("staff@example.invalid"), null);
-  result = { data: { enabled: true, permissions: ["content"] }, error: null };
-  assert.equal(await resolve("staff@example.invalid"), STAFF_ACCESS);
-  result = { data: null, error: { code: "PGRST205" } };
-  assert.equal(await resolve("staff@example.invalid"), null);
-  result = { data: null, error: { code: "NETWORK" } };
-  await assert.rejects(resolve("staff@example.invalid"));
   assert.equal(await resolve("owner@example.invalid"), OWNER_ACCESS);
-  assert.equal(reads, 4);
+  assert.equal(await resolve("staff@example.invalid"), null);
 });
 
 for (const [file, method] of [
@@ -204,72 +194,30 @@ for (const [file, method] of [
   });
 }
 
-test("verifyAdminRequest는 읽기 GET은 getClaims 로컬 검증을, 쓰기·민감 경로는 getUser 실시간 검증을 사용한다", async () => {
+test("verifyAdminRequest는 CLI·에이전트 Bearer 키와 서명 HttpOnly 세션 쿠키(+CSRF 검사)를 검증한다", async () => {
   const { classifyAgentContentAccess } = await import("../lib/agent-content-access");
   const { extractBearerToken, timingSafeStringEqual } = await import("../lib/secret-compare");
+  const adminSession = await import("../lib/admin-session");
+  const sessionSecret = "test-admin-session-secret-0123456789";
+
   const compiled = ts.transpileModule(readFileSync("app/api/admin/_lib/auth.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  let getUserCalls = 0;
-  let getClaimsCalls = 0;
-  const claimsByToken: Record<string, Record<string, unknown>> = {
-    "hdr.owner.sig": {
-      role: "authenticated",
-      sub: "owner-sub",
-      email: "owner@example.invalid",
-    },
-    "hdr.staff.sig": {
-      role: "authenticated",
-      sub: "staff-sub",
-      email: "staff@example.invalid",
-      amr: [{ method: "password" }],
-    },
-    "hdr.staff-oauth.sig": {
-      role: "authenticated",
-      sub: "staff-sub",
-      email: "staff@example.invalid",
-      amr: [{ method: "oauth" }],
-    },
-    "hdr.anon.sig": {
-      role: "anon",
-      sub: "anon-sub",
-      email: "owner@example.invalid",
-    },
-  };
+
   const exports: {
-    verifyAdminRequest?: (request: Request) => Promise<{ ok: boolean; status?: number; email?: string }>;
+    verifyAdminRequest?: (request: Request) => Promise<{ ok: boolean; status?: number; email?: string; session?: { mode: string } }>;
   } = {};
   const mocks: Record<string, unknown> = {
-    "@/lib/supabase-admin": {
-      getSupabaseAdmin: () => ({
-        auth: {
-          getUser: async (token: string) => {
-            getUserCalls++;
-            if (token === "hdr.owner.sig") {
-              return { data: { user: { email: "owner@example.invalid" } }, error: null };
-            }
-            if (token === "hdr.staff.sig" || token === "hdr.staff-oauth.sig") {
-              return { data: { user: { email: "staff@example.invalid" } }, error: null };
-            }
-            return { data: { user: null }, error: null };
-          },
-          getClaims: async (token: string) => {
-            getClaimsCalls++;
-            const claims = claimsByToken[token];
-            return claims ? { data: { claims }, error: null } : { data: null, error: new Error("invalid") };
-          },
-        },
-      }),
-    },
     "@/lib/agent-content-access": { classifyAgentContentAccess },
     "@/lib/secret-compare": { extractBearerToken, timingSafeStringEqual },
-    "@/lib/admin-access": { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS },
+    "@/lib/admin-access": { canUseAdminApi, OWNER_ACCESS },
     "@/lib/admin-account-store": {
-      resolveAdminAccess: async (email?: string) => {
-        if (email === "owner@example.invalid") return OWNER_ACCESS;
-        if (email === "staff@example.invalid") return STAFF_ACCESS;
-        return null;
-      },
+      resolveAdminAccess: async (email?: string) => (email === "owner@example.invalid" ? OWNER_ACCESS : null),
+    },
+    "@/lib/admin-session": {
+      ...adminSession,
+      verifyAdminSessionToken: (token: string | null | undefined) =>
+        adminSession.verifyAdminSessionToken(token, { secret: sessionSecret }),
     },
   };
   runInNewContext(compiled, {
@@ -277,67 +225,88 @@ test("verifyAdminRequest는 읽기 GET은 getClaims 로컬 검증을, 쓰기·�
     Headers,
     Response,
     URL,
+    Set,
     process: { env: { ADMIN_CLI_SECRET: "cli-secret", AGENT_CONTENT_SECRET: "agent-secret" } },
     require: (id: string) => mocks[id] ?? {},
   });
   const verify = exports.verifyAdminRequest!;
-  const makeRequest = (token: string, path = "/api/admin/blog-posts", method = "GET") =>
+  const makeBearerRequest = (token: string, path = "/api/admin/blog-posts", method = "GET") =>
     new Request(`https://example.invalid${path}`, { method, headers: { Authorization: `Bearer ${token}` } });
 
-  for (const invalidToken of ["test-only-access-token", "wrong-secret", "two.parts", "a.b.c.d", "a..c", "bad!.pay.sig"]) {
-    const result = await verify(makeRequest(invalidToken, "/api/admin/blog-posts"));
+  // 잘못된 Bearer 토큰은 즉시 401
+  for (const invalidToken of ["test-only-access-token", "wrong-secret", "hdr.owner.sig"]) {
+    const result = await verify(makeBearerRequest(invalidToken, "/api/admin/blog-posts"));
     assert.equal(result.ok, false, invalidToken);
     assert.equal(result.status, 401, invalidToken);
   }
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 0);
 
-  const cliResult = await verify(makeRequest("cli-secret"));
+  // CLI / Agent Bearer 인증 유지
+  const cliResult = await verify(makeBearerRequest("cli-secret"));
   assert.equal(cliResult.ok, true);
   assert.equal(cliResult.email, "cli@admin");
 
-  const agentResult = await verify(makeRequest("agent-secret"));
+  const agentResult = await verify(makeBearerRequest("agent-secret"));
   assert.equal(agentResult.ok, true);
   assert.equal(agentResult.email, "agent:content");
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 0);
 
-  // 읽기 전용 GET: getClaims 로컬 검증만 호출 (getUser 미호출)
-  const ownerGet = await verify(makeRequest("hdr.owner.sig", "/api/admin/blog-posts", "GET"));
+  // 쿠키 없음 / 변조 쿠키 → 401
+  const noCookie = await verify(new Request("https://example.invalid/api/admin/blog-posts"));
+  assert.equal(noCookie.ok, false);
+  assert.equal(noCookie.status, 401);
+
+  const badCookie = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    headers: { Cookie: `${adminSession.ADMIN_SESSION_COOKIE_NAME}=v1.tampered.sig` },
+  }));
+  assert.equal(badCookie.ok, false);
+  assert.equal(badCookie.status, 401);
+
+  // 정상 서명 원장 쿠키 GET
+  const { token: ownerToken } = adminSession.createAdminSessionToken({
+    email: "owner@example.invalid",
+    mode: "trusted",
+    secret: sessionSecret,
+  });
+  const cookieHeader = `${adminSession.ADMIN_SESSION_COOKIE_NAME}=${encodeURIComponent(ownerToken)}`;
+
+  const ownerGet = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    headers: { Cookie: cookieHeader },
+  }));
   assert.equal(ownerGet.ok, true);
   assert.equal(ownerGet.email, "owner@example.invalid");
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 1);
+  assert.equal(ownerGet.session?.mode, "trusted");
 
-  // anon/비인증 role JWT는 401로 차단
-  const anonGet = await verify(makeRequest("hdr.anon.sig", "/api/admin/blog-posts", "GET"));
-  assert.equal(anonGet.ok, false);
-  assert.equal(anonGet.status, 401);
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 2);
+  // 화이트리스트에 없는 이메일 서명 쿠키 → 403
+  const { token: nonOwnerToken } = adminSession.createAdminSessionToken({
+    email: "other@example.invalid",
+    mode: "short",
+    secret: sessionSecret,
+  });
+  const nonOwnerGet = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    headers: { Cookie: `${adminSession.ADMIN_SESSION_COOKIE_NAME}=${encodeURIComponent(nonOwnerToken)}` },
+  }));
+  assert.equal(nonOwnerGet.ok, false);
+  assert.equal(nonOwnerGet.status, 403);
 
-  // 직원 GET: getClaims 1회 결과의 amr을 재사용 (중복 getClaims·getUser 없음)
-  const staffGet = await verify(makeRequest("hdr.staff.sig", "/api/admin/blog-posts", "GET"));
-  assert.equal(staffGet.ok, true);
-  assert.equal(staffGet.email, "staff@example.invalid");
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 3);
+  // 쿠키 기반 쓰기 요청: 타 출처 Origin 또는 Origin/Sec-Fetch-Site 누락 → 403 CSRF 차단
+  const crossOriginPost = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    method: "POST",
+    headers: { Cookie: cookieHeader, Origin: "https://evil.example" },
+  }));
+  assert.equal(crossOriginPost.ok, false);
+  assert.equal(crossOriginPost.status, 403);
 
-  const staffOauthGet = await verify(makeRequest("hdr.staff-oauth.sig", "/api/admin/blog-posts", "GET"));
-  assert.equal(staffOauthGet.ok, false);
-  assert.equal(staffOauthGet.status, 403);
-  assert.equal(getUserCalls, 0);
-  assert.equal(getClaimsCalls, 4);
+  const missingOriginPost = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    method: "POST",
+    headers: { Cookie: cookieHeader },
+  }));
+  assert.equal(missingOriginPost.ok, false);
+  assert.equal(missingOriginPost.status, 403);
 
-  // 쓰기 요청 및 민감 GET 경로: getUser 실시간 세션 검증 유지
-  for (const [path, method] of [
-    ["/api/admin/blog-posts", "POST"],
-    ["/api/admin/auth-check", "GET"],
-    ["/api/dev/env-value?key=SITE_URL", "GET"],
-  ] as const) {
-    const previousUserCalls: number = getUserCalls;
-    const result = await verify(makeRequest("hdr.owner.sig", path, method));
-    assert.equal(result.ok, true, `${method} ${path}`);
-    assert.equal(getUserCalls, previousUserCalls + 1, `${method} ${path} should call getUser`);
-  }
+  // 동일 출처 Origin POST → 통과
+  const sameOriginPost = await verify(new Request("https://example.invalid/api/admin/blog-posts", {
+    method: "POST",
+    headers: { Cookie: cookieHeader, Origin: "https://example.invalid" },
+  }));
+  assert.equal(sameOriginPost.ok, true);
+  assert.equal(sameOriginPost.email, "owner@example.invalid");
 });

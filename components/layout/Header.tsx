@@ -11,7 +11,6 @@ import { closeMobileMenu } from "@/components/layout/mobileMenuEvents";
 import { MobileMenuStatusCard } from "@/components/clinic-status/MobileMenuStatusCard";
 import { HeaderStatusPopover } from "@/components/clinic-status/HeaderStatusPopover";
 import { useAdminAuthState } from "@/components/admin/AdminAuthProvider";
-import { STAFF_HOME } from "@/lib/admin-access";
 import { CLINIC, NAV_ITEMS } from "@/lib/constants";
 import type { ResolvedSiteClinic } from "@/lib/site-config-supabase";
 
@@ -20,7 +19,7 @@ type HeaderClinic = Pick<ResolvedSiteClinic, "name" | "phone" | "phoneHref">;
 export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
   const pathname = usePathname();
   const isReviewPage = pathname === "/review";
-  const { isAdmin, access } = useAdminAuthState();
+  const { isAdmin } = useAdminAuthState();
   const [isScrolled, setIsScrolled] = useState(false);
   const [heroStatusPassed, setHeroStatusPassed] = useState(false);
   const [isBlogEditMode, setIsBlogEditMode] = useState(false);
@@ -29,10 +28,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
   const mobileMenu = useMobileNavigation("mobile-menu");
   const mobileClinicName = clinic.name === "서울본치과의원" ? "서울본치과" : clinic.name;
   const headerClinicName = clinic.name === "서울본치과" ? "서울본치과의원" : clinic.name;
-  const isStaffOnly = Boolean(access && !access.isOwner);
-  const adminHref = isStaffOnly
-    ? STAFF_HOME
-    : (pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview");
+  const adminHref = pathname.startsWith("/blog") ? "/admin/content/posts" : "/admin/operations/overview";
   const showAdminEntry =
     isAdmin
     && !isBlogEditMode

@@ -1,28 +1,41 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
-import type { AuthSession } from "@supabase/supabase-js";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
+import { usePathname } from "next/navigation";
 import type { AdminAccess } from "@/lib/admin-access";
+import { clearClientAdminState, fetchAdminSession } from "@/lib/admin-auth";
 
 interface AdminAuthState {
   isAdmin: boolean;
   loading: boolean;
+  authError: boolean;
   user: { email?: string } | null;
   access: AdminAccess | null;
+  refreshSession: () => void;
 }
 
 const AdminAuthContext = createContext<AdminAuthState>({
   isAdmin: false,
   loading: true,
+  authError: false,
   user: null,
   access: null,
+  refreshSession: () => {},
 });
 
 /**
  * 앱 전체에서 관리자 인증 상태를 공유하는 Provider.
- * onAuthStateChange 구독을 공유하며 세션의 역할을 서버에 확인한다.
- * 비관리자(99%+)는 localStorage 게이트에서 즉시 종료 — Supabase SDK 미로드.
- * 관리자는 검증 완료 전에도 즉시 표시: admin API가 서버에서 독립 검증하므로 UI 노출은 무해.
+ * - 공개 페이지의 비관리자(99%+)는 localStorage 게이트에서 즉시 종료해 네트워크 호출을 하지 않는다.
+ * - /admin 경로(로그인 페이지 제외)에서는 신규 기기 로그인 직후에도 세션 쿠키를 서버에 확인한다.
  */
 const subscribeNoop = () => () => {};
 
@@ -34,85 +47,80 @@ function readAdminFlag(): boolean {
   }
 }
 
+function isProtectedAdminPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (pathname === "/admin" || pathname.startsWith("/admin/")) && pathname !== "/admin/login";
+}
+
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const hasFlag = useSyncExternalStore(subscribeNoop, readAdminFlag, () => false);
   const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const needsVerification = hasFlag || isProtectedAdminPath(pathname);
+
   const [verifiedIsAdmin, setVerifiedIsAdmin] = useState<boolean | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState(false);
   const [user, setUser] = useState<{ email?: string } | null>(null);
   const [access, setAccess] = useState<AdminAccess | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const verifiedOnceRef = useRef(false);
+
+  const refreshSession = useCallback(() => {
+    verifiedOnceRef.current = false;
+    setAuthLoading(true);
+    setAuthError(false);
+    setRetryCount((count) => count + 1);
+  }, []);
 
   useEffect(() => {
-    if (!hasFlag) return;
+    if (!needsVerification) return;
+    if (verifiedOnceRef.current && retryCount === 0) return;
 
     let cancelled = false;
-    let verification = 0;
-    let subscription: { unsubscribe: () => void } | undefined;
 
     (async () => {
-      const [{ getSupabaseBrowserClient, isSupabaseConfigured }, { fetchAdminAccess }] =
-        await Promise.all([
-          import("@/lib/supabase"),
-          import("@/lib/admin-auth"),
-        ]);
-
+      const result = await fetchAdminSession();
       if (cancelled) return;
 
-      if (!isSupabaseConfigured) {
-        setAuthLoading(false);
-        return;
-      }
-
-      const supabase = getSupabaseBrowserClient();
-
-      const setAdminFlag = (value: boolean) => {
+      if (result.status === "authenticated") {
+        verifiedOnceRef.current = true;
+        setUser({ email: result.email });
+        setAccess(result.access);
+        setVerifiedIsAdmin(result.access.isOwner);
+        setAuthError(false);
         try {
-          if (value) localStorage.setItem("born2smile-admin", "1");
-          else localStorage.removeItem("born2smile-admin");
-        } catch {}
-      };
-
-      // onAuthStateChange만 사용 — INITIAL_SESSION 이벤트로 초기 세션 처리
-      // SIGNED_OUT 외의 null 세션(INITIAL_SESSION 등)은 일시적일 수 있으므로 플래그 유지
-      const { data } = supabase.auth.onAuthStateChange(async (event: string, session: AuthSession | null) => {
-        const attempt = ++verification;
-        if (session?.user) {
-          setUser({ email: session.user.email ?? undefined });
-          const verifiedAccess = await fetchAdminAccess(session.access_token);
-          if (cancelled || attempt !== verification) return;
-          setAccess(verifiedAccess);
-          setVerifiedIsAdmin(Boolean(verifiedAccess));
-          setAdminFlag(Boolean(verifiedAccess));
-        } else {
-          setUser(null);
-          setAccess(null);
-          setVerifiedIsAdmin(false);
-          if (event === "SIGNED_OUT") {
-            setAdminFlag(false);
-            try {
-              for (const key of Object.keys(sessionStorage)) {
-                if (key.startsWith("swr:v2:") || key.startsWith("born2smile-admin-")) sessionStorage.removeItem(key);
-              }
-            } catch {}
+          if (result.access.isOwner) {
+            localStorage.setItem("born2smile-admin", "1");
+          } else {
+            localStorage.removeItem("born2smile-admin");
           }
+        } catch {
+          // ignore storage failures
         }
-        setAuthLoading(false);
-      });
-
-      subscription = data.subscription;
+      } else if (result.status === "unauthenticated") {
+        verifiedOnceRef.current = false;
+        setUser(null);
+        setAccess(null);
+        setVerifiedIsAdmin(false);
+        setAuthError(false);
+        clearClientAdminState();
+      } else {
+        setAuthError(true);
+      }
+      setAuthLoading(false);
     })();
 
     return () => {
       cancelled = true;
-      subscription?.unsubscribe();
     };
-  }, [hasFlag]);
+  }, [needsVerification, retryCount]);
 
   const isAdmin = verifiedIsAdmin ?? hasFlag;
-  const loading = hydrated ? (hasFlag ? authLoading : false) : true;
+  const loading = hydrated ? (needsVerification ? authLoading : false) : true;
 
   return (
-    <AdminAuthContext value={{ isAdmin, loading, user, access }}>
+    <AdminAuthContext value={{ isAdmin, loading, authError, user, access, refreshSession }}>
       {children}
     </AdminAuthContext>
   );

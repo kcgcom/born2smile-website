@@ -1,29 +1,94 @@
 // =============================================================
 // 관리자 인증 모듈
-// Google 로그인 기반 화이트리스트 인증 (Supabase Auth)
+// Next.js 자체 Google OAuth + 서명 HttpOnly 세션 쿠키 기반
 // =============================================================
 
-import { getSupabaseBrowserClient } from "./supabase";
 import type { AdminAccess } from "./admin-access";
+import type { AdminSessionMode } from "./admin-session";
 
-/** 서버 API를 통해 관리자 권한 검증 — accessToken을 넘기면 getSession() 재호출 생략 */
-export async function fetchAdminAccess(accessToken?: string): Promise<AdminAccess | null> {
+export type AdminSessionCheckResult =
+  | {
+    status: "authenticated";
+    email?: string;
+    access: AdminAccess;
+    sessionMode: AdminSessionMode | null;
+  }
+  | { status: "unauthenticated" }
+  | { status: "error" };
+
+export function clearClientAdminState(): void {
   try {
-    const token = accessToken ?? (await getSupabaseBrowserClient().auth.getSession()).data.session?.access_token;
-    if (!token) return null;
-    const response = await fetch("/api/admin/auth-check", {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    const { access } = await response.json();
-    return typeof access?.isOwner === "boolean" ? { isOwner: access.isOwner } : null;
+    localStorage.removeItem("born2smile-admin");
   } catch {
-    return null;
+    // ignore storage failures
+  }
+  try {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("swr:v2:") || key.startsWith("born2smile-admin-")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // ignore storage failures
   }
 }
 
-/** 로그아웃 */
-export async function signOutAdmin() {
-  return getSupabaseBrowserClient().auth.signOut();
+/** 서버 API(/api/admin/auth-check)를 통해 현재 쿠키 세션과 관리자 권한을 확인한다. */
+export async function fetchAdminSession(): Promise<AdminSessionCheckResult> {
+  try {
+    const response = await fetch("/api/admin/auth-check", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+
+    if (response.status === 401 || response.status === 403) {
+      return { status: "unauthenticated" };
+    }
+    if (!response.ok) {
+      return { status: "error" };
+    }
+
+    const body = (await response.json()) as {
+      email?: unknown;
+      access?: { isOwner?: unknown };
+      sessionMode?: unknown;
+    };
+
+    if (typeof body.access?.isOwner !== "boolean") {
+      return { status: "unauthenticated" };
+    }
+
+    return {
+      status: "authenticated",
+      email: typeof body.email === "string" ? body.email : undefined,
+      access: { isOwner: body.access.isOwner },
+      sessionMode: body.sessionMode === "short" || body.sessionMode === "trusted" ? body.sessionMode : null,
+    };
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** 하위 호환 헬퍼: 현재 세션의 AdminAccess만 반환한다. */
+export async function fetchAdminAccess(): Promise<AdminAccess | null> {
+  const result = await fetchAdminSession();
+  return result.status === "authenticated" ? result.access : null;
+}
+
+/** 로그아웃: 서버 HttpOnly 세션 쿠키 및 브라우저 관리자 상태 정리 */
+export async function signOutAdmin(): Promise<{ error: Error | null }> {
+  try {
+    const response = await fetch("/api/admin/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      return { error: new Error(`Logout failed (${response.status})`) };
+    }
+    clearClientAdminState();
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error("Logout failed") };
+  }
 }

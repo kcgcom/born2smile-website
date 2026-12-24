@@ -1,16 +1,16 @@
-import { getAccessToken } from "./supabase";
-
 export async function adminFetch(
   input: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  const token = await getAccessToken();
   const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${token}`);
   if (typeof init.body === "string" && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  return fetch(input, { ...init, headers });
+  return fetch(input, {
+    ...init,
+    credentials: "same-origin",
+    headers,
+  });
 }
 
 export async function adminFetchJson<T = unknown>(

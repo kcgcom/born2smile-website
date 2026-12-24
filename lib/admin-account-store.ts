@@ -1,15 +1,10 @@
 import { getAdminAccess } from "./admin-role-server";
-import { getSupabaseAdmin } from "./supabase-admin";
-import { STAFF_ACCESS, type AdminAccess } from "./admin-access";
-import { isMissingTableError } from "./supabase-errors";
+import type { AdminAccess } from "./admin-access";
 
+/**
+ * 웹사이트 관리자 권한은 원장 이메일 화이트리스트(ADMIN_EMAILS)만 허용합니다.
+ * 직원 계정·업무는 원내 로컬 운영 플랫폼(clinic-ops)에서 관리합니다.
+ */
 export async function resolveAdminAccess(email?: string): Promise<AdminAccess | null> {
-  if (!email) return null;
-  const configured = getAdminAccess(email);
-  if (configured?.isOwner) return configured;
-
-  const { data, error } = await getSupabaseAdmin().from("admin_staff_accounts")
-    .select("enabled").eq("email", email.toLowerCase()).maybeSingle();
-  if (error && !isMissingTableError(error)) throw error;
-  return data?.enabled ? STAFF_ACCESS : null;
+  return getAdminAccess(email);
 }

@@ -1,14 +1,20 @@
-import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { classifyAgentContentAccess } from "@/lib/agent-content-access";
 import { extractBearerToken, timingSafeStringEqual } from "@/lib/secret-compare";
-
-import { canUseAdminApi, hasPasswordAuthentication, OWNER_ACCESS, type AdminAccess } from "@/lib/admin-access";
+import { canUseAdminApi, OWNER_ACCESS, type AdminAccess } from "@/lib/admin-access";
 import { resolveAdminAccess } from "@/lib/admin-account-store";
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  extractCookieValue,
+  isSameOriginStateChange,
+  verifyAdminSessionToken,
+  type AdminSessionPayload,
+} from "@/lib/admin-session";
 
 interface AuthSuccess {
   ok: true;
   email: string;
   access: AdminAccess | null;
+  session?: AdminSessionPayload;
 }
 
 interface AuthFailure {
@@ -22,22 +28,10 @@ export type AuthResult = AuthSuccess | AuthFailure;
 
 export const ADMIN_HEADERS = {
   "Cache-Control": "private, no-store",
-  Vary: "Authorization",
+  Vary: "Cookie, Authorization",
 } as const;
 
-const COMPACT_JWT_PATTERN = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
-const READ_ONLY_METHODS = new Set(["GET", "HEAD"]);
-const LIVE_SESSION_CHECK_PATHS = [
-  "/api/admin/auth-check",
-  "/api/dev/env-value",
-] as const;
-
-function shouldUseLocalClaimsVerification(method: string, pathname: string): boolean {
-  if (!READ_ONLY_METHODS.has(method.toUpperCase())) return false;
-  return !LIVE_SESSION_CHECK_PATHS.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export interface VerifyAdminOptions {
   requireOwner?: boolean;
@@ -71,72 +65,52 @@ export async function verifyAdminRequest(
   const adminCliSecret = process.env.ADMIN_CLI_SECRET ?? "";
 
   const agent = classifyAgentContentAccess(token, request.method, pathname, {
-    content: process.env.AGENT_CONTENT_SECRET, admin: adminCliSecret,
+    content: process.env.AGENT_CONTENT_SECRET,
+    admin: adminCliSecret,
   });
-  if (agent === "denied" || agent === "misconfigured") return { ok: false, status: 403, error: "FORBIDDEN", message: agent === "misconfigured" ? "에이전트 키와 관리자 키를 서로 다른 값으로 설정해야 합니다" : "에이전트에게 허용되지 않은 작업입니다" };
-  if (agent !== "none") return enforceAuthOptions({ ok: true, email: agent, access: null }, options);
+  if (agent === "denied" || agent === "misconfigured") {
+    return {
+      ok: false,
+      status: 403,
+      error: "FORBIDDEN",
+      message: agent === "misconfigured"
+        ? "에이전트 키와 관리자 키를 서로 다른 값으로 설정해야 합니다"
+        : "에이전트에게 허용되지 않은 작업입니다",
+    };
+  }
+  if (agent !== "none") {
+    return enforceAuthOptions({ ok: true, email: agent, access: null }, options);
+  }
 
   if (adminCliSecret && token && timingSafeStringEqual(token, adminCliSecret)) {
     return enforceAuthOptions({ ok: true, email: "cli@admin", access: OWNER_ACCESS }, options);
   }
 
-  if (!token) {
-    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "인증 토큰이 없습니다" };
-  }
-
-  if (!COMPACT_JWT_PATTERN.test(token)) {
+  // Authorization 헤더가 명시되었는데 CLI/에이전트 키가 아니면 즉시 차단
+  if (request.headers.get("Authorization")) {
     return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
   }
 
-  try {
-    const supabaseAuth = getSupabaseAdmin().auth;
-    let email: string | undefined;
-    let verifiedAmr: Parameters<typeof hasPasswordAuthentication>[0];
-    let hasVerifiedClaims = false;
-
-    if (shouldUseLocalClaimsVerification(request.method, pathname)) {
-      const { data, error } = await supabaseAuth.getClaims(token);
-      const claims = data?.claims;
-      if (
-        error
-        || !claims
-        || claims.role !== "authenticated"
-        || typeof claims.sub !== "string"
-        || claims.sub.length === 0
-        || typeof claims.email !== "string"
-        || claims.email.length === 0
-      ) {
-        return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
-      }
-      email = claims.email;
-      verifiedAmr = claims.amr;
-      hasVerifiedClaims = true;
-    } else {
-      const { data: { user }, error } = await supabaseAuth.getUser(token);
-      if (error || !user) {
-        return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
-      }
-      email = user.email;
-    }
-
-    const access = await resolveAdminAccess(email);
-    if (!email || !access || !canUseAdminApi(access, request.method, pathname)) return forbidden();
-    if (!access.isOwner) {
-      if (hasVerifiedClaims) {
-        if (!hasPasswordAuthentication(verifiedAmr)) {
-          return forbidden("직원 계정은 이메일과 비밀번호로 로그인해 주세요.");
-        }
-      } else {
-        const { data, error: claimsError } = await supabaseAuth.getClaims(token);
-        if (claimsError || !hasPasswordAuthentication(data?.claims.amr)) {
-          return forbidden("직원 계정은 이메일과 비밀번호로 로그인해 주세요.");
-        }
-      }
-    }
-    return enforceAuthOptions({ ok: true, email, access }, options);
-  } catch {
-    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "유효하지 않은 인증 토큰입니다" };
+  const sessionToken = extractCookieValue(request.headers.get("cookie"), ADMIN_SESSION_COOKIE_NAME);
+  if (!sessionToken) {
+    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "로그인이 필요합니다" };
   }
+
+  const session = verifyAdminSessionToken(sessionToken);
+  if (!session) {
+    return { ok: false, status: 401, error: "UNAUTHORIZED", message: "세션이 만료되었거나 유효하지 않습니다" };
+  }
+
+  if (!SAFE_METHODS.has(request.method.toUpperCase()) && !isSameOriginStateChange(request)) {
+    return forbidden("허용되지 않은 요청 출처입니다");
+  }
+
+  const access = await resolveAdminAccess(session.email);
+  if (!access?.isOwner || !canUseAdminApi(access, request.method, pathname)) {
+    return forbidden();
+  }
+
+  return enforceAuthOptions({ ok: true, email: session.email, access, session }, options);
 }
 
 export function unauthorizedResponse(result: AuthFailure): Response {

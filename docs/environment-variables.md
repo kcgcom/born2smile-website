@@ -17,9 +17,12 @@
 |------|------|-----------|
 | `NEXT_PUBLIC_KAKAO_MAP_APP_KEY` | Kakao Maps SDK | 연락처/지도 노출 시 |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 URL | 필수 |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key | 필수 |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key | 선택 (레거시; 관리자 인증은 자체 OAuth로 분리됨) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Admin key | 필수 |
-| `ADMIN_EMAILS` | 원장 계정 이메일 목록 | 기존 관리자 계정. 전체 메뉴와 최종 발행 권한 |
+| `GOOGLE_OAUTH_CLIENT_ID` | 관리자 Google 로그인용 OAuth 2.0 클라이언트 ID | 필수 (리다이렉트 URI: `<origin>/api/admin/auth/callback`) |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | 관리자 Google 로그인용 OAuth 2.0 클라이언트 비밀키 | 필수 |
+| `ADMIN_SESSION_SECRET` | 관리자 HttpOnly 세션 쿠키 HMAC-SHA256 서명 키 (최소 16자, 32바이트 이상 권장) | 필수 (로테이션 시 전 기기 즉시 로그아웃) |
+| `ADMIN_EMAILS` | 원장 계정 이메일 목록 | 필수. 전체 메뉴와 최종 발행 권한 |
 | `ADMIN_CLI_SECRET` | 관리자 API의 CLI 인증용 서버 비밀키 | CLI 재검증 등 관리자 작업 시 사용. 호출 대상 서버와 동일한 값 |
 | `AGENT_CONTENT_SECRET` | 허용된 조회·작업 제안/보고·비공개 원고/수정안 생성·이미지 업로드용 키 | `agent:task`, `content-tasks` API, `agent:revision`, `POST /api/admin/upload`에 사용. 작업 승인·완료·기존 원본 직접 수정·발행·삭제·적용 권한 없음 |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | GA4/Search Console 서버 인증 JSON | WIF 미설정 환경에서 기존 인증 사용 시 |
@@ -102,7 +105,7 @@
 
 ### 관리자 업무 권한
 
-원장은 `설정 → 계정 관리`(`/admin/operations/accounts`)에서 직원 이메일을 등록하고 계정 사용 여부를 설정한다. 활성 직원은 콘텐츠와 행정 업무를 모두 사용할 수 있다. 직원 계정은 DB(`admin_staff_accounts`)에서만 관리한다. 직원은 원장이 지정한 비밀번호와 이메일로 로그인한다. Supabase Auth에서 Email 제공자가 활성화되어 있어야 한다. 직원의 Google 세션에는 관리자 권한을 부여하지 않는다. 기존 직원이 Google로만 로그인했다면 원장이 비밀번호를 설정한 후 새 방식으로 로그인한다. 운영 분석, 계정 설정, 최종 발행은 `ADMIN_EMAILS`에 등록한 원장 계정에서 사용한다.
+관리자 인증은 Supabase Auth와 분리된 Next.js 자체 Google OAuth(`/api/admin/auth/login` → `/api/admin/auth/callback`)와 HMAC-SHA256 서명 HttpOnly 세션 쿠키(`born2smile-admin-session`)를 사용한다. `ADMIN_EMAILS`에 등록된 원장 이메일만 접근할 수 있다. 기본 로그인(체크 해제)은 브라우저 종료 또는 최대 4시간 고정 만료이며, 개인 기기에서 `이 기기에서 로그인 유지`를 선택하면 30일 슬라이딩 세션으로 유지된다. 직원 계정·업무(`/staff`)는 병원 로컬 운영 콘솔(`clinic-ops`, `https://desk.born2smile.co.kr`)로 이전되었다.
 
 ### GA4 및 Search Console의 Vercel 인증
 

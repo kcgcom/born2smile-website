@@ -27,7 +27,7 @@ export interface EnvVariable {
 export const ENV_VALUE_VARIABLES: EnvVariable[] = [
   // ── Supabase ──
   { key: "NEXT_PUBLIC_SUPABASE_URL", label: "Supabase URL", required: true, scope: "public", group: "supabase" },
-  { key: "NEXT_PUBLIC_SUPABASE_ANON_KEY", label: "Supabase Anon Key", required: true, scope: "public", group: "supabase" },
+  { key: "NEXT_PUBLIC_SUPABASE_ANON_KEY", label: "Supabase Anon Key", required: false, scope: "public", group: "supabase" },
   { key: "SUPABASE_SERVICE_ROLE_KEY", label: "Supabase Service Role Key", required: true, scope: "private", group: "supabase" },
 
   // ── 인증 ──
@@ -73,6 +73,9 @@ export const ENV_VALUE_VARIABLES: EnvVariable[] = [
 
 // 상태에만 표시하며 실제 값 조회 권한은 부여하지 않는다.
 export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
+  { key: "GOOGLE_OAUTH_CLIENT_ID", label: "관리자 Google OAuth Client ID", required: true, scope: "private", group: "auth" },
+  { key: "GOOGLE_OAUTH_CLIENT_SECRET", label: "관리자 Google OAuth Client Secret", required: true, scope: "private", group: "auth" },
+  { key: "ADMIN_SESSION_SECRET", label: "관리자 세션 서명 키", required: true, scope: "private", group: "auth" },
   { key: "ADMIN_CLI_SECRET", label: "원장 CLI 인증 키", required: false, scope: "private", group: "auth" },
   { key: "AGENT_CONTENT_SECRET", label: "콘텐츠 에이전트 인증 키", required: false, scope: "private", group: "auth" },
   { key: "GCP_PROJECT_ID", label: "Google WIF 프로젝트 ID", required: false, scope: "private", group: "google", vercelOnly: true },

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { ADMIN_HOME } from "@/lib/admin-access";
+import { ADMIN_SESSION_COOKIE_NAME } from "@/lib/admin-session";
 import { ALL_CATEGORY_SLUGS } from "@/lib/blog/category-slugs";
 import { BLOG_POSTS_META } from "@/lib/blog/generated/posts-meta";
 
@@ -12,7 +13,7 @@ const SLUG_TO_CATEGORY = new Map(
 );
 
 export function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
 
   // ─── /staff 이전 안내 ───
   if (pathname.startsWith("/staff/")) {
@@ -22,14 +23,15 @@ export function proxy(request: NextRequest) {
   }
 
   // ─── 관리자 경로 보호 ───
-  // /admin (login 제외) → Supabase 인증 쿠키 없으면 로그인으로 리다이렉트
+  // /admin (login 제외) → 관리자 세션 쿠키 없으면 로그인으로 리다이렉트
   if ((pathname === "/admin" || pathname.startsWith("/admin/")) && pathname !== "/admin/login") {
-    const hasAuthCookie = request.cookies
-      .getAll()
-      .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+    const hasAuthCookie = request.cookies.has(ADMIN_SESSION_COOKIE_NAME);
 
     if (!hasAuthCookie) {
       const loginUrl = new URL("/admin/login", request.url);
+      if (pathname !== "/admin") {
+        loginUrl.searchParams.set("next", `${pathname}${search}`);
+      }
       return NextResponse.redirect(loginUrl);
     }
   }

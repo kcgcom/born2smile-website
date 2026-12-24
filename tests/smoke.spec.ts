@@ -91,6 +91,7 @@ test.describe('Smoke Tests', () => {
     await page.goto("/admin/login");
     await expect(page.getByText("관리자 전용", { exact: true })).toBeVisible();
     await expect(page.getByText("등록된 관리자 계정만 접근 가능합니다", { exact: true })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /이 기기에서 로그인 유지/ })).not.toBeChecked();
     await expect(page.getByRole("button", { name: "Google 로그인", exact: true })).toBeVisible();
     await expect(page.getByLabel("이메일", { exact: true })).toHaveCount(0);
 
@@ -107,7 +108,9 @@ test.describe('Smoke Tests', () => {
       '/admin/content/posts/new',
     ]) {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/admin\/login$/);
+      const redirected = new URL(page.url());
+      expect(redirected.pathname).toBe('/admin/login');
+      expect(redirected.searchParams.get('next')).toBe(path);
     }
   });
 
@@ -135,7 +138,7 @@ test.describe('Smoke Tests', () => {
     for (const path of retiredPaths) {
       const response = await request.get(path, {
         maxRedirects: 0,
-        headers: { Cookie: "sb-ui-test-auth-token=test-marker" },
+        headers: { Cookie: "born2smile-admin-session=test-marker" },
       });
       expect(response.status(), path).toBe(404);
     }
@@ -151,7 +154,7 @@ test.describe('Smoke Tests', () => {
 
   test('인증 쿠키가 없거나 이름만 일치하는 쿠키로는 미리보기 권한을 얻을 수 없다', async ({ request }) => {
     const preview = '/admin/preview/implant/test-unpublished-preview';
-    for (const headers of [undefined, { Cookie: 'sb-preview-probe-auth-token=present' }]) {
+    for (const headers of [undefined, { Cookie: 'born2smile-admin-session=present' }]) {
       const response = await request.get(preview, { maxRedirects: 0, headers });
       expect(response.status()).toBe(307);
       expect(new URL(response.headers().location, response.url()).pathname).toBe('/admin/login');

@@ -26,14 +26,12 @@ import { getAdminAccessServer } from "@/lib/server-admin-check";
 
 export async function BlogPreviewPage({
   params,
-  staff = false,
 }: {
   params: Promise<{ category: string; slug: string }>;
-  staff?: boolean;
 }) {
   // Validate the session and administrator role before reading unpublished data.
   const access = await getAdminAccessServer();
-  if (!access || (!staff && !access.isOwner)) redirect(access ? "/staff" : "/admin/login");
+  if (!access?.isOwner) redirect("/admin/login");
 
   const { category, slug } = await params;
 
@@ -67,21 +65,19 @@ export async function BlogPreviewPage({
           readTime={post.readTime}
           variant="preview"
           topSlot={
-            !staff ? (
-              <InlineBlogEditButton
-                post={{
-                  slug,
-                  title: post.title,
-                  subtitle: post.subtitle,
-                  excerpt: post.excerpt,
-                  category: post.category,
-                  tags: post.tags,
-                  date: post.date,
-                  published: false,
-                  publicUrl,
-                }}
-              />
-            ) : undefined
+            <InlineBlogEditButton
+              post={{
+                slug,
+                title: post.title,
+                subtitle: post.subtitle,
+                excerpt: post.excerpt,
+                category: post.category,
+                tags: post.tags,
+                date: post.date,
+                published: false,
+                publicUrl,
+              }}
+            />
           }
         />
 

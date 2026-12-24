@@ -1,0 +1,285 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import {
+  ADMIN_SESSION_COOKIE_NAME,
+  SHORT_SESSION_TTL_SECONDS,
+  TRUSTED_REFRESH_THRESHOLD_SECONDS,
+  TRUSTED_SESSION_TTL_SECONDS,
+  createAdminSessionToken,
+  createOAuthStateToken,
+  extractCookieValue,
+  isSameOriginStateChange,
+  sanitizeAdminReturnTo,
+  serializeAdminSessionCookie,
+  serializeClearAdminSessionCookie,
+  shouldRefreshAdminSession,
+  verifyAdminSessionToken,
+  verifyOAuthStateToken,
+} from "../lib/admin-session";
+import {
+  buildGoogleAuthorizationUrl,
+  createPkcePair,
+  exchangeGoogleCodeForEmail,
+  verifyGoogleIdTokenClaims,
+} from "../lib/admin-google-oauth";
+
+const TEST_SECRET = "super-secret-admin-session-key-123456";
+
+function makeFakeIdToken(payload: Record<string, unknown>): string {
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${header}.${body}.signature`;
+}
+
+describe("admin-session signed HttpOnly cookie tokens", () => {
+  test("short(4시간) 및 trusted(30일) 세션 토큰을 생성·검증하고 만료·변조·시크릿 불일치를 차단한다", () => {
+    const now = 1_800_000_000;
+
+    const shortSession = createAdminSessionToken({
+      email: "Owner@Born2Smile.co.kr",
+      mode: "short",
+      nowSeconds: now,
+      secret: TEST_SECRET,
+    });
+    const verifiedShort = verifyAdminSessionToken(shortSession.token, {
+      nowSeconds: now + SHORT_SESSION_TTL_SECONDS - 1,
+      secret: TEST_SECRET,
+    });
+    assert.ok(verifiedShort);
+    assert.equal(verifiedShort.email, "owner@born2smile.co.kr");
+    assert.equal(verifiedShort.mode, "short");
+    assert.equal(verifiedShort.exp - verifiedShort.iat, SHORT_SESSION_TTL_SECONDS);
+
+    // 4시간 경과 시 만료
+    assert.equal(
+      verifyAdminSessionToken(shortSession.token, {
+        nowSeconds: now + SHORT_SESSION_TTL_SECONDS,
+        secret: TEST_SECRET,
+      }),
+      null,
+    );
+
+    // 다른 시크릿(로테이션) → 즉시 무효화
+    assert.equal(
+      verifyAdminSessionToken(shortSession.token, {
+        nowSeconds: now + 10,
+        secret: "rotated-different-secret-9999999999",
+      }),
+      null,
+    );
+
+    // 페이로드 변조 → 서명 불일치 거부
+    const [prefix, , sig] = shortSession.token.split(".");
+    const tamperedPayload = Buffer.from(
+      JSON.stringify({ ...shortSession.payload, email: "attacker@evil.example" }),
+    ).toString("base64url");
+    assert.equal(
+      verifyAdminSessionToken(`${prefix}.${tamperedPayload}.${sig}`, {
+        nowSeconds: now + 10,
+        secret: TEST_SECRET,
+      }),
+      null,
+    );
+
+    // trusted 세션은 30일 유효
+    const trustedSession = createAdminSessionToken({
+      email: "owner@born2smile.co.kr",
+      mode: "trusted",
+      nowSeconds: now,
+      secret: TEST_SECRET,
+    });
+    const verifiedTrusted = verifyAdminSessionToken(trustedSession.token, {
+      nowSeconds: now + TRUSTED_SESSION_TTL_SECONDS - 60,
+      secret: TEST_SECRET,
+    });
+    assert.ok(verifiedTrusted);
+    assert.equal(verifiedTrusted.mode, "trusted");
+  });
+
+  test("슬라이딩 갱신은 trusted 모드에서 24시간 이상 경과했을 때만 true를 반환한다", () => {
+    const now = 1_800_000_000;
+    const shortPayload = createAdminSessionToken({
+      email: "owner@born2smile.co.kr",
+      mode: "short",
+      nowSeconds: now,
+      secret: TEST_SECRET,
+    }).payload;
+    const trustedPayload = createAdminSessionToken({
+      email: "owner@born2smile.co.kr",
+      mode: "trusted",
+      nowSeconds: now,
+      secret: TEST_SECRET,
+    }).payload;
+
+    assert.equal(shouldRefreshAdminSession(shortPayload, now + TRUSTED_REFRESH_THRESHOLD_SECONDS + 10), false);
+    assert.equal(shouldRefreshAdminSession(trustedPayload, now + TRUSTED_REFRESH_THRESHOLD_SECONDS - 1), false);
+    assert.equal(shouldRefreshAdminSession(trustedPayload, now + TRUSTED_REFRESH_THRESHOLD_SECONDS), true);
+  });
+
+  test("쿠키 직렬화는 short는 세션 쿠키(Max-Age 생략), trusted는 30일 Max-Age를 설정한다", () => {
+    const shortCookie = serializeAdminSessionCookie("tok", "short", true);
+    assert.ok(shortCookie.includes(`${ADMIN_SESSION_COOKIE_NAME}=tok`));
+    assert.ok(shortCookie.includes("HttpOnly"));
+    assert.ok(shortCookie.includes("SameSite=Lax"));
+    assert.ok(shortCookie.includes("Secure"));
+    assert.equal(shortCookie.includes("Max-Age="), false);
+
+    const trustedCookie = serializeAdminSessionCookie("tok", "trusted", false);
+    assert.ok(trustedCookie.includes(`Max-Age=${TRUSTED_SESSION_TTL_SECONDS}`));
+    assert.equal(trustedCookie.includes("Secure"), false);
+
+    const clearCookie = serializeClearAdminSessionCookie(true);
+    assert.ok(clearCookie.includes("Max-Age=0"));
+    assert.ok(clearCookie.includes("Secure"));
+  });
+
+  test("OAuth state 토큰과 returnTo 경로를 안전하게 검증·정규화한다", () => {
+    assert.equal(sanitizeAdminReturnTo("/admin/content/posts?tab=draft"), "/admin/content/posts?tab=draft");
+    assert.equal(sanitizeAdminReturnTo("/admin/login"), "/admin/operations/overview");
+    assert.equal(sanitizeAdminReturnTo("//evil.example/admin"), "/admin/operations/overview");
+    assert.equal(sanitizeAdminReturnTo("https://evil.example"), "/admin/operations/overview");
+    assert.equal(sanitizeAdminReturnTo("/admin\\evil"), "/admin/operations/overview");
+
+    const now = 1_800_000_000;
+    const stateToken = createOAuthStateToken({
+      state: "state-123",
+      codeVerifier: "verifier-456",
+      nonce: "nonce-789",
+      mode: "trusted",
+      returnTo: "/admin/content/tasks",
+      nowSeconds: now,
+      secret: TEST_SECRET,
+    });
+    const verified = verifyOAuthStateToken(stateToken, { nowSeconds: now + 60, secret: TEST_SECRET });
+    assert.ok(verified);
+    assert.equal(verified.state, "state-123");
+    assert.equal(verified.mode, "trusted");
+    assert.equal(verified.returnTo, "/admin/content/tasks");
+
+    assert.equal(verifyOAuthStateToken(stateToken, { nowSeconds: now + 601, secret: TEST_SECRET }), null);
+  });
+
+  test("쿠키 파싱과 Same-Origin CSRF 검증이 정상 동작한다", () => {
+    assert.equal(
+      extractCookieValue(`foo=1; ${ADMIN_SESSION_COOKIE_NAME}=v1.abc.def; bar=2`, ADMIN_SESSION_COOKIE_NAME),
+      "v1.abc.def",
+    );
+
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://www.born2smile.co.kr" },
+      })),
+      true,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { Origin: "https://evil.example" },
+      })),
+      false,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+        headers: { "Sec-Fetch-Site": "same-origin" },
+      })),
+      true,
+    );
+    assert.equal(
+      isSameOriginStateChange(new Request("https://www.born2smile.co.kr/api/admin/auth/logout", {
+        method: "POST",
+      })),
+      false,
+    );
+  });
+});
+
+describe("admin-google-oauth helpers", () => {
+  test("PKCE 쌍과 Google OAuth 인증 URL을 생성한다", () => {
+    const pkce = createPkcePair();
+    assert.ok(pkce.codeVerifier.length >= 40);
+    assert.ok(pkce.codeChallenge.length >= 40);
+
+    const authUrl = new URL(buildGoogleAuthorizationUrl({
+      clientId: "google-client-id",
+      redirectUri: "https://www.born2smile.co.kr/api/admin/auth/callback",
+      state: "st",
+      codeChallenge: pkce.codeChallenge,
+      nonce: "nn",
+    }));
+    assert.equal(authUrl.origin, "https://accounts.google.com");
+    assert.equal(authUrl.searchParams.get("scope"), "openid email");
+    assert.equal(authUrl.searchParams.get("code_challenge_method"), "S256");
+    assert.equal(authUrl.searchParams.get("prompt"), "select_account");
+    assert.equal(authUrl.searchParams.get("nonce"), "nn");
+  });
+
+  test("Google ID 토큰의 iss·aud·nonce·email_verified·exp를 엄격히 검증한다", async () => {
+    const now = 1_800_000_000;
+    const validToken = makeFakeIdToken({
+      iss: "https://accounts.google.com",
+      aud: "google-client-id",
+      nonce: "expected-nonce",
+      email: "Owner@Born2Smile.co.kr",
+      email_verified: true,
+      exp: now + 3600,
+    });
+    assert.deepEqual(
+      verifyGoogleIdTokenClaims(validToken, {
+        clientId: "google-client-id",
+        expectedNonce: "expected-nonce",
+        nowSeconds: now,
+      }),
+      { email: "owner@born2smile.co.kr" },
+    );
+
+    // nonce 불일치 거부
+    assert.throws(() =>
+      verifyGoogleIdTokenClaims(validToken, {
+        clientId: "google-client-id",
+        expectedNonce: "other-nonce",
+        nowSeconds: now,
+      }),
+    );
+
+    // email_verified !== true 거부
+    const unverifiedToken = makeFakeIdToken({
+      iss: "https://accounts.google.com",
+      aud: "google-client-id",
+      nonce: "expected-nonce",
+      email: "owner@born2smile.co.kr",
+      email_verified: false,
+      exp: now + 3600,
+    });
+    assert.throws(() =>
+      verifyGoogleIdTokenClaims(unverifiedToken, {
+        clientId: "google-client-id",
+        expectedNonce: "expected-nonce",
+        nowSeconds: now,
+      }),
+    );
+
+    // exchangeGoogleCodeForEmail 통합 확인
+    const exchanged = await exchangeGoogleCodeForEmail({
+      code: "auth-code",
+      codeVerifier: "verifier",
+      redirectUri: "https://www.born2smile.co.kr/api/admin/auth/callback",
+      expectedNonce: "expected-nonce",
+      clientId: "google-client-id",
+      clientSecret: "google-client-secret",
+      fetchImpl: async () =>
+        Response.json({
+          id_token: makeFakeIdToken({
+            iss: "https://accounts.google.com",
+            aud: "google-client-id",
+            nonce: "expected-nonce",
+            email: "owner@born2smile.co.kr",
+            email_verified: true,
+            exp: Math.floor(Date.now() / 1000) + 3600,
+          }),
+        }),
+    });
+    assert.deepEqual(exchanged, { email: "owner@born2smile.co.kr" });
+  });
+});
