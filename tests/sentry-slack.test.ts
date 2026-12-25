@@ -16,7 +16,7 @@ test("Sentry Legacy Webhook 페이로드를 Slack 메시지로 변환한다", ()
   assert.ok(payload);
 
   const msg = buildSentrySlackMessage(payload);
-  assert.match(msg.text, /\*\[Sentry · website\] · ERROR · production\*/);
+  assert.match(msg.text, /\*\[Sentry · born2smile\] · ERROR · production\*/);
   assert.match(msg.text, /Minified React error #418/);
   assert.match(msg.text, /`app\/page\.tsx in HomePage`/);
   assert.match(msg.text, /<https:\/\/born2smile\.sentry\.io\/issues\/12345\/\|Sentry에서 보기>/);

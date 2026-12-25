@@ -78,6 +78,10 @@ export function parseSentryWebhookPayload(raw: unknown): SentryWebhookPayload | 
   return parsed.success ? parsed.data : null;
 }
 
+const PROJECT_LABELS: Record<string, string> = {
+  website: "born2smile",
+};
+
 export function buildSentrySlackMessage(payload: SentryWebhookPayload): { text: string } {
   const issue = payload.data?.issue;
   const dataEvent = payload.data?.event;
@@ -88,7 +92,8 @@ export function buildSentrySlackMessage(payload: SentryWebhookPayload): { text: 
     payload.project_name ||
     payload.project_slug ||
     payload.project;
-  const project = projectRaw ? String(projectRaw) : "sentry";
+  const projectKey = projectRaw ? String(projectRaw) : "sentry";
+  const project = PROJECT_LABELS[projectKey.toLowerCase()] ?? projectKey;
 
   const level = (
     issue?.level ||
