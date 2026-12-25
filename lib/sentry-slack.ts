@@ -1,22 +1,22 @@
 import { z } from "zod";
 
 const sentryLegacyWebhookSchema = z.object({
-  project: z.string().optional(),
-  project_name: z.string().optional(),
-  project_slug: z.string().optional(),
-  level: z.string().optional(),
-  message: z.string().optional(),
-  culprit: z.string().optional(),
-  url: z.string().url().optional(),
+  project: z.union([z.string(), z.number()]).nullish(),
+  project_name: z.string().nullish(),
+  project_slug: z.string().nullish(),
+  level: z.string().nullish(),
+  message: z.string().nullish(),
+  culprit: z.string().nullish(),
+  url: z.string().nullish(),
   event: z
     .object({
-      title: z.string().optional(),
-      environment: z.string().optional(),
-      culprit: z.string().optional(),
-      level: z.string().optional(),
+      title: z.string().nullish(),
+      environment: z.string().nullish(),
+      culprit: z.string().nullish(),
+      level: z.string().nullish(),
     })
     .passthrough()
-    .optional(),
+    .nullish(),
 }).passthrough();
 
 export type SentryWebhookPayload = z.infer<typeof sentryLegacyWebhookSchema>;
@@ -27,13 +27,25 @@ function truncate(text: string, maxLength = 300): string {
   return `${normalized.slice(0, maxLength - 1)}…`;
 }
 
+function safeHttpUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function parseSentryWebhookPayload(raw: unknown): SentryWebhookPayload | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const parsed = sentryLegacyWebhookSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }
 
 export function buildSentrySlackMessage(payload: SentryWebhookPayload): { text: string } {
-  const project = payload.project_name || payload.project_slug || payload.project || "sentry";
+  const projectRaw = payload.project_name || payload.project_slug || payload.project;
+  const project = projectRaw ? String(projectRaw) : "sentry";
   const level = (payload.level || payload.event?.level || "error").toUpperCase();
   const environment = payload.event?.environment;
   const title = truncate(
@@ -41,6 +53,7 @@ export function buildSentrySlackMessage(payload: SentryWebhookPayload): { text: 
     220,
   );
   const culprit = payload.culprit || payload.event?.culprit;
+  const issueUrl = safeHttpUrl(payload.url);
 
   const headerParts = [`[Sentry · ${project}]`, level];
   if (environment) headerParts.push(environment);
@@ -52,8 +65,8 @@ export function buildSentrySlackMessage(payload: SentryWebhookPayload): { text: 
   if (culprit) {
     lines.push(`위치: \`${truncate(culprit, 160)}\``);
   }
-  if (payload.url) {
-    lines.push(`<${payload.url}|Sentry에서 보기>`);
+  if (issueUrl) {
+    lines.push(`<${issueUrl}|Sentry에서 보기>`);
   }
 
   return { text: lines.join("\n") };
