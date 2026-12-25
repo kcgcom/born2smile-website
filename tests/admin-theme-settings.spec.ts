@@ -17,6 +17,18 @@ const INITIAL_THEME_CONFIG = {
       endMonth: 4,
       endDay: 15,
     },
+    "summer-ocean": {
+      startMonth: 7,
+      startDay: 20,
+      endMonth: 8,
+      endDay: 20,
+    },
+    "autumn-foliage": {
+      startMonth: 10,
+      startDay: 15,
+      endMonth: 11,
+      endDay: 10,
+    },
   },
 };
 
@@ -77,6 +89,14 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
     "href",
     "/?theme-preview=spring-blossom",
   );
+  await expect(page.getByRole("link", { name: /한여름 바다 윤슬 미리보기/ })).toHaveAttribute(
+    "href",
+    "/?theme-preview=summer-ocean",
+  );
+  await expect(page.getByRole("link", { name: /만추 단풍·은행잎 미리보기/ })).toHaveAttribute(
+    "href",
+    "/?theme-preview=autumn-foliage",
+  );
   await expect(page.getByRole("link", { name: /기본 테마 미리보기/ })).toHaveAttribute(
     "href",
     "/?theme-preview=default",
@@ -111,6 +131,18 @@ test("시즌 테마 설정 조회 실패 후 재시도하고 모드·기간을 �
         startDay: 25,
         endMonth: 4,
         endDay: 15,
+      },
+      "summer-ocean": {
+        startMonth: 7,
+        startDay: 20,
+        endMonth: 8,
+        endDay: 20,
+      },
+      "autumn-foliage": {
+        startMonth: 10,
+        startDay: 15,
+        endMonth: 11,
+        endDay: 10,
       },
     },
   });
@@ -165,17 +197,48 @@ test("관리자 브라우저에서 홈페이지 테마 미리보기 쿼리가 �
 
   const previewBanner = page.getByRole("complementary", { name: "시즌 테마 미리보기" });
   await expect(previewBanner).toBeVisible();
-  const activeButton = previewBanner.getByRole("button", { name: "연말·성탄절 겨울 밤하늘", exact: true });
-  await expect(activeButton).toHaveAttribute("aria-pressed", "true");
-  expect((await activeButton.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // 모바일에서도 1줄 초컴팩트 높이로 화면을 가리지 않음
+  expect((await previewBanner.boundingBox())!.height).toBeLessThanOrEqual(64);
 
-  await previewBanner.getByRole("button", { name: "봄 벚꽃", exact: true }).click();
+  const themeSelect = previewBanner.getByRole("combobox", { name: "미리보기 테마 선택" });
+  await expect(themeSelect).toHaveValue("winter-night");
+  expect((await themeSelect.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await themeSelect.selectOption("spring-blossom");
   await expect(page).toHaveURL("/?theme-preview=spring-blossom");
   await expect(page.locator("html")).toHaveAttribute("data-season-theme", "spring-blossom");
+  await expect(page.locator('[data-season-slot="atmosphere"]')).toHaveAttribute(
+    "data-season-theme-loaded",
+    "spring-blossom",
+  );
 
-  await previewBanner.getByRole("button", { name: "기본", exact: true }).click();
+  await themeSelect.selectOption("summer-ocean");
+  await expect(page).toHaveURL("/?theme-preview=summer-ocean");
+  await expect(page.locator("html")).toHaveAttribute("data-season-theme", "summer-ocean");
+  await expect(page.locator('[data-season-slot="atmosphere"]')).toHaveAttribute(
+    "data-season-theme-loaded",
+    "summer-ocean",
+  );
+
+  await themeSelect.selectOption("autumn-foliage");
+  await expect(page).toHaveURL("/?theme-preview=autumn-foliage");
+  await expect(page.locator("html")).toHaveAttribute("data-season-theme", "autumn-foliage");
+  await expect(page.locator('[data-season-slot="atmosphere"]')).toHaveAttribute(
+    "data-season-theme-loaded",
+    "autumn-foliage",
+  );
+
+  // 접기/펼치기 동작 확인
+  await previewBanner.getByRole("button", { name: "미리보기 바 접기" }).click();
+  await expect(themeSelect).toHaveCount(0);
+  await previewBanner.getByRole("button", { name: /시즌 테마 미리보기 펼치기/ }).click();
+  await expect(themeSelect).toBeVisible();
+
+  await themeSelect.selectOption("default");
   await expect(page).toHaveURL("/?theme-preview=default");
   await expect(page.locator("html")).not.toHaveAttribute("data-season-theme", /.+/);
+  // 기본(평상시) 테마에서는 동적 테마 장식 DOM이 전혀 마운트되지 않아야 함
+  await expect(page.locator('[data-season-slot="atmosphere"]')).toHaveCount(0);
 
   await previewBanner.getByRole("button", { name: "테마 미리보기 종료" }).click();
   await expect(page).toHaveURL("/");

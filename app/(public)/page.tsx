@@ -189,7 +189,7 @@ export default async function Home() {
                 </div>
 
                 {/* 서명 */}
-                <div className="mt-10 flex items-end justify-between gap-4">
+                <div className="mt-10 flex items-end justify-between gap-4 [[data-season-theme]_&]:min-h-16 sm:[[data-season-theme]_&]:min-h-20">
                   <SeasonLetterSeal />
                   <div className="ml-auto inline-block text-right">
                     <p className="text-sm font-medium tracking-wide text-[var(--muted)] md:text-base">

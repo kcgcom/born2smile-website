@@ -2,6 +2,14 @@
    봄 벚꽃 시즌 테마 (spring-blossom)
    ============================================================= */
 
+[data-season-theme="spring-blossom"] .hero-season-surface {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(254, 240, 212, 0.55) 0%, transparent 46%),
+    radial-gradient(circle at 84% 20%, rgba(249, 198, 214, 0.34) 0%, transparent 44%),
+    radial-gradient(circle at 50% 82%, rgba(219, 234, 254, 0.25) 0%, transparent 50%),
+    linear-gradient(180deg, #FDF2F5 0%, #FFF7F9 44%, #FFFDFB 80%, #FFFFFF 100%);
+}
+
 [data-season-theme="spring-blossom"] .hero-season-eyebrow {
   color: #9D4E63;
 }

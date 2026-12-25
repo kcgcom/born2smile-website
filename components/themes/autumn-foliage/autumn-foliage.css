@@ -1,0 +1,77 @@
+/* =============================================================
+   만추 단풍 · 은행잎 시즌 테마 (autumn-foliage)
+   ============================================================= */
+
+[data-season-theme="autumn-foliage"] .hero-season-surface {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(254, 215, 170, 0.48) 0%, transparent 46%),
+    radial-gradient(circle at 82% 20%, rgba(253, 230, 138, 0.36) 0%, transparent 45%),
+    radial-gradient(circle at 50% 82%, rgba(254, 243, 199, 0.32) 0%, transparent 50%),
+    linear-gradient(180deg, #FDF5EC 0%, #FFF9F2 46%, #FFFDF9 80%, #FFFFFF 100%);
+}
+
+[data-season-theme="autumn-foliage"] .hero-season-eyebrow {
+  color: #9A3F1B;
+}
+
+[data-season-theme="autumn-foliage"] .hero-season-title {
+  color: #261C15;
+  text-shadow: 0 1px 14px rgba(255, 248, 240, 0.92);
+}
+
+[data-season-theme="autumn-foliage"] .hero-season-subtitle {
+  color: #57473B;
+}
+
+[data-season-theme="autumn-foliage"] [data-hero-status-anchor] a {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(232, 197, 160, 0.65);
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  box-shadow: 0 6px 20px rgba(154, 63, 27, 0.1);
+}
+
+[data-season-theme="autumn-foliage"] .scroll-indicator {
+  color: rgba(154, 63, 27, 0.72);
+}
+
+[data-season-theme="autumn-foliage"] .scroll-indicator:hover {
+  color: #9A3F1B;
+}
+
+@keyframes autumnBranchSwayRight {
+  0%,
+  100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.3deg) translate3d(-2px, 2px, 0);
+  }
+}
+
+@keyframes autumnBranchSwayLeft {
+  0%,
+  100% {
+    transform: rotate(0deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(-1.1deg) translate3d(2px, 2px, 0);
+  }
+}
+
+.autumn-foliage-branch-right {
+  transform-origin: top right;
+  animation: autumnBranchSwayRight 9s ease-in-out infinite;
+}
+
+.autumn-foliage-branch-left {
+  transform-origin: top left;
+  animation: autumnBranchSwayLeft 10s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .autumn-foliage-branch-right,
+  .autumn-foliage-branch-left {
+    animation: none !important;
+  }
+}

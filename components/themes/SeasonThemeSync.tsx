@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Eye, Settings, X } from "lucide-react";
+import { ChevronDown, Eye, Settings, X } from "lucide-react";
 import { useAdminAuth } from "@/components/admin/AdminAuthProvider";
 import {
   SEASON_THEME_SCHEDULES,
@@ -35,6 +35,7 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
   const router = useRouter();
   const isAdmin = useAdminAuth();
   const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const internal = isInternalPath(pathname);
   const rawPreview = hydrated && !internal && isAdmin ? searchParams.get(THEME_PREVIEW_PARAM) : null;
@@ -72,69 +73,82 @@ export function SeasonThemeSync({ config }: { config: SiteThemeConfig }) {
   const focusClass =
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300";
 
+  if (collapsed) {
+    return (
+      <aside
+        aria-label="시즌 테마 미리보기"
+        className="fixed bottom-20 left-3 z-50 md:bottom-4 md:left-4"
+      >
+        <button
+          type="button"
+          onClick={() => setCollapsed(false)}
+          aria-label={`시즌 테마 미리보기 펼치기 (${activeLabel})`}
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/88 px-3 py-2 text-xs font-medium text-white shadow-lg backdrop-blur-md transition-colors hover:bg-slate-900 md:min-h-9 md:px-3 md:py-1.5 ${focusClass}`}
+        >
+          <Eye className="size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+          <span className="max-w-28 truncate">{activeLabel}</span>
+        </button>
+      </aside>
+    );
+  }
+
   return (
     <aside
       aria-label="시즌 테마 미리보기"
-      className="fixed bottom-20 left-3 right-3 z-50 flex flex-col gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/92 px-3 py-2.5 text-xs text-white shadow-xl backdrop-blur-md md:bottom-5 md:left-5 md:right-auto md:max-w-2xl md:flex-row md:items-center md:gap-2.5 md:px-3.5"
+      className="fixed bottom-20 left-3 right-3 z-50 flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/90 px-2.5 py-1.5 text-xs text-white shadow-xl backdrop-blur-md sm:right-auto sm:w-auto md:bottom-4 md:left-4"
     >
-      <div className="flex items-center justify-between gap-2 md:contents">
-        <div className="flex items-center gap-1.5 pl-0.5">
-          <Eye className="size-4 shrink-0 text-amber-300" aria-hidden="true" />
-          <span className="font-semibold break-keep">미리보기</span>
-          <span className="sr-only">: {activeLabel}</span>
-        </div>
+      <Eye className="ml-1 size-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+      <span className="sr-only">미리보기: {activeLabel}</span>
 
-        <div className="flex items-center gap-1.5 md:order-3">
-          <Link
-            href="/admin/operations/settings/theme"
-            className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
-          >
-            <Settings className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>설정</span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => updatePreview(null)}
-            aria-label="테마 미리보기 종료"
-            className={`inline-flex min-h-11 items-center gap-1 rounded-lg bg-white/10 px-3 py-2 font-medium text-slate-200 break-keep transition-colors hover:bg-white/20 md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
-          >
-            <X className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>종료</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5 md:order-2">
-        <button
-          type="button"
-          aria-pressed={previewTheme === "default"}
-          onClick={() => updatePreview("default")}
-          className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 font-medium break-keep transition-colors md:min-h-8 md:px-2.5 md:py-1 ${focusClass} ${
-            previewTheme === "default"
-              ? "bg-white text-slate-950"
-              : "bg-white/10 text-slate-200 hover:bg-white/20"
-          }`}
-        >
-          기본
-        </button>
+      <select
+        aria-label="미리보기 테마 선택"
+        value={previewTheme}
+        onChange={(event) => {
+          const next = event.target.value;
+          if (isSeasonThemeId(next)) {
+            updatePreview(next);
+          }
+        }}
+        className={`min-h-11 min-w-0 flex-1 cursor-pointer rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/18 sm:flex-none md:min-h-8 md:px-2.5 md:py-1 ${focusClass}`}
+      >
+        <option value="default" className="bg-slate-900 text-white">
+          기본 테마 (평상시)
+        </option>
         {SEASON_THEME_SCHEDULES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={previewTheme === item.id}
-            onClick={() => updatePreview(item.id)}
-            className={`inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 font-medium break-keep transition-colors md:min-h-8 md:px-2.5 md:py-1 ${focusClass} ${
-              previewTheme === item.id
-                ? item.id === "spring-blossom"
-                  ? "bg-[#FBCFE8] text-slate-950"
-                  : "bg-amber-300 text-slate-950"
-                : "bg-white/10 text-slate-200 hover:bg-white/20"
-            }`}
-          >
+          <option key={item.id} value={item.id} className="bg-slate-900 text-white">
             {item.label}
-          </button>
+          </option>
         ))}
-      </div>
+      </select>
+
+      <Link
+        href="/admin/operations/settings/theme"
+        aria-label="시즌 테마 설정 열기"
+        title="시즌 테마 설정"
+        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition-colors hover:bg-white/20 md:min-h-8 md:min-w-8 ${focusClass}`}
+      >
+        <Settings className="size-3.5" aria-hidden="true" />
+      </Link>
+
+      <button
+        type="button"
+        onClick={() => setCollapsed(true)}
+        aria-label="미리보기 바 접기"
+        title="미리보기 바 접기"
+        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition-colors hover:bg-white/20 md:min-h-8 md:min-w-8 ${focusClass}`}
+      >
+        <ChevronDown className="size-4" aria-hidden="true" />
+      </button>
+
+      <button
+        type="button"
+        onClick={() => updatePreview(null)}
+        aria-label="테마 미리보기 종료"
+        title="미리보기 종료"
+        className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-slate-200 transition-colors hover:bg-white/20 md:min-h-8 md:min-w-8 ${focusClass}`}
+      >
+        <X className="size-3.5" aria-hidden="true" />
+      </button>
     </aside>
   );
 }

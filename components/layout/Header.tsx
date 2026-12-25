@@ -139,7 +139,7 @@ export function Header({ clinic = CLINIC }: { clinic?: HeaderClinic }) {
             : isScrolled
               ? "bg-[var(--surface)]/95 shadow-sm backdrop-blur-sm border-b border-[var(--color-gold-light)]/30"
               : isHomePage
-                ? "bg-transparent [[data-season-theme='winter-night']_&]:bg-[var(--surface)]/92 [[data-season-theme='winter-night']_&]:backdrop-blur-md [[data-season-theme='winter-night']_&]:shadow-xs [[data-season-theme='spring-blossom']_&]:bg-[var(--surface)]/80 [[data-season-theme='spring-blossom']_&]:backdrop-blur-md"
+                ? "bg-transparent [[data-season-theme='winter-night']_&]:bg-[var(--surface)]/92 [[data-season-theme='winter-night']_&]:backdrop-blur-md [[data-season-theme='winter-night']_&]:shadow-xs [[data-season-theme='spring-blossom']_&]:bg-[var(--surface)]/80 [[data-season-theme='spring-blossom']_&]:backdrop-blur-md [[data-season-theme='summer-ocean']_&]:bg-[var(--surface)]/80 [[data-season-theme='summer-ocean']_&]:backdrop-blur-md [[data-season-theme='autumn-foliage']_&]:bg-[var(--surface)]/82 [[data-season-theme='autumn-foliage']_&]:backdrop-blur-md"
                 : "bg-transparent"
         }`}
       >

@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  useIsSeasonThemeActive,
-  usePrefersReducedMotion,
-} from "@/components/themes/season-registry";
+import { usePrefersReducedMotion } from "@/components/themes/season-registry";
 
 /**
  * 벚꽃 한 송이 SVG 헬퍼 (가지 장식용)
@@ -54,17 +51,17 @@ function BlossomFlower({
 }
 
 /**
- * spring-blossom 테마 히어로 배경 (따스한 봄 햇살 · 벚꽃 가지 · 흩날리는 꽃잎 · 부드러운 언덕)
- * 캔버스 꽃잎 엔진은 테마 활성 시에만 동적 import로 지연 로드한다.
+ * spring-blossom 테마 히어로 장식 배경 (벚꽃 가지 · 흩날리는 꽃잎 캔버스 · 부드러운 언덕)
+ * 히어로 그라데이션은 CSS(.hero-season-surface)가 첫 페인트에 즉시 적용하고,
+ * 이 컴포넌트는 spring-blossom 활성 시에만 동적 로드된다.
  */
 export function SpringBlossomAtmosphere() {
-  const isActive = useIsSeasonThemeActive("spring-blossom");
   const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!isActive || reducedMotion) return;
+    if (reducedMotion) return;
 
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -82,24 +79,15 @@ export function SpringBlossomAtmosphere() {
       cancelled = true;
       cleanup?.();
     };
-  }, [isActive, reducedMotion]);
+  }, [reducedMotion]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden overflow-hidden [[data-season-theme='spring-blossom']_&]:block"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* 따스한 봄 햇살 + 은은한 벚꽃빛 하늘 그라데이션 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 18% 18%, rgba(254, 240, 212, 0.55) 0%, transparent 46%), radial-gradient(circle at 84% 20%, rgba(249, 198, 214, 0.34) 0%, transparent 44%), radial-gradient(circle at 50% 82%, rgba(219, 234, 254, 0.25) 0%, transparent 50%), linear-gradient(180deg, #FDF2F5 0%, #FFF7F9 44%, #FFFDFB 80%, #FFFFFF 100%)",
-        }}
-      />
-
-      {isActive && !reducedMotion && (
+      {!reducedMotion && (
         <canvas
           ref={canvasRef}
           className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-700 motion-reduce:transition-none data-[ready=true]:opacity-100"
@@ -204,26 +192,13 @@ export function SpringBlossomAtmosphere() {
 }
 
 /**
- * 히어로 상단 봄 인사 배지
- */
-export function SpringBlossomBadge() {
-  return (
-    <div className="mb-4 hidden items-center gap-2 rounded-full border border-[#E8B4C4]/75 bg-white/82 px-3.5 py-1.5 text-xs font-medium text-[#8B3A52] shadow-xs backdrop-blur-sm [[data-season-theme='spring-blossom']_&]:inline-flex sm:text-sm">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#F493B2]" aria-hidden="true" />
-      <span>따뜻한 봄날 · 건강하고 활짝 웃는 계절 되세요</span>
-      <span className="h-1.5 w-1.5 rounded-full bg-[#D4A351]" aria-hidden="true" />
-    </div>
-  );
-}
-
-/**
  * 인사말 편지 카드 상단 골드 라인 중앙 벚꽃 장식 포인트
  */
 export function SpringBlossomLetterTopAccent() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -top-3.5 left-1/2 z-10 hidden -translate-x-1/2 select-none [[data-season-theme='spring-blossom']_&]:block"
+      className="pointer-events-none absolute -top-3.5 left-1/2 z-10 -translate-x-1/2 select-none"
     >
       <svg
         viewBox="0 0 84 34"
@@ -254,7 +229,7 @@ export function SpringBlossomLetterSeal() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none hidden select-none items-center gap-3 [[data-season-theme='spring-blossom']_&]:inline-flex"
+      className="pointer-events-none inline-flex select-none items-center gap-3"
     >
       <svg
         viewBox="0 0 96 96"

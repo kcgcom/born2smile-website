@@ -60,12 +60,18 @@ function getThemeDisplayLabel(themeId: SeasonThemeId): string {
 function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
   const isWinterNight = themeId === "winter-night";
   const isSpringBlossom = themeId === "spring-blossom";
+  const isSummerOcean = themeId === "summer-ocean";
+  const isAutumnFoliage = themeId === "autumn-foliage";
 
   const surfaceClass = isWinterNight
     ? "border-[#1E468F] bg-gradient-to-b from-[#071633] via-[#092252] to-[#13377A] text-white"
     : isSpringBlossom
       ? "border-[#E8B4C4] bg-gradient-to-b from-[#FDF2F5] via-[#FFF7F9] to-white text-[#1F2430]"
-      : "border-slate-200 bg-gradient-to-b from-blue-50/70 to-white text-slate-900";
+      : isSummerOcean
+        ? "border-[#9AD4E6] bg-gradient-to-b from-[#E8F7FC] via-[#F1FAFD] to-white text-[#0C2340]"
+        : isAutumnFoliage
+          ? "border-[#E8C5A0] bg-gradient-to-b from-[#FDF5EC] via-[#FFF9F2] to-white text-[#261C15]"
+          : "border-slate-200 bg-gradient-to-b from-blue-50/70 to-white text-slate-900";
 
   return (
     <div
@@ -89,6 +95,24 @@ function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
         </div>
       ) : null}
 
+      {isSummerOcean ? (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 opacity-90" aria-hidden="true">
+          <span className="absolute top-3 left-5 h-1 w-4 rounded-full bg-[#7DD3FC]" />
+          <span className="absolute top-5 right-7 h-1.5 w-5 rounded-full bg-[#5EEAD4]/85" />
+          <span className="absolute top-2.5 left-1/4 size-1.5 rounded-full bg-[#FEF08A]" />
+          <span className="absolute top-4 right-1/4 h-1 w-3.5 rounded-full bg-[#38BDF8]/70" />
+        </div>
+      ) : null}
+
+      {isAutumnFoliage ? (
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10 opacity-90" aria-hidden="true">
+          <span className="absolute top-3 left-5 size-2 rounded-full bg-[#D96B38]/85" />
+          <span className="absolute top-5 right-7 size-2.5 rounded-full bg-[#F4C44E]/90" />
+          <span className="absolute top-2.5 left-1/4 size-1.5 rounded-full bg-[#BA442A]/75" />
+          <span className="absolute top-4 right-1/4 size-1.5 rounded-full bg-[#EBB03E]/85" />
+        </div>
+      ) : null}
+
       <div className="relative space-y-1.5 text-center">
         {isWinterNight ? (
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-2.5 py-0.5 text-[11px] font-medium text-[#FDE68A]">
@@ -102,6 +126,18 @@ function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
             따뜻한 봄날 · 건강하고 활짝 웃는 계절 되세요
             <span className="size-1.5 rounded-full bg-[#D4A351]" aria-hidden="true" />
           </span>
+        ) : isSummerOcean ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9AD4E6]/80 bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#0E5A73]">
+            <span className="size-1.5 rounded-full bg-[#38BDF8]" aria-hidden="true" />
+            시원한 여름 · 건강하고 상쾌한 하루 보내세요
+            <span className="size-1.5 rounded-full bg-[#2DD4BF]" aria-hidden="true" />
+          </span>
+        ) : isAutumnFoliage ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8C5A0]/80 bg-white/85 px-2.5 py-0.5 text-[11px] font-medium text-[#9A3F1B]">
+            <span className="size-1.5 rounded-full bg-[#D96B38]" aria-hidden="true" />
+            깊어가는 가을 · 평안하고 따뜻한 계절 보내세요
+            <span className="size-1.5 rounded-full bg-[#EBB03E]" aria-hidden="true" />
+          </span>
         ) : (
           <span className="inline-flex items-center rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-primary-dark)]">
             평상시 기본 히어로
@@ -113,7 +149,11 @@ function ThemePreviewCard({ themeId }: { themeId: SeasonThemeId }) {
               ? "text-[#E6CC80]"
               : isSpringBlossom
                 ? "text-[#9D4E63]"
-                : "text-[var(--color-gold-text)]"
+                : isSummerOcean
+                  ? "text-[#0E5A73]"
+                  : isAutumnFoliage
+                    ? "text-[#9A3F1B]"
+                    : "text-[var(--color-gold-text)]"
           }`}
         >
           우리가족 평생주치의

@@ -1,4 +1,9 @@
-export type SeasonThemeId = "default" | "winter-night" | "spring-blossom";
+export type SeasonThemeId =
+  | "default"
+  | "winter-night"
+  | "spring-blossom"
+  | "summer-ocean"
+  | "autumn-foliage";
 export type ActiveSeasonThemeId = Exclude<SeasonThemeId, "default">;
 export type SeasonThemeMode = "auto" | "force-active" | "force-off";
 
@@ -47,6 +52,24 @@ export const SEASON_THEME_SCHEDULES: readonly SeasonSchedule[] = [
     startDay: 25,
     endMonth: 4,
     endDay: 15,
+  },
+  {
+    id: "summer-ocean",
+    label: "한여름 바다 윤슬",
+    description: "청량한 에메랄드-블루 그라데이션·수면 윤슬 빛 반사·파도 배경과 인사말 편지 바다 물결 봉랍 씰을 적용합니다.",
+    startMonth: 7,
+    startDay: 20,
+    endMonth: 8,
+    endDay: 20,
+  },
+  {
+    id: "autumn-foliage",
+    label: "만추 단풍·은행잎",
+    description: "따뜻한 가을 햇살·단풍 가지·흩날리는 단풍잎·은행잎 배경과 인사말 편지 단풍 봉랍 씰을 적용합니다.",
+    startMonth: 10,
+    startDay: 15,
+    endMonth: 11,
+    endDay: 10,
   },
 ];
 

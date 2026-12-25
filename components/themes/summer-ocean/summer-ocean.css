@@ -1,0 +1,75 @@
+/* =============================================================
+   한여름 바다 윤슬 시즌 테마 (summer-ocean)
+   ============================================================= */
+
+[data-season-theme="summer-ocean"] .hero-season-surface {
+  background:
+    radial-gradient(circle at 82% 16%, rgba(254, 240, 138, 0.5) 0%, transparent 40%),
+    radial-gradient(circle at 20% 24%, rgba(125, 211, 252, 0.42) 0%, transparent 48%),
+    radial-gradient(circle at 50% 88%, rgba(45, 212, 191, 0.34) 0%, transparent 46%),
+    linear-gradient(180deg, #DCF2FC 0%, #ECFAFE 42%, #D7F3F8 76%, #BFEBF2 90%, #FFFFFF 100%);
+}
+
+[data-season-theme="summer-ocean"] .hero-season-eyebrow {
+  color: #0E5A73;
+}
+
+[data-season-theme="summer-ocean"] .hero-season-title {
+  color: #0C2340;
+  text-shadow: 0 1px 14px rgba(240, 250, 255, 0.92);
+}
+
+[data-season-theme="summer-ocean"] .hero-season-subtitle {
+  color: #334E68;
+}
+
+[data-season-theme="summer-ocean"] [data-hero-status-anchor] a {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  border-radius: 9999px;
+  padding: 0.375rem 1rem;
+  box-shadow: 0 6px 20px rgba(14, 90, 115, 0.1);
+}
+
+[data-season-theme="summer-ocean"] .scroll-indicator {
+  color: rgba(14, 90, 115, 0.76);
+}
+
+[data-season-theme="summer-ocean"] .scroll-indicator:hover {
+  color: #0E5A73;
+}
+
+@keyframes summerWaveDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-12px, 2px, 0);
+  }
+}
+
+@keyframes summerWaveDriftReverse {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(10px, -1.5px, 0);
+  }
+}
+
+.summer-ocean-wave-back {
+  animation: summerWaveDrift 11s ease-in-out infinite;
+}
+
+.summer-ocean-wave-mid {
+  animation: summerWaveDriftReverse 8.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .summer-ocean-wave-back,
+  .summer-ocean-wave-mid {
+    animation: none !important;
+  }
+}

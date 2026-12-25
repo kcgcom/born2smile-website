@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "../components/themes/winter-night/winter-night.css";
 @import "../components/themes/spring-blossom/spring-blossom.css";
+@import "../components/themes/summer-ocean/summer-ocean.css";
+@import "../components/themes/autumn-foliage/autumn-foliage.css";
 
 /* =============================================================
    서울본치과 - 디자인 토큰 및 글로벌 스타일

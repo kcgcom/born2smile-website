@@ -1,24 +1,21 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  useIsSeasonThemeActive,
-  usePrefersReducedMotion,
-} from "@/components/themes/season-registry";
+import { usePrefersReducedMotion } from "@/components/themes/season-registry";
 
 /**
- * winter-night 테마 히어로 배경 (겨울 밤하늘·별무리·유성·눈송이·눈 언덕)
- * 캔버스 파티클 엔진은 테마 활성 시에만 동적 import로 지연 로드한다.
+ * winter-night 테마 히어로 장식 배경 (별무리·유성·눈송이 캔버스 · 베들레헴 별 · 눈 언덕)
+ * 히어로 그라데이션은 CSS(.hero-season-surface)가 첫 페인트에 즉시 적용하고,
+ * 이 컴포넌트는 winter-night 활성 시에만 동적 로드된다.
  */
 export function WinterNightAtmosphere() {
-  const isActive = useIsSeasonThemeActive("winter-night");
   const reducedMotion = usePrefersReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bethlehemRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isActive || reducedMotion) return;
+    if (reducedMotion) return;
 
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -40,24 +37,15 @@ export function WinterNightAtmosphere() {
       cancelled = true;
       cleanup?.();
     };
-  }, [isActive, reducedMotion]);
+  }, [reducedMotion]);
 
   return (
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 hidden overflow-hidden [[data-season-theme='winter-night']_&]:block"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* 깊고 차분한 겨울 밤하늘(서울본치과 엠블럼 네이비 계열) + 은은한 성운 그라데이션 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(circle at 22% 14%, rgba(212, 184, 105, 0.14) 0%, transparent 42%), radial-gradient(circle at 82% 74%, rgba(96, 165, 250, 0.12) 0%, transparent 45%), linear-gradient(180deg, #071633 0%, #092252 46%, #13377A 82%, #1E468F 100%)",
-        }}
-      />
-
-      {isActive && !reducedMotion && (
+      {!reducedMotion && (
         <canvas
           ref={canvasRef}
           className="absolute inset-0 h-full w-full opacity-0 transition-opacity duration-700 motion-reduce:transition-none data-[ready=true]:opacity-100"
@@ -156,26 +144,13 @@ export function WinterNightAtmosphere() {
 }
 
 /**
- * 히어로 상단 연말 인사 배지
- */
-export function WinterNightBadge() {
-  return (
-    <div className="mb-4 hidden items-center gap-2 rounded-full border border-[#D4B869]/45 bg-[#0B1E45]/75 px-3.5 py-1.5 text-xs font-medium text-[#FDE68A] shadow-sm backdrop-blur-sm [[data-season-theme='winter-night']_&]:inline-flex sm:text-sm">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#F87171]" aria-hidden="true" />
-      <span>따뜻한 성탄절 · 행복한 연말 보내세요</span>
-      <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" aria-hidden="true" />
-    </div>
-  );
-}
-
-/**
  * 인사말 편지 카드 상단 골드 라인 중앙 호랑가시나무(홀리) 포인트
  */
 export function WinterNightLetterTopAccent() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute -top-3 left-1/2 z-10 hidden -translate-x-1/2 select-none [[data-season-theme='winter-night']_&]:block"
+      className="pointer-events-none absolute -top-3 left-1/2 z-10 -translate-x-1/2 select-none"
     >
       <svg
         viewBox="0 0 72 30"
@@ -225,7 +200,7 @@ export function WinterNightLetterSeal() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none hidden select-none items-center gap-3 [[data-season-theme='winter-night']_&]:inline-flex"
+      className="pointer-events-none inline-flex select-none items-center gap-3"
     >
       <svg
         viewBox="0 0 96 96"

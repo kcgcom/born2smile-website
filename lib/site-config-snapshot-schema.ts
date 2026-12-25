@@ -44,10 +44,12 @@ const themePeriod = z.object({
 });
 const theme = z.object({
   mode: z.enum(["auto", "force-active", "force-off"]),
-  forcedTheme: z.enum(["winter-night", "spring-blossom"]),
+  forcedTheme: z.enum(["winter-night", "spring-blossom", "summer-ocean", "autumn-foliage"]),
   schedules: z.object({
     "winter-night": themePeriod,
     "spring-blossom": themePeriod,
+    "summer-ocean": themePeriod,
+    "autumn-foliage": themePeriod,
   }).partial(),
 }).partial();
 

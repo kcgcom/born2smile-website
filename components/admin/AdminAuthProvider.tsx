@@ -15,6 +15,7 @@ import type { AdminAccess } from "@/lib/admin-access";
 import { clearClientAdminState, fetchAdminSession } from "@/lib/admin-auth";
 import { ADMIN_SESSION_EXPIRED_EVENT } from "@/lib/admin-fetch";
 import type { AdminSessionMode } from "@/lib/admin-session";
+import { THEME_PREVIEW_PARAM } from "@/components/themes/season-schedules";
 
 interface AdminAuthState {
   isAdmin: boolean;
@@ -53,6 +54,14 @@ function readAdminFlag(): boolean {
   }
 }
 
+function hasThemePreviewParam(): boolean {
+  try {
+    return new URLSearchParams(window.location.search).has(THEME_PREVIEW_PARAM);
+  } catch {
+    return false;
+  }
+}
+
 function isProtectedAdminPath(pathname: string | null): boolean {
   if (!pathname) return false;
   return (pathname === "/admin" || pathname.startsWith("/admin/")) && pathname !== "/admin/login";
@@ -61,8 +70,9 @@ function isProtectedAdminPath(pathname: string | null): boolean {
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hasFlag = useSyncExternalStore(subscribeNoop, readAdminFlag, () => false);
+  const hasPreviewQuery = useSyncExternalStore(subscribeNoop, hasThemePreviewParam, () => false);
   const hydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
-  const needsVerification = hasFlag || isProtectedAdminPath(pathname);
+  const needsVerification = hasFlag || hasPreviewQuery || isProtectedAdminPath(pathname);
 
   const [verifiedIsAdmin, setVerifiedIsAdmin] = useState<boolean | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
