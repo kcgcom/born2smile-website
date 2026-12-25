@@ -48,20 +48,27 @@ export default async function BlogPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
-      <section className="bg-gradient-to-b from-blue-50 to-white pt-28 pb-0 text-center">
-        <div className="mx-auto max-w-2xl px-4">
+      <section className="border-b border-[var(--border)] bg-gradient-to-b from-blue-50/70 to-[var(--surface)] px-4 pt-20 pb-5 md:px-6 md:pt-24 md:pb-6 lg:px-8">
+        <div className="container-narrow">
           <FadeIn>
-            <p className="mb-2 text-sm font-medium tracking-widest text-[var(--color-gold-text)] uppercase">
-              Health Column
-            </p>
-            <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
-              건강칼럼
-            </h1>
-            <p className="mx-auto mt-4 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg">
-              치료 전 궁금증부터 구강관리까지,
-              <br className="sm:hidden" />
-              {" "}전문의가 쉽게 풀어드립니다.
-            </p>
+            <div className="text-center lg:flex lg:items-end lg:justify-between lg:gap-8 lg:text-left">
+              <div>
+                <p className="mb-2 text-xs font-semibold tracking-widest text-[var(--color-gold-text)] uppercase">
+                  Seoul Born Dental Journal
+                </p>
+                <h1 className="font-headline text-4xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
+                  건강칼럼
+                </h1>
+                <p className="mx-auto mt-3 max-w-xl break-keep text-base leading-relaxed text-[var(--muted)] md:text-lg lg:mx-0">
+                  치료 전 궁금증부터 구강관리까지,
+                  <br className="sm:hidden" />
+                  {" "}전문의가 쉽게 풀어드립니다.
+                </p>
+              </div>
+              <p className="mt-4 hidden text-sm text-[var(--muted)] lg:block lg:shrink-0">
+                통합치의학전문의 직접 집필·검수 · 총 {publishedPosts.length}편
+              </p>
+            </div>
           </FadeIn>
         </div>
       </section>

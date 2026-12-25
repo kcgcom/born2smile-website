@@ -16,6 +16,7 @@ export function BlogArticleHeader({
   date,
   readTime,
   variant = "public",
+  alignWithToc = false,
   topSlot,
   afterAuthor,
 }: {
@@ -26,6 +27,7 @@ export function BlogArticleHeader({
   date: string;
   readTime?: string;
   variant?: "public" | "preview";
+  alignWithToc?: boolean;
   topSlot?: ReactNode;
   afterAuthor?: ReactNode;
 }) {
@@ -44,7 +46,14 @@ export function BlogArticleHeader({
       }
     >
       {topSlot}
-      <div className="mx-auto max-w-3xl px-4">
+      <div
+        className={
+          alignWithToc
+            ? "mx-auto max-w-3xl px-4 md:px-6 lg:grid lg:max-w-6xl lg:grid-cols-[220px_minmax(0,768px)] lg:justify-center lg:gap-x-8 lg:px-8"
+            : "mx-auto max-w-3xl px-4"
+        }
+      >
+        <div className={alignWithToc ? "min-w-0 lg:col-start-2" : undefined}>
         <FadeIn>
           {isPublic ? (
             <BlogListReturnLink
@@ -125,6 +134,7 @@ export function BlogArticleHeader({
 
           {afterAuthor}
         </FadeIn>
+        </div>
       </div>
     </header>
   );

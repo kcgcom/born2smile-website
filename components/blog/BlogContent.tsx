@@ -28,6 +28,20 @@ import { readListPosition, saveListPosition, type ListPosition } from "./listNav
 
 const POSTS_PER_PAGE = 12;
 
+const FEATURED_SLUGS = [
+  "implant-aftercare-tips",
+  "after-filling-care",
+  "after-tooth-extraction-care",
+  "root-canal-after-pain-guide",
+] as const;
+
+const QUICK_TOPICS = [
+  { label: "발치·수술 후 주의사항", query: "주의사항" },
+  { label: "임플란트", query: "임플란트" },
+  { label: "신경치료", query: "신경치료" },
+  { label: "치아 시림", query: "시림" },
+] as const;
+
 interface BlogFilterUrlState {
   category: BlogCategoryFilter;
   query: string;
@@ -175,8 +189,31 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
     );
   }), [shuffledPosts, activeCategory, debouncedQuery]);
 
-  const visiblePosts = filteredPosts.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredPosts.length;
+  const showFeatured = !activeDefaultCategory && activeCategory === "all" && !debouncedQuery.trim();
+  const featuredPosts = useMemo(() => {
+    if (!showFeatured) return [];
+    const bySlug = new Map(shuffledPosts.map((post) => [post.slug, post]));
+    const picked = FEATURED_SLUGS.map((slug) => bySlug.get(slug)).filter((post): post is BlogPostMeta => Boolean(post));
+    if (picked.length >= 4) return picked.slice(0, 4);
+    const pickedSlugs = new Set(picked.map((post) => post.slug));
+    for (const post of shuffledPosts) {
+      if (picked.length >= 4) break;
+      if (!pickedSlugs.has(post.slug)) {
+        picked.push(post);
+        pickedSlugs.add(post.slug);
+      }
+    }
+    return picked;
+  }, [showFeatured, shuffledPosts]);
+
+  const featuredSlugSet = useMemo(() => new Set(featuredPosts.map((post) => post.slug)), [featuredPosts]);
+  const archivePosts = useMemo(
+    () => (showFeatured ? filteredPosts.filter((post) => !featuredSlugSet.has(post.slug)) : filteredPosts),
+    [showFeatured, filteredPosts, featuredSlugSet],
+  );
+
+  const visiblePosts = archivePosts.slice(0, visibleCount);
+  const hasMore = visibleCount < archivePosts.length;
   const resultCountText = `${filteredPosts.length}개의 글`;
 
   // 스크롤 시 자동으로 다음 페이지 로드 (hasMore가 false→true로 바뀔 때 센티넬 재관찰)
@@ -265,6 +302,13 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
     syncFilterUrl({ category: "all", query: "" }, "push");
   };
 
+  const handleQuickTopic = (query: string) => {
+    setSearchQuery(query);
+    setDebouncedQuery(query);
+    setVisibleCount(POSTS_PER_PAGE);
+    syncFilterUrl({ category: activeCategory, query }, "push");
+  };
+
   const handleShare = useCallback(
     async (
       e: React.MouseEvent,
@@ -300,12 +344,12 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
   );
 
   return (
-    <section className="bg-[var(--surface)] px-4 pt-8 pb-16 md:px-6 md:pt-10 md:pb-20 lg:px-8">
+    <section className="bg-[var(--surface)] px-4 pt-5 pb-16 md:px-6 md:pt-6 md:pb-20 lg:px-8">
       <BlogCardTracker contextKey={JSON.stringify([activeCategory, debouncedQuery])} hasSearch={Boolean(debouncedQuery.trim())} categoryFilter={activeCategory} tagFilter="all" />
       <div className="container-narrow">
-        {/* 검색 */}
-        <div className="mx-auto mb-6 max-w-md">
-          <div className="relative">
+        {/* 검색 + 자주 찾는 주제 */}
+        <div className="mb-5 flex flex-col gap-3 lg:mb-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-md">
             <Search
               size={18}
               className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted-light)]"
@@ -330,13 +374,124 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
               </button>
             )}
           </div>
+
+          <div className="hidden lg:flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-[var(--muted)]">자주 찾는 주제</span>
+            {QUICK_TOPICS.map((topic) => (
+              <button
+                key={topic.query}
+                type="button"
+                onClick={() => handleQuickTopic(topic.query)}
+                className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-medium text-[var(--foreground)] transition-colors hover:border-[var(--color-primary)]/40 hover:text-[var(--color-primary)]"
+              >
+                {topic.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* 카테고리 필터 */}
-        <div className="relative mb-4">
+        {/* 대표 큐레이션 (1 + 3) */}
+        {featuredPosts.length === 4 && (
+          <section aria-label="먼저 읽어보면 좋은 안내" className="mb-8 lg:mb-10">
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="text-sm font-bold tracking-wide text-[var(--foreground)]">
+                먼저 읽어보면 좋은 안내
+              </h2>
+              <span className="text-xs text-[var(--muted)]">
+                진료 전후 가장 많이 확인하는 칼럼
+              </span>
+            </div>
+            <div className="grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+              {(() => {
+                const lead = featuredPosts[0];
+                const leadCat = lead.category as BlogCategorySlug;
+                const leadHref = getBlogPostUrl(lead.slug, lead.category);
+                return (
+                  <article
+                    {...blogCardAttributes(leadHref, "listing", 1, "featured")}
+                    className="group relative flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--background)] p-8 transition-all hover:border-[var(--color-primary)]/30 hover:bg-[var(--surface)] hover:shadow-lg"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2.5 text-xs">
+                        <span className={`rounded-md px-2 py-0.5 font-semibold ${categoryColors[leadCat] ?? "bg-[var(--surface)] text-[var(--muted)]"}`}>
+                          {getCategoryLabel(leadCat)}
+                        </span>
+                        <span className="font-medium text-[var(--color-gold-text)]">대표 칼럼</span>
+                        <span className="text-[var(--muted)]">· {lead.readTime} 읽기</span>
+                      </div>
+                      <h3 className="font-headline mt-4 text-2xl font-bold leading-snug text-[var(--foreground)] group-hover:text-[var(--color-primary)] break-keep">
+                        <Link href={leadHref} onClick={() => saveListPosition(leadHref, visibleCount)} className="relative z-10">
+                          {lead.title}
+                        </Link>
+                      </h3>
+                      <p className="mt-2 text-sm font-medium text-[var(--muted)] break-keep">
+                        {lead.subtitle}
+                      </p>
+                      <p className="mt-3 text-sm leading-relaxed text-[var(--foreground)] line-clamp-3 break-keep">
+                        {lead.excerpt}
+                      </p>
+                    </div>
+                    <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4 text-sm font-medium text-[var(--color-primary)]">
+                      <span className="flex items-center gap-1">
+                        자세히 읽기
+                        <ArrowRight size={14} />
+                      </span>
+                    </div>
+                    <Link
+                      href={leadHref}
+                      onClick={() => saveListPosition(leadHref, visibleCount)}
+                      className="absolute inset-0 z-0 rounded-2xl"
+                      aria-label={`${lead.title} — ${lead.subtitle} 읽기`}
+                      tabIndex={-1}
+                    />
+                  </article>
+                );
+              })()}
+
+              <div className="flex flex-col justify-between gap-3">
+                {featuredPosts.slice(1).map((post, idx) => {
+                  const cat = post.category as BlogCategorySlug;
+                  const href = getBlogPostUrl(post.slug, post.category);
+                  return (
+                    <article
+                      key={post.slug}
+                      {...blogCardAttributes(href, "listing", idx + 2, "featured")}
+                      className="group relative flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-all hover:border-[var(--color-primary)]/30 hover:shadow-sm"
+                    >
+                      <div className="flex items-center justify-between text-xs text-[var(--muted)]">
+                        <span className={`rounded-md px-2 py-0.5 font-semibold ${categoryColors[cat] ?? "bg-[var(--background)] text-[var(--muted)]"}`}>
+                          {getCategoryLabel(cat)}
+                        </span>
+                        <span>{post.readTime}</span>
+                      </div>
+                      <h3 className="mt-2 text-base font-bold leading-snug text-[var(--foreground)] group-hover:text-[var(--color-primary)] break-keep">
+                        <Link href={href} onClick={() => saveListPosition(href, visibleCount)} className="relative z-10">
+                          {post.title}
+                        </Link>
+                      </h3>
+                      <p className="mt-1 text-xs text-[var(--muted)] line-clamp-1">
+                        {post.subtitle}
+                      </p>
+                      <Link
+                        href={href}
+                        onClick={() => saveListPosition(href, visibleCount)}
+                        className="absolute inset-0 z-0 rounded-xl"
+                        aria-label={`${post.title} — ${post.subtitle} 읽기`}
+                        tabIndex={-1}
+                      />
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* 카테고리 필터 (데스크탑 sticky) */}
+        <div className="relative mb-4 lg:sticky lg:top-16 lg:z-20 lg:border-b lg:border-[var(--border)] lg:bg-[var(--surface)]/95 lg:py-3 lg:backdrop-blur">
           <div
             ref={categoryScrollRef}
-            className="no-scrollbar flex gap-2 overflow-x-auto px-1 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
+            className="no-scrollbar flex gap-2 overflow-x-auto px-1 md:flex-wrap md:justify-center md:overflow-visible md:px-0 lg:justify-start"
             aria-label="건강칼럼 카테고리"
             onScroll={updateCategoryScrollEdges}
           >
@@ -427,7 +582,7 @@ export default function BlogContent({ initialPosts, activeDefaultCategory }: Blo
                     <div className="flex items-center gap-1">
                     <button
                       onClick={(e) => handleShare(e, post.slug, post.title, categorySlug)}
-                      className="relative z-10 flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-[var(--muted)] transition-colors hover:bg-[var(--background)] hover:text-[var(--foreground)]"
+                      className="relative z-10 flex min-h-11 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm text-[var(--muted)] transition-all hover:bg-[var(--background)] hover:text-[var(--foreground)] lg:opacity-70 lg:group-hover:opacity-100"
                       aria-label={`"${post.title}" 공유하기`}
                     >
                       {copiedSlug === post.slug ? (

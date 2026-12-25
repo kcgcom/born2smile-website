@@ -19,6 +19,7 @@ import { CTABanner } from "@/components/ui/CTABanner";
 import BlogShareButton from "@/components/blog/BlogShareButton";
 import BlogShareVisitTracker from "@/components/blog/BlogShareVisitTracker";
 import BlogReadTracker from "@/components/blog/BlogReadTracker";
+import ReadingProgressBar from "@/components/blog/ReadingProgressBar";
 import { getReadingMetadata } from "@/lib/blog/reading";
 import BlogListReturnLink from "@/components/blog/BlogListReturnLink";
 import QuestionFeedback from "@/components/blog/QuestionFeedback";
@@ -269,6 +270,7 @@ export default async function BlogPostPage({
         />
       )}
       <BlogCardTracker />
+      <ReadingProgressBar />
       <BlogReadTracker key={post.slug} slug={post.slug} category={post.category}
         metadata={getReadingMetadata(visibleBlocks.filter(block => block.type !== "researchCallout"))} />
       <BlogShareVisitTracker slug={post.slug} category={post.category} />
@@ -285,6 +287,7 @@ export default async function BlogPostPage({
           date={post.date}
           readTime={post.readTime}
           variant="public"
+          alignWithToc={headings.length >= 3}
           topSlot={
             <InlineBlogEditButton
               post={{
