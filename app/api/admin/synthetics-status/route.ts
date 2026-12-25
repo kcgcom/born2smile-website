@@ -5,7 +5,9 @@ import {
   truncateSyntheticsError,
   type SyntheticsCheckSummary,
   type SyntheticsFailureSummary,
+  type SyntheticsSlotStatus,
   type SyntheticsStatusData,
+  type SyntheticsTimelineSlot,
 } from "@/lib/admin-synthetics";
 import { ADMIN_HEADERS, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 
@@ -36,6 +38,18 @@ const promQueryResponseSchema = z.object({
       z.object({
         metric: z.record(z.string(), z.string()),
         value: z.tuple([z.number(), z.string()]),
+      }),
+    ),
+  }),
+});
+
+const promRangeResponseSchema = z.object({
+  status: z.string(),
+  data: z.object({
+    result: z.array(
+      z.object({
+        metric: z.record(z.string(), z.string()),
+        values: z.array(z.tuple([z.number(), z.string()])),
       }),
     ),
   }),
@@ -75,6 +89,25 @@ async function queryPrometheus(
   const res = await fetchJsonWithBearer(url, grafanaToken);
   if (!res.ok) return null;
   const parsed = promQueryResponseSchema.safeParse(await res.json());
+  if (!parsed.success || parsed.data.status !== "success") return null;
+  return parsed.data.data.result;
+}
+
+async function queryPrometheusRange(
+  grafanaUrl: string,
+  grafanaToken: string,
+  promql: string,
+  startSec: number,
+  endSec: number,
+  stepSec: number,
+) {
+  const base = grafanaUrl.replace(/\/+$/, "");
+  const url =
+    `${base}/api/datasources/proxy/uid/${PROM_DATASOURCE_UID}/api/v1/query_range` +
+    `?query=${encodeURIComponent(promql)}&start=${startSec}&end=${endSec}&step=${stepSec}`;
+  const res = await fetchJsonWithBearer(url, grafanaToken);
+  if (!res.ok) return null;
+  const parsed = promRangeResponseSchema.safeParse(await res.json());
   if (!parsed.success || parsed.data.status !== "success") return null;
   return parsed.data.data.result;
 }
@@ -134,12 +167,18 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [checksRes, probesRes, successMetrics, durationMetrics, uptime24hMetrics] = await Promise.all([
+    const endHourSec = Math.floor(Date.now() / 3600_000) * 3600;
+    const startHourSec = endHourSec - 23 * 3600;
+
+    const [checksRes, probesRes, successMetrics, durationMetrics, uptime24hMetrics, rangeMetrics] = await Promise.all([
       fetchJsonWithBearer(`${smApiUrl}/api/v1/check/list`, smToken),
       fetchJsonWithBearer(`${smApiUrl}/api/v1/probe/list`, smToken),
       grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "last_over_time(probe_success[4h])") : Promise.resolve(null),
       grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "last_over_time(probe_duration_seconds[4h])") : Promise.resolve(null),
       grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "avg_over_time(probe_success[24h])") : Promise.resolve(null),
+      grafanaToken
+        ? queryPrometheusRange(grafanaUrl, grafanaToken, "min_over_time(probe_success[1h])", startHourSec, endHourSec, 3600)
+        : Promise.resolve(null),
     ]);
 
     if (!checksRes.ok || !probesRes.ok) {
@@ -224,6 +263,48 @@ export async function GET(request: Request) {
       }
     }
 
+    const timelineByJob = new Map<string, SyntheticsTimelineSlot[]>();
+    if (rangeMetrics) {
+      const bucketStatesByJob = new Map<string, Map<number, { up: number; down: number }>>();
+      for (const series of rangeMetrics) {
+        const job = series.metric.job;
+        if (!job) continue;
+        let byBucket = bucketStatesByJob.get(job);
+        if (!byBucket) {
+          byBucket = new Map();
+          bucketStatesByJob.set(job, byBucket);
+        }
+        for (const [tsSec, valStr] of series.values) {
+          const val = Number(valStr);
+          if (!Number.isFinite(val)) continue;
+          const bucket = Math.floor(tsSec / 3600) * 3600;
+          const prev = byBucket.get(bucket) ?? { up: 0, down: 0 };
+          if (val >= 1) prev.up += 1;
+          else prev.down += 1;
+          byBucket.set(bucket, prev);
+        }
+      }
+
+      for (const [job, byBucket] of bucketStatesByJob) {
+        const slots: SyntheticsTimelineSlot[] = [];
+        for (let i = 0; i < 24; i += 1) {
+          const bucketSec = startHourSec + i * 3600;
+          const counts = byBucket.get(bucketSec);
+          let status: SyntheticsSlotStatus = "unknown";
+          if (counts) {
+            if (counts.down === 0 && counts.up > 0) status = "up";
+            else if (counts.up === 0 && counts.down > 0) status = "down";
+            else if (counts.up > 0 && counts.down > 0) status = "degraded";
+          }
+          slots.push({
+            timestamp: new Date(bucketSec * 1000).toISOString(),
+            status,
+          });
+        }
+        timelineByJob.set(job, slots);
+      }
+    }
+
     const scopedChecks = parsedChecks.data.filter(
       (c) => c.job.toLowerCase().includes("born2smile") || c.target.toLowerCase().includes("born2smile"),
     );
@@ -277,6 +358,7 @@ export async function GET(request: Request) {
           lastCheckedAt: st?.lastCheckedAt ?? null,
           avgLatencyMs: avgLatencyByJob.get(check.job) ?? null,
           uptime24hPct: uptime24hByJob.get(check.job) ?? null,
+          timeline24h: timelineByJob.get(check.job) ?? [],
           href: buildGrafanaCheckHref(grafanaUrl, check.id),
           latestFailure: failureDetails.get(check.job) ?? null,
         };

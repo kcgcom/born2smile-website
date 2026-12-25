@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, Globe, Monitor, RefreshCw } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import {
@@ -8,7 +8,9 @@ import {
   formatSyntheticsProbe,
   formatSyntheticsUptimePct,
   type SyntheticsCheckSummary,
+  type SyntheticsSlotStatus,
   type SyntheticsStatusData,
+  type SyntheticsTimelineSlot,
 } from "@/lib/admin-synthetics";
 import { formatDateTimeKST } from "@/lib/date";
 import { AdminErrorState } from "./AdminErrorState";
@@ -25,10 +27,27 @@ const CHECK_TYPE_LABELS: Record<string, string> = {
   TCP: "TCP",
 };
 
+const SLOT_STYLE: Record<SyntheticsSlotStatus, { bar: string; label: string }> = {
+  up: { bar: "bg-emerald-500/90", label: "정상" },
+  degraded: { bar: "bg-amber-400", label: "일부 실패" },
+  down: { bar: "bg-rose-500", label: "장애" },
+  unknown: { bar: "bg-slate-200", label: "미측정" },
+};
+
 function shortProbeLabel(probe: string): string {
   if (probe === "Seoul") return "서울";
   if (probe === "Tokyo") return "도쿄";
   return formatSyntheticsProbe(probe);
+}
+
+function CheckTypeIcon({ checkType }: { checkType: string }) {
+  const isBrowser = checkType === "BROWSER" || checkType === "SCRIPTED" || checkType === "MULTI_STEP";
+  const Icon = isBrowser ? Monitor : Globe;
+  return (
+    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 ring-1 ring-slate-200/80">
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+    </span>
+  );
 }
 
 function StatusIndicator({ check }: { check: SyntheticsCheckSummary }) {
@@ -68,6 +87,37 @@ function StatusIndicator({ check }: { check: SyntheticsCheckSummary }) {
   );
 }
 
+function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
+  if (slots.length === 0) return null;
+  const upCount = slots.filter((s) => s.status === "up").length;
+  const downCount = slots.filter((s) => s.status === "down" || s.status === "degraded").length;
+
+  return (
+    <div className="space-y-1">
+      <div
+        role="img"
+        aria-label={`최근 24시간 가용성 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
+        className="flex items-center gap-[3px]"
+      >
+        {slots.map((slot) => {
+          const style = SLOT_STYLE[slot.status];
+          return (
+            <span
+              key={slot.timestamp}
+              className={`h-4 flex-1 rounded-[2px] ${style.bar}`}
+              title={`${formatDateTimeKST(slot.timestamp)} · ${style.label}`}
+            />
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between text-[11px] tabular-nums text-slate-400">
+        <span>24시간 전</span>
+        <span>현재</span>
+      </div>
+    </div>
+  );
+}
+
 export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string }) {
   const { data, error, loading, refetch } = useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status");
 
@@ -82,14 +132,21 @@ export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string
     <section aria-labelledby="synthetics-monitoring-heading">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <h2 id="synthetics-monitoring-heading" className="text-base font-bold break-keep text-slate-900 sm:text-lg">
-              외부 가용성 모니터링
-            </h2>
-            {allKnownOk && (
-              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
-                {activeChecks.length}개 정상
-              </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="synthetics-monitoring-heading" className="text-base font-bold break-keep text-slate-900 sm:text-lg">
+                외부 가용성 모니터링
+              </h2>
+              {allKnownOk && (
+                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+                  {activeChecks.length}개 정상
+                </span>
+              )}
+            </div>
+            {data?.configured && (
+              <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                마지막 확인 <time dateTime={data.fetchedAt}>{formatDateTimeKST(data.fetchedAt)}</time>
+              </p>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -154,27 +211,41 @@ export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string
                     check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
                   ].filter(Boolean);
 
+                  const cardTone =
+                    check.enabled && check.statusKnown && check.hasFailures
+                      ? "border-rose-200 bg-rose-50/40"
+                      : check.enabled && !check.statusKnown
+                        ? "border-amber-200 bg-amber-50/30"
+                        : "border-slate-200/80 bg-slate-50/40";
+
                   return (
                     <li
                       key={check.id}
-                      className="flex flex-col justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 sm:p-4"
+                      className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 sm:p-4 ${cardTone} ${
+                        check.latestFailure ? "sm:col-span-2" : ""
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-2 pt-1">
-                          <StatusIndicator check={check} />
-                          <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <CheckTypeIcon checkType={check.checkType} />
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <StatusIndicator check={check} />
+                            <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                          </div>
                         </div>
                         <a
                           href={check.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="-mr-2 -mt-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"
+                          className="-mr-2 -mt-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:-mt-0.5 sm:min-h-8 sm:min-w-8"
                           aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
                           title="Grafana에서 상세 보기"
                         >
                           <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                         </a>
                       </div>
+
+                      <TimelineBar slots={check.timeline24h} />
 
                       <div className="space-y-1">
                         {(uptimeLabel || check.avgLatencyMs !== null) && (

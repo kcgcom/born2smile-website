@@ -1,3 +1,10 @@
+export type SyntheticsSlotStatus = "up" | "down" | "degraded" | "unknown";
+
+export interface SyntheticsTimelineSlot {
+  timestamp: string;
+  status: SyntheticsSlotStatus;
+}
+
 export interface SyntheticsFailureSummary {
   probe: string;
   startedAt: string;
@@ -17,6 +24,7 @@ export interface SyntheticsCheckSummary {
   lastCheckedAt: string | null;
   avgLatencyMs: number | null;
   uptime24hPct: number | null;
+  timeline24h: SyntheticsTimelineSlot[];
   href: string;
   latestFailure: SyntheticsFailureSummary | null;
 }
