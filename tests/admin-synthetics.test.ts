@@ -4,6 +4,7 @@ import {
   buildGrafanaCheckHref,
   formatSyntheticsFrequency,
   formatSyntheticsProbe,
+  formatSyntheticsUptimePct,
   inferSyntheticsCheckType,
   truncateSyntheticsError,
 } from "../lib/admin-synthetics";
@@ -22,6 +23,9 @@ test("Grafana Synthetic Monitoring 주기·리전·링크·유형을 안전하�
   assert.equal(inferSyntheticsCheckType({ browser: {} }), "BROWSER");
   assert.equal(inferSyntheticsCheckType({ http: {} }), "HTTP");
   assert.equal(inferSyntheticsCheckType(null), "UNKNOWN");
+  assert.equal(formatSyntheticsUptimePct(100), "100%");
+  assert.equal(formatSyntheticsUptimePct(99.54), "99.5%");
+  assert.equal(formatSyntheticsUptimePct(null), null);
   assert.equal(
     truncateSyntheticsError("  Minified React error #418\n  at hydration  "),
     "Minified React error #418 at hydration",

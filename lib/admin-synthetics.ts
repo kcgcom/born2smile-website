@@ -12,16 +12,18 @@ export interface SyntheticsCheckSummary {
   enabled: boolean;
   frequencyMs: number;
   probes: string[];
+  statusKnown: boolean;
   hasFailures: boolean;
   lastCheckedAt: string | null;
   avgLatencyMs: number | null;
+  uptime24hPct: number | null;
   href: string;
   latestFailure: SyntheticsFailureSummary | null;
 }
 
 export type SyntheticsStatusData =
   | { configured: false }
-  | { configured: true; checks: SyntheticsCheckSummary[]; fetchedAt: string };
+  | { configured: true; metricsAvailable: boolean; checks: SyntheticsCheckSummary[]; fetchedAt: string };
 
 const PROBE_LABELS: Record<string, string> = {
   Seoul: "서울 (Seoul)",
@@ -60,6 +62,12 @@ export function inferSyntheticsCheckType(settings: unknown): string {
 export function buildGrafanaCheckHref(grafanaUrl: string, checkId: number): string {
   const base = grafanaUrl.replace(/\/+$/, "");
   return `${base}/a/grafana-synthetic-monitoring-app/checks/${checkId}`;
+}
+
+export function formatSyntheticsUptimePct(pct: number | null): string | null {
+  if (pct === null || !Number.isFinite(pct)) return null;
+  const rounded = Math.round(pct * 10) / 10;
+  return Number.isInteger(rounded) ? `${rounded}%` : `${rounded.toFixed(1)}%`;
 }
 
 export function truncateSyntheticsError(text: string, maxLength = 240): string {

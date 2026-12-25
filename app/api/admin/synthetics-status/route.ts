@@ -134,11 +134,12 @@ export async function GET(request: Request) {
   }
 
   try {
-    const [checksRes, probesRes, successMetrics, durationMetrics] = await Promise.all([
+    const [checksRes, probesRes, successMetrics, durationMetrics, uptime24hMetrics] = await Promise.all([
       fetchJsonWithBearer(`${smApiUrl}/api/v1/check/list`, smToken),
       fetchJsonWithBearer(`${smApiUrl}/api/v1/probe/list`, smToken),
       grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "last_over_time(probe_success[4h])") : Promise.resolve(null),
       grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "last_over_time(probe_duration_seconds[4h])") : Promise.resolve(null),
+      grafanaToken ? queryPrometheus(grafanaUrl, grafanaToken, "avg_over_time(probe_success[24h])") : Promise.resolve(null),
     ]);
 
     if (!checksRes.ok || !probesRes.ok) {
@@ -206,8 +207,29 @@ export async function GET(request: Request) {
       }
     }
 
+    const uptime24hByJob = new Map<string, number>();
+    if (uptime24hMetrics) {
+      const accum = new Map<string, { sum: number; count: number }>();
+      for (const sample of uptime24hMetrics) {
+        const job = sample.metric.job;
+        const ratio = Number(sample.value[1]);
+        if (!job || !Number.isFinite(ratio)) continue;
+        const prev = accum.get(job) ?? { sum: 0, count: 0 };
+        prev.sum += ratio * 100;
+        prev.count += 1;
+        accum.set(job, prev);
+      }
+      for (const [job, { sum, count }] of accum) {
+        uptime24hByJob.set(job, Math.round((sum / count) * 10) / 10);
+      }
+    }
+
+    const scopedChecks = parsedChecks.data.filter(
+      (c) => c.job.toLowerCase().includes("born2smile") || c.target.toLowerCase().includes("born2smile"),
+    );
+
     const failingChecks = grafanaToken
-      ? parsedChecks.data.filter((c) => statusByJob.get(c.job)?.hasFailures).slice(0, MAX_FAILURE_LOG_FETCHES)
+      ? scopedChecks.filter((c) => statusByJob.get(c.job)?.hasFailures).slice(0, MAX_FAILURE_LOG_FETCHES)
       : [];
 
     const failureDetails = new Map<string, SyntheticsFailureSummary>();
@@ -230,7 +252,12 @@ export async function GET(request: Request) {
       }
     }
 
-    const checks: SyntheticsCheckSummary[] = parsedChecks.data
+    const metricsAvailable = Boolean(grafanaToken && successMetrics !== null);
+    if (!metricsAvailable) {
+      console.warn("[synthetics-status] Prometheus metrics unavailable (check GRAFANA_API_TOKEN)");
+    }
+
+    const checks: SyntheticsCheckSummary[] = scopedChecks
       .map((check) => {
         const st = statusByJob.get(check.job);
         const probeNames = check.probes
@@ -245,9 +272,11 @@ export async function GET(request: Request) {
           enabled: check.enabled,
           frequencyMs: check.frequency,
           probes: probeNames,
+          statusKnown: Boolean(metricsAvailable && st),
           hasFailures: st?.hasFailures ?? false,
           lastCheckedAt: st?.lastCheckedAt ?? null,
           avgLatencyMs: avgLatencyByJob.get(check.job) ?? null,
+          uptime24hPct: uptime24hByJob.get(check.job) ?? null,
           href: buildGrafanaCheckHref(grafanaUrl, check.id),
           latestFailure: failureDetails.get(check.job) ?? null,
         };
@@ -261,6 +290,7 @@ export async function GET(request: Request) {
 
     const data: SyntheticsStatusData = {
       configured: true,
+      metricsAvailable,
       checks,
       fetchedAt: new Date().toISOString(),
     };
