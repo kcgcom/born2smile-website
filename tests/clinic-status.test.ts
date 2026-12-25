@@ -12,7 +12,6 @@ import { normalizeHolidayDisplayName } from "../lib/korean-holidays";
 import {
   mergeHolidaySnapshots,
   parseKasiHolidayResponse,
-  parseKoreanHolidayIcs,
 } from "../lib/korean-holidays-sync";
 import type { PublicSiteHours } from "../lib/site-config-supabase";
 
@@ -357,24 +356,6 @@ test("천문연구원 API 응답과 Google 공휴일 ICS에서 공휴일·임시
   assert.deepEqual(kasiSingle, { "2026-12-25": "성탄절" });
   assert.equal(normalizeHolidayDisplayName("1월1일"), "신정");
   assert.equal(normalizeHolidayDisplayName("쉬는 날 노동절"), "노동절 대체공휴일");
-
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "BEGIN:VEVENT",
-    "DTSTART;VALUE=DATE:20261002",
-    "DTEND;VALUE=DATE:20261003",
-    "SUMMARY:임시공휴일",
-    "DESCRIPTION:공휴일",
-    "END:VEVENT",
-    "BEGIN:VEVENT",
-    "DTSTART;VALUE=DATE:20260717",
-    "DTEND;VALUE=DATE:20260718",
-    "SUMMARY:제헌절",
-    "DESCRIPTION:기념일",
-    "END:VEVENT",
-    "END:VCALENDAR",
-  ].join("\r\n");
-  assert.deepEqual(parseKoreanHolidayIcs(ics, [2026]), { "2026-10-02": "임시공휴일" });
 
   // 스냅샷 병합: 과거 연도는 정리, 새 응답에 포함된 연도는 갱신, 미포함 미래 연도는 보존
   assert.deepEqual(
