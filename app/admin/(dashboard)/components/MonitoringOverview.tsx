@@ -16,14 +16,14 @@ import { useAdminApi, useAdminMutation } from "./useAdminApi";
 type CacheStatusData = { webhookHealth: CacheWebhookHealth };
 
 const SYNTHETICS_DASHBOARD_URL =
-  "https://graymarigold1938.grafana.net/a/grafana-synthetic-monitoring-app/checks";
+  "https://born2smile.grafana.net/a/grafana-synthetic-monitoring-app/checks";
 
 const DEV_SERVICE_LINKS: ReadonlyArray<{ label: string; description: string; href: string }> = [
   { label: "GitHub 저장소", description: "코드 · PR · 커밋", href: "https://github.com/kcgcom/born2smile-website" },
   { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/" },
   { label: "Supabase", description: "DB · Storage · 웹훅", href: "https://supabase.com/dashboard" },
   { label: "Sentry", description: "오류 추적 · 이슈", href: "https://sentry.io/" },
-  { label: "Grafana Cloud", description: "외부 가용성 · 스모크", href: "https://graymarigold1938.grafana.net/" },
+  { label: "Grafana Cloud", description: "외부 가용성 · 스모크", href: "https://born2smile.grafana.net/" },
   { label: "PostHog", description: "행동 분석 · 리플레이", href: "https://us.posthog.com/" },
   { label: "Google Cloud", description: "OIDC · API 자격 증명", href: "https://console.cloud.google.com/" },
   { label: "Search Console", description: "구글 검색 · 색인", href: "https://search.google.com/search-console" },
