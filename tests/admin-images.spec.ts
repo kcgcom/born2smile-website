@@ -41,7 +41,7 @@ for (const width of [360, 390, 1280]) {
     }
     await page.getByText("파일 정보·사용처", { exact: true }).first().click();
     await expect(page.getByText(images[0].path, { exact: true })).toBeVisible();
-    for (const [name, href] of [["공개 글", "/blog/implant/public"], ["초안 글", "/admin/preview/implant/draft"], ["예약 글", "/admin/preview/implant/scheduled"], ["숨김 글", "/admin/content/posts/hidden"]]) {
+    for (const [name, href] of [["공개 글", "/blog/implant/public"], ["초안 글", "/admin/preview/implant/draft"], ["예약 글", "/admin/preview/implant/scheduled"], ["숨김 글", "/admin/preview/implant/hidden"]]) {
       await expect(page.getByRole("link", { name: new RegExp(`^${name}`) }).first()).toHaveAttribute("href", href);
     }
     await opener.click();

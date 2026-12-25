@@ -9,10 +9,16 @@ export function revisionHref(href: string, returnTo?: string) {
 
 export function revisionReturnHref(returnTo?: string) {
   const listPath = ADMIN_HOME.content;
-  if (returnTo === listPath || returnTo?.startsWith(`${listPath}?`) || returnTo?.startsWith(`${listPath}#`)) {
+  const revisionsPath = "/admin/content/revisions";
+  if (
+    returnTo === revisionsPath
+    || returnTo === listPath
+    || returnTo?.startsWith(`${listPath}?`)
+    || returnTo?.startsWith(`${listPath}#`)
+  ) {
     return returnTo;
   }
-  return `${listPath}#pending-revisions`;
+  return revisionsPath;
 }
 
 export const WORK_ATTENTION = [

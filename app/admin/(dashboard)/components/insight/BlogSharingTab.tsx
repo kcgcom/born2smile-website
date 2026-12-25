@@ -192,13 +192,6 @@ export function BlogSharingTab() {
                         ) : (
                           <span className="text-[var(--muted)]">글 경로 없음</span>
                         )}
-                        <span aria-hidden="true" className="text-[var(--border)]">·</span>
-                        <a
-                          href={`/admin/content/posts/${encodeURIComponent(row.slug)}`}
-                          className="inline-flex min-h-11 items-center font-medium text-[var(--color-gold-dark)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700 md:min-h-0 md:font-normal"
-                        >
-                          수정
-                        </a>
                       </div>
                     </div>
                   ),

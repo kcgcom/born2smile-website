@@ -2,13 +2,13 @@
 
 ## 작성과 저장
 
-- 목록: `/admin/content/posts`, 새 글: `/admin/content/posts/new`, 편집: `/admin/content/posts/{slug}`.
-- 새 글은 초안으로 저장하고, 발행된 글의 본문 수정은 발행 상태와 구분한다. 실제 폼은 `BlogEditorScreen`·`useBlogEditorForm`, 저장 계약은 관리자 blog-posts API가 기준이다.
+- 목록: `/admin/content/posts`, 미리보기·초안 편집: `/admin/preview/{category}/{slug}`, 공개 글 인라인 편집: `/blog/{category}/{slug}`.
+- 신규 글 기획·제안은 작업함(`/admin/content/tasks`)에서 시작하고, 공개된 글의 본문·메타 수정과 초안·예약 글 편집은 인라인 편집기(`InlineBlogEditButton`·`InlineBlocksEditor`)와 관리자 blog-posts API를 사용한다.
 - 공개 글의 인라인 편집도 같은 서버 인증·입력 검증을 거친다. 콘텐츠 수정은 사용자에게 내용을 검토받는 기존 운영 절차를 따른다.
 
 ## 발행과 예약
 
-원장은 콘텐츠 작업함의 검토 단계(`/admin/content/tasks?stage=review#pending-revisions`)에서 검토 대기 중인 초안과 수정안을 확인한다. 실제 발행과 예약 상태 변경은 원장 계정으로 처리한다.
+원장은 작업함의 수정안 검토 화면(`/admin/content/revisions`)에서 검토 대기 중인 초안과 수정안을 확인한다. 실제 발행과 예약 상태 변경은 원장 계정으로 처리한다.
 
 `PublishPopup`과 `hooks/usePublishPopup.ts`에서 스케줄 추천·즉시 발행·날짜 직접 선택을 처리한다. 발행 요일은 `/admin/content/schedule`에서 관리한다.
 

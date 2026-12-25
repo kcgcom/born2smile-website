@@ -138,7 +138,7 @@ for (const width of [360, 1280]) {
     await page.getByRole("searchbox", { name: "작업 검색" }).fill("approved");
     const reviewLink = page.getByRole("link", { name: "포스트 검토", exact: true });
     await expect(reviewLink).toHaveCount(1);
-    await expect(reviewLink).toHaveAttribute("href", "/admin/content/posts/example-post");
+    await expect(reviewLink).toHaveAttribute("href", "/blog/implant/example-post");
     await page.getByText("에이전트 수정안", { exact: true }).click();
     await expect(page.getByText("저장된 수정안이 없습니다.", { exact: true })).toBeVisible();
     await page.getByText("제안 상세·근거", { exact: true }).click();

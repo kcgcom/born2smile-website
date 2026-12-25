@@ -85,6 +85,15 @@ export async function validateTaskResult(row: TaskRow, result: TaskResult) {
   }
 }
 
+export async function requestDraftPublicationReview(slug: string) {
+  const { error } = await getSupabaseAdmin()
+    .from("blog_posts")
+    .update({ publication_review_requested_at: new Date().toISOString() })
+    .eq("slug", slug)
+    .eq("published", false);
+  if (error) throw error;
+}
+
 export async function readTaskBody(request: Request): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) return null;

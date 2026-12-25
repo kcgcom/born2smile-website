@@ -6,6 +6,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getTodayKST } from "@/lib/date";
 import { revisionContentSchema, revisionReadTime } from "@/lib/content-revisions";
 import { validateBlogCitationTargets } from "@/lib/blog/citation-targets-server";
+import { getAdminPreviewUrl } from "@/lib/blog/category-slugs";
 
 // Insert-only: a task has one deterministic draft slug. Retrying never overwrites an editor's work.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,6 +40,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const content = existing && revisionContentSchema.safeParse({ title: existing.title, subtitle: existing.subtitle, excerpt: existing.excerpt, category: existing.category, tags: existing.tags, blocks: existing.content });
       if (!existing || existing.published || existing.updated_by !== `agent:task:${id}` || !content?.success || taskHash(content.data) !== taskHash(candidate)) throw new TaskError(409, "DRAFT_CONFLICT", "이 작업의 원고가 이미 저장·수정됐습니다. 기존 원고를 검토하세요.");
     } else if (error) throw error;
-    return Response.json({ data: { postSlug: slug, published: false, updatedAt: row.updated_at }, replayed: Boolean(error), reviewUrl: `/admin/content/posts/${slug}` }, { status: error ? 200 : 201, headers: TASK_HEADERS });
+    return Response.json({ data: { postSlug: slug, published: false, updatedAt: row.updated_at }, replayed: Boolean(error), reviewUrl: getAdminPreviewUrl(slug, candidate.category) }, { status: error ? 200 : 201, headers: TASK_HEADERS });
   } catch (error) { return taskFailure(error); }
 }

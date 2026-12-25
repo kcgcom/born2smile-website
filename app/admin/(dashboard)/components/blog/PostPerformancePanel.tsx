@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useModalA11y } from "@/hooks/useModalA11y";
 import { getTodayKST } from "@/lib/date";
 import { getAdminPreviewUrl, getBlogPostUrl } from "@/lib/blog/category-slugs";
@@ -66,8 +65,7 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
         <span>발행일: {post.date || "미정"}</span><span>마지막 수정일: {post.dateModified || "기록 없음"}</span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Link href={`/admin/content/posts/${post.slug}`} className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">본문·제목 수정</Link>
-        <a href={isPublic ? getBlogPostUrl(post.slug, post.category) : getAdminPreviewUrl(post.slug, post.category)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm">{isPublic ? "실제 페이지 열기" : "미리보기 열기"}</a>
+        <a href={isPublic ? getBlogPostUrl(post.slug, post.category) : getAdminPreviewUrl(post.slug, post.category)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-4 text-sm font-semibold text-white">{isPublic ? "실제 페이지에서 보기·편집" : "미리보기에서 검토·발행"}</a>
       </div>
       {!isPublic ? <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">공개 발행 후 성과를 확인할 수 있습니다.</p> : <>
         <div className="flex flex-wrap items-center gap-3">

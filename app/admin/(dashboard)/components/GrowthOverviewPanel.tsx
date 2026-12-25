@@ -9,7 +9,7 @@ import type { ContentPlannerItem } from "@/lib/content-planner";
 import { getTodayKST } from "@/lib/date";
 import { MIN_REVIEW_RESPONSES, MIN_UNRESOLVED_RESPONSES, MIN_PREVIOUS_SEARCH_CLICKS, MIN_SEARCH_CLICK_DROP, MIN_SEARCH_DROP_PERCENT, overviewContent, type SearchAttention } from "@/lib/admin-overview";
 import { BASE_URL } from "@/lib/constants";
-import { getBlogPostUrl } from "@/lib/blog/category-slugs";
+import { getAdminPreviewUrl, getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { AdminErrorState } from "./AdminErrorState";
 import { SentryIssuesSummary } from "./SentryIssuesSummary";
 import { QuickLinksSection } from "./settings/QuickLinksSection";
@@ -55,6 +55,7 @@ export function GrowthOverviewPanel() {
   const indexingAttentionCount = indexingError ? 0 : needsAttention ?? 0;
   const sentryIssueCount = isOwner && !sentry.loading && !sentry.error && sentry.data?.configured
     ? sentry.data.items.length : 0;
+  const postCategoryBySlug = new Map((posts.data ?? []).map(post => [post.slug, post.category]));
   const postsByUrl = new Map((posts.data ?? []).filter(post => post.published && post.date && post.date <= today)
     .map(post => [`${BASE_URL}${getBlogPostUrl(post.slug, post.category)}`, post]));
   const searchReview = (searchAttention.data?.items ?? []).flatMap(item => {
@@ -93,7 +94,7 @@ export function GrowthOverviewPanel() {
         <div>
           <h2 id="overview-tasks-heading" className="text-lg font-bold text-slate-900">작업함 확인</h2>
           <div className="mt-2.5 flex flex-wrap gap-2">
-            <AdminActionLink tone="dark" href="/admin/content/tasks?stage=review#pending-revisions">검토 대기 수정안</AdminActionLink>
+            <AdminActionLink tone="dark" href="/admin/content/revisions">검토 대기 수정안</AdminActionLink>
             {taskAttention?.filter(item => item.count > 0).map(({ id, label, count }) => (
               <AdminActionLink key={id} tone="dark" href={`/admin/content/tasks?attention=${id}`}>
                 {label} {count}건
@@ -154,7 +155,11 @@ export function GrowthOverviewPanel() {
             <h3 className="text-base font-semibold text-slate-900">발행 전 초안</h3>
             <p className="mt-1.5 text-sm text-slate-600">{posts.loading ? "초안 확인 중…" : posts.error || !posts.data ? "초안 목록을 불러오지 못했습니다." : `미발행 초안 ${content.drafts.length}건`}</p>
             {posts.loading ? <div className="mt-2"><ReviewListLoading label="초안 목록을 불러오는 중…" /></div> : hasDrafts && (
-              <ul className="mt-2 space-y-1">{content.drafts.slice(0, 3).map(post => <li key={post.slug}><a className="inline-flex min-h-11 items-center py-1 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-8" href={`/admin/content/posts/${post.slug}`}>{post.title}</a></li>)}</ul>
+              <ul className="mt-2 space-y-1">{content.drafts.slice(0, 3).map(post => {
+                const cat = postCategoryBySlug.get(post.slug);
+                const href = cat ? getAdminPreviewUrl(post.slug, cat) : "/admin/content/posts?status=draft";
+                return <li key={post.slug}><a className="inline-flex min-h-11 items-center py-1 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-8" href={href}>{post.title}</a></li>;
+              })}</ul>
             )}
             {(!postsReady || hasDrafts) && <AdminActionLink tone="dark" href="/admin/content/posts?status=draft" className="mt-2.5">초안 검토하기</AdminActionLink>}
           </section>

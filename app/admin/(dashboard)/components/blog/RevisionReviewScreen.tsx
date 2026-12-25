@@ -6,9 +6,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { mutate as refreshCache } from "swr";
+import { ADMIN_HOME } from "@/lib/admin-access";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { renderBlocks } from "@/components/blog/BlogPostRenderer";
+import { getAdminPreviewUrl, getBlogPostUrl, normalizeBlogCategory } from "@/lib/blog/category-slugs";
+import { getTodayKST } from "@/lib/date";
 import type { RevisionContent } from "@/lib/content-revisions";
 import type { ContentPlannerItem } from "@/lib/content-planner";
 import { diffBlocks, getMetadataDiffs } from "@/lib/revision-diff";
@@ -124,14 +127,19 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
       setRetryingCache(false);
     }
   };
+  const editCategory = normalizeBlogCategory(item.original.category);
+  const isSourcePublic = Boolean(source.data?.published && source.data.date <= getTodayKST());
+  const originalEditHref = editCategory
+    ? (isSourcePublic ? getBlogPostUrl(item.slug, editCategory) : getAdminPreviewUrl(item.slug, editCategory))
+    : workspaceHref(`/admin/content/posts?q=${encodeURIComponent(item.slug)}`);
   return <div className="space-y-5">
     <AdminSurface tone="white" className="rounded-2xl p-5">
       <h1 className="text-xl font-bold">콘텐츠 수정안 검토</h1>
       <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{item.reason}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts/${encodeURIComponent(item.slug)}`)}>원본 글 편집</AdminActionLink>
+        <AdminActionLink tone="dark" href={originalEditHref}>원본 글 편집</AdminActionLink>
         {canApply
-          ? <AdminActionLink tone="dark" href={revisionReturnHref(returnTo)}>{returnTo ? "작업 목록으로 돌아가기" : "검토 필요 목록"}</AdminActionLink>
+          ? <AdminActionLink tone="dark" href={revisionReturnHref(returnTo)}>{returnTo?.startsWith(ADMIN_HOME.content) ? "작업 목록으로 돌아가기" : "수정·발행 검토 목록"}</AdminActionLink>
           : <AdminActionLink tone="dark" href={workspaceHref("/admin/content/posts")}>포스트 목록</AdminActionLink>}
       </div>
     </AdminSurface>

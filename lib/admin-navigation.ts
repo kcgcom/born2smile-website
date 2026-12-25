@@ -85,7 +85,10 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       {
         href: ADMIN_HOME.content,
         label: "작업함",
-        matchPaths: ["/admin/content/revisions"],
+        tabs: [
+          { href: ADMIN_HOME.content, label: "작업·제안", exact: true },
+          { href: "/admin/content/revisions", label: "수정·발행 검토" },
+        ],
       },
       {
         href: "/admin/content/posts?status=published",

@@ -10,7 +10,8 @@ import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { ApiSourceBadge } from "../insight/ApiSourceBadge";
 import { useAdminApi } from "../useAdminApi";
 import type { AdminBlogPost } from "../blog/blog-helpers";
-import { isBlogCategorySlug } from "@/lib/blog/category-slugs";
+import { getAdminPreviewUrl, getBlogPostUrl, isBlogCategorySlug } from "@/lib/blog/category-slugs";
+import { getTodayKST } from "@/lib/date";
 import { REPORT_PERIODS, useReportPeriod } from "../useReportPeriod";
 import { BlogSearchConsoleSection } from "./BlogSearchConsoleSection";
 import type { SearchConsoleData } from "./search-types";
@@ -23,21 +24,31 @@ export function BlogSearchTab() {
     `/api/admin/search-console?period=${period}&includeClusters=true`,
   );
   const { data: posts } = useAdminApi<AdminBlogPost[]>("/api/admin/blog-posts");
+  const postBySlug = useMemo(
+    () => new Map((posts ?? []).map((post) => [post.slug, post])),
+    [posts],
+  );
   const titleMap = useMemo(
     () => new Map((posts ?? []).map((post) => [post.slug, post.title])),
     [posts],
   );
 
   const handleEditBlog = (slug: string) => {
-    router.push(`/admin/content/posts/${encodeURIComponent(slug)}`);
+    const target = postBySlug.get(slug);
+    if (target) {
+      const isPublic = target.published && target.date <= getTodayKST();
+      router.push(isPublic ? getBlogPostUrl(target.slug, target.category) : getAdminPreviewUrl(target.slug, target.category));
+      return;
+    }
+    router.push(`/admin/content/posts?q=${encodeURIComponent(slug)}`);
   };
 
   const handleCreateRelatedPost = (category?: string | null) => {
     if (category && isBlogCategorySlug(category)) {
-      router.push(`/admin/content/posts/new?category=${encodeURIComponent(category)}`);
+      router.push(`/admin/content/tasks?new=1&target=${encodeURIComponent(`/treatments/${category}`)}`);
       return;
     }
-    router.push("/admin/content/posts/new");
+    router.push("/admin/content/tasks?new=1");
   };
 
   return (

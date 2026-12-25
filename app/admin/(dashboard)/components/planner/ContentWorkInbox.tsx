@@ -8,13 +8,14 @@ import { useSearchParams } from "next/navigation";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { ADMIN_HOME } from "@/lib/admin-access";
+import { getAdminPreviewUrl, normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import type { ContentPlannerItem, PlannerItemType, PlannerStatus } from "@/lib/content-planner";
 import { taskResultSchema, type TaskWorkflow } from "@/lib/content-tasks";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { RevisionList } from "../blog/RevisionList";
-import { PublicationReviewQueue, PUBLICATION_REVIEW_ENDPOINT, type ReviewQueue } from "../blog/PublicationReviewQueue";
+import { PUBLICATION_REVIEW_ENDPOINT, type ReviewQueue } from "../blog/PublicationReviewQueue";
 import { internalTarget, needsWorkAttention, revisionHref, workResult, workStage, WORK_ATTENTION, WORK_STAGES, type WorkStage } from "./work-inbox";
 
 const TYPE_LABELS = { blog: "블로그", page: "진료 페이지", faq: "FAQ" };
@@ -57,7 +58,7 @@ export function ContentWorkInbox() {
   const { mutate, error } = useAdminMutation<ContentPlannerItem>();
   const { mutate: mutateCreate, loading: creating, error: createError } = useAdminMutation<ContentPlannerItem>();
   const { mutate: mutateDelete, error: deleteError } = useAdminMutation<{ id: string; deleted: boolean }>();
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(() => params.get("new") === "1");
   const [saving, setSaving] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const items = useMemo(() => Array.isArray(tasks.data) ? tasks.data : [], [tasks.data]);
@@ -71,8 +72,7 @@ export function ContentWorkInbox() {
   const requestedItem = opportunity ? items.find(item => item.opportunityKey === opportunity) : null;
   const showPlannerSection = tasks.loading || Boolean(tasks.error) || items.length > 0 || Boolean(opportunity) || Boolean(attention) || Boolean(stageParam);
   const hasProposals = items.some(item => workStage(item) === "proposals");
-  const hasPendingReviews = (ownerWorkspace && (publicationReview.data?.revisions?.length ?? 0) > 0)
-    || items.some(item => workStage(item) === "review");
+  const hasPendingReviews = items.some(item => workStage(item) === "review");
   const stage: WorkStage = stageParam === "working" || stageParam === "review" || stageParam === "done" || stageParam === "archive" || stageParam === "proposals"
     ? stageParam
     : requestedItem
@@ -94,7 +94,7 @@ export function ContentWorkInbox() {
   useEffect(() => {
     if (tasks.loading || !Array.isArray(tasks.data)) return;
     const anchor = window.location.hash.slice(1);
-    if (anchor === "pending-revisions" || anchor.startsWith("work-item-")) {
+    if (anchor.startsWith("work-item-")) {
       document.getElementById(anchor)?.scrollIntoView();
     }
   }, [tasks.data, tasks.loading, listQuery]);
@@ -148,7 +148,7 @@ export function ContentWorkInbox() {
 
   return <div className="space-y-4">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div><h1 className="text-xl font-bold break-keep">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">대기 중인 수정안을 검토하고 일괄 정리합니다.</p></div>
+      <div><h1 className="text-xl font-bold break-keep">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">제안과 작업 진행 상태를 관리합니다.</p></div>
       <div className="flex flex-wrap gap-2">
         <AdminActionButton tone="dark" className="w-full sm:w-auto" onClick={() => setShowCreate(prev => !prev)}>{showCreate ? "추가 닫기" : "+ 새 작업"}</AdminActionButton>
       </div>
@@ -159,7 +159,7 @@ export function ContentWorkInbox() {
         submitLabel={creating ? "추가 중…" : "작업 추가"}
         busy={creating}
         error={createError}
-        initial={{ title: "", itemType: "blog", targetPage: "", rationale: "", dueDate: "", status: "approved" }}
+        initial={{ title: "", itemType: "blog", targetPage: params.get("target") ?? "", rationale: "", dueDate: "", status: params.get("new") === "1" ? "deferred" : "approved" }}
         showStatusSelect
         onCancel={() => setShowCreate(false)}
         onSubmit={createTask}
@@ -173,7 +173,6 @@ export function ContentWorkInbox() {
     )}
     {notice && <AdminNotice tone="info">{notice}</AdminNotice>}
     {(error || deleteError) && <AdminNotice tone="error">작업 처리 실패: {error ?? deleteError}</AdminNotice>}
-    {ownerWorkspace && !attention && <PublicationReviewQueue returnTo={`${listHref}#pending-revisions`} onRefresh={() => tasks.refetch()} />}
     {showPlannerSection && <>
       <div role="group" aria-label="콘텐츠 작업 상태" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {WORK_STAGES.map(entry => {
@@ -416,7 +415,11 @@ function WorkItem({
       )}
       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 sm:ml-auto">
         {result.postSlug
-          ? <a href={workspaceHref(`/admin/content/posts/${encodeURIComponent(result.postSlug)}`)} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">포스트 검토</a>
+          ? (() => {
+              const postCat = normalizeBlogCategory(item.category);
+              const postHref = target ?? (postCat ? getAdminPreviewUrl(result.postSlug, postCat) : workspaceHref(`/admin/content/posts?q=${encodeURIComponent(result.postSlug)}`));
+              return <a href={postHref} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">포스트 검토</a>;
+            })()
           : item.itemType === "blog" && <a href={workspaceHref(`/admin/content/posts?q=${encodeURIComponent(item.title)}`)} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">관련 포스트 찾기</a>}
         {target && <a href={target} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4 hover:text-slate-900 sm:min-h-8">대상 페이지 (새 창)</a>}
       </div>

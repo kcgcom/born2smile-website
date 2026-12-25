@@ -36,6 +36,11 @@ globalThis.fetch = async (input, init) => {
       return new Response(null, { status: 201 });
     }
     const slug = url.searchParams.get("slug")?.replace(/^eq\./, "");
+    if (request.method === "PATCH") {
+      const body = await request.json();
+      if (slug && posts.has(slug)) posts.set(slug, { ...posts.get(slug)!, ...body });
+      return new Response(null, { status: 204 });
+    }
     return respond(slug === "example-post" ? [{ slug, published: false }] : slug && posts.has(slug) ? [posts.get(slug)] : []);
   }
   assert.equal(table, "content_planner_items");
@@ -149,6 +154,7 @@ async function verify() {
   assert.equal(reviewed.status, "review");
   assert.equal(reviewed.brief.result.postSlug, slug);
   assert.equal(posts.get(slug)!.published, false, "Submitting for review must never publish");
+  assert.ok(typeof posts.get(slug)!.publication_review_requested_at === "string", "Submitting draft must register publication review");
   response = await human.PUT(request(`/api/admin/content-planner/${fresh.id}`, "PUT", { status: "in_progress", baseUpdatedAt: reviewed.updatedAt }, browserToken), newContext);
   const reopened = (await response.json()).data;
   assert.equal(reopened.sourceSnapshot.taskWorkflow.leaseExpiresAt, null);

@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { verifyAdminRequest, unauthorizedResponse } from "../../_lib/auth";
 import { taskCommandSchema } from "@/lib/content-tasks";
-import { loadTask, planTaskCommand, readTaskBody, saveTask, TASK_HEADERS, TaskError, taskFailure, taskView, validateTaskResult } from "@/lib/content-tasks-server";
+import { loadTask, planTaskCommand, readTaskBody, requestDraftPublicationReview, saveTask, TASK_HEADERS, TaskError, taskFailure, taskView, validateTaskResult } from "@/lib/content-tasks-server";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await verifyAdminRequest(request);
@@ -26,6 +26,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (plan.replayed) return Response.json({ data: taskView(row), replayed: true }, { headers: TASK_HEADERS });
     if (parsed.data.action === "submit") await validateTaskResult(row, parsed.data.result);
     const saved = await saveTask(row, plan.changes);
+    if (parsed.data.action === "submit" && parsed.data.result.kind === "draft") {
+      await requestDraftPublicationReview(parsed.data.result.postSlug);
+    }
     return Response.json({ data: taskView(saved), ...(plan.claimToken ? { claimToken: plan.claimToken } : {}) }, { headers: TASK_HEADERS });
   } catch (error) { return taskFailure(error); }
 }

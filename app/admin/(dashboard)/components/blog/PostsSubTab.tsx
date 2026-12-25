@@ -1,6 +1,6 @@
 "use client";
 
-import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
+import { useOwnerWorkspace } from "@/hooks/useWorkspaceHref";
 import { useSyncedSearchQuery } from "@/hooks/useSyncedSearchQuery";
 
 import { useMemo, useState } from "react";
@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
 import { BLOG_CATEGORY_SLUGS, BLOG_TAGS, type BlogCategoryFilter } from "@/lib/blog/types";
+import { getAdminPreviewUrl, getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { getTodayKST } from "@/lib/date";
 import { validPerformanceEnd } from "@/lib/post-performance";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
@@ -16,7 +17,6 @@ import { AdminLoadingSkeleton } from "../AdminLoadingSkeleton";
 import { AdminErrorState } from "../AdminErrorState";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { AdminBlogPost, BlogFeedbackData, SortKey, StatusFilter } from "./blog-helpers";
-import { BLOG_EDITOR_DRAFT_KEY } from "./blog-editor-draft";
 import { CategoryDistributionPanel } from "./CategoryDistributionPanel";
 import { PostListItem } from "./PostListItem";
 import { PostsFilterPanel, PostsHero, PostsSummaryCards } from "./PostsFilterPanel";
@@ -25,7 +25,6 @@ import { UNTAGGED_FILTER, getBlogStats, getDraftRankMap, getFilteredPosts } from
 const PostPerformancePanel = dynamic(() => import("./PostPerformancePanel").then(module => module.PostPerformancePanel), { loading: () => <p role="status">성과 패널을 준비하는 중…</p> });
 
 export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean }) {
-  const workspaceHref = useWorkspaceHref();
   const canPublish = useOwnerWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -129,18 +128,8 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
   };
 
   const handleEdit = (post: AdminBlogPost) => {
-    const query = new URLSearchParams(window.location.search);
-    if (searchQuery) query.set("q", searchQuery);
-    else query.delete("q");
-    query.delete("performance");
-    query.delete("performanceEnd");
-    const suffix = query.size ? `?list=${encodeURIComponent(query.toString())}` : "";
-    router.push(workspaceHref(`/admin/content/posts/${post.slug}${suffix}`));
-  };
-
-  const handleCreate = () => {
-    window.sessionStorage.removeItem(BLOG_EDITOR_DRAFT_KEY);
-    router.push(workspaceHref("/admin/content/posts/new"));
+    const isPublic = post.published && post.date <= today;
+    router.push(isPublic ? getBlogPostUrl(post.slug, post.category) : getAdminPreviewUrl(post.slug, post.category));
   };
 
   const handleDelete = async (slug: string) => {
@@ -184,10 +173,7 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {!publishedOnly && <PostsHero
-        blogStats={blogStats}
-        onCreatePost={canPublish ? handleCreate : undefined}
-      />}
+      {!publishedOnly && <PostsHero blogStats={blogStats} />}
 
       {blogWebhookAlert && webhookHealth && (
         <div

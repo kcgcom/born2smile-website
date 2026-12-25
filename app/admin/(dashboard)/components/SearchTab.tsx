@@ -71,15 +71,15 @@ export function SearchTab() {
   };
 
   const handleEditBlog = (slug: string) => {
-    router.push(`/admin/content/posts/${encodeURIComponent(slug)}`);
+    router.push(`/admin/content/posts?q=${encodeURIComponent(slug)}`);
   };
 
   const handleCreateRelatedPost = (category?: string | null) => {
     if (category && isBlogCategorySlug(category)) {
-      router.push(`/admin/content/posts/new?category=${encodeURIComponent(category)}`);
+      router.push(`/admin/content/tasks?new=1&target=${encodeURIComponent(`/treatments/${category}`)}`);
       return;
     }
-    router.push("/admin/content/posts/new");
+    router.push("/admin/content/tasks?new=1");
   };
 
   const selectedQueryPages = selectedQuery

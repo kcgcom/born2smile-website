@@ -88,7 +88,7 @@ bun run agent:task submit --session <직전-sessionFile> --file .tmp/result.json
 
 `progress.json`은 `{"message":"원문 검증 중입니다.","blockedReason":null}`, `release` 파일은 `{"message":"작업을 다른 담당자에게 넘깁니다."}`이다. `result.json`은 위 결과 표의 객체이며, `candidate.json`에는 수정안과 동일한 `title`, `subtitle`, `excerpt`, `category`, `tags`, `blocks`만 넣는다. `published`, 날짜, slug는 받지 않는다.
 
-신규 원고는 블로그 URL이 아닌 진료 페이지·FAQ를 대상으로 제안한 **blog 작업**에서만 생성한다. 기존 블로그 대상은 수정안 경로를 사용한다. `/draft` 요청에는 `baseUpdatedAt`, `claimToken`, `candidate`가 필요하다. 서버가 `task-{작업 UUID}` slug, KST 날짜, 비공개 상태를 지정하고 논문 출처 연결을 검증한다. 반환된 `postSlug`를 `kind:"draft"` 결과로 제출하면 작업함에서 편집·검토할 수 있다. slug는 작업별 고정값이다.
+신규 원고는 블로그 URL이 아닌 진료 페이지·FAQ를 대상으로 제안한 **blog 작업**에서만 생성한다. 기존 블로그 대상은 수정안 경로를 사용한다. `/draft` 요청에는 `baseUpdatedAt`, `claimToken`, `candidate`가 필요하다. 서버가 `task-{작업 UUID}` slug, KST 날짜, 비공개 상태를 지정하고 논문 출처 연결을 검증한다. 반환된 `postSlug`를 `kind:"draft"` 결과로 제출하면 서버가 해당 원고를 발행 검토 대기(`publication_review_requested_at`)로도 자동 등록해 작업함의 `수정·발행 검토`(`/admin/content/revisions`)와 작업 카드에서 함께 편집·검토할 수 있다. slug는 작업별 고정값이다.
 
 초안 저장과 검토 요청은 별개 요청이다. 저장 성공 후 제출이 실패하면 원고는 비공개로 남는다. 승인 취소와 저장이 동시에 발생해도 공개 발행은 하지 않으며, 제출 시 작업 버전을 다시 검사한다. 같은 원고 재요청은 기존 결과를 반환하지만, 원고 내용이 다르거나 관리자가 수정·발행한 경우 409를 반환한다. 원고 수정은 관리자 편집 또는 수정안 검토 절차를 사용한다. 자동 발행·예약·캐시 갱신·IndexNow 전송을 실행하지 않는다.
 
@@ -157,7 +157,7 @@ bun run verify:agent-context
 3. `bun run agent:revision --file .tmp/proposal.json --check`로 입력만 검증한다. `--check`를 빼면 `AGENT_CONTENT_SECRET`으로 수정안만 저장한다. 원본 글과 공개 캐시는 바꾸지 않는다. 같은 `(slug, baseRevision)`에 새 수정안을 올리면 기존 `draft`는 자동으로 `superseded`로 전환된다. 결과의 `reviewUrl`을 사용자에게 제공한다. 기본 서버는 localhost이며 다른 서버에는 `--base-url`을 지정한다.
 4. 관리자는 `/admin/content/revisions/{id}`에서 수정 전후를 읽고 동의 체크 후 반영하거나, 필요 없는 수정안은 **수정안 폐기**(`discarded`)로 검토 대기 목록에서 제외한다. 원본 편집 화면의 접힌 **에이전트 수정안**에서도 최근 50건을 찾을 수 있다. 반영 전의 수정 후 화면은 관리자 내부 미리보기이며 공개 페이지가 아니다.
 5. 생성과 적용 모두 DB에서 원본 버전을 검사한다. 모든 `blog_posts` UPDATE가 UUID를 회전시킨다. 적용 함수는 수정안과 원본 행을 잠그고 원본 변경과 적용 기록을 같은 트랜잭션으로 처리하며, 같은 글의 나머지 `draft`를 `superseded`로 전환한다. 충돌에는 409를 반환하며 자동 재시도·원본 덮어쓰기는 하지 않는다. 이미 적용·폐기·대체된 수정안도 재적용하지 않는다.
-6. 개별 수정안의 직접 적용(`apply`)과 수동 폐기(`discard`)는 로그인한 관리자만 가능하다. 단, `POST /api/admin/content-revisions/batch`의 `action:"auto"` (`bun run agent:revision --auto-clean [--dry-run] [--base-url ...]`)는 서버가 diff를 검사해 **충돌(`conflict`) 수정안 폐기**, **비공개 초안(`published: false`) 수정안 반영**, **본문·주요 메타데이터 변경 없는 저위험(`relatedLinks`·`tags`) 수정안 반영**만 자동 실행하고, 본문·주요 메타데이터 변경 건은 `review_required`로 건너뛴다. 관리자 작업함(`/admin/content/tasks?stage=review#pending-revisions`)에서도 위험도 배지와 선택 일괄 반영·폐기를 제공한다. 적용 후 캐시 갱신 실패는 성공 응답의 `cacheRefreshPending`으로 알리며 운영자가 재확인한다.
+6. 개별 수정안의 직접 적용(`apply`)과 수동 폐기(`discard`)는 로그인한 관리자만 가능하다. 단, `POST /api/admin/content-revisions/batch`의 `action:"auto"` (`bun run agent:revision --auto-clean [--dry-run] [--base-url ...]`)는 서버가 diff를 검사해 **충돌(`conflict`) 수정안 폐기**, **비공개 초안(`published: false`) 수정안 반영**, **본문·주요 메타데이터 변경 없는 저위험(`relatedLinks`·`tags`) 수정안 반영**만 자동 실행하고, 본문·주요 메타데이터 변경 건은 `review_required`로 건너뛴다. 관리자 수정안 검토 화면(`/admin/content/revisions`)에서도 위험도 배지와 선택 일괄 반영·폐기를 제공한다. 적용 후 캐시 갱신 실패는 성공 응답의 `cacheRefreshPending`으로 알리며 운영자가 재확인한다.
 
 `bun run verify:content-revisions`는 스키마·권한 거부·CLI 입력·마이그레이션 잠금 구조를 검사한다. `bun run verify:content-revisions-db`는 외부 DB 연결 없이 임시 PGlite의 PostgreSQL 엔진에서 026과 후속 생명주기 마이그레이션(`20261222223000`)을 실행하고 원본 보존·버전 회전·충돌·자동 대체·수동 폐기·중복 적용·적용 기록 실패 시 전체 롤백·권한을 검사한다. 이 엔진은 단일 세션이므로 여러 실제 세션의 잠금 경합 검증과 운영 마이그레이션 적용은 별도다. 기존 브라우저 PUT 경로에는 낙관적 충돌 검사를 추가하지 않았으므로 이 보장은 수정안 경로에 한정된다.
 

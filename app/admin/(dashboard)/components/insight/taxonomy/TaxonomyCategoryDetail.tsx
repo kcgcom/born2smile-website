@@ -403,10 +403,10 @@ function TrendView({
         <div className="flex gap-2">
           <AdminActionButton
             tone="primary"
-            onClick={() => router.push(`/admin/content/posts/new?category=${slug}`)}
+            onClick={() => router.push(`/admin/content/tasks?new=1&target=${encodeURIComponent(`/treatments/${slug}`)}`)}
             className="min-h-8 px-3 py-1 text-xs"
           >
-            포스트 작성
+            작업함에 제안
           </AdminActionButton>
         </div>
       )}

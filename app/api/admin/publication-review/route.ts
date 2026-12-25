@@ -13,9 +13,11 @@ export async function GET(request: Request) {
   if (!auth.ok) return unauthorizedResponse(auth);
   const db = getSupabaseAdmin();
   const [drafts, revisions] = await Promise.all([
-    db.from("blog_posts").select("slug,title,publication_review_requested_at")
-      .eq("published", false).not("publication_review_requested_at", "is", null)
-      .order("publication_review_requested_at", { ascending: false }),
+    db.from("blog_posts").select("slug,title,category,publication_review_requested_at")
+      .eq("published", false)
+      .order("publication_review_requested_at", { ascending: false, nullsFirst: false })
+      .order("date", { ascending: false })
+      .order("slug", { ascending: true }),
     db.from("blog_content_revisions").select("id,slug,base_revision,original,candidate,reason,created_at")
       .eq("status", "draft").order("created_at", { ascending: false }),
   ]);

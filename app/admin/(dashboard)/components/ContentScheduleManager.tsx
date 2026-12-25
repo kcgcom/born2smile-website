@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, ExternalLink, Loader2, Save, Sparkles } from "lucide-react";
-import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
+import { useOwnerWorkspace } from "@/hooks/useWorkspaceHref";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
@@ -71,9 +71,7 @@ function PolicySkeleton() {
 }
 
 function SchedulePostCard({ post, isPublic }: { post: SchedulePostItem; isPublic: boolean }) {
-  const workspaceHref = useWorkspaceHref();
   const category = normalizeBlogCategory(post.category ?? "");
-  const editorHref = workspaceHref(`/admin/content/posts/${encodeURIComponent(post.slug)}?from=schedule`);
 
   return (
     <article
@@ -106,23 +104,17 @@ function SchedulePostCard({ post, isPublic }: { post: SchedulePostItem; isPublic
         </div>
 
         <div className="flex flex-wrap items-center gap-2 md:shrink-0">
-          <AdminActionLink
-            tone="dark"
-            href={editorHref}
-            className="border-blue-200! bg-blue-50! text-[var(--color-primary-dark)]! hover:bg-blue-100!"
-          >
-            {isPublic ? "내용 확인·수정" : "검토·예약일 변경"}
-          </AdminActionLink>
           {category && (
             <AdminActionLink
               tone="dark"
               href={isPublic ? getBlogPostUrl(post.slug, category) : getAdminPreviewUrl(post.slug, category)}
               target="_blank"
               rel="noopener noreferrer"
+              className="border-blue-200! bg-blue-50! text-[var(--color-primary-dark)]! hover:bg-blue-100!"
             >
-              {isPublic ? "공개 페이지" : "미리보기"}
+              {isPublic ? "공개 페이지에서 편집" : "미리보기·발행"}
               <span className="sr-only"> (새 창)</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </AdminActionLink>
           )}
         </div>

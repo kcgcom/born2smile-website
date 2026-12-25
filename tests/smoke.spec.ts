@@ -99,7 +99,6 @@ test.describe('Smoke Tests', () => {
       '/admin/content/posts',
       '/admin/content/trends',
       '/admin/content/schedule',
-      '/admin/content/posts/new',
     ]) {
       await page.goto(path);
       const redirected = new URL(page.url());

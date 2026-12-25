@@ -66,7 +66,7 @@ function UsageLinks({ usages }: { usages: ImageItem["usage"] }) {
       const category = encodeURIComponent(usage.category);
       const slug = encodeURIComponent(usage.slug);
       const href = usage.visible ? `/blog/${category}/${slug}`
-        : usage.hidden ? `/admin/content/posts/${slug}` : `/admin/preview/${category}/${slug}`;
+        : `/admin/preview/${category}/${slug}`;
       const action = usage.visible ? "공개 글 보기" : usage.hidden ? "편집하기" : "미리보기";
       return <li key={usage.slug}>
         <Link href={href} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-col justify-center rounded-lg px-2 py-2 text-sm text-blue-800 underline focus-visible:outline-2 focus-visible:outline-blue-700">

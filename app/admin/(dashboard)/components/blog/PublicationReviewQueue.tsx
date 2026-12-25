@@ -6,6 +6,7 @@ import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { RevisionRiskAssessment, RevisionRiskTier } from "@/lib/content-revisions";
+import { getAdminPreviewUrl, normalizeBlogCategory } from "@/lib/blog/category-slugs";
 import { AdminErrorState } from "../AdminErrorState";
 import { revisionHref } from "../planner/work-inbox";
 import { useAdminApi, useAdminMutation } from "../useAdminApi";
@@ -21,7 +22,7 @@ export interface ReviewQueueRevision {
 }
 
 export interface ReviewQueue {
-  drafts: { slug: string; title: string }[];
+  drafts: { slug: string; title: string; category?: string | null; publication_review_requested_at?: string | null }[];
   revisions: ReviewQueueRevision[];
 }
 
@@ -37,7 +38,7 @@ const RISK_BADGE_CLASSES: Record<RevisionRiskTier, string> = {
   review_required: "border-slate-200 bg-slate-100 text-slate-700",
 };
 
-export function PublicationReviewQueue({ showDrafts = false, returnTo, onRefresh }: { showDrafts?: boolean; returnTo?: string; onRefresh?: () => void }) {
+export function PublicationReviewQueue({ showDrafts = false, standalone = false, returnTo, onRefresh }: { showDrafts?: boolean; standalone?: boolean; returnTo?: string; onRefresh?: () => void }) {
   const workspaceHref = useWorkspaceHref();
   const canApply = useOwnerWorkspace();
   const { data, error, loading, refetch } = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT);
@@ -88,9 +89,16 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo, onRefresh
   return (
     <AdminSurface tone="white" className="rounded-2xl p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {showDrafts
-          ? <h1 className="text-xl font-bold">검토 대기 원고</h1>
-          : <h2 id="pending-revisions" className="text-lg font-bold">검토 대기 수정안</h2>}
+        {showDrafts ? (
+          <h1 className="text-xl font-bold">검토 대기 원고</h1>
+        ) : standalone ? (
+          <div>
+            <h1 className="text-xl font-bold break-keep">수정·발행 검토</h1>
+            <p className="mt-1 text-sm text-slate-600">대기 중인 수정안과 미발행 초안을 한곳에서 검토하고 반영합니다.</p>
+          </div>
+        ) : (
+          <h2 id="pending-revisions" className="text-lg font-bold">검토 대기 수정안</h2>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {canApply && (autoSafeIds.length > 0 || conflictIds.length > 0) && (
             <AdminActionButton tone="primary" disabled={batching} onClick={() => executeBatch("auto")}>
@@ -105,16 +113,38 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo, onRefresh
       {loading && <p role="status" className="mt-3 text-sm">검토 대기 목록을 불러오는 중…</p>}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
       {data && !error && (
-        <div className={showDrafts || data.drafts.length > 0 ? "mt-4 grid gap-6 sm:grid-cols-2" : "mt-4"}>
-          {(showDrafts || data.drafts.length > 0) && <section>
-            <h2 className="text-base font-bold">발행 요청</h2>
-            {data.drafts.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 원고가 없습니다.</p>}
-            <ul className="mt-2 space-y-2">
-              {data.drafts.map((draft) => <li key={draft.slug}><AdminActionLink tone="dark" href={workspaceHref(`/admin/content/posts/${draft.slug}`)}>{draft.title}</AdminActionLink></li>)}
+        <div className={showDrafts || standalone || data.drafts.length > 0 ? "mt-4 grid gap-6 sm:grid-cols-2" : "mt-4"}>
+          {(showDrafts || standalone || data.drafts.length > 0) && <section className="space-y-3">
+            <h2 className="text-base font-bold">초안·발행 요청</h2>
+            {data.drafts.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 초안이 없습니다.</p>}
+            <ul className="space-y-2">
+              {data.drafts.map((draft) => {
+                const requested = Boolean(draft.publication_review_requested_at);
+                const category = normalizeBlogCategory(draft.category ?? "");
+                const reviewHref = category
+                  ? getAdminPreviewUrl(draft.slug, category)
+                  : workspaceHref(`/admin/content/posts?q=${encodeURIComponent(draft.slug)}`);
+                return (
+                  <li key={draft.slug} className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-2.5">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${requested ? "border-sky-200 bg-sky-50 text-sky-800" : "border-slate-200 bg-slate-100 text-slate-700"}`}>
+                          {requested ? "발행 요청" : "초안"}
+                        </span>
+                        <span className="truncate text-xs font-medium text-slate-500">{draft.slug}</span>
+                      </div>
+                      <p className="text-sm font-medium text-slate-800">{draft.title}</p>
+                    </div>
+                    <AdminActionLink tone="dark" href={reviewHref}>
+                      검토
+                    </AdminActionLink>
+                  </li>
+                );
+              })}
             </ul>
           </section>}
           <section className="space-y-3">
-            {(showDrafts || data.drafts.length > 0) && <h2 className="text-base font-bold">공개·예약 글 수정안</h2>}
+            {(showDrafts || standalone || data.drafts.length > 0) && <h2 className="text-base font-bold">공개·예약 글 수정안</h2>}
             {revisions.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 수정안이 없습니다.</p>}
             {revisions.length > 0 && canApply && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">

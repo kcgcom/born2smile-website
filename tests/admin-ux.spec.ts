@@ -789,7 +789,7 @@ test("초안 성과 패널은 외부 성과 조회 없이 공개 전 상태를 �
   const panel = page.getByRole("dialog", { name: `${post.title} 성과`, exact: true });
   await expect(panel.getByText(/공개 발행 후 성과를 확인/)).toBeVisible();
   expect(requests).toBe(0);
-  await expect(panel.getByRole("link", { name: "미리보기 열기" })).toHaveAttribute("href", `/admin/preview/${post.category}/${post.slug}`);
+  await expect(panel.getByRole("link", { name: "미리보기에서 검토·발행" })).toHaveAttribute("href", `/admin/preview/${post.category}/${post.slug}`);
   await panel.getByRole("button", { name: "닫기", exact: true }).click();
   await expect(page).not.toHaveURL(/performance=/);
 });
@@ -1007,7 +1007,7 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   ] } }));
   await page.route(/\/api\/admin\/(naver-datalab|naver-searchad|keyword-taxonomy)\//, route =>
     route.fulfill({ status: 503, json: { message: "메뉴 검증용 조회 차단" } }));
-  await page.goto("/admin/content/posts/new");
+  await page.goto("/admin/content/posts");
   const menu = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
   const contentBtn = menu.getByRole("button", { name: "콘텐츠", exact: true });
   const analyticsBtn = menu.getByRole("button", { name: "분석", exact: true });
@@ -1019,10 +1019,10 @@ test("원장은 작업함에서 콘텐츠 기획 도구에 접근할 수 있다"
   await contentBtn.click();
   const contentList = menu.getByRole("list", { name: "콘텐츠", exact: true });
   await expect(contentList.getByRole("link")).toHaveText(["트렌드", "작업함", "포스트"]);
-  await expect(contentList.getByRole("link", { name: "포스트", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(contentList.getByRole("link", { name: "포스트", exact: true })).toHaveAttribute("aria-current", "page");
   await contentList.getByRole("link", { name: "작업함", exact: true }).click();
   await expect(page).toHaveURL("/admin/content/tasks");
-  await expect(page.getByRole("navigation", { name: "작업함 세부 화면" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "작업함 세부 화면" })).toBeVisible();
 
   await page.getByRole("button", { name: /^검토 필요/ }).click();
   await page.getByRole("searchbox", { name: "작업 검색" }).fill("임플란트");
@@ -1329,7 +1329,7 @@ test("시스템 상태에서 웹훅 실패 경고 확인과 대상별 수동 캐
 
 
 
-test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 확인한다", async ({ page }) => {
+test("원장은 수정안 검토 화면에서 공개·예약 글 수정안과 발행 요청 초안을 확인한다", async ({ page }) => {
   await setup(page);
   await page.route("**/api/admin/content-planner", route => route.fulfill({
     json: {
@@ -1341,7 +1341,10 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   await page.route("**/api/admin/publication-review", route => route.fulfill({
     json: {
       data: {
-        drafts: [{ slug: "pending-post", title: "발행 검토를 요청한 초안" }],
+        drafts: [
+          { slug: "pending-post", title: "발행 검토를 요청한 초안", publication_review_requested_at: "2026-11-12T00:00:00Z" },
+          { slug: "general-draft", title: "일반 임시저장 초안", publication_review_requested_at: null },
+        ],
         revisions: [{ id: "revision-id", slug: "published-post", reason: "본문 보완" }],
       },
     },
@@ -1355,21 +1358,21 @@ test("원장은 작업함 검토 필요에서 공개·예약 글 수정안을 �
   }));
 
   await page.goto("/admin/content/posts");
-  await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "수정·발행 검토" })).toHaveCount(0);
   await page.goto("/admin/content/tasks");
-  await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "발행 요청", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "발행 검토를 요청한 초안" })).toBeVisible();
-  await page.getByRole("button", { name: /^검토 필요/ }).click();
-  await page.getByRole("searchbox", { name: "작업 검색" }).fill("보완");
-  await page.getByRole("combobox", { name: "작업 유형" }).selectOption("blog");
+  await expect(page.getByRole("heading", { name: "콘텐츠 작업함", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "검토 대기 수정안" })).toHaveCount(0);
+  await page.getByRole("navigation", { name: "작업함 세부 화면" }).getByRole("link", { name: "수정·발행 검토" }).click();
+  await expect(page).toHaveURL("/admin/content/revisions");
+  await expect(page.getByRole("heading", { name: "수정·발행 검토" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "초안·발행 요청", exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "발행 검토를 요청한 초안" }).getByText("발행 요청", { exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "일반 임시저장 초안" }).getByText("초안", { exact: true })).toBeVisible();
   await page.getByRole("listitem").filter({ hasText: "published-post" }).getByRole("link", { name: "검토", exact: true }).click();
   await expect(page.getByRole("heading", { name: "콘텐츠 수정안 검토" })).toBeVisible();
-  await page.getByRole("link", { name: "작업 목록으로 돌아가기" }).click();
-  await expect(page).toHaveURL(/#pending-revisions$/);
-  await expect(page.getByRole("button", { name: /^검토 필요/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("searchbox", { name: "작업 검색" })).toHaveValue("보완");
-  await expect(page.getByRole("combobox", { name: "작업 유형" })).toHaveValue("blog");
+  await page.getByRole("link", { name: "수정·발행 검토 목록" }).click();
+  await expect(page).toHaveURL("/admin/content/revisions");
+  await expect(page.getByRole("heading", { name: "수정·발행 검토" })).toBeVisible();
 });
 
 test("모바일에서 수정안 검토 시 변경점 비교를 기본으로 표시하고 무변경 블록을 접어둔다", async ({ page }) => {
@@ -2139,7 +2142,7 @@ for (const width of [1280, 1440, 2560]) {
       expect(sidebar!.x).toBeGreaterThan(600);
     }
     expect(heading!.y).toBeLessThan(600);
-    await expect(page.getByRole("button", { name: "새 글 작성", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "새 글 작성", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "캐시 갱신", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "블로그 캐시 갱신", exact: true })).toHaveCount(0);
     const switcher = await page.getByRole("navigation", { name: "업무 화면 전환", exact: true }).boundingBox();
@@ -2153,7 +2156,9 @@ for (const width of [1280, 1440, 2560]) {
     await page.keyboard.press("Tab");
     await expect(postTools.getByRole("link", { name: "발행 일정", exact: true })).toBeFocused();
     await page.goto("/admin/content/tasks");
-    await expect(page.getByRole("navigation", { name: "작업함 세부 화면" })).toHaveCount(0);
+    const taskTools = page.getByRole("navigation", { name: "작업함 세부 화면", exact: true });
+    await expect(taskTools).toBeVisible();
+    await expect(taskTools).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
     await page.goto("/admin/operations/search");
     const toolbar = page.getByRole("region", { name: "리포트 조회 도구", exact: true });
     const source = await toolbar.getByRole("link", { name: "Google Search Console" }).boundingBox();
@@ -2176,6 +2181,7 @@ test("1024px 사이드바 환경에서 주요 관리자 화면이 가로 넘침 
     "/admin/content/posts",
     "/admin/content/schedule",
     "/admin/content/tasks",
+    "/admin/content/revisions",
     "/admin/system/overview",
   ]) {
     await page.goto(path);

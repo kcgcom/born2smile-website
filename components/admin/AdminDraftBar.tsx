@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Pencil, Calendar, Check, FileEdit } from "lucide-react";
+import { Calendar, Check, FileEdit } from "lucide-react";
 import { useAdminAuthState } from "./AdminAuthProvider";
-import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminActionButton, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { usePublishPopup } from "@/hooks/usePublishPopup";
 import { PublishPopup } from "./PublishPopup";
 
@@ -76,15 +76,7 @@ export function AdminDraftBar({ slug }: AdminDraftBarProps) {
             </AdminPill>
           </div>
 
-          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:items-center">
-            <AdminActionLink
-              href={`/admin/content/posts/${slug}`}
-              tone="ghost"
-              className="min-h-11"
-            >
-              <Pencil size={14} aria-hidden="true" />
-              수정
-            </AdminActionLink>
+          <div className="flex shrink-0 items-center gap-2">
             <AdminActionButton
               onClick={() => popup.open(slug)}
               tone="primary"

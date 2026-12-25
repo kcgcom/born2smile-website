@@ -31,25 +31,15 @@ async function openSchedule(page: Page, options: { listError?: boolean; policyEr
 }
 
 for (const width of [1280, 390]) {
-  test(`${width}px 일정에서 예약일을 바꾸고 돌아오면 최신 날짜를 표시한다`, async ({ page }) => {
+  test(`${width}px 일정에서 예약 글 미리보기·발행과 공개 글 편집 링크를 제공한다`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    const { writes } = await openSchedule(page);
+    await openSchedule(page);
     const card = page.getByRole("article", { name: POST.title, exact: true });
-    await expect(card.getByRole("link", { name: "미리보기 (새 창)", exact: true })).toHaveAttribute("href", `/admin/preview/${POST.category}/${POST.slug}`);
-    await expect(card.getByRole("link", { name: "공개 페이지 (새 창)", exact: true })).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "미리보기·발행 (새 창)", exact: true })).toHaveAttribute("href", `/admin/preview/${POST.category}/${POST.slug}`);
+    await expect(card.getByRole("link", { name: "공개 페이지에서 편집 (새 창)", exact: true })).toHaveCount(0);
     const today = page.getByRole("article", { name: "오늘 공개된 글", exact: true });
-    await expect(today.getByRole("link", { name: "공개 페이지 (새 창)", exact: true })).toHaveAttribute("href", "/blog/prosthetics/today-post");
+    await expect(today.getByRole("link", { name: "공개 페이지에서 편집 (새 창)", exact: true })).toHaveAttribute("href", "/blog/prosthetics/today-post");
     await expect(page.getByRole("article", { name: "미발행 초안", exact: true })).toHaveCount(0);
-    await card.getByRole("link", { name: "검토·예약일 변경", exact: true }).click();
-    await expect(page).toHaveURL(`/admin/content/posts/${POST.slug}?from=schedule`);
-    await page.getByLabel(/^발행일/).fill("2099-12-22");
-    await page.getByRole("button", { name: "변경사항 저장", exact: true }).click();
-    await expect(page.getByText("발행된 글을 수정했습니다.", { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "발행 일정으로 돌아가기", exact: true }).click();
-    await expect(card).toContainText("2099-12-22");
-    await expect(card).not.toContainText("2099-12-20");
-    expect(writes).toHaveLength(1);
-    expect(writes[0]).toMatchObject({ date: "2099-12-22", published: true });
   });
 }
 
