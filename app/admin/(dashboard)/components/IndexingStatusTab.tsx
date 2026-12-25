@@ -61,7 +61,7 @@ function formatRunStatus(status: string): string {
 function getStatusGroup(item: IndexStatusItem): StatusGroup {
   const status = effectiveStatus(item);
   if (status === "failed") return "failed";
-  if (item.canonicalMismatch) return "attention";
+  if (item.canonicalMismatch || (item.richResultsErrorCount ?? 0) > 0) return "attention";
   if (status === "indexed" || status === "unchecked") return status;
   return "attention";
 }
@@ -113,42 +113,65 @@ function SearchConsoleInspectionButton({ url, savedLink }: { url: string; savedL
 function IndexRows({ items, showReason = false, showLastCrawl = false }: { items: IndexStatusItem[]; showReason?: boolean; showLastCrawl?: boolean }) {
   return (
     <ul className="mt-2 divide-y divide-slate-200 rounded-xl border border-slate-200" aria-label="색인 URL 요약">
-      {items.map((item) => (
-        <li key={item.url} className={`grid gap-1 px-3 py-2 md:gap-x-4 ${effectiveStatus(item) === "unknown" ? "grid-cols-[minmax(0,1fr)_auto] gap-x-2" : "md:grid-cols-[minmax(0,1fr)_auto]"}`}>
-          <div className="min-w-0 text-sm">
-            <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center break-all py-1.5 font-semibold text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:inline sm:min-h-0 sm:py-0">
-              {item.path}<span className="sr-only"> (새 창)</span>
-            </a>
-            {item.canonicalMismatch && (
-              <p className="mt-0.5 break-all text-xs text-red-800">
-                Google 대표 URL 불일치{item.googleCanonical && ` · ${item.googleCanonical}`}
+      {items.map((item) => {
+        const richResultsIssues = item.richResultsIssues ?? [];
+        const richResultsErrorCount = item.richResultsErrorCount ?? 0;
+        const showInspectButton = effectiveStatus(item) === "unknown" || richResultsErrorCount > 0;
+        return (
+          <li key={item.url} className={`grid gap-1 px-3 py-2 md:gap-x-4 ${showInspectButton ? "grid-cols-[minmax(0,1fr)_auto] gap-x-2" : "md:grid-cols-[minmax(0,1fr)_auto]"}`}>
+            <div className="min-w-0 text-sm">
+              <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center break-all py-1.5 font-semibold text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:inline sm:min-h-0 sm:py-0">
+                {item.path}<span className="sr-only"> (새 창)</span>
+              </a>
+              {item.canonicalMismatch && (
+                <p className="mt-0.5 break-all text-xs text-red-800">
+                  Google 대표 URL 불일치{item.googleCanonical && ` · ${item.googleCanonical}`}
+                </p>
+              )}
+              {richResultsIssues.length > 0 && (
+                <ul className="mt-1 space-y-0.5" aria-label="구조화 데이터 문제">
+                  {richResultsIssues.map((issue) => (
+                    <li key={`${issue.type}-${issue.severity}-${issue.message}`} className="flex flex-wrap items-baseline gap-1.5 text-xs">
+                      <span
+                        className={`inline-flex shrink-0 items-center rounded px-1.5 py-0.5 text-[11px] font-semibold ${
+                          issue.severity === "ERROR"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-amber-100 text-amber-900"
+                        }`}
+                      >
+                        {issue.severity === "ERROR" ? "구조화 오류" : "구조화 경고"} · {issue.type}
+                      </span>
+                      <span className="break-words text-slate-700">{issue.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {showReason && (item.error || item.coverageState) && (
+                <div className="mt-0.5 text-xs text-slate-700"><IndexReason item={item} /></div>
+              )}
+            </div>
+            <div className={`text-xs text-slate-600 ${showInspectButton ? "col-start-1 row-start-2" : ""}`}>
+              {showLastCrawl && <p>마지막 크롤링 {formatDateTimeKST(item.lastCrawlTime)}</p>}
+              <p>
+                검사 시각{" "}
+                {item.inspectedAt ? <time dateTime={item.inspectedAt}>{formatDateTimeKST(item.inspectedAt)}</time> : "—"}
               </p>
-            )}
-            {showReason && (item.error || item.coverageState) && (
-              <div className="mt-0.5 text-xs text-slate-700"><IndexReason item={item} /></div>
-            )}
-          </div>
-          <div className={`text-xs text-slate-600 ${effectiveStatus(item) === "unknown" ? "col-start-1 row-start-2" : ""}`}>
-            {showLastCrawl && <p>마지막 크롤링 {formatDateTimeKST(item.lastCrawlTime)}</p>}
-            <p>
-              검사 시각{" "}
-              {item.inspectedAt ? <time dateTime={item.inspectedAt}>{formatDateTimeKST(item.inspectedAt)}</time> : "—"}
-            </p>
-          </div>
-          {effectiveStatus(item) === "unknown" && <SearchConsoleInspectionButton url={item.url} savedLink={item.inspectionResultLink} />}
-        </li>
-      ))}
+            </div>
+            {showInspectButton && <SearchConsoleInspectionButton url={item.url} savedLink={item.inspectionResultLink} />}
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 function AttentionList({ items }: { items: IndexStatusItem[] }) {
-  const causes = items.filter((item) => item.canonicalMismatch || effectiveStatus(item) === "excluded");
-  const notDiscovered = items.filter((item) => !item.canonicalMismatch && effectiveStatus(item) === "unknown");
+  const causes = items.filter((item) => item.canonicalMismatch || (item.richResultsErrorCount ?? 0) > 0 || effectiveStatus(item) === "excluded");
+  const notDiscovered = items.filter((item) => !item.canonicalMismatch && (item.richResultsErrorCount ?? 0) === 0 && effectiveStatus(item) === "unknown");
   const watchGroups = (["discovered", "crawled-not-indexed"] as const)
     .map((status) => ({
       status,
-      items: items.filter((item) => !item.canonicalMismatch && effectiveStatus(item) === status),
+      items: items.filter((item) => !item.canonicalMismatch && (item.richResultsErrorCount ?? 0) === 0 && effectiveStatus(item) === status),
     }))
     .filter((group) => group.items.length > 0);
   const watchCount = watchGroups.reduce((count, group) => count + group.items.length, 0);
@@ -184,6 +207,7 @@ function AttentionList({ items }: { items: IndexStatusItem[] }) {
 
 export function IndexingStatusTab() {
   const [filter, setFilter] = useState<StatusGroup | null>(null);
+  const [richResultsOnly, setRichResultsOnly] = useState(false);
   const { data, loading, error, refetch } = useAdminApi<IndexingMonitorData>("/api/admin/indexing-status");
 
   const groupedItems = useMemo(() => {
@@ -194,10 +218,11 @@ export function IndexingStatusTab() {
       failed: [],
     };
     for (const item of data?.items ?? []) {
+      if (richResultsOnly && (item.richResultsIssues?.length ?? 0) === 0) continue;
       groups[getStatusGroup(item)].push(item);
     }
     return groups;
-  }, [data?.items]);
+  }, [data?.items, richResultsOnly]);
 
   const visibleGroups = GROUPS.filter(({ id }) => filter === null || filter === id)
     .map((group) => ({
@@ -221,6 +246,30 @@ export function IndexingStatusTab() {
               <div className="min-w-0">
                 <h1 className="text-xl font-bold break-keep text-[var(--foreground)]">색인 현황</h1>
                 <p className="mt-1 text-sm text-slate-600">관리 대상 URL <span className="tabular-nums">{data.items.length.toLocaleString("ko-KR")}</span>개</p>
+                {(data.summary.richResultsErrors > 0 || data.summary.richResultsWarnings > 0) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={richResultsOnly}
+                      onClick={() => setRichResultsOnly((current) => !current)}
+                      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${
+                        richResultsOnly
+                          ? "border-slate-700 bg-slate-800 text-white"
+                          : data.summary.richResultsErrors > 0
+                            ? "border-red-200 bg-red-50 text-red-900 hover:border-red-400"
+                            : "border-amber-200 bg-amber-50 text-amber-900 hover:border-amber-400"
+                      }`}
+                    >
+                      <span>구조화 데이터</span>
+                      {data.summary.richResultsErrors > 0 && (
+                        <span className="tabular-nums">오류 {data.summary.richResultsErrors}건</span>
+                      )}
+                      {data.summary.richResultsWarnings > 0 && (
+                        <span className="tabular-nums">경고 {data.summary.richResultsWarnings}건</span>
+                      )}
+                    </button>
+                  </div>
+                )}
                 {data.lastRun && (
                   <div className="mt-1.5 text-xs text-[var(--muted-light)]">
                     <p>
@@ -290,8 +339,15 @@ export function IndexingStatusTab() {
             <div id="indexing-results">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p role="status" className="text-sm tabular-nums text-slate-600">{visibleCount}개 표시</p>
-                {filter && (
-                  <button type="button" onClick={() => setFilter(null)} className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9">
+                {(filter || richResultsOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilter(null);
+                      setRichResultsOnly(false);
+                    }}
+                    className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-9"
+                  >
                     필터 해제
                   </button>
                 )}
@@ -319,8 +375,17 @@ export function IndexingStatusTab() {
               </div>
               {visibleCount === 0 && <div className="py-8 text-center text-sm text-slate-700">
                 <p>조건에 맞는 URL이 없습니다.</p>
-                {filter && (
-                  <button type="button" onClick={() => setFilter(null)} className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">전체 URL 보기</button>
+                {(filter || richResultsOnly) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFilter(null);
+                      setRichResultsOnly(false);
+                    }}
+                    className="mt-3 min-h-11 rounded-lg border border-slate-300 px-3 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                  >
+                    전체 URL 보기
+                  </button>
                 )}
               </div>}
             </div>

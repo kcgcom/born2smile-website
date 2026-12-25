@@ -32,6 +32,15 @@ export async function GET(request: Request) {
         },
       });
     }
+    if (data.confirmedRichResultsErrors > 0) {
+      Sentry.captureMessage("Search Console 구조화 데이터(Rich Results) 오류가 새로 감지되었습니다.", {
+        level: "warning",
+        tags: { job: "indexing-monitor", reason: "rich-results-errors" },
+        extra: {
+          confirmedRichResultsErrors: data.confirmedRichResultsErrors,
+        },
+      });
+    }
     return Response.json({ data });
   } catch (error) {
     Sentry.captureException(error, {

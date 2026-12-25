@@ -24,6 +24,20 @@ export type IndexMonitorStatus =
   | "excluded"
   | "failed";
 
+export type RichResultsSeverity = "ERROR" | "WARNING";
+
+export interface RichResultsIssue {
+  type: string;
+  severity: RichResultsSeverity;
+  message: string;
+}
+
+export interface RichResultsObservation {
+  verdict: string | null;
+  errorCount: number;
+  issues: RichResultsIssue[];
+}
+
 export interface IndexStatusItem {
   url: string;
   path: string;
@@ -38,6 +52,9 @@ export interface IndexStatusItem {
   userCanonical: string | null;
   googleCanonical: string | null;
   canonicalMismatch: boolean;
+  richResultsVerdict?: string | null;
+  richResultsErrorCount?: number;
+  richResultsIssues?: RichResultsIssue[];
   inspectedAt: string | null;
   lastChangedAt: string | null;
   error: string | null;
@@ -57,6 +74,9 @@ interface IndexStatusRow {
   user_canonical: string | null;
   google_canonical: string | null;
   canonical_mismatch: boolean;
+  rich_results_verdict?: string | null;
+  rich_results_error_count?: number | null;
+  rich_results_issues?: RichResultsIssue[] | null;
   confirmed_signature: string | null;
   confirmed_status: IndexMonitorStatus | null;
   pending_count: number;
@@ -93,6 +113,8 @@ export interface IndexingMonitorData {
   summary: Record<IndexMonitorStatus, number> & {
     total: number;
     needsAttention: number;
+    richResultsErrors: number;
+    richResultsWarnings: number;
   };
   items: IndexStatusItem[];
   sitemapHold: {
@@ -121,6 +143,7 @@ export interface IndexMonitorRunResult {
   status: IndexMonitorRunStatus | "skipped";
   confirmedRegressions: number;
   confirmedCanonicalMismatches: number;
+  confirmedRichResultsErrors: number;
 }
 
 function normalizeCanonical(value: string | null): string | null {
@@ -183,6 +206,38 @@ export function classifyIndexStatus(result: searchconsole_v1.Schema$IndexStatusI
   };
 }
 
+/**
+ * Search Console Rich Results 검사 결과에서 오류(ERROR)·경고(WARNING)만 중복 제거해 요약한다.
+ */
+export function classifyRichResults(
+  result?: searchconsole_v1.Schema$RichResultsInspectionResult | null,
+): RichResultsObservation {
+  if (!result) {
+    return { verdict: null, errorCount: 0, issues: [] };
+  }
+  const issues: RichResultsIssue[] = [];
+  const seen = new Set<string>();
+  for (const detected of result.detectedItems ?? []) {
+    const type = detected.richResultType?.trim() || "Rich Result";
+    for (const item of detected.items ?? []) {
+      for (const issue of item.issues ?? []) {
+        if (issue.severity !== "ERROR" && issue.severity !== "WARNING") continue;
+        const message = issue.issueMessage?.trim() || "알 수 없는 구조화 데이터 문제";
+        const dedupKey = `${type}|${issue.severity}|${message}`;
+        if (seen.has(dedupKey)) continue;
+        seen.add(dedupKey);
+        issues.push({ type, severity: issue.severity, message });
+      }
+    }
+  }
+  const errorCount = issues.filter((issue) => issue.severity === "ERROR").length;
+  return {
+    verdict: result.verdict ?? null,
+    errorCount,
+    issues,
+  };
+}
+
 export function selectInspectionBatch<T extends {
   url: string;
   inspectedAt: string | null;
@@ -241,12 +296,12 @@ export function shouldAlertRunFailures(succeeded: number, failed: number): boole
  */
 export function getNextInspectionAt(
   status: IndexMonitorStatus,
-  options: { canonicalMismatch?: boolean; failed?: boolean } = {},
+  options: { canonicalMismatch?: boolean; richResultsError?: boolean; failed?: boolean } = {},
   now = new Date(),
 ): string {
   const intervalDays = options.failed
     ? 1
-    : status === "indexed" && !options.canonicalMismatch
+    : status === "indexed" && !options.canonicalMismatch && !options.richResultsError
       ? 30
       : 7;
   return new Date(now.getTime() + intervalDays * 24 * 60 * 60 * 1000).toISOString();
@@ -321,7 +376,23 @@ async function syncActiveSitemap(runId: string): Promise<ActiveSitemap> {
   return state;
 }
 
+function normalizeRichResultsIssues(raw: unknown): RichResultsIssue[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (entry): entry is RichResultsIssue =>
+      Boolean(entry)
+      && typeof entry === "object"
+      && typeof (entry as RichResultsIssue).type === "string"
+      && ((entry as RichResultsIssue).severity === "ERROR" || (entry as RichResultsIssue).severity === "WARNING")
+      && typeof (entry as RichResultsIssue).message === "string",
+  );
+}
+
 function mapStatusRow(row: IndexStatusRow): IndexStatusItem {
+  const richResultsIssues = normalizeRichResultsIssues(row.rich_results_issues);
+  const richResultsErrorCount = typeof row.rich_results_error_count === "number"
+    ? row.rich_results_error_count
+    : richResultsIssues.filter((issue) => issue.severity === "ERROR").length;
   return {
     url: row.url,
     inspectionResultLink: normalizeInspectionResultLink(row.inspection_result_link),
@@ -336,21 +407,36 @@ function mapStatusRow(row: IndexStatusRow): IndexStatusItem {
     userCanonical: row.user_canonical,
     googleCanonical: row.google_canonical,
     canonicalMismatch: row.canonical_mismatch,
+    richResultsVerdict: row.rich_results_verdict ?? null,
+    richResultsErrorCount,
+    richResultsIssues,
     inspectedAt: row.inspected_at,
     lastChangedAt: row.last_changed_at,
     error: row.error_message,
   };
 }
 
-async function persistObservation(row: IndexStatusRow, observation: IndexObservation, inspectedAt: string, inspectionResultLink: string | null) {
+async function persistObservation(
+  row: IndexStatusRow,
+  observation: IndexObservation,
+  richResults: RichResultsObservation,
+  inspectedAt: string,
+  inspectionResultLink: string | null,
+) {
   const admin = getSupabaseAdmin();
   const changed = hasObservationChanged(row.confirmed_signature, observation.signature);
   const previousStatus = row.confirmed_status;
+  const previousRichResultsErrorCount = row.rich_results_error_count ?? 0;
   const { error } = await admin.from(TABLE).update({
     status: observation.status,
     verdict: observation.verdict,
     coverage_state: observation.coverageState,
     ...("inspection_result_link" in row && inspectionResultLink && { inspection_result_link: inspectionResultLink }),
+    ...("rich_results_verdict" in row && {
+      rich_results_verdict: richResults.verdict,
+      rich_results_error_count: richResults.errorCount,
+      rich_results_issues: richResults.issues,
+    }),
     robots_txt_state: observation.robotsTxtState,
     indexing_state: observation.indexingState,
     page_fetch_state: observation.pageFetchState,
@@ -366,6 +452,7 @@ async function persistObservation(row: IndexStatusRow, observation: IndexObserva
     last_changed_at: changed ? inspectedAt : row.last_changed_at,
     next_inspect_at: getNextInspectionAt(observation.status, {
       canonicalMismatch: observation.canonicalMismatch,
+      richResultsError: richResults.errorCount > 0,
     }, new Date(inspectedAt)),
     error_message: null,
   }).eq("url", row.url);
@@ -376,6 +463,7 @@ async function persistObservation(row: IndexStatusRow, observation: IndexObserva
       && previousStatus === "indexed"
       && observation.status !== "indexed",
     confirmedCanonicalMismatch: changed && observation.canonicalMismatch,
+    confirmedRichResultsError: richResults.errorCount > 0 && previousRichResultsErrorCount === 0,
   };
 }
 
@@ -416,6 +504,7 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
       status: "skipped",
       confirmedRegressions: 0,
       confirmedCanonicalMismatches: 0,
+      confirmedRichResultsErrors: 0,
     };
   }
   const admin = getSupabaseAdmin();
@@ -424,6 +513,7 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
   let failed = 0;
   let confirmedRegressions = 0;
   let confirmedCanonicalMismatches = 0;
+  let confirmedRichResultsErrors = 0;
 
   try {
     const activeSitemap = await syncActiveSitemap(runId);
@@ -476,12 +566,14 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
           const observation = await persistObservation(
             rowByUrl.get(item.url)!,
             classifyIndexStatus(result),
+            classifyRichResults(response.data.inspectionResult?.richResultsResult),
             inspectedAt,
             normalizeInspectionResultLink(response.data.inspectionResult?.inspectionResultLink),
           );
           succeeded += 1;
           if (observation.confirmedRegression) confirmedRegressions += 1;
           if (observation.confirmedCanonicalMismatch) confirmedCanonicalMismatches += 1;
+          if (observation.confirmedRichResultsError) confirmedRichResultsErrors += 1;
         } catch (error) {
           failed += 1;
           await persistInspectionFailure(item.url, inspectedAt, error);
@@ -517,6 +609,7 @@ export async function runIndexingMonitor(requestedBatchSize?: number): Promise<I
       status,
       confirmedRegressions,
       confirmedCanonicalMismatches,
+      confirmedRichResultsErrors,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "알 수 없는 오류";
@@ -604,8 +697,10 @@ async function readIndexingMonitorSummary() {
       ...baseSummary,
       total: items.length,
       needsAttention: items.filter((item) =>
-        item.error || item.canonicalMismatch || (item.status !== "indexed" && item.status !== "unchecked"),
+        item.error || item.canonicalMismatch || (item.richResultsErrorCount ?? 0) > 0 || (item.status !== "indexed" && item.status !== "unchecked"),
       ).length,
+      richResultsErrors: items.filter((item) => (item.richResultsErrorCount ?? 0) > 0).length,
+      richResultsWarnings: items.filter((item) => (item.richResultsErrorCount ?? 0) === 0 && (item.richResultsIssues?.length ?? 0) > 0).length,
     },
     activeSitemap,
     items,

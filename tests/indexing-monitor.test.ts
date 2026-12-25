@@ -5,6 +5,7 @@ import { compareSitemapUrls, decideSitemapSync, parseSitemapUrls } from "../lib/
 import { selectFallbackSitemap, toSitemapStatus } from "../lib/admin-search-console";
 import {
   classifyIndexStatus,
+  classifyRichResults,
   getDailyInspectionLimit,
   getInspectionErrorStatus,
   getNextInspectionAt,
@@ -198,6 +199,7 @@ describe("색인 상태 감시", () => {
     assert.equal(getNextInspectionAt("indexed", {}, now), "2026-10-30T00:00:00.000Z");
     assert.equal(getNextInspectionAt("discovered", {}, now), "2026-10-07T00:00:00.000Z");
     assert.equal(getNextInspectionAt("indexed", { canonicalMismatch: true }, now), "2026-10-07T00:00:00.000Z");
+    assert.equal(getNextInspectionAt("indexed", { richResultsError: true }, now), "2026-10-07T00:00:00.000Z");
     assert.equal(getNextInspectionAt("failed", { failed: true }, now), "2026-10-01T00:00:00.000Z");
   });
 
@@ -233,5 +235,50 @@ describe("색인 상태 감시", () => {
     assert.equal(hasObservationChanged(null, "indexed"), false);
     assert.equal(hasObservationChanged("indexed", "discovered"), true);
     assert.equal(hasObservationChanged("discovered", "discovered"), false);
+  });
+
+  test("Rich Results 검사 결과에서 오류와 경고만 중복 제거해 요약한다", () => {
+    assert.deepEqual(classifyRichResults(null), {
+      verdict: null,
+      errorCount: 0,
+      issues: [],
+    });
+
+    const parsed = classifyRichResults({
+      verdict: "FAIL",
+      detectedItems: [
+        {
+          richResultType: "FAQ",
+          items: [
+            {
+              name: "FAQ item 1",
+              issues: [
+                { severity: "ERROR", issueMessage: "Missing field 'acceptedAnswer'" },
+                { severity: "ERROR", issueMessage: "Missing field 'acceptedAnswer'" },
+                { severity: "INFO", issueMessage: "Ignored info" },
+              ],
+            },
+          ],
+        },
+        {
+          richResultType: "Breadcrumbs",
+          items: [
+            {
+              name: "Breadcrumb",
+              issues: [{ severity: "WARNING", issueMessage: "Optional field 'item' missing" }],
+            },
+          ],
+        },
+      ],
+    });
+
+    assert.deepEqual(parsed, {
+      verdict: "FAIL",
+      errorCount: 1,
+      issues: [
+        { type: "FAQ", severity: "ERROR", message: "Missing field 'acceptedAnswer'" },
+        { type: "Breadcrumbs", severity: "WARNING", message: "Optional field 'item' missing" },
+      ],
+    });
   });
 });
