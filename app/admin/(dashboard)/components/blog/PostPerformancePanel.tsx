@@ -9,6 +9,7 @@ import { readingRate } from "@/lib/blog/reading-report";
 import { usePostPerformance } from "./usePostPerformance";
 import { MetricCard } from "../MetricCard";
 import { AdminErrorState } from "../AdminErrorState";
+import { AdminRefreshButton } from "../shared";
 import type { AdminBlogPost } from "./blog-helpers";
 
 function Source<T>({ title, source, fetchedAt, failed, retry, updating, children }: {
@@ -70,7 +71,14 @@ export function PostPerformancePanel({ post, endDate, onClose }: { post: AdminBl
       {!isPublic ? <p className="rounded-2xl bg-white p-5 text-sm text-slate-600">공개 발행 후 성과를 확인할 수 있습니다.</p> : <>
         <div className="flex flex-wrap items-center gap-3">
           <label className="text-sm font-medium">조회 기간 <select aria-label="포스트 성과 조회 기간" value={period} onChange={event => setPeriod(event.target.value as PerformancePeriod)} className="ml-2 min-h-11 rounded-xl border border-slate-300 bg-white px-3"><option value="30d">30일</option><option value="90d">90일</option></select></label>
-          <button type="button" onClick={refetch} disabled={updating} title="최근 서버 조회 결과를 재사용할 수 있습니다." className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm disabled:opacity-50">성과 새로고침</button>
+          <AdminRefreshButton
+            label="성과 새로고침"
+            isRefreshing={updating}
+            hasError={Boolean(error)}
+            onRefresh={refetch}
+            title="최근 서버 조회 결과를 재사용할 수 있습니다."
+            className="border-slate-300 bg-white px-3 text-sm"
+          />
         </div>
         <p role="status" className="min-h-5 text-sm text-slate-600">{updating ? "포스트 성과를 불러오는 중…" : ""}</p>
         {error && <AdminErrorState message={error} onRetry={refetch} />}

@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
-import { AdminActionButton, AdminActionLink } from "@/components/admin/AdminChrome";
+import { Check, ChevronDown, ExternalLink } from "lucide-react";
+import { AdminActionLink } from "@/components/admin/AdminChrome";
+import { AdminRefreshButton } from "./shared";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import {
   SENTRY_ISSUE_HISTORY_PATH,
@@ -15,6 +16,14 @@ import { AdminErrorState } from "./AdminErrorState";
 import { useAdminApi } from "./useAdminApi";
 
 const RECENT_24H_MS = 24 * 60 * 60 * 1000;
+
+const TIME_WITH_SECONDS_KST = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+});
 
 const LEVEL_META: Record<SentryIssueLevel, { label: string; badgeClass: string }> = {
   fatal: { label: "치명적", badgeClass: "border-rose-300 bg-rose-100 text-rose-900" },
@@ -32,7 +41,8 @@ function pageHref(cursor: string) {
 export function SentryIssueHistory({ cursor }: { cursor?: string }) {
   const params = new URLSearchParams({ view: "history" });
   if (cursor !== undefined) params.set("cursor", cursor);
-  const { data, error, loading, refetch } = useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`);
+  const { data, error, loading, isValidating, updatedAt, refetch } =
+    useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`);
   const [expandedCursor, setExpandedCursor] = useState<string | null>(null);
   const [renderedAt] = useState(() => Date.now());
 
@@ -79,12 +89,14 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
           ? "bg-emerald-500"
           : "bg-slate-300";
 
+  const lastCheckedSuffix = updatedAt ? ` · 마지막 확인 ${TIME_WITH_SECONDS_KST.format(new Date(updatedAt))}` : "";
+
   const subtitleText =
     configuredData && items.length > 0
       ? recent24hCount > 0
-        ? `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 ${recent24hCount}건${recent24hIndicator} · 한국시간`
-        : `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 신규·재발 없음 · 한국시간`
-      : "미해결 운영 오류 · 최근 발생순 · 한국시간";
+        ? `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 ${recent24hCount}건${recent24hIndicator} · 한국시간${lastCheckedSuffix}`
+        : `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 신규·재발 없음 · 한국시간${lastCheckedSuffix}`
+      : `미해결 운영 오류 · 최근 발생순 · 한국시간${lastCheckedSuffix}`;
 
   return (
     <section aria-labelledby="sentry-issues-heading">
@@ -117,19 +129,12 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <AdminActionButton
-              tone="dark"
-              className="break-keep"
-              disabled={loading}
-              onClick={refetch}
-              aria-label="Sentry 오류 기록 새로고침"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 shrink-0 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
-                aria-hidden="true"
-              />
-              <span>{loading ? "조회 중…" : "새로고침"}</span>
-            </AdminActionButton>
+            <AdminRefreshButton
+              isRefreshing={isValidating}
+              hasError={Boolean(error)}
+              onRefresh={refetch}
+              ariaLabel="Sentry 오류 기록 새로고침"
+            />
             <a
               href={dashboardHref}
               target="_blank"

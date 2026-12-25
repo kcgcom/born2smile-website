@@ -1,7 +1,8 @@
 "use client";
 
-import { ExternalLink, Globe, Monitor, RefreshCw } from "lucide-react";
-import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
+import { ExternalLink, Globe, Monitor } from "lucide-react";
+import { AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminRefreshButton } from "./shared";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import {
   formatSyntheticsFrequency,
@@ -119,7 +120,10 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
 }
 
 export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string }) {
-  const { data, error, loading, refetch } = useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status");
+  const { data, error, loading, isValidating, updatedAt, refetch } =
+    useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status");
+
+  const lastCheckedIso = updatedAt ? new Date(updatedAt).toISOString() : data?.configured ? data.fetchedAt : null;
 
   const activeChecks = data?.configured ? data.checks.filter((check) => check.enabled) : [];
   const failingCount = activeChecks.filter((check) => check.statusKnown && check.hasFailures).length;
@@ -143,26 +147,19 @@ export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string
                 </span>
               )}
             </div>
-            {data?.configured && (
+            {data?.configured && lastCheckedIso && (
               <p className="mt-0.5 text-xs tabular-nums text-slate-500">
-                마지막 확인 <time dateTime={data.fetchedAt}>{formatDateTimeKST(data.fetchedAt)}</time>
+                마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <AdminActionButton
-              tone="dark"
-              className="break-keep"
-              disabled={loading}
-              onClick={refetch}
-              aria-label="Grafana Synthetic Monitoring 상태 새로고침"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 shrink-0 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`}
-                aria-hidden="true"
-              />
-              <span>{loading ? "조회 중…" : "새로고침"}</span>
-            </AdminActionButton>
+            <AdminRefreshButton
+              isRefreshing={isValidating}
+              hasError={Boolean(error)}
+              onRefresh={refetch}
+              ariaLabel="Grafana Synthetic Monitoring 상태 새로고침"
+            />
             <a
               href={dashboardUrl}
               target="_blank"

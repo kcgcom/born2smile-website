@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { mutate as refreshCache } from "swr";
 import { useOwnerWorkspace, useWorkspaceHref } from "@/hooks/useWorkspaceHref";
 import { AdminActionButton, AdminActionLink, AdminSurface } from "@/components/admin/AdminChrome";
+import { AdminRefreshButton } from "../shared";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { RevisionRiskAssessment, RevisionRiskTier } from "@/lib/content-revisions";
 import { getAdminPreviewUrl, normalizeBlogCategory } from "@/lib/blog/category-slugs";
@@ -41,7 +42,7 @@ const RISK_BADGE_CLASSES: Record<RevisionRiskTier, string> = {
 export function PublicationReviewQueue({ showDrafts = false, standalone = false, returnTo, onRefresh }: { showDrafts?: boolean; standalone?: boolean; returnTo?: string; onRefresh?: () => void }) {
   const workspaceHref = useWorkspaceHref();
   const canApply = useOwnerWorkspace();
-  const { data, error, loading, refetch } = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT);
+  const { data, error, loading, isValidating, refetch } = useAdminApi<ReviewQueue>(PUBLICATION_REVIEW_ENDPOINT);
   const { mutate: runBatch, loading: batching, error: batchError } = useAdminMutation<BatchResponse>();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [batchNotice, setBatchNotice] = useState<string | null>(null);
@@ -105,9 +106,15 @@ export function PublicationReviewQueue({ showDrafts = false, standalone = false,
               {batching ? "처리 중…" : "저위험·충돌 자동 정리"}
             </AdminActionButton>
           )}
-          <AdminActionButton tone="dark" disabled={loading || batching} onClick={() => { refetch(); onRefresh?.(); }}>
-            새로고침
-          </AdminActionButton>
+          <AdminRefreshButton
+            isRefreshing={isValidating}
+            hasError={Boolean(error)}
+            disabled={batching}
+            onRefresh={() => {
+              onRefresh?.();
+              return refetch();
+            }}
+          />
         </div>
       </div>
       {loading && <p role="status" className="mt-3 text-sm">검토 대기 목록을 불러오는 중…</p>}
