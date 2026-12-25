@@ -11,6 +11,9 @@ const eventCount = z.union([z.int().nonnegative(), z.string().regex(/^\d{1,15}$/
 const issuesSchema = z.array(z.object({
   id: z.string().regex(/^\d+$/),
   shortId: z.string().regex(/^[A-Z0-9_-]+$/i).max(100),
+  title: z.string().nullish(),
+  level: z.string().nullish(),
+  userCount: eventCount,
   lastSeen: issueDate,
   count: eventCount,
   filtered: z.object({ lastSeen: issueDate.nullish(), count: eventCount }).nullish(),
@@ -108,15 +111,23 @@ export async function GET(request: Request) {
     }
     const data: SentryIssuesData = {
       configured: true,
+      dashboardUrl: `https://sentry.io/organizations/${encodeURIComponent(org)}/issues/`,
       ...pageCursors(history ? response.headers.get("link") : null),
-      items: parsed.data.slice(0, limit).map(issue => ({
-        id: issue.id,
-        shortId: issue.shortId,
-        label: issueLabel((issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "")),
-        lastSeen: issue.filtered?.lastSeen ?? issue.lastSeen,
-        href: issueLink(issue, org),
-        occurrences: issueOccurrences(issue),
-      })),
+      items: parsed.data.slice(0, limit).map(issue => {
+        const location = (issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "").trim();
+        return {
+          id: issue.id,
+          shortId: issue.shortId,
+          label: issueLabel(location),
+          title: issue.title?.trim() || null,
+          location: location || null,
+          level: issue.level?.trim() || null,
+          userCount: issue.userCount ?? null,
+          lastSeen: issue.filtered?.lastSeen ?? issue.lastSeen,
+          href: issueLink(issue, org),
+          occurrences: issueOccurrences(issue),
+        };
+      }),
     };
     return Response.json({ data }, { headers: HEADERS });
   } catch {
