@@ -219,7 +219,7 @@ function InspectionOpenButton({ url, savedLink }: { url: string; savedLink?: str
     }
   }
 
-  const buttonClass = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-2 text-xs font-medium text-amber-800 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-7 md:px-1.5";
+  const buttonClass = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg bg-amber-50 px-2.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 md:min-h-7 md:bg-transparent md:px-1.5 md:font-medium md:text-amber-800 md:hover:bg-amber-50";
 
   return (
     <div className="inline-flex flex-col items-end">
@@ -477,7 +477,7 @@ function TreeNodeItem({
           )}
         </div>
 
-        <div className={hasRowActions ? "flex items-center justify-end gap-1" : "hidden md:flex md:items-center md:justify-end md:gap-1"}>
+        <div className={hasRowActions ? "mt-1 flex flex-wrap items-center justify-end gap-1.5 md:mt-0 md:gap-1" : "hidden md:flex md:items-center md:justify-end md:gap-1"}>
           {item?.indexing?.status === "unknown" && (
             <InspectionOpenButton url={item.url} savedLink={item.indexing.inspectionResultLink} />
           )}
@@ -642,7 +642,7 @@ export function SitemapStatusTab() {
   const indexingAttentionCount = data ? data.indexingSummary.attention + data.indexingSummary.failed : 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <ApiSourceBadge sources={["searchConsole"]} />
 
       {error && <AdminErrorState message={error} onRetry={refetch} />}
@@ -728,12 +728,12 @@ export function SitemapStatusTab() {
                   다운로드 {formatCompactMonthDay(data.gscSitemap.lastDownloaded)} · 오류 {data.gscSitemap.errors}
                 </p>
                 {data.gscSitemap.canonicalMismatch && (
-                  <p className="mt-0.5 break-all text-xs font-medium text-amber-700">
+                  <p className="mt-0.5 break-all text-[11px] leading-4 font-medium text-amber-700">
                     등록 주소: {data.gscSitemap.path} (https:// 제출 권장)
                   </p>
                 )}
                 {data.gscSitemap.notSubmitted && (
-                  <p className="mt-0.5 text-xs font-medium text-amber-700">
+                  <p className="mt-0.5 text-[11px] leading-4 font-medium text-amber-700">
                     Search Console에 /sitemap.xml 미등록
                   </p>
                 )}

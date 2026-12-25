@@ -156,7 +156,7 @@ export function EnvHealthSection() {
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
           aria-label={`환경변수 상세 목록 ${expanded ? "접기" : "펼치기"}`}
-          className="-mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2 rounded-xl px-1.5 py-2 text-sm transition-colors hover:bg-[var(--background)]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)]"
+          className="-mx-1.5 flex min-h-11 w-[calc(100%+0.75rem)] items-center gap-2 rounded-lg px-1.5 py-2 text-sm transition-colors hover:bg-[var(--background)]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary-dark)]"
         >
           <span
             className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -258,7 +258,7 @@ export function EnvHealthSection() {
                       return (
                         <li
                           key={v.key}
-                          className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs sm:py-1 ${rowBg}`}
+                          className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs sm:py-1.5 ${rowBg}`}
                         >
                           <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${iconStyle}`}>
                             {isConfigured ? (

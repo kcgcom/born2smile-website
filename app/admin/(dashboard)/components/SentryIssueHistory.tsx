@@ -17,11 +17,12 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
   const { data, error, loading, refetch } = useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`);
 
   return (
-    <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
-      <header>
-        <h2 className="text-lg font-bold break-keep text-slate-900">오류 기록</h2>
-        <p className="mt-1 text-xs leading-5 break-keep text-slate-600">미해결 운영 오류 · 최근 발생순 · 한국시간</p>
-      </header>
+    <section aria-labelledby="sentry-issues-heading">
+      <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
+        <header>
+          <h2 id="sentry-issues-heading" className="text-lg font-bold break-keep text-slate-900">오류 기록</h2>
+          <p className="mt-1 text-xs leading-5 break-keep text-slate-600">미해결 운영 오류 · 최근 발생순 · 한국시간</p>
+        </header>
 
       {loading && <AdminLoadingSkeleton variant="table" />}
       {error && <AdminErrorState message={error} onRetry={refetch} />}
@@ -51,7 +52,7 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
                     href={issue.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 min-w-0 items-center justify-self-start break-all py-2 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-self-start break-all py-2 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-8 sm:py-1"
                     aria-label={`Sentry에서 ${issue.shortId} 보기 (새 탭)`}
                   >
                     {issue.shortId}
@@ -75,6 +76,7 @@ export function SentryIssueHistory({ cursor }: { cursor?: string }) {
       {cursor !== undefined && (error || data?.configured === false || (data?.configured && !data.previousCursor)) && (
         <AdminActionLink tone="dark" href={SENTRY_ISSUE_HISTORY_PATH}>첫 페이지</AdminActionLink>
       )}
-    </AdminSurface>
+      </AdminSurface>
+    </section>
   );
 }

@@ -95,16 +95,18 @@ function SearchConsoleInspectionButton({ url, savedLink }: { url: string; savedL
   }
 
   return (
-    <div className="col-start-2 row-span-2 row-start-1 self-center justify-self-end text-right">
-      {savedLink ? (
-        <a href={savedLink} target="_blank" rel="noopener noreferrer" className={inspectionActionClassName}>검사요청</a>
-      ) : (
-        <button type="button" disabled={loading} onClick={openInspection} className={`${inspectionActionClassName} disabled:opacity-60`}>
-          {loading ? "불러오는 중" : "검사요청"}
-        </button>
-      )}
-      {error && <p role="alert" className="mt-1 max-w-40 text-xs text-red-800">{error}</p>}
-    </div>
+    <>
+      <div className="col-start-2 row-span-2 row-start-1 self-center justify-self-end text-right">
+        {savedLink ? (
+          <a href={savedLink} target="_blank" rel="noopener noreferrer" className={inspectionActionClassName}>검사요청</a>
+        ) : (
+          <button type="button" disabled={loading} onClick={openInspection} className={`${inspectionActionClassName} disabled:opacity-60`}>
+            {loading ? "불러오는 중" : "검사요청"}
+          </button>
+        )}
+      </div>
+      {error && <p role="alert" className="col-span-2 mt-1 text-xs text-red-800">{error}</p>}
+    </>
   );
 }
 
@@ -114,7 +116,7 @@ function IndexRows({ items, showReason = false, showLastCrawl = false }: { items
       {items.map((item) => (
         <li key={item.url} className={`grid gap-1 px-3 py-2 md:gap-x-4 ${effectiveStatus(item) === "unknown" ? "grid-cols-[minmax(0,1fr)_auto] gap-x-2" : "md:grid-cols-[minmax(0,1fr)_auto]"}`}>
           <div className="min-w-0 text-sm">
-            <a href={item.url} target="_blank" rel="noreferrer" className="-my-1.5 inline-flex min-h-11 items-center break-all py-1 font-semibold text-blue-800 underline sm:my-0 sm:inline sm:min-h-0 sm:py-0">
+            <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center break-all py-1.5 font-semibold text-blue-800 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:inline sm:min-h-0 sm:py-0">
               {item.path}<span className="sr-only"> (새 창)</span>
             </a>
             {item.canonicalMismatch && (
@@ -206,7 +208,7 @@ export function IndexingStatusTab() {
   const visibleCount = visibleGroups.reduce((count, { items }) => count + items.length, 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <ApiSourceBadge sources={["searchConsole"]} />
 
       {error && <AdminErrorState message={error} onRetry={refetch} />}
@@ -219,9 +221,8 @@ export function IndexingStatusTab() {
               <div className="min-w-0">
                 <h1 className="text-xl font-bold break-keep text-[var(--foreground)]">색인 현황</h1>
                 <p className="mt-1 text-sm text-slate-600">관리 대상 URL <span className="tabular-nums">{data.items.length.toLocaleString("ko-KR")}</span>개</p>
-                <details className="text-xs text-slate-600"><summary className="inline-flex min-h-11 cursor-pointer items-center rounded py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">검사 방식</summary><p className="pb-1">신규·문제 URL 우선 · 하루 50~200개 검사 · 30일 순환 목표</p></details>
                 {data.lastRun && (
-                  <div className="mt-2 text-xs text-[var(--muted-light)]">
+                  <div className="mt-1.5 text-xs text-[var(--muted-light)]">
                     <p>
                       최근 작업 {formatRunStatus(data.lastRun.status)}
                       {" · "}성공 {data.lastRun.succeeded}개
@@ -231,6 +232,7 @@ export function IndexingStatusTab() {
                     {data.lastRun.error && <p className="mt-1 text-red-600">{data.lastRun.error}</p>}
                   </div>
                 )}
+                <details className="mt-1 text-xs text-slate-600"><summary className="inline-flex min-h-11 cursor-pointer items-center rounded py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">검사 방식</summary><p className="pb-1">신규·문제 URL 우선 · 하루 50~200개 검사 · 30일 순환 목표</p></details>
                 {data.sitemapHold && (
                   <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
                     <div role="status">

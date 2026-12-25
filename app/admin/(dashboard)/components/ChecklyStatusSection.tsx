@@ -44,8 +44,8 @@ export function ChecklyStatusSection({ dashboardUrl }: { dashboardUrl: string })
   return (
     <section aria-labelledby="checkly-monitoring-heading">
       <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
-        <header className="flex flex-wrap items-start justify-between gap-3 sm:items-center">
-          <div className="min-w-0 flex-1">
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 sm:flex-1">
             <h2 id="checkly-monitoring-heading" className="text-lg font-bold break-keep text-slate-900">
               외부 가용성 모니터링 (Checkly)
             </h2>
@@ -81,7 +81,7 @@ export function ChecklyStatusSection({ dashboardUrl }: { dashboardUrl: string })
         {error && <AdminErrorState message={error} onRetry={refetch} />}
         {!error && data?.configured === false && (
           <p className="text-sm text-slate-600">
-            Checkly API 조회 설정(<code>CHECKLY_API_KEY</code> · <code>CHECKLY_ACCOUNT_ID</code>)이 필요합니다.
+            Checkly 외부 모니터링 조회 설정이 필요합니다.
           </p>
         )}
 
@@ -101,18 +101,18 @@ export function ChecklyStatusSection({ dashboardUrl }: { dashboardUrl: string })
 
                   return (
                     <li key={check.id} className="space-y-2 p-3 sm:px-4 sm:py-3.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <div className="flex items-start justify-between gap-2 sm:items-center">
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                           <span className={badge.className}>
                             {badge.label}
                           </span>
-                          <p className="break-words font-semibold text-slate-900">{check.name}</p>
+                          <p className="min-w-0 break-words font-semibold text-slate-900">{check.name}</p>
                         </div>
                         <a
                           href={check.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-11 shrink-0 items-center gap-1 py-2 text-sm break-keep text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700"
+                          className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap py-2 text-sm break-keep text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700"
                           aria-label={`Checkly에서 ${check.name} 상세 보기 (새 탭)`}
                         >
                           <span>상세 보기</span>

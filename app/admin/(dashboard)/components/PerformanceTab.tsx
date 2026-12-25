@@ -168,7 +168,7 @@ export function PerformanceTab() {
   const [strategy, setStrategy] = useState<Strategy>("mobile");
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5">
       <ApiSourceBadge sources={["pagespeedInsights"]} />
       <header>
         <h1 className="text-xl font-bold break-keep text-slate-900">사이트 성능</h1>
@@ -335,7 +335,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
           {result.metrics && result.metrics.length > 0 && (
             <div className="mt-5 border-t border-slate-100 pt-4">
               <h3 className="text-sm font-medium break-keep text-slate-900">핵심 실험실 지표</h3>
-              <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <dl className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {result.metrics.map((metric) => (
                   <div key={metric.id} className="rounded-lg bg-slate-50 p-2 sm:p-3">
                     <dt className="flex items-center gap-1.5 text-xs text-slate-600">
@@ -379,7 +379,7 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
                           {audit.title}
                         </span>
                       </div>
-                      <div className="flex min-w-0 flex-wrap items-center gap-2 tabular-nums sm:shrink-0 sm:justify-end">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5 tabular-nums sm:shrink-0 sm:justify-end sm:gap-2">
                         {audit.savingsMs != null && audit.savingsMs > 0 && (
                           <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
                             -{audit.savingsMs >= 1000
@@ -392,16 +392,16 @@ function PageSpeedResults({ page, onPageChange, strategy, setStrategy }: {
                             -{formatBytes(audit.savingsBytes)}
                           </span>
                         )}
-                        {audit.displayValue && (
-                          <span className="w-full break-words text-xs text-[var(--muted)] sm:w-auto">
-                            {audit.displayValue}
-                          </span>
-                        )}
                         <span
                           className={`rounded-full px-2 py-0.5 text-xs font-medium ${scoreBg(audit.score)}`}
                         >
                           점수 {audit.score ?? "—"}
                         </span>
+                        {audit.displayValue && (
+                          <span className="basis-full break-words text-xs text-[var(--muted)] sm:basis-auto">
+                            {audit.displayValue}
+                          </span>
+                        )}
                       </div>
                     </>
                   );
