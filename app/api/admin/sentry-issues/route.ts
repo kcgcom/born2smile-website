@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { SENTRY_ISSUE_PAGE_SIZE, type SentryIssue, type SentryIssuesData } from "@/lib/admin-sentry-issues";
+import {
+  SENTRY_ISSUE_PAGE_SIZE,
+  type SentryIssue,
+  type SentryIssueLevel,
+  type SentryIssuesData,
+} from "@/lib/admin-sentry-issues";
 import { ADMIN_HEADERS, unauthorizedResponse, verifyAdminRequest } from "../_lib/auth";
 
 const SUMMARY_LIMIT = 5;
@@ -24,6 +29,35 @@ const issuesSchema = z.array(z.object({
 }));
 
 type SentryApiIssue = z.infer<typeof issuesSchema>[number];
+
+function normalizeLevel(value: string | null | undefined): SentryIssueLevel | null {
+  const trimmed = value?.trim();
+  switch (trimmed) {
+    case "fatal":
+    case "error":
+    case "warning":
+    case "info":
+    case "debug":
+      return trimmed;
+    default:
+      return null;
+  }
+}
+
+function unavailableMessageForStatus(status: number): string {
+  switch (status) {
+    case 401:
+      return "Sentry 인증에 실패했습니다 (401). API 토큰 만료 여부를 확인해 주세요.";
+    case 403:
+      return "Sentry 이슈 조회 권한이 부족합니다 (403). 토큰의 event:read · project:read 권한을 확인해 주세요.";
+    case 404:
+      return "Sentry 프로젝트를 찾을 수 없습니다 (404). SENTRY_ORG · SENTRY_PROJECT 설정을 확인해 주세요.";
+    case 429:
+      return "Sentry API 요청 한도를 초과했습니다 (429). 잠시 후 다시 시도해 주세요.";
+    default:
+      return "Sentry 이슈를 불러오지 못했습니다.";
+  }
+}
 
 function issueLabel(transaction: string) {
   if (/^\/?api\/cron\/rebuild(?:\/|$)/.test(transaction)) return "예약 발행 캐시 갱신 오류";
@@ -101,7 +135,7 @@ export async function GET(request: Request) {
     });
     if (!response.ok) {
       console.warn("[sentry-issues] Sentry API returned an error", { status: response.status });
-      return unavailableResponse();
+      return unavailableResponse(unavailableMessageForStatus(response.status));
     }
 
     const parsed = issuesSchema.safeParse(await response.json());
@@ -109,25 +143,30 @@ export async function GET(request: Request) {
       console.warn("[sentry-issues] Invalid Sentry API response");
       return unavailableResponse();
     }
+    const items: SentryIssue[] = parsed.data.slice(0, limit).map(issue => {
+      const location = (issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "").trim();
+      return {
+        id: issue.id,
+        shortId: issue.shortId,
+        label: issueLabel(location),
+        title: issue.title?.trim() || null,
+        location: location || null,
+        level: normalizeLevel(issue.level),
+        userCount: issue.userCount ?? null,
+        lastSeen: issue.filtered?.lastSeen ?? issue.lastSeen,
+        href: issueLink(issue, org),
+        occurrences: issueOccurrences(issue),
+      };
+    });
+    const hitsHeader = response.headers.get("x-hits")?.trim() ?? "";
+    const parsedHits = /^\d+$/.test(hitsHeader) ? Number.parseInt(hitsHeader, 10) : null;
+    const unresolvedCount = parsedHits !== null && parsedHits >= items.length ? parsedHits : items.length;
     const data: SentryIssuesData = {
       configured: true,
       dashboardUrl: `https://sentry.io/organizations/${encodeURIComponent(org)}/issues/`,
+      unresolvedCount,
       ...pageCursors(history ? response.headers.get("link") : null),
-      items: parsed.data.slice(0, limit).map(issue => {
-        const location = (issue.transaction || issue.culprit || "").replace(/^[A-Z]+ /, "").trim();
-        return {
-          id: issue.id,
-          shortId: issue.shortId,
-          label: issueLabel(location),
-          title: issue.title?.trim() || null,
-          location: location || null,
-          level: issue.level?.trim() || null,
-          userCount: issue.userCount ?? null,
-          lastSeen: issue.filtered?.lastSeen ?? issue.lastSeen,
-          href: issueLink(issue, org),
-          occurrences: issueOccurrences(issue),
-        };
-      }),
+      items,
     };
     return Response.json({ data }, { headers: HEADERS });
   } catch {
@@ -136,6 +175,6 @@ export async function GET(request: Request) {
   }
 }
 
-function unavailableResponse() {
-  return Response.json({ message: "Sentry 이슈를 불러오지 못했습니다." }, { status: 503, headers: HEADERS });
+function unavailableResponse(message = "Sentry 이슈를 불러오지 못했습니다.") {
+  return Response.json({ message }, { status: 503, headers: HEADERS });
 }
