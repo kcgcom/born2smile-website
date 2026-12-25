@@ -90,6 +90,8 @@ export const ENV_STATUS_ONLY_VARIABLES: EnvVariable[] = [
   { key: "GOOGLE_BUSINESS_PROFILE_REFRESH_TOKEN", label: "병원 프로필 갱신 토큰", required: false, scope: "private", group: "google" },
   { key: "CRUX_API_KEY", label: "Chrome UX Report API 키", required: false, scope: "private", group: "google" },
   { key: "SENTRY_READ_TOKEN", label: "Sentry 운영 오류 조회 토큰", required: false, scope: "private", group: "sentry" },
+  { key: "SENTRY_SLACK_WEBHOOK_SECRET", label: "Sentry Slack 중계 웹훅 인증 키", required: false, scope: "private", group: "sentry" },
+  { key: "SLACK_ALERTS_WEBHOOK_URL", label: "Slack 알림 채널 Incoming Webhook", required: false, scope: "private", group: "infra" },
   { key: "GRAFANA_SM_TOKEN", label: "Grafana Synthetic Monitoring API 토큰", required: false, scope: "private", group: "infra" },
   { key: "GRAFANA_SM_API_URL", label: "Grafana Synthetic Monitoring 백엔드 주소", required: false, scope: "private", group: "infra" },
   { key: "GRAFANA_URL", label: "Grafana Cloud 스택 주소", required: false, scope: "private", group: "infra" },
