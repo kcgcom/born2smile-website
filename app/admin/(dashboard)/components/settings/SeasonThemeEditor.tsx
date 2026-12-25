@@ -382,7 +382,7 @@ export function SeasonThemeEditor() {
                       key={item.id}
                       className="rounded-xl border border-[var(--border)] bg-[var(--background)]/75 p-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                           <h3 className="text-sm font-bold text-[var(--foreground)] break-keep">
                             {item.label}
@@ -403,7 +403,7 @@ export function SeasonThemeEditor() {
                             type="button"
                             onClick={() => resetScheduleToDefault(item.id)}
                             aria-label={`${item.label} 기본 기간 복원 (${formatPeriod(item)})`}
-                            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-300/80 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-slate-300/80 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8"
                           >
                             <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
                             <span>기본 기간 복원</span>

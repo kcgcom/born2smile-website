@@ -229,7 +229,7 @@ export function TaxonomySubTab() {
             type="button"
             onClick={() => setWorkspace("taxonomy")}
             aria-pressed={workspace === "taxonomy"}
-            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all lg:min-h-8 lg:px-3 lg:py-1 ${
+            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-8 lg:px-3 lg:py-1 ${
               workspace === "taxonomy"
                 ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-xs ring-1 ring-blue-600/15"
                 : "font-medium text-slate-600 hover:text-slate-900"
@@ -241,7 +241,7 @@ export function TaxonomySubTab() {
             type="button"
             onClick={() => setWorkspace("candidates")}
             aria-pressed={workspace === "candidates"}
-            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all lg:min-h-8 lg:px-3 lg:py-1 ${
+            className={`min-h-11 rounded-lg px-3.5 py-1.5 text-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 lg:min-h-8 lg:px-3 lg:py-1 ${
               workspace === "candidates"
                 ? "bg-white font-semibold text-[var(--color-primary-dark)] shadow-xs ring-1 ring-blue-600/15"
                 : "font-medium text-slate-600 hover:text-slate-900"
@@ -278,7 +278,7 @@ export function TaxonomySubTab() {
               type="button"
               onClick={handleForceRefresh}
               disabled={taxonomyGovernance.loading || !taxonomyGovernance.data || !!taxonomyGovernance.error || forceLoading || stagingCodeTaxonomy || startingSearchAdSync || searchAdSyncActive || overviewLoading}
-              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-50 sm:w-auto lg:min-h-9"
+              className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:w-auto lg:min-h-9"
             >
               <RefreshCw
                 size={13}
@@ -414,7 +414,7 @@ export function TaxonomySubTab() {
                   placeholder="서브그룹, 키워드 검색..."
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-4 text-sm focus:border-primary focus:ring-1 focus:ring-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                 />
               </div>
 

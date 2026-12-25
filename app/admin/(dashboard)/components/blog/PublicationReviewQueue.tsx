@@ -117,7 +117,7 @@ export function PublicationReviewQueue({ showDrafts = false, returnTo, onRefresh
             {(showDrafts || data.drafts.length > 0) && <h2 className="text-base font-bold">공개·예약 글 수정안</h2>}
             {revisions.length === 0 && <p className="mt-2 text-sm text-slate-600">대기 중인 수정안이 없습니다.</p>}
             {revisions.length > 0 && canApply && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-1.5 text-xs">
                   <AdminActionButton tone="dark" disabled={batching} onClick={() => setSelectedIds(revisions.map((r) => r.id))}>
                     전체 선택 ({revisions.length})

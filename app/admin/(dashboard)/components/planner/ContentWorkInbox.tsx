@@ -147,10 +147,10 @@ export function ContentWorkInbox() {
   };
 
   return <div className="space-y-4">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><h1 className="text-xl font-bold">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">대기 중인 수정안을 검토하고 일괄 정리합니다.</p></div>
+    <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div><h1 className="text-xl font-bold break-keep">콘텐츠 작업함</h1><p className="mt-1 text-sm text-slate-600">대기 중인 수정안을 검토하고 일괄 정리합니다.</p></div>
       <div className="flex flex-wrap gap-2">
-        <AdminActionButton tone="dark" onClick={() => setShowCreate(prev => !prev)}>{showCreate ? "추가 닫기" : "+ 새 작업"}</AdminActionButton>
+        <AdminActionButton tone="dark" className="w-full sm:w-auto" onClick={() => setShowCreate(prev => !prev)}>{showCreate ? "추가 닫기" : "+ 새 작업"}</AdminActionButton>
       </div>
     </header>
     {showCreate && (
@@ -196,8 +196,8 @@ export function ContentWorkInbox() {
       </div>
       {attention && <AdminNotice tone="info">{attention.label} 필터 적용 중 <button type="button" className="ml-2 min-h-11 font-medium underline" onClick={() => updateQuery({ attention: "" })}>필터 해제</button></AdminNotice>}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => setQuery(event.target.value)} onBlur={event => flushQuery(event.currentTarget.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base sm:flex-1 sm:text-sm" />
-        <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:w-40"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <input type="search" aria-label="작업 검색" placeholder="제목·대상 검색" value={query} onChange={event => setQuery(event.target.value)} onBlur={event => flushQuery(event.currentTarget.value)} className="min-h-11 min-w-0 w-full rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:flex-1 sm:text-sm" />
+        <select aria-label="작업 유형" value={type} onChange={event => updateQuery({ type: event.target.value })} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:w-40"><option value="all">전체 유형</option>{Object.entries(TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
       </div>
       {!attention && stage === "proposals" && <p className="text-xs text-slate-500">제안 대기에는 보류한 작업도 표시됩니다.</p>}
       {tasks.loading ? <AdminLoadingSkeleton variant="work-card" /> : tasks.error ? <AdminErrorState message={tasks.error} onRetry={tasks.refetch} /> : !Array.isArray(tasks.data) ? <AdminErrorState message="작업 목록의 형식을 확인할 수 없습니다." onRetry={tasks.refetch} /> : <>

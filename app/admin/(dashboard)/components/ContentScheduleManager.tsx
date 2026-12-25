@@ -205,12 +205,12 @@ export function ContentScheduleManager({
   return (
     <>
       {!embedded && (
-        <div className="mb-4 sm:mb-5">
-          <h1 className="text-xl font-bold text-[var(--foreground)]">발행 일정</h1>
+        <AdminSurface tone="white" className="mb-4 rounded-2xl p-4 sm:mb-5 sm:p-6">
+          <h1 className="text-xl font-bold break-keep text-[var(--foreground)]">발행 일정</h1>
           <p className="mt-1 break-keep text-sm text-[var(--muted)]">
             예약된 글의 공개 일정과 새 글 추천 요일을 관리합니다.
           </p>
-        </div>
+        </AdminSurface>
       )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -324,7 +324,7 @@ export function ContentScheduleManager({
                       onClick={() => toggleDay(index)}
                       aria-pressed={selected}
                       disabled={!canEditPolicy || saving || Boolean(policyError) || !currentPublishDays}
-                      className={`flex h-11 items-center justify-center rounded-lg border text-sm font-semibold transition-colors disabled:opacity-50 sm:w-11 xl:h-10 xl:w-auto ${
+                      className={`flex h-11 items-center justify-center rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50 sm:w-11 xl:h-10 xl:w-auto ${
                         selected
                           ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                           : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
@@ -357,7 +357,7 @@ export function ContentScheduleManager({
                         : "저장된 정책이 적용 중입니다."}
                   </p>
                   <AdminActionButton
-                    tone="primary"
+                    tone={hasUnsavedDays ? "primary" : "dark"}
                     type="button"
                     onClick={handleSave}
                     disabled={saving || Boolean(policyError) || !currentPublishDays || !hasUnsavedDays}

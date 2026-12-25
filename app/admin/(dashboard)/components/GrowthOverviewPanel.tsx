@@ -84,8 +84,8 @@ export function GrowthOverviewPanel() {
 
   return <div className="space-y-4">
     <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h1 className="text-xl font-bold text-slate-900">오늘 할 일</h1>
-      <p className="text-sm font-medium text-blue-700">{today} · 한국시간</p>
+      <h1 className="text-xl font-bold break-keep text-slate-900">오늘 할 일</h1>
+      <p className="text-sm font-medium tabular-nums text-blue-700">{today} · 한국시간</p>
     </header>
 
     <div className="grid items-stretch gap-4 xl:grid-cols-2">
@@ -163,7 +163,7 @@ export function GrowthOverviewPanel() {
             <h3 className="text-base font-semibold text-slate-900">미해결 응답이 모인 글</h3>
             {posts.loading || feedback.loading ? <div className="mt-2"><ReviewListLoading label="응답 확인 중…" /></div> : posts.error || feedback.error || !feedback.data || !posts.data ? <p className="mt-1.5 text-sm text-slate-600">응답 자료를 불러오지 못했습니다.</p> : hasFeedbackCandidates ? <ul className="mt-2 space-y-2">{content.review.slice(0, 3).map(post => <li key={post.slug} className="rounded-xl bg-slate-50 px-3 py-2.5">
               <p className="text-sm font-medium text-slate-900">{post.title}</p>
-              <p className="mt-0.5 text-xs text-slate-600">총 응답 {post.responses.total}건 · 해결 {post.responses.solved} · 미해결 {post.responses.unresolved}</p>
+              <p className="mt-0.5 text-xs tabular-nums text-slate-600">총 응답 {post.responses.total}건 · 해결 {post.responses.solved} · 미해결 {post.responses.unresolved}</p>
               <a className="mt-1 inline-flex min-h-11 items-center py-1 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-7" href={`/admin/content/posts?performance=${encodeURIComponent(post.slug)}`}>근거와 성과 보기</a>
             </li>)}</ul> : <p className="mt-1.5 text-sm text-slate-600">현재 검토 후보 없음</p>}
           </section>
@@ -182,7 +182,7 @@ export function GrowthOverviewPanel() {
                 </p>
                 {hasSearchCandidates ? <ul className="mt-2 space-y-2">{searchReview.slice(0, 3).map(item => <li key={item.post.slug} className="rounded-xl bg-slate-50 px-3 py-2.5">
                   <p className="text-sm font-medium text-slate-900">{item.post.title}</p>
-                  <p className="mt-0.5 text-xs text-slate-600">검색 클릭 {item.previousClicks} → {item.clicks}회 ({Math.round(item.changePercent)}%)</p>
+                  <p className="mt-0.5 text-xs tabular-nums text-slate-600">검색 클릭 {item.previousClicks} → {item.clicks}회 ({Math.round(item.changePercent)}%)</p>
                   <a href={`/admin/content/posts?performance=${encodeURIComponent(item.post.slug)}&performanceEnd=${encodeURIComponent(searchAttention.data!.end)}`} className="mt-1 inline-flex min-h-11 items-center py-1 text-sm text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700 lg:min-h-7">검색과 글 성과 보기</a>
                 </li>)}</ul> : <p className="mt-1.5 text-sm text-slate-600">현재 검토 후보 없음</p>}
               </>}

@@ -257,7 +257,7 @@ export function ImagesSubTab() {
                   onClick={() => setFilter(option.value)}
                   aria-pressed={filter === option.value}
                   className={[
-                    "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+                    "min-h-11 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8",
                     filter === option.value
                       ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
                       : "border-[var(--border)] bg-[var(--background)] text-[var(--muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]",
@@ -270,11 +270,11 @@ export function ImagesSubTab() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input type="search" aria-label="이미지 검색" placeholder="파일명·경로·사용처 제목 검색" value={query} onChange={event => setQuery(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm" />
-            <select aria-label="이미지 정렬" value={sort} onChange={event => setSort(event.target.value)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm"><option value="newest">최신순</option><option value="oldest">오래된순</option><option value="name">파일명순</option></select>
-            <button type="button" onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); }} disabled={!query && filter === "all" && sort === "newest"} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm disabled:opacity-50">조건 초기화</button>
+            <input type="search" aria-label="이미지 검색" placeholder="파일명·경로·사용처 제목 검색" value={query} onChange={event => setQuery(event.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700" />
+            <select aria-label="이미지 정렬" value={sort} onChange={event => setSort(event.target.value)} className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"><option value="newest">최신순</option><option value="oldest">오래된순</option><option value="name">파일명순</option></select>
+            <button type="button" onClick={() => { setQuery(""); setFilter("all"); setSort("newest"); }} disabled={!query && filter === "all" && sort === "newest"} className="min-h-11 rounded-xl border border-slate-300 px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">조건 초기화</button>
           </div>
-          <p role="status" className="text-xs text-slate-600">{filteredImages.length.toLocaleString("ko-KR")}개 표시</p>
+          <p role="status" className="text-xs tabular-nums text-slate-600">{filteredImages.length.toLocaleString("ko-KR")}개 표시</p>
           {filteredImages.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--border)] py-16 text-center text-sm text-[var(--muted)]">
               이 조건에 해당하는 이미지가 없습니다.
@@ -320,11 +320,11 @@ export function ImagesSubTab() {
                     <p className="truncate text-xs font-medium text-[var(--foreground)]" title={img.name}>
                       {img.name}
                     </p>
-                    <p className="mt-0.5 text-xs text-[var(--muted)]">
+                    <p className="mt-0.5 text-xs leading-4 tabular-nums text-[var(--muted)]">
                       {[formatBytes(img.size), formatImageMeta(img), formatDate(img.createdAt)].filter(Boolean).join(" · ")}
                     </p>
                     <details className="mt-2 text-xs text-slate-600">
-                      <summary className="min-h-11 cursor-pointer py-3 font-medium">파일 정보·사용처</summary>
+                      <summary className="flex min-h-11 cursor-pointer items-center rounded py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 md:min-h-8">파일 정보·사용처</summary>
                       <p className="break-all font-medium text-slate-900">{img.name}</p>
                       <p className="mt-2 mb-2 break-all">{img.path}</p>
                       <UsageLinks usages={img.usage} />
@@ -396,7 +396,7 @@ export function ImagesSubTab() {
                 <button
                   type="button"
                   onClick={() => setPreviewImage(null)}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--background)] hover:text-[var(--foreground)]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--background)] hover:text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   aria-label="이미지 미리보기 닫기"
                 >
                   <X size={18} />
@@ -408,7 +408,7 @@ export function ImagesSubTab() {
                 <button
                   type="button"
                   onClick={goToPrev}
-                  className="absolute left-3 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--background)]/90 shadow-md backdrop-blur-sm hover:bg-[var(--background)]"
+                  className="absolute left-3 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--background)]/90 shadow-md backdrop-blur-sm hover:bg-[var(--background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   aria-label="이전 이미지"
                 >
                   <ChevronLeft size={20} />
@@ -430,7 +430,7 @@ export function ImagesSubTab() {
                 <button
                   type="button"
                   onClick={goToNext}
-                  className="absolute right-3 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--background)]/90 shadow-md backdrop-blur-sm hover:bg-[var(--background)]"
+                  className="absolute right-3 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[var(--background)]/90 shadow-md backdrop-blur-sm hover:bg-[var(--background)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
                   aria-label="다음 이미지"
                 >
                   <ChevronRight size={20} />
