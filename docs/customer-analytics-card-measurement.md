@@ -6,7 +6,7 @@
 
 - 전체 목록, 카테고리 질문 카드·상황별 카드·전체 글 목록.
 - 상세 페이지 하단 자동 관련 글, 본문 안 수동 관련 글.
-- 외부 참고문헌, 진료 페이지 링크, 태그·공유 버튼은 글 카드 클릭에 포함하지 않는다.
+- 외부 참고문헌, 진료 페이지 링크, 공유 버튼은 글 카드 클릭에 포함하지 않는다.
 - 관리자가 편집 중인 페이지와 수집 거부 브라우저는 공통 제외 정책을 따른다.
 
 ## 이벤트와 속성
@@ -28,7 +28,7 @@
 - `source_path`: 카드를 본 페이지의 경로
 - `surface`: listing / category_questions / category_curated / category_list / related_auto / related_manual
 - `card_group`, `position`: 그룹 식별과 1부터 시작하는 표시 순번
-- `has_search`, `category_filter`, `tag_filter`: 검색 여부와 정해진 필터 값
+- `has_search`, `category_filter`, `tag_filter`: 검색 여부와 정해진 필터 값 (`tag_filter`는 태그 기능 폐기 후 하위 호환용 `"all"` 고정)
 
 노출에는 `visible_ms=1000`, `visibility_threshold=0.5`를 붙인다. 클릭에는 `qualified_impression`을 붙여 그 클릭 전에 노출 기준을 충족했는지 구분한다.
 
@@ -38,7 +38,7 @@
 
 같은 card_view_id + card_key에서 노출과 클릭은 각각 한 번만 기록한다. 아래로 갔다가 다시 올라와도 같은 카드를 중복 노출로 세지 않는다. 필터·검색 조건 변경, 다른 페이지 진입, SDK 세션 변경은 새 기회다. 단순 추가 로딩은 이미 본 카드의 노출을 다시 세지 않는다. StrictMode effect 재실행에도 제출 상태를 유지한다.
 
-1초 전에 누른 클릭은 그대로 기록하고 `qualified_impression=false`로 남긴다. 클릭했다고 노출 이벤트를 강제로 만들지 않는다. 공유·태그 버튼은 카드 선택으로 세지 않는다.
+1초 전에 누른 클릭은 그대로 기록하고 `qualified_impression=false`로 남긴다. 클릭했다고 노출 이벤트를 강제로 만들지 않는다. 공유 버튼은 카드 선택으로 세지 않는다.
 
 기본 클릭률은 같은 버전·기간·세션·card_view_id·card_key의 노출에 연결되고 `qualified_impression=true`인 고유 클릭 ÷ 고유 노출이다. 조건 미충족 클릭은 별도 횟수로 표시한다. 기간 경계에서 노출 없이 클릭만 들어온 경우도 클릭률에서 제외한다. 관련 글 개수가 많다고 대상 글 자체의 읽기 점수에 가산하지 않는다.
 

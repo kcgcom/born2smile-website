@@ -196,7 +196,6 @@ export async function generateMetadata({
       publishedTime: post.date,
       ...(dateModified && { modifiedTime: dateModified }),
       section: getCategoryLabel(post.category),
-      tags: post.tags,
       authors: [DOCTORS[0].name],
       url: postUrl,
       images: [socialImage],

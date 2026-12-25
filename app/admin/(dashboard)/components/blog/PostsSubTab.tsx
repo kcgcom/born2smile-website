@@ -8,7 +8,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
-import { BLOG_CATEGORY_SLUGS, BLOG_TAGS, type BlogCategoryFilter } from "@/lib/blog/types";
+import { BLOG_CATEGORY_SLUGS, type BlogCategoryFilter } from "@/lib/blog/types";
 import { getAdminPreviewUrl, getBlogPostUrl } from "@/lib/blog/category-slugs";
 import { getTodayKST } from "@/lib/date";
 import { validPerformanceEnd } from "@/lib/post-performance";
@@ -20,7 +20,7 @@ import type { AdminBlogPost, BlogFeedbackData, SortKey, StatusFilter } from "./b
 import { CategoryDistributionPanel } from "./CategoryDistributionPanel";
 import { PostListItem } from "./PostListItem";
 import { PostsFilterPanel, PostsHero, PostsSummaryCards } from "./PostsFilterPanel";
-import { UNTAGGED_FILTER, getBlogStats, getDraftRankMap, getFilteredPosts } from "./posts-filtering";
+import { getBlogStats, getDraftRankMap, getFilteredPosts } from "./posts-filtering";
 
 const PostPerformancePanel = dynamic(() => import("./PostPerformancePanel").then(module => module.PostPerformancePanel), { loading: () => <p role="status">성과 패널을 준비하는 중…</p> });
 
@@ -81,13 +81,6 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
     const allPosts = postsData ?? [];
     return publishedOnly ? allPosts.filter((post) => post.published && post.date <= today) : allPosts;
   }, [postsData, publishedOnly, today]);
-  const tagOptions = useMemo(() => {
-    const configured = new Set<string>(BLOG_TAGS);
-    const legacyTags = new Set(posts.flatMap((post) => post.tags).filter((tag) => tag.trim() && !configured.has(tag)));
-    return [...configured, ...[...legacyTags].sort((a, b) => a.localeCompare(b, "ko"))];
-  }, [posts]);
-  const tagParam = searchParams.get("tag") ?? "";
-  const tagFilter = tagParam === UNTAGGED_FILTER || tagOptions.includes(tagParam) ? tagParam : "";
 
   const handleStatusFilterChange = (next: StatusFilter) => {
     updateFilters({ status: next, sort: next === "draft" ? "recommended" : sortKey === "recommended" ? "newest" : sortKey });
@@ -95,7 +88,7 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
 
   const handleResetFilters = () => {
     resetLocalSearchQuery("");
-    updateFilters({ q: "", category: "", status: "", sort: "", tag: "" });
+    updateFilters({ q: "", category: "", status: "", sort: "" });
   };
 
   const blogStats = useMemo(() => getBlogStats(posts, today), [posts, today]);
@@ -107,10 +100,9 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
       searchQuery: debouncedQuery,
       categoryFilter,
       statusFilter,
-      tagFilter,
       sortKey,
     }),
-    [posts, feedbackData, today, debouncedQuery, categoryFilter, statusFilter, tagFilter, sortKey],
+    [posts, feedbackData, today, debouncedQuery, categoryFilter, statusFilter, sortKey],
   );
   const draftRankMap = useMemo(() => getDraftRankMap(filteredPosts, sortKey), [filteredPosts, sortKey]);
   const performancePost = publishedOnly ? undefined : posts.find(post => post.slug === performanceSlug);
@@ -226,14 +218,11 @@ export function PostsSubTab({ publishedOnly = false }: { publishedOnly?: boolean
             blogStats={blogStats}
             searchQuery={searchQuery}
             categoryFilter={categoryFilter}
-            tagFilter={tagFilter}
-            tagOptions={tagOptions}
             statusFilter={statusFilter}
             sortKey={sortKey}
             onSearchQueryChange={setSearchQuery}
             onSearchQueryBlur={flushSearchQuery}
             onCategoryFilterChange={(value) => updateFilters({ category: value })}
-            onTagFilterChange={(value) => updateFilters({ tag: value })}
             onStatusFilterChange={publishedOnly ? undefined : handleStatusFilterChange}
             onSortKeyChange={(value) => updateFilters({ sort: value })}
             onResetFilters={handleResetFilters}

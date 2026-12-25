@@ -12,13 +12,11 @@ export type {
   BlogCategoryLabel,
   BlogCategorySlug,
   BlogCategoryValue,
-  BlogTag,
 } from "./types";
 export {
   BLOG_CATEGORIES,
   BLOG_CATEGORY_LABELS_LIST,
   BLOG_CATEGORY_SLUGS,
-  BLOG_TAGS,
 } from "./types";
 export { categoryColors } from "./category-colors";
 export { getBlogLastModifiedDate, getMeaningfulDateModified } from "./dates";

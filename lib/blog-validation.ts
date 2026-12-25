@@ -1,5 +1,5 @@
 import { z } from "zod/v4";
-import { BLOG_SLUG_REGEX, BLOG_TAGS } from "./blog/types";
+import { BLOG_SLUG_REGEX } from "./blog/types";
 import { normalizeBlogCategory } from "./blog/category-slugs";
 import { MAX_BLOG_BLOCKS } from "./blog/normalize-blocks";
 import { getCitationQuoteError, isCitationSourceHref, isResearchCitationHref } from "./blog/citations";
@@ -97,7 +97,7 @@ const blogPostBaseSchema = z.object({
   subtitle: z.string().min(5).max(150),
   excerpt: z.string().min(20).max(500),
   category: categorySchema,
-  tags: z.array(z.enum(BLOG_TAGS as unknown as [string, ...string[]])).max(5),
+  tags: z.array(z.string().trim().min(1)).max(5).default([]),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식이어야 합니다"),
   dateModified: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   blocks: z.array(blogBlockSchema).min(1).max(MAX_BLOG_BLOCKS, `본문 블록은 최대 ${MAX_BLOG_BLOCKS}개까지 저장할 수 있습니다. 초과한 내용은 삭제하지 않았습니다.`).superRefine((blocks, ctx) => {

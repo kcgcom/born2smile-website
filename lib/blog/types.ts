@@ -91,15 +91,6 @@ export interface BlogPost extends Omit<BlogPostMeta, "readTime"> {
   readTime?: string;
 }
 
-export const BLOG_TAGS = [
-  "환자 안내",
-  "치료후관리",
-  "증상가이드",
-  "비교가이드",
-  "임산부",
-  "시니어",
-] as const;
-
 export const BLOG_CATEGORY_SLUGS = [
   "prevention",
   "restorative",
@@ -136,5 +127,3 @@ export type BlogCategoryFilter = "all" | BlogCategorySlug;
 
 /** canonical blog category 값 */
 export type BlogCategoryValue = BlogCategorySlug;
-
-export type BlogTag = (typeof BLOG_TAGS)[number];

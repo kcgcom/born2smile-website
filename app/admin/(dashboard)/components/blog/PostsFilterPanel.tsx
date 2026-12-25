@@ -7,7 +7,7 @@ import type { BlogCategoryFilter } from "@/lib/blog/types";
 import { getCategoryLabel } from "@/lib/blog/category-slugs";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import type { SortKey, StatusFilter } from "./blog-helpers";
-import { UNTAGGED_FILTER, type BlogStats } from "./posts-filtering";
+import type { BlogStats } from "./posts-filtering";
 
 interface PostsHeroProps {
   blogStats: BlogStats;
@@ -24,14 +24,11 @@ interface PostsFilterPanelProps {
   blogStats: BlogStats;
   searchQuery: string;
   categoryFilter: BlogCategoryFilter;
-  tagFilter: string;
-  tagOptions: string[];
   statusFilter: StatusFilter;
   sortKey: SortKey;
   onSearchQueryChange: (value: string) => void;
   onSearchQueryBlur?: (value: string) => void;
   onCategoryFilterChange: (value: BlogCategoryFilter) => void;
-  onTagFilterChange: (value: string) => void;
   onStatusFilterChange?: (value: StatusFilter) => void;
   onSortKeyChange: (value: SortKey) => void;
   onResetFilters: () => void;
@@ -88,14 +85,11 @@ export function PostsFilterPanel({
   blogStats,
   searchQuery,
   categoryFilter,
-  tagFilter,
-  tagOptions,
   statusFilter,
   sortKey,
   onSearchQueryChange,
   onSearchQueryBlur,
   onCategoryFilterChange,
-  onTagFilterChange,
   onStatusFilterChange,
   onSortKeyChange,
   onResetFilters,
@@ -115,13 +109,12 @@ export function PostsFilterPanel({
     recommended: "추천순",
   };
   const categoryLabel = categoryFilter === "all" ? "전체 카테고리" : getCategoryLabel(categoryFilter);
-  const tagLabel = tagFilter === UNTAGGED_FILTER ? "미분류" : tagFilter === "치료후관리" ? "치료 후 관리" : tagFilter;
-  const extraFilterCount = Number(categoryFilter !== "all") + Number(Boolean(tagFilter)) + Number(sortKey !== (statusFilter === "draft" ? "recommended" : "newest"));
-  const hasActiveFilters = searchQuery.trim().length > 0 || !!tagFilter || categoryFilter !== "all" || statusFilter !== "all" || sortKey !== "newest";
+  const extraFilterCount = Number(categoryFilter !== "all") + Number(sortKey !== (statusFilter === "draft" ? "recommended" : "newest"));
+  const hasActiveFilters = searchQuery.trim().length > 0 || categoryFilter !== "all" || statusFilter !== "all" || sortKey !== "newest";
 
   return (
     <section className="rounded-2xl bg-[var(--surface)] p-3 shadow-sm sm:p-5 lg:p-0 lg:shadow-none">
-      <div className={`grid gap-2 ${onStatusFilterChange ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(4,minmax(0,1fr))_auto]" : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(3,minmax(0,1fr))_auto]"}`}>
+      <div className={`grid gap-2 ${onStatusFilterChange ? "grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_auto_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(3,minmax(0,1fr))_auto]" : "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(140px,1.5fr)_repeat(2,minmax(0,1fr))_auto]"}`}>
         <label className={`relative block min-w-0 ${onStatusFilterChange ? "col-span-2 sm:col-span-1" : ""}`}>
           <span className="sr-only">제목 검색</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
@@ -178,21 +171,6 @@ export function PostsFilterPanel({
           </select>
 
           <select
-            value={tagFilter}
-            onChange={(event) => onTagFilterChange(event.target.value)}
-            className="h-11 min-w-0 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
-            aria-label="태그 필터"
-          >
-            <option value="">전체 태그</option>
-            <optgroup label="분류 상태">
-              <option value={UNTAGGED_FILTER}>미분류</option>
-            </optgroup>
-            <optgroup label="태그별">
-              {tagOptions.map((tag) => <option key={tag} value={tag}>{tag === "치료후관리" ? "치료 후 관리" : tag}</option>)}
-            </optgroup>
-          </select>
-
-          <select
             value={sortKey}
             onChange={(event) => onSortKeyChange(event.target.value as SortKey)}
             className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] focus:border-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/15"
@@ -238,16 +216,6 @@ export function PostsFilterPanel({
             >
               {categoryLabel}
               <X className="h-3 w-3 text-[var(--muted)]" />
-            </button>
-          )}
-          {tagFilter && (
-            <button
-              type="button"
-              onClick={() => onTagFilterChange("")}
-              className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[var(--background)] px-2.5 font-medium text-[var(--foreground)] ring-1 ring-[var(--border)]"
-            >
-              {tagFilter === UNTAGGED_FILTER ? tagLabel : `태그 ${tagLabel}`}
-              <X className="h-3 w-3 text-[var(--muted)]" aria-hidden="true" />
             </button>
           )}
           {onStatusFilterChange && statusFilter !== "all" && (

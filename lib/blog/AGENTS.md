@@ -1,5 +1,5 @@
 <!-- Parent: ../AGENTS.md -->
-<!-- Updated: 2026-11-12 -->
+<!-- Updated: 2026-12-26 -->
 
 # lib/blog/
 
@@ -9,7 +9,7 @@
 
 | 파일·디렉터리 | 역할 |
 |---|---|
-| `types.ts` | `BlogPost`, `BlogPostMeta`, `BlogBlock`, 카테고리·태그 타입과 상수 |
+| `types.ts` | `BlogPost`, `BlogPostMeta`, `BlogBlock`, 카테고리 타입과 상수 |
 | `category-slugs.ts` | 카테고리 slug·한국어 표시명 변환, URL 생성의 단일 소스 |
 | `category-colors.ts` | 카테고리별 표시 색상 |
 | `index.ts` | 타입·상수·헬퍼와 `BLOG_POSTS_META` 재노출, 진료 과목 연결 |
@@ -41,4 +41,4 @@
 - 저장·URL용 slug와 한국어 표시명을 구분한다. `getCategorySlug`, `getCategoryLabel` 등 기존 변환 함수를 사용한다.
 - `TREATMENT_CATEGORY_MAP`의 값은 카테고리 slug다. 예: `scaling` 진료 과목은 `prevention` 카테고리에 연결된다.
 - 카테고리 변경 시 `types.ts`, `category-slugs.ts`, `category-colors.ts`와 허브·메타데이터·사이트맵의 일치 여부를 확인한다.
-- 태그와 본문 블록 목록은 `types.ts`를 기준으로 한다. 문서에 고정 개수를 복제하지 않는다.
+- 본문 블록 목록과 카테고리 타입은 `types.ts`를 기준으로 한다. 문서에 고정 개수를 복제하지 않는다. (블로그 태그 시스템은 현재 미운영 상태로 UI·SEO에서 제거되었으며 `tags` 필드는 DB·API 하위 호환용으로만 유지)

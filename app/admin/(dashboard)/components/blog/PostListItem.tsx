@@ -282,15 +282,6 @@ export function PostListItem({
           </div>
           <p className="mt-3 text-sm text-[var(--foreground)]">{post.subtitle}</p>
           <p className="mt-2 text-xs leading-5 text-[var(--muted)]">{post.excerpt}</p>
-          {post.tags.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {post.tags.map((tag) => (
-                <span key={`${post.slug}-${tag}`} className="rounded-full bg-slate-100 px-2 py-1 text-[11px] text-slate-600">
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {isEditingDate ? (
               <InlineRescheduleControl

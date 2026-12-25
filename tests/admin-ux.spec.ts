@@ -171,12 +171,11 @@ test("admin 치료 후 안내에서 공개 글을 검색하고 환자용 링크�
   await expect(page.getByRole("button", { name: "치료 후 안내", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(3);
   await page.getByRole("button", { name: /^필터/ }).click();
-  const tag = page.getByRole("combobox", { name: "태그 필터" });
-  await tag.selectOption({ label: "치료 후 관리" });
+  await expect(page.getByRole("combobox", { name: "태그 필터" })).toHaveCount(0);
   const status = page.getByRole("combobox", { name: "상태 필터" });
   await status.selectOption("published");
-  await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(2);
-  await expect(page.getByRole("link", { name: /다른 주제 안내|예약 글|초안 글/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(3);
+  await expect(page.getByRole("link", { name: /예약 글|초안 글/ })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "제목 검색" }).fill("발치");
   const copy = page.getByRole("button", { name: "환자용 링크 복사" });
   await expect(copy).toHaveCount(1);
@@ -205,23 +204,13 @@ test("admin 치료 후 안내에서 공개 글을 검색하고 환자용 링크�
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(publicUrl);
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await expect(tag).toHaveValue("치료후관리");
-    await tag.selectOption("기존 태그");
     await page.getByRole("searchbox", { name: "제목 검색" }).fill("다른");
     await expect(page.getByRole("link", { name: "다른 주제 안내" })).toBeVisible();
     await page.reload();
     await expect(page.getByRole("link", { name: "다른 주제 안내" })).toBeVisible();
     await page.getByRole("button", { name: /^필터/ }).click();
-    await expect(tag).toHaveValue("기존 태그");
     await page.getByRole("button", { name: "초기화", exact: true }).click();
-    await expect(tag).toHaveValue("");
     await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
-    await expect(tag.locator('optgroup[label="분류 상태"] option')).toHaveText("미분류");
-    await tag.selectOption({ label: "미분류" });
-    await expect(page.getByRole("button", { name: "미분류", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "초안 글" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /발치 후 안내|임플란트 수술 후 안내|다른 주제 안내|예약 글/ })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "환자용 링크 복사" })).toHaveCount(0);
   });
 
 test("기준일은 KST와 실제 지연으로 계산하고 공유량을 전환율로 표현하지 않는다", () => {

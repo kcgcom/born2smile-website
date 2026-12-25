@@ -10,7 +10,6 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { usePublishPopup } from "@/hooks/usePublishPopup";
 import { useBlogEditContext } from "@/components/blog/BlogEditProvider";
 import { ALL_CATEGORY_SLUGS, BLOG_CATEGORY_LABELS } from "@/lib/blog/category-slugs";
-import { BLOG_TAGS } from "@/lib/blog/types";
 import type { BlogCategorySlug } from "@/lib/blog";
 import { PublishPopup } from "./PublishPopup";
 import { InlineEditToolbarShell, InlineMetaSectionHeader } from "./InlineEditToolbarShell";
@@ -32,7 +31,6 @@ interface EditableBlogMeta {
   subtitle: string;
   excerpt: string;
   category: BlogCategorySlug;
-  tags: string[];
   date: string;
 }
 
@@ -45,7 +43,6 @@ function toEditableMeta(post: PostMeta): EditableBlogMeta {
     subtitle: post.subtitle,
     excerpt: post.excerpt,
     category: post.category,
-    tags: post.tags,
     date: post.date,
   };
 }
@@ -76,14 +73,12 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
   const patchMeta = (patch: Partial<EditableBlogMeta>) =>
     setMeta((prev) => ({ ...prev, ...patch }));
 
-  const normalizeTags = (value: string[]) => [...value].sort().join("|");
   const hasMetaChanges =
     meta.title !== post.title
     || meta.subtitle !== post.subtitle
     || meta.excerpt !== post.excerpt
     || meta.category !== post.category
-    || meta.date !== post.date
-    || normalizeTags(meta.tags) !== normalizeTags(post.tags);
+    || meta.date !== post.date;
   const confirmLeave = useUnsavedChanges((isEditMode && hasMetaChanges) || saving);
 
   const toolbarStatus = isEditMode
@@ -152,7 +147,6 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
         subtitle: meta.subtitle.trim(),
         excerpt: meta.excerpt.trim(),
         category: meta.category,
-        tags: meta.tags,
         date: meta.date,
         blocks: getBlocksForSave(),
       });
@@ -164,7 +158,6 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
         subtitle: parsed.data.subtitle ?? meta.subtitle.trim(),
         excerpt: parsed.data.excerpt ?? meta.excerpt.trim(),
         category: parsed.data.category ?? meta.category,
-        tags: parsed.data.tags ?? meta.tags,
         date: parsed.data.date ?? meta.date,
       });
       exit();
@@ -371,29 +364,6 @@ export function InlineBlogEditButton({ post }: { post: PostMeta }) {
                           onChange={(e) => patchMeta({ date: e.target.value })}
                           className={INPUT_CLASS}
                         />
-                      </div>
-
-                      <div className="sm:col-span-2">
-                        <label className="mb-2 block text-sm font-semibold text-slate-700">태그</label>
-                        <div className="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-3">
-                          {BLOG_TAGS.map((tag) => (
-                            <label key={tag} className="flex cursor-pointer items-center gap-1.5 text-sm text-slate-600">
-                              <input
-                                type="checkbox"
-                                checked={meta.tags.includes(tag)}
-                                onChange={(e) =>
-                                  patchMeta({
-                                    tags: e.target.checked
-                                      ? [...meta.tags, tag]
-                                      : meta.tags.filter((t) => t !== tag),
-                                  })
-                                }
-                                className="rounded"
-                              />
-                              {tag}
-                            </label>
-                          ))}
-                        </div>
                       </div>
                     </div>
                   </fieldset>

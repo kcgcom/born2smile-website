@@ -216,7 +216,7 @@ export function RevisionReviewScreen({ id, returnTo }: { id: string; returnTo?: 
         <section aria-label={view === "original" ? "수정 전 내용" : "수정 후 내용"}>
           <h2 className="text-2xl font-bold">{preview.title}</h2><p className="mt-2 text-slate-600">{preview.subtitle}</p>
           <p className="mt-3 text-sm text-slate-600">요약: {preview.excerpt}</p>
-          <p className="mt-2 text-xs text-slate-500">카테고리: {preview.category} · 태그: {preview.tags.join(", ") || "없음"}</p>
+          <p className="mt-2 text-xs text-slate-500">카테고리: {preview.category}</p>
           <div className="mt-6 space-y-5">{renderBlocks(preview.blocks)}</div>
         </section>
       )}

@@ -2,8 +2,6 @@ import type { BlogCategoryFilter } from "@/lib/blog/types";
 import { calcDraftRecommendationOrder } from "./blog-helpers";
 import type { AdminBlogPost, BlogFeedbackData, SortKey, StatusFilter } from "./blog-helpers";
 
-export const UNTAGGED_FILTER = "__untagged";
-
 export interface BlogStats {
   total: number;
   published: number;
@@ -18,7 +16,6 @@ export interface FilterPostsParams {
   searchQuery: string;
   categoryFilter: BlogCategoryFilter;
   statusFilter: StatusFilter;
-  tagFilter: string;
   sortKey: SortKey;
 }
 
@@ -43,7 +40,6 @@ export function getFilteredPosts({
   searchQuery,
   categoryFilter,
   statusFilter,
-  tagFilter,
   sortKey,
 }: FilterPostsParams): AdminBlogPost[] {
   let filtered = [...posts];
@@ -54,12 +50,6 @@ export function getFilteredPosts({
     filtered = filtered.filter((post) => post.published && post.date > today);
   } else if (statusFilter === "draft") {
     filtered = filtered.filter((post) => !post.published);
-  }
-
-  if (tagFilter) {
-    filtered = tagFilter === UNTAGGED_FILTER
-      ? filtered.filter((post) => post.tags.length === 0)
-      : filtered.filter((post) => post.tags.includes(tagFilter));
   }
 
   if (categoryFilter !== "all") {

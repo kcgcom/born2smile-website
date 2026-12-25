@@ -199,7 +199,6 @@ export function getBlogPostJsonLd(post: BlogPost) {
       "@id": `${BASE_URL}${getBlogPostUrl(post.slug, post.category)}`,
     },
     articleSection: getCategoryLabel(post.category),
-    keywords: post.tags,
     inLanguage: "ko-KR",
   };
 }
