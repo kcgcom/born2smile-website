@@ -57,7 +57,23 @@ assert.equal(
 assert.deepEqual(parseCategoryArg("implant, orthodontics, implant"), ["implant", "orthodontics"]);
 assert.throws(() => parseCategoryArg("unknown-category"), /유효하지 않은 카테고리/);
 
-// 3. 수요 데이터 추출 검증
+// 3. 수요 데이터 추출 검증 (categories[].subGroupVolumes 및 레거시 contentGap 모두 지원)
+const categoryDemandMap = extractDemandByTopic({
+  data: {
+    categories: [
+      {
+        slug: "prevention",
+        subGroupVolumes: {
+          "스케일링": 51080,
+          "에어플로우": 2380,
+        },
+      },
+    ],
+  },
+});
+assert.equal(categoryDemandMap.get("prevention:스케일링")?.monthlyVolume, 51080);
+assert.equal(categoryDemandMap.get("prevention:에어플로우")?.monthlyVolume, 2380);
+
 const demandMap = extractDemandByTopic({
   data: {
     contentGap: [

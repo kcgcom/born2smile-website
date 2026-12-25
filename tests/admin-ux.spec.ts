@@ -60,7 +60,7 @@ async function setup(page: Page, hold90?: Promise<void>, access: AdminAccess = O
           };
     }
     else if (end.endsWith("/sentry-issues")) data = { configured: true, items: [] };
-    else if (end.endsWith("/checkly-status")) data = { configured: true, checks: [], fetchedAt: "2026-11-12T00:00:00Z" };
+    else if (end.endsWith("/synthetics-status")) data = { configured: true, checks: [], fetchedAt: "2026-11-12T00:00:00Z" };
     else if (end.endsWith("/revalidate")) data = {
       webhookHealth: {
         available: true,

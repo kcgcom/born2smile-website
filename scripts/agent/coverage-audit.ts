@@ -788,19 +788,41 @@ function statusLabel(status: SubGroupAuditResult["status"]): string {
   }
 }
 
+const ACTION_PRIORITY_WEIGHT: Record<SubGroupAuditResult["recommendedAction"], number> = {
+  "add-faq": 9,
+  "update-treatment-page": 6,
+  "update-blog": 3,
+  "create-blog": 0,
+  "no-action": 0,
+};
+
+const CATEGORY_PRIORITY_WEIGHT: Record<KeywordCategorySlug, number> = {
+  implant: 6,
+  prosthetics: 5,
+  orthodontics: 5,
+  restorative: 4,
+  prevention: 4,
+  pediatric: 2,
+  "general-care": 2,
+  "health-tips": 1,
+  "dental-choice": 1,
+};
+
 function priorityScoreOf(item: SubGroupAuditResult): number {
-  const statusWeight = item.status === "missing" ? 100 : item.status === "partial" ? 55 : 0;
+  const statusWeight = item.status === "missing" ? 110 : item.status === "partial" ? 75 : 0;
   const intentWeight = item.searchIntent === "transactional"
-    ? 20
+    ? 25
     : item.searchIntent === "commercial"
-      ? 15
+      ? 20
       : item.searchIntent === "informational"
-        ? 10
+        ? 12
         : 0;
   const volumeWeight = item.monthlyVolume != null && item.monthlyVolume > 0
-    ? Math.min(30, Math.round(Math.log10(item.monthlyVolume + 1) * 7))
+    ? Math.min(50, Math.round(Math.log10(item.monthlyVolume + 1) * 9.5))
     : 0;
-  return statusWeight + intentWeight + volumeWeight;
+  const actionWeight = ACTION_PRIORITY_WEIGHT[item.recommendedAction] ?? 0;
+  const categoryWeight = CATEGORY_PRIORITY_WEIGHT[item.category] ?? 0;
+  return statusWeight + intentWeight + volumeWeight + actionWeight + categoryWeight;
 }
 
 export function buildTaskProposals(
@@ -987,7 +1009,28 @@ export function parseCategoryArg(raw: string): KeywordCategorySlug[] {
 export function extractDemandByTopic(payload: unknown): Map<string, TopicDemandSignal> {
   const map = new Map<string, TopicDemandSignal>();
   if (!payload || typeof payload !== "object") return map;
-  const root = payload as { data?: { contentGap?: unknown }; contentGap?: unknown };
+  const root = payload as {
+    data?: { categories?: unknown; contentGap?: unknown };
+    categories?: unknown;
+    contentGap?: unknown;
+  };
+
+  const categories = Array.isArray(root.data?.categories)
+    ? root.data.categories
+    : Array.isArray(root.categories)
+      ? root.categories
+      : [];
+  for (const cat of categories) {
+    if (!cat || typeof cat !== "object") continue;
+    const item = cat as { slug?: unknown; subGroupVolumes?: unknown };
+    if (typeof item.slug !== "string" || !item.subGroupVolumes || typeof item.subGroupVolumes !== "object") continue;
+    for (const [subGroup, rawVol] of Object.entries(item.subGroupVolumes as Record<string, unknown>)) {
+      const monthlyVolume = typeof rawVol === "number" && Number.isFinite(rawVol) ? rawVol : null;
+      const topicKey = `${item.slug}:${subGroup}`;
+      map.set(topicKey, { topicKey, monthlyVolume });
+    }
+  }
+
   const rows = Array.isArray(root.data?.contentGap)
     ? root.data.contentGap
     : Array.isArray(root.contentGap)

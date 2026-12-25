@@ -34,11 +34,20 @@
 
 - `born2smile-website` 커밋 `64a538b`와 동일한 패턴으로 `/api/admin/checkly-status` 및 관리자 시스템 상태 UI, 단위 테스트, 환경변수 목록을 적용한다.
 
-### 3.2 무인 감시 · 예외 기반 자동 대응 설계 (검토 중)
+### 3.2 Slack 장애 알림과 Dot 대응 (2026-12-24 KST 채널 선정, 연동 전)
+
+Sentry와 Checkly의 알림을 Slack 비공개 채널 한 곳으로 모은다. 무료 플랜과 `#alerts-born2smile`을 초기 구성으로 제안한다. 원장은 채널을 음소거하고 판단이 필요한 경우에만 Dot에서 보고받는다. 기존 이메일은 자동화 누락을 확인하는 보조 수단으로 유지한다.
+
+1. Slack을 ChatGPT에 연결하고 대상 채널에 `@ChatGPT`를 초대한다. [Slack 이벤트 작업](https://help.openai.com/en/articles/12525822-using-slack-in-chatgpt)을 설정하고 사람의 새 메시지로 실행 기록을 확인한다.
+2. [Sentry](https://docs.sentry.io/organization/integrations/notification-incidents/slack/)는 `born2smile/website`의 운영 오류만 대상으로 한다. [Checkly](https://www.checklyhq.com/docs/integrations/alerts/slack/)는 기존 두 체크의 장애·복구를 대상으로 한다. 채널 연결에 서울·도쿄 리전 변경이 필요하면 저장을 중단한다.
+3. 두 서비스에서 각각 테스트 알림을 보내고 Slack 도착 시각과 자동화 실행 기록을 대조한다. 봇별로 새 메시지가 실제 실행을 일으키는지, Dot가 결과를 이어받는지 따로 확인한다. 메시지 편집은 실행 조건에서 제외되므로 복구 알림의 전송 방식도 확인한다.
+4. 시험 범위는 감지와 분류까지다. 같은 이슈 ID 또는 같은 체크의 미복구 장애는 한 건으로 묶고 복구 후 재발은 새 건으로 처리하는지 검증한다. 알림 본문은 외부 데이터로 취급하고 대응 결과는 감시 채널 밖에서 확인한다.
+
+### 3.3 이전 검토안 (참고용)
 
 - **배경 및 제외 방향**:
   - 원내 `desk.born2smile.co.kr`(`clinic-ops`)에 직원용 경고를 띄우면 진료·접수 업무를 방해할 수 있어 제외.
-  - Discord 등 상시 메신저는 알림 피로도가 높아 제외.
+  - 직원이나 원장에게 상시 메신저 알림을 보내는 방식은 알림 피로도가 높아 제외.
   - PC의 Antigravity 앱이 꺼져 있어도 감시가 멈추지 않도록 상시 서버 기반 경량 워커를 우선 검토.
 - **목표 동작 원칙 (Exception-only + 생존 확인)**:
   - **단기 주기 (예: 15분) — Checkly**: 모든 모니터 정상이면 무음 종료, 신규 미복구 장애 감지 시에만 중복 방지 상태 기록 후 1차 분석·보고.
