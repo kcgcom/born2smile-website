@@ -15,47 +15,71 @@ import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { useAdminApi } from "./useAdminApi";
 
 const CHECK_TYPE_LABELS: Record<string, string> = {
-  BROWSER: "브라우저 점검",
-  SCRIPTED: "스크립트 점검",
-  HTTP: "가용성 점검",
-  MULTI_STEP: "다단계 점검",
-  PING: "Ping 점검",
-  DNS: "DNS 점검",
-  TCP: "TCP 점검",
+  BROWSER: "브라우저",
+  SCRIPTED: "스크립트",
+  HTTP: "HTTP",
+  MULTI_STEP: "다단계",
+  PING: "Ping",
+  DNS: "DNS",
+  TCP: "TCP",
 };
 
-function getCheckStatusBadge(check: SyntheticsCheckSummary): { label: string; className: string } {
-  const base =
-    "inline-flex shrink-0 items-center whitespace-nowrap break-keep rounded-full px-2.5 py-0.5 text-xs font-semibold";
+function shortProbeLabel(probe: string): string {
+  if (probe === "Seoul") return "서울";
+  if (probe === "Tokyo") return "도쿄";
+  return formatSyntheticsProbe(probe);
+}
+
+function StatusIndicator({ check }: { check: SyntheticsCheckSummary }) {
   if (!check.enabled) {
-    return { label: "비활성", className: `${base} bg-slate-100 text-slate-600 ring-1 ring-slate-200` };
+    return (
+      <span
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-600"
+        title="비활성"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
+        비활성
+      </span>
+    );
   }
   if (check.hasFailures) {
-    return { label: "장애", className: `${base} bg-rose-50 text-rose-700 ring-1 ring-rose-200` };
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-rose-700 ring-1 ring-rose-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-rose-600" aria-hidden="true" />
+        장애
+      </span>
+    );
   }
-  return { label: "정상", className: `${base} bg-slate-100 text-emerald-700 ring-1 ring-emerald-200/80` };
+  return (
+    <span
+      className="inline-block h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+      aria-label="정상"
+      title="정상"
+    />
+  );
 }
 
 export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string }) {
   const { data, error, loading, refetch } = useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status");
 
-  const failingCount = data?.configured
-    ? data.checks.filter((check) => check.enabled && check.hasFailures).length
-    : 0;
+  const activeChecks = data?.configured ? data.checks.filter((check) => check.enabled) : [];
+  const failingCount = activeChecks.filter((check) => check.hasFailures).length;
 
   return (
     <section aria-labelledby="synthetics-monitoring-heading">
-      <AdminSurface tone="white" className="space-y-4 rounded-2xl p-4 sm:p-6">
-        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 sm:flex-1">
-            <h2 id="synthetics-monitoring-heading" className="text-lg font-bold break-keep text-slate-900">
-              외부 가용성 모니터링 (Grafana Cloud)
+      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <h2 id="synthetics-monitoring-heading" className="text-base font-bold break-keep text-slate-900 sm:text-lg">
+              외부 가용성 모니터링
             </h2>
-            <p className="mt-1 text-xs leading-5 break-keep text-slate-600">
-              서울·도쿄 HTTP 가용성(10~15분) 및 서울 브라우저 핵심 화면 점검(1시간)이 외부에서 자동 실행됩니다.
-            </p>
+            {data?.configured && activeChecks.length > 0 && failingCount === 0 && (
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+                {activeChecks.length}개 정상
+              </span>
+            )}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <AdminActionButton
               tone="dark"
               className="break-keep"
@@ -73,11 +97,11 @@ export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string
               href={dashboardUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium break-keep text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium break-keep text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
             >
-              <span>Grafana 대시보드</span>
+              <span>Grafana</span>
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="sr-only"> (새 탭)</span>
+              <span className="sr-only"> 대시보드 (새 탭)</span>
             </a>
           </div>
         </header>
@@ -94,68 +118,54 @@ export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string
           <>
             {failingCount > 0 && (
               <AdminNotice tone="warning">
-                현재 활성 모니터 중 {failingCount}건에서 장애가 감지되었습니다.
+                활성 모니터 중 {failingCount}건에서 장애가 감지되었습니다.
               </AdminNotice>
             )}
 
             {data.checks.length > 0 ? (
               <ul
                 aria-label="Grafana Synthetic Monitoring 목록"
-                className="divide-y divide-slate-200 rounded-xl border border-slate-200"
+                className="divide-y divide-slate-100 rounded-xl border border-slate-200/80"
               >
                 {data.checks.map((check) => {
-                  const badge = getCheckStatusBadge(check);
                   const typeLabel = CHECK_TYPE_LABELS[check.checkType] ?? check.checkType;
+                  const metaParts = [
+                    typeLabel,
+                    formatSyntheticsFrequency(check.frequencyMs),
+                    check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
+                  ].filter(Boolean);
 
                   return (
-                    <li key={check.id} className="space-y-2 p-3 sm:px-4 sm:py-3.5">
-                      <div className="flex items-start justify-between gap-2 sm:items-center">
-                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                          <span className={badge.className}>{badge.label}</span>
-                          <p className="min-w-0 break-words font-semibold text-slate-900">{check.name}</p>
+                    <li key={check.id} className="space-y-2 px-3.5 py-2.5 sm:px-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <StatusIndicator check={check} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                            <p className="truncate text-xs tabular-nums text-slate-500">
+                              {metaParts.join(" · ")}
+                            </p>
+                          </div>
                         </div>
-                        <a
-                          href={check.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap py-2 text-sm break-keep text-blue-700 underline focus-visible:outline-2 focus-visible:outline-blue-700"
-                          aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
-                        >
-                          <span>상세 보기</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        </a>
-                      </div>
 
-                      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-slate-600 sm:text-sm">
-                        <div className="flex gap-x-1.5">
-                          <dt>유형</dt>
-                          <dd>{typeLabel}</dd>
+                        <div className="flex shrink-0 items-center gap-3">
+                          {check.avgLatencyMs !== null && (
+                            <span className="hidden text-xs font-medium tabular-nums text-slate-500 sm:inline">
+                              {check.avgLatencyMs}ms
+                            </span>
+                          )}
+                          <a
+                            href={check.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700"
+                            aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
+                            title="Grafana에서 상세 보기"
+                          >
+                            <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          </a>
                         </div>
-                        <div className="flex gap-x-1.5">
-                          <dt>주기</dt>
-                          <dd>{formatSyntheticsFrequency(check.frequencyMs)}</dd>
-                        </div>
-                        {check.probes.length > 0 && (
-                          <div className="flex gap-x-1.5">
-                            <dt>리전</dt>
-                            <dd>{check.probes.map(formatSyntheticsProbe).join(" · ")}</dd>
-                          </div>
-                        )}
-                        {check.avgLatencyMs !== null && (
-                          <div className="flex gap-x-1.5">
-                            <dt>응답</dt>
-                            <dd>{check.avgLatencyMs}ms</dd>
-                          </div>
-                        )}
-                        {check.lastCheckedAt && (
-                          <div className="flex gap-x-1.5">
-                            <dt>최근 갱신</dt>
-                            <dd>
-                              <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
-                            </dd>
-                          </div>
-                        )}
-                      </dl>
+                      </div>
 
                       {check.latestFailure && (
                         <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900">
