@@ -110,9 +110,11 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
 export function SyntheticsStatusSection({
   dashboardUrl,
   initialData,
+  embedded = false,
 }: {
   dashboardUrl: string;
   initialData?: SyntheticsStatusData;
+  embedded?: boolean;
 }) {
   const { data, error, loading, updatedAt, refetch } =
     useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status", true, initialData);
@@ -155,168 +157,187 @@ export function SyntheticsStatusSection({
               ? "사이트 접속 모두 정상"
               : "사이트 접속 모니터링";
 
-  return (
-    <section aria-label="사이트 접속 모니터링">
-      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
-        <header className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
-              <h2 className="text-base font-bold break-keep text-slate-900 sm:text-lg">
-                {headingTitle}
-              </h2>
-              {allKnownOk && data?.configured && lastCheckedIso && (
-                <span className="text-xs tabular-nums text-slate-500">
-                  · 활성 {activeChecks.length}개 · <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
-                </span>
-              )}
-            </div>
-            {!allKnownOk && data?.configured && lastCheckedIso && (
-              <p className="mt-0.5 text-xs tabular-nums text-slate-500">
-                마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
-              </p>
+  const HeadingTag = embedded ? "h3" : "h2";
+  const headingClass = embedded
+    ? "text-sm font-semibold break-keep text-slate-900 sm:text-base"
+    : "text-base font-bold break-keep text-slate-900 sm:text-lg";
+
+  const inner = (
+    <>
+      <header className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
+            <HeadingTag className={headingClass}>
+              {headingTitle}
+            </HeadingTag>
+            {allKnownOk && data?.configured && lastCheckedIso && (
+              <span className="text-xs tabular-nums text-slate-500">
+                · 활성 {activeChecks.length}개 · <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
+              </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <a
-              href={dashboardUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium break-keep text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          {!allKnownOk && data?.configured && lastCheckedIso && (
+            <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+              마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <a
+            href={dashboardUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium break-keep text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          >
+            <span>Grafana</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="sr-only"> 대시보드 (새 탭)</span>
+          </a>
+        </div>
+      </header>
+
+      {loading && !data && <AdminLoadingSkeleton variant="table" />}
+      {error && <AdminErrorState message={error} onRetry={refetch} />}
+      {!error && data?.configured === false && (
+        <p className="text-sm text-slate-600">
+          Grafana Cloud Synthetic Monitoring 조회 설정이 필요합니다.
+        </p>
+      )}
+
+      {!error && data?.configured && (
+        <>
+          {!data.metricsAvailable && (
+            <AdminNotice tone="warning">
+              실시간 상태 지표(Prometheus)를 불러오지 못했습니다. GRAFANA_API_TOKEN 설정·권한을 확인해 주세요.
+            </AdminNotice>
+          )}
+          {failingCount > 0 && (
+            <AdminNotice tone="warning">
+              활성 모니터 중 {failingCount}건에서 장애가 감지되었습니다.
+            </AdminNotice>
+          )}
+
+          {data.checks.length > 0 ? (
+            <ul
+              aria-label="Grafana Synthetic Monitoring 목록"
+              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
             >
-              <span>Grafana</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="sr-only"> 대시보드 (새 탭)</span>
-            </a>
-          </div>
-        </header>
+              {data.checks.map((check) => {
+                const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
+                const metaParts = [
+                  formatSyntheticsFrequency(check.frequencyMs),
+                  check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
+                ].filter(Boolean);
 
-        {loading && !data && <AdminLoadingSkeleton variant="table" />}
-        {error && <AdminErrorState message={error} onRetry={refetch} />}
-        {!error && data?.configured === false && (
-          <p className="text-sm text-slate-600">
-            Grafana Cloud Synthetic Monitoring 조회 설정이 필요합니다.
-          </p>
-        )}
+                const cardTone =
+                  check.enabled && check.statusKnown && check.hasFailures
+                    ? "border-rose-200 bg-rose-50/40"
+                    : check.enabled && !check.statusKnown
+                      ? "border-amber-200 bg-amber-50/30"
+                      : "border-slate-200/80 bg-slate-50/40";
 
-        {!error && data?.configured && (
-          <>
-            {!data.metricsAvailable && (
-              <AdminNotice tone="warning">
-                실시간 상태 지표(Prometheus)를 불러오지 못했습니다. GRAFANA_API_TOKEN 설정·권한을 확인해 주세요.
-              </AdminNotice>
-            )}
-            {failingCount > 0 && (
-              <AdminNotice tone="warning">
-                활성 모니터 중 {failingCount}건에서 장애가 감지되었습니다.
-              </AdminNotice>
-            )}
-
-            {data.checks.length > 0 ? (
-              <ul
-                aria-label="Grafana Synthetic Monitoring 목록"
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-              >
-                {data.checks.map((check) => {
-                  const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
-                  const metaParts = [
-                    formatSyntheticsFrequency(check.frequencyMs),
-                    check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
-                  ].filter(Boolean);
-
-                  const cardTone =
-                    check.enabled && check.statusKnown && check.hasFailures
-                      ? "border-rose-200 bg-rose-50/40"
-                      : check.enabled && !check.statusKnown
-                        ? "border-amber-200 bg-amber-50/30"
-                        : "border-slate-200/80 bg-slate-50/40";
-
-                  return (
-                    <li
-                      key={check.id}
-                      className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
-                        check.latestFailure ? "sm:col-span-2" : ""
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          <CheckTypeIcon checkType={check.checkType} />
-                          <div className="flex min-w-0 flex-1 items-center gap-2">
-                            <StatusIndicator check={check} />
-                            <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
-                          </div>
+                return (
+                  <li
+                    key={check.id}
+                    className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
+                      check.latestFailure ? "sm:col-span-2" : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <CheckTypeIcon checkType={check.checkType} />
+                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                          <StatusIndicator check={check} />
+                          <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
                         </div>
-                        <a
-                          href={check.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="-mr-2 -mt-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:-mt-0.5 sm:min-h-8 sm:min-w-8"
-                          aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
-                          title="Grafana에서 상세 보기"
-                        >
-                          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        </a>
                       </div>
+                      <a
+                        href={check.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="-mr-2 -mt-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:-mt-0.5 sm:min-h-8 sm:min-w-8"
+                        aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
+                        title="Grafana에서 상세 보기"
+                      >
+                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      </a>
+                    </div>
 
-                      <TimelineBar slots={check.timeline24h} />
+                    <TimelineBar slots={check.timeline24h} />
 
-                      <div className="space-y-0.5">
-                        {(uptimeLabel || check.avgLatencyMs !== null) && (
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
-                            {uptimeLabel && (
-                              <span
-                                className={`text-sm font-bold ${
-                                  (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
-                                }`}
-                                title="최근 24시간 정상 비율"
-                              >
-                                24h {uptimeLabel}
-                              </span>
-                            )}
-                            {check.avgLatencyMs !== null && (
-                              <span className="text-xs font-medium text-slate-600">
-                                {check.avgLatencyMs}ms
-                              </span>
-                            )}
-                          </div>
-                        )}
-                        <p className="truncate text-xs tabular-nums text-slate-500">
-                          {metaParts.join(" · ")}
-                          {check.lastCheckedAt && (
-                            <>
-                              {" · "}
-                              <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
-                            </>
+                    <div className="space-y-0.5">
+                      {(uptimeLabel || check.avgLatencyMs !== null) && (
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
+                          {uptimeLabel && (
+                            <span
+                              className={`text-sm font-bold ${
+                                (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
+                              }`}
+                              title="최근 24시간 정상 비율"
+                            >
+                              24h {uptimeLabel}
+                            </span>
                           )}
-                        </p>
-                      </div>
-
-                      {check.latestFailure && (
-                        <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900">
-                          <p className="font-semibold tabular-nums">
-                            최근 실패: {formatSyntheticsProbe(check.latestFailure.probe)} ·{" "}
-                            <time dateTime={check.latestFailure.startedAt}>
-                              {formatDateTimeKST(check.latestFailure.startedAt)}
-                            </time>
-                          </p>
-                          {check.latestFailure.errorMessage && (
-                            <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-rose-800">
-                              {check.latestFailure.errorMessage}
-                            </p>
+                          {check.avgLatencyMs !== null && (
+                            <span className="text-xs font-medium text-slate-600">
+                              {check.avgLatencyMs}ms
+                            </span>
                           )}
                         </div>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p role="status" className="text-sm text-slate-600">
-                등록된 Grafana 모니터가 없습니다.
-              </p>
-            )}
-          </>
-        )}
+                      <p className="truncate text-xs tabular-nums text-slate-500">
+                        {metaParts.join(" · ")}
+                        {check.lastCheckedAt && (
+                          <>
+                            {" · "}
+                            <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    {check.latestFailure && (
+                      <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900">
+                        <p className="font-semibold tabular-nums">
+                          최근 실패: {formatSyntheticsProbe(check.latestFailure.probe)} ·{" "}
+                          <time dateTime={check.latestFailure.startedAt}>
+                            {formatDateTimeKST(check.latestFailure.startedAt)}
+                          </time>
+                        </p>
+                        {check.latestFailure.errorMessage && (
+                          <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-rose-800">
+                            {check.latestFailure.errorMessage}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p role="status" className="text-sm text-slate-600">
+              등록된 Grafana 모니터가 없습니다.
+            </p>
+          )}
+        </>
+      )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <section aria-label="사이트 접속 모니터링" className="space-y-3 p-4 sm:p-5">
+        {inner}
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label="사이트 접속 모니터링">
+      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
+        {inner}
       </AdminSurface>
     </section>
   );

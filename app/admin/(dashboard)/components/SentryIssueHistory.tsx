@@ -40,9 +40,11 @@ function pageHref(cursor: string) {
 export function SentryIssueHistory({
   cursor,
   initialData,
+  embedded = false,
 }: {
   cursor?: string;
   initialData?: SentryIssuesData;
+  embedded?: boolean;
 }) {
   const params = new URLSearchParams({ view: "history" });
   if (cursor !== undefined) params.set("cursor", cursor);
@@ -75,14 +77,6 @@ export function SentryIssueHistory({
     (configuredData.nextCursor || totalUnresolved > items.length),
   );
   const recent24hIndicator = recent24hHasMore ? "+" : "";
-
-  const surfaceToneClass = error
-    ? "border-rose-200 bg-rose-50/30"
-    : recent24hCount > 0
-      ? "border-rose-200 bg-rose-50/30"
-      : items.length > 0
-        ? "border-amber-200 bg-amber-50/25"
-        : "border-slate-200/80 bg-white";
 
   const statusDotClass = error
     ? "bg-rose-600"
@@ -121,20 +115,27 @@ export function SentryIssueHistory({
         : ["최근 24시간 신규·재발 없음", lastCheckedText].filter(Boolean).join(" · ")
       : lastCheckedText ?? "Sentry 운영 오류 모니터링";
 
+  const containerClass = embedded
+    ? `space-y-4 text-slate-900 ${isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-5 sm:py-4" : "p-4 sm:p-5"}`
+    : `space-y-4 rounded-2xl border border-slate-200/80 bg-white text-slate-900 shadow-sm ${
+        isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-6 sm:py-4" : "p-4 sm:p-6"
+      }`;
+
+  const HeadingTag = embedded ? "h3" : "h2";
+  const headingClass = embedded
+    ? "text-sm font-semibold break-keep text-slate-900 sm:text-base"
+    : "text-base font-bold break-keep text-slate-900 sm:text-lg";
+
   return (
     <section aria-label="사이트 오류 현황">
-      <div
-        className={`space-y-4 rounded-2xl border text-slate-900 shadow-sm ${
-          isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-6 sm:py-4" : "p-4 sm:p-6"
-        } ${surfaceToneClass}`}
-      >
+      <div className={containerClass}>
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
-              <h2 className="text-base font-bold break-keep text-slate-900 sm:text-lg">
+              <HeadingTag className={headingClass}>
                 {headingTitle}
-              </h2>
+              </HeadingTag>
               {isHealthyEmpty && lastCheckedText && (
                 <span className="text-xs text-slate-500 tabular-nums">
                   · {lastCheckedText}

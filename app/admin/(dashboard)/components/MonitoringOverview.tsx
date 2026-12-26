@@ -119,56 +119,30 @@ export function MonitoringOverview({
     }
   };
 
-  const cacheDotClass = cacheStatus.loading && !cacheStatus.data
-    ? "bg-slate-300"
-    : cacheStatus.error
-      ? "bg-rose-600"
-      : webhookHasAlert
-        ? "bg-rose-600"
-        : webhookHealth && !webhookHealth.available
-          ? "bg-amber-500"
-          : webhookHealth?.available
-            ? "bg-emerald-500"
-            : "bg-slate-300";
-
-  const cacheHeadingTitle = cacheStatus.loading && !cacheStatus.data
-    ? "공개 캐시 상태 확인 중…"
-    : cacheStatus.error
-      ? "공개 캐시 상태를 불러오지 못했습니다"
-      : webhookHealth && !webhookHealth.available
-        ? (webhookHealth.reason === "not_configured" ? "공개 캐시 웹훅 미설정" : "공개 캐시 웹훅 확인 필요")
-        : webhookHasAlert && webhookHealth?.available
-          ? (webhookHealth.failedCount > 0 ? `공개 캐시 웹훅 오류 ${webhookHealth.failedCount}건` : "공개 캐시 웹훅 트리거 비활성")
-          : "공개 캐시 웹훅 정상";
-
-  const cacheSubtitleText = cacheStatus.error
-    ? "DB 웹훅 상태를 확인하지 못했습니다."
-    : cacheStatus.loading && !cacheStatus.data
-      ? "DB 웹훅 상태 확인 중…"
-      : webhookHealth?.available && webhookHealth.triggersActive && webhookHealth.failedCount === 0
-        ? `최근 ${webhookHealth.lookbackHours}시간 오류 없음${webhookHealth.lastSuccessAt ? ` · 최근 전송 ${formatDateTimeKST(webhookHealth.lastSuccessAt)}` : ""}`
-        : webhookSummaryText(webhookHealth);
-
   return (
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-bold text-slate-900">시스템 상태</h1>
       </header>
 
-      {sentrySlot ?? <SentryIssueHistory cursor={cursor} />}
+      <section aria-labelledby="realtime-monitoring-heading">
+        <AdminSurface tone="white" className="divide-y divide-slate-100 overflow-hidden rounded-2xl">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4">
+            <h2 id="realtime-monitoring-heading" className="text-lg font-bold break-keep text-slate-900">
+              실시간 모니터링
+            </h2>
+          </div>
+          {sentrySlot ?? <SentryIssueHistory cursor={cursor} embedded />}
+          {syntheticsSlot ?? <SyntheticsStatusSection dashboardUrl={syntheticsDashboardUrl} embedded />}
+        </AdminSurface>
+      </section>
 
-      {syntheticsSlot ?? <SyntheticsStatusSection dashboardUrl={syntheticsDashboardUrl} />}
-
-      <section aria-label="공개 캐시 관리">
+      <section aria-labelledby="cache-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${cacheDotClass}`} aria-hidden="true" />
-              <h2 className="text-lg font-bold break-keep text-slate-900">{cacheHeadingTitle}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
             </div>
-            <p role="status" className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
-              {cacheSubtitleText}
-            </p>
           </div>
 
           {webhookHasAlert ? (
@@ -189,7 +163,11 @@ export function MonitoringOverview({
               </div>
             </div>
           ) : (
-            <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-1">
+            <>
+              <p role="status" className="min-h-5 text-sm text-slate-700">
+                {cacheStatus.error ? "DB 웹훅 상태를 확인하지 못했습니다." : cacheStatus.loading ? "DB 웹훅 상태 확인 중…" : webhookSummaryText(webhookHealth)}
+              </p>
+              <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
                   <span>수동 캐시 갱신</span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -208,6 +186,7 @@ export function MonitoringOverview({
                   ))}
                 </div>
               </details>
+            </>
           )}
 
           {revalidateNotice && <AdminNotice tone={revalidateNotice.tone}>{revalidateNotice.message}</AdminNotice>}

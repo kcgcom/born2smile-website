@@ -11,12 +11,12 @@ export const dynamic = "force-dynamic";
 
 async function SentryIssuesStream({ cursor }: { cursor?: string }) {
   const result = await fetchSentryIssuesData({ history: true, cursor: cursor ?? null });
-  return <SentryIssueHistory cursor={cursor} initialData={result.ok ? result.data : undefined} />;
+  return <SentryIssueHistory cursor={cursor} initialData={result.ok ? result.data : undefined} embedded />;
 }
 
 async function SyntheticsStatusStream({ dashboardUrl }: { dashboardUrl: string }) {
   const result = await fetchSyntheticsStatusData();
-  return <SyntheticsStatusSection dashboardUrl={dashboardUrl} initialData={result.ok ? result.data : undefined} />;
+  return <SyntheticsStatusSection dashboardUrl={dashboardUrl} initialData={result.ok ? result.data : undefined} embedded />;
 }
 
 function buildServiceLinks(grafanaDashboardUrl: string): ReadonlyArray<DevServiceLink> {
