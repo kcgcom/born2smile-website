@@ -11,7 +11,6 @@ import {
   type SyntheticsCheckSummary,
   type SyntheticsSlotStatus,
   type SyntheticsStatusData,
-  type SyntheticsTimelineSlot,
 } from "@/lib/admin-synthetics";
 import { formatDateTimeKST } from "@/lib/date";
 import { AdminErrorState } from "./AdminErrorState";
@@ -83,7 +82,45 @@ function StatusIndicator({ check }: { check: SyntheticsCheckSummary }) {
   );
 }
 
-function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
+function mergeTimelines(checks: SyntheticsCheckSummary[]) {
+  const activeWithTimeline = checks.filter((c) => c.enabled && c.timeline24h.length > 0);
+  const template = activeWithTimeline[0]?.timeline24h ?? checks.find((c) => c.timeline24h.length > 0)?.timeline24h ?? [];
+  if (template.length === 0) return [];
+
+  return template.map((slot, index) => {
+    let hasUp = false;
+    let hasDown = false;
+    let hasDegraded = false;
+    const failedNames: string[] = [];
+
+    for (const check of activeWithTimeline) {
+      const checkSlot = check.timeline24h[index];
+      if (!checkSlot) continue;
+      if (checkSlot.status === "down") {
+        hasDown = true;
+        failedNames.push(check.name);
+      } else if (checkSlot.status === "degraded") {
+        hasDegraded = true;
+        failedNames.push(check.name);
+      } else if (checkSlot.status === "up") {
+        hasUp = true;
+      }
+    }
+
+    const status: SyntheticsSlotStatus = hasDown
+      ? "down"
+      : hasDegraded
+        ? "degraded"
+        : hasUp
+          ? "up"
+          : "unknown";
+
+    return { timestamp: slot.timestamp, status, failedNames };
+  });
+}
+
+function UnifiedTimelineBar({ checks }: { checks: SyntheticsCheckSummary[] }) {
+  const slots = mergeTimelines(checks);
   if (slots.length === 0) return null;
   const upCount = slots.filter((s) => s.status === "up").length;
   const downCount = slots.filter((s) => s.status === "down" || s.status === "degraded").length;
@@ -91,16 +128,20 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
   return (
     <div
       role="img"
-      aria-label={`최근 24시간 접속 상태 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
+      aria-label={`최근 24시간 통합 접속 상태 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
       className="flex items-center gap-[3px]"
     >
       {slots.map((slot) => {
         const style = SLOT_STYLE[slot.status];
+        const title =
+          slot.failedNames.length > 0
+            ? `${formatDateTimeKST(slot.timestamp)} · 이상 (${slot.failedNames.join(", ")})`
+            : `${formatDateTimeKST(slot.timestamp)} · ${style.label}`;
         return (
           <span
             key={slot.timestamp}
             className={`h-3.5 flex-1 rounded-[2px] ${style.bar}`}
-            title={`${formatDateTimeKST(slot.timestamp)} · ${style.label}`}
+            title={title}
           />
         );
       })}
@@ -244,109 +285,97 @@ export function SyntheticsStatusSection({
           )}
 
           {data.checks.length > 0 ? (
-            <ul
-              aria-label="Grafana Synthetic Monitoring 목록"
-              className={
-                embedded
-                  ? "divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/40"
-                  : "grid grid-cols-1 gap-3 sm:grid-cols-2"
-              }
-            >
-              {data.checks.map((check) => {
-                const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
-                const metaParts = [
-                  formatSyntheticsFrequency(check.frequencyMs),
-                  check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
-                ].filter(Boolean);
+            <div className="space-y-2.5">
+              <UnifiedTimelineBar checks={data.checks} />
+              <ul
+                aria-label="Grafana Synthetic Monitoring 목록"
+                className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/40"
+              >
+                {data.checks.map((check) => {
+                  const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
+                  const metaParts = [
+                    formatSyntheticsFrequency(check.frequencyMs),
+                    check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
+                  ].filter(Boolean);
 
-                const rowTone =
-                  check.enabled && check.statusKnown && check.hasFailures
-                    ? "bg-rose-50/40"
-                    : check.enabled && !check.statusKnown
-                      ? "bg-amber-50/30"
-                      : "";
+                  const rowTone =
+                    check.enabled && check.statusKnown && check.hasFailures
+                      ? "bg-rose-50/40"
+                      : check.enabled && !check.statusKnown
+                        ? "bg-amber-50/30"
+                        : "";
 
-                const cardTone =
-                  check.enabled && check.statusKnown && check.hasFailures
-                    ? "border-rose-200 bg-rose-50/40"
-                    : check.enabled && !check.statusKnown
-                      ? "border-amber-200 bg-amber-50/30"
-                      : "border-slate-200/80 bg-slate-50/40";
-
-                return (
-                  <li
-                    key={check.id}
-                    className={
-                      embedded
-                        ? `flex flex-col justify-between gap-2 px-3 py-2.5 ${rowTone}`
-                        : `flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
-                            check.latestFailure ? "sm:col-span-2" : ""
-                          }`
-                    }
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <CheckTypeIcon checkType={check.checkType} />
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <StatusIndicator check={check} />
-                          <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                  return (
+                    <li
+                      key={check.id}
+                      className={`flex flex-col gap-2 px-3 py-2.5 ${rowTone}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                          <CheckTypeIcon checkType={check.checkType} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <StatusIndicator check={check} />
+                              <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                            </div>
+                            <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-slate-500">
+                              {uptimeLabel && (
+                                <span
+                                  className={`font-semibold ${
+                                    (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-700"
+                                  }`}
+                                  title="최근 24시간 정상 비율"
+                                >
+                                  24h {uptimeLabel}
+                                </span>
+                              )}
+                              {check.avgLatencyMs !== null && (
+                                <span>
+                                  {uptimeLabel ? "· " : ""}
+                                  {check.avgLatencyMs}ms
+                                </span>
+                              )}
+                              {metaParts.length > 0 && (
+                                <span>
+                                  {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
+                                  {metaParts.join(" · ")}
+                                </span>
+                              )}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                      <a
-                        href={check.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="-mr-2 -mt-1.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:-mt-0.5 sm:min-h-8 sm:min-w-8"
-                        aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
-                        title="Grafana에서 상세 보기"
-                      >
-                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </a>
-                    </div>
-
-                    <TimelineBar slots={check.timeline24h} />
-
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs tabular-nums text-slate-500">
-                      {uptimeLabel && (
-                        <span
-                          className={`text-sm font-bold ${
-                            (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
-                          }`}
-                          title="최근 24시간 정상 비율"
+                        <a
+                          href={check.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:min-h-8 sm:min-w-8"
+                          aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
+                          title="Grafana에서 상세 보기"
                         >
-                          24h {uptimeLabel}
-                        </span>
-                      )}
-                      {check.avgLatencyMs !== null && (
-                        <span className="font-medium text-slate-600">{check.avgLatencyMs}ms</span>
-                      )}
-                      {metaParts.length > 0 && (
-                        <span>
-                          {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
-                          {metaParts.join(" · ")}
-                        </span>
-                      )}
-                    </div>
-
-                    {check.latestFailure && (
-                      <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900">
-                        <p className="font-semibold tabular-nums">
-                          최근 실패: {formatSyntheticsProbe(check.latestFailure.probe)} ·{" "}
-                          <time dateTime={check.latestFailure.startedAt}>
-                            {formatDateTimeKST(check.latestFailure.startedAt)}
-                          </time>
-                        </p>
-                        {check.latestFailure.errorMessage && (
-                          <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-rose-800">
-                            {check.latestFailure.errorMessage}
-                          </p>
-                        )}
+                          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        </a>
                       </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+
+                      {check.latestFailure && (
+                        <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-2.5 text-xs text-rose-900">
+                          <p className="font-semibold tabular-nums">
+                            최근 실패: {formatSyntheticsProbe(check.latestFailure.probe)} ·{" "}
+                            <time dateTime={check.latestFailure.startedAt}>
+                              {formatDateTimeKST(check.latestFailure.startedAt)}
+                            </time>
+                          </p>
+                          {check.latestFailure.errorMessage && (
+                            <p className="mt-1 break-words font-mono text-[11px] leading-relaxed text-rose-800">
+                              {check.latestFailure.errorMessage}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           ) : (
             <p role="status" className="text-sm text-slate-600">
               등록된 Grafana 모니터가 없습니다.
