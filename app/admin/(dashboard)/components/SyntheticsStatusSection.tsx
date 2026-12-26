@@ -2,7 +2,6 @@
 
 import { ExternalLink, Globe, Monitor } from "lucide-react";
 import { AdminSurface } from "@/components/admin/AdminChrome";
-import { AdminRefreshButton } from "./shared";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import {
   formatSyntheticsFrequency,
@@ -126,7 +125,7 @@ export function SyntheticsStatusSection({
   dashboardUrl: string;
   initialData?: SyntheticsStatusData;
 }) {
-  const { data, error, loading, isValidating, updatedAt, refetch } =
+  const { data, error, loading, updatedAt, refetch } =
     useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status", true, initialData);
 
   const lastCheckedIso = updatedAt ? new Date(updatedAt).toISOString() : data?.configured ? data.fetchedAt : null;
@@ -170,28 +169,26 @@ export function SyntheticsStatusSection({
   return (
     <section aria-label="사이트 접속 모니터링">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
-        <header className="flex flex-wrap items-center justify-between gap-2">
+        <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
               <h2 className="text-base font-bold break-keep text-slate-900 sm:text-lg">
                 {headingTitle}
               </h2>
+              {allKnownOk && data?.configured && lastCheckedIso && (
+                <span className="text-xs tabular-nums text-slate-500">
+                  · 활성 {activeChecks.length}개 · <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
+                </span>
+              )}
             </div>
-            {data?.configured && lastCheckedIso && (
+            {!allKnownOk && data?.configured && lastCheckedIso && (
               <p className="mt-0.5 text-xs tabular-nums text-slate-500">
-                {allKnownOk ? `활성 ${activeChecks.length}개 · ` : ""}
                 마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
               </p>
             )}
           </div>
           <div className="flex items-center gap-2">
-            <AdminRefreshButton
-              isRefreshing={isValidating}
-              hasError={Boolean(error)}
-              onRefresh={refetch}
-              ariaLabel="Grafana Synthetic Monitoring 상태 새로고침"
-            />
             <a
               href={dashboardUrl}
               target="_blank"

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { AdminActionLink } from "@/components/admin/AdminChrome";
-import { AdminRefreshButton } from "./shared";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import {
   SENTRY_ISSUE_HISTORY_PATH,
@@ -47,7 +46,7 @@ export function SentryIssueHistory({
 }) {
   const params = new URLSearchParams({ view: "history" });
   if (cursor !== undefined) params.set("cursor", cursor);
-  const { data, error, loading, isValidating, updatedAt, refetch } =
+  const { data, error, loading, updatedAt, refetch } =
     useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`, true, initialData);
   const [expandedCursor, setExpandedCursor] = useState<string | null>(null);
   const [renderedAt] = useState(() => Date.now());
@@ -124,26 +123,31 @@ export function SentryIssueHistory({
 
   return (
     <section aria-label="사이트 오류 현황">
-      <div className={`space-y-4 rounded-2xl border p-4 text-slate-900 shadow-sm sm:p-6 ${surfaceToneClass}`}>
-        <header className="flex flex-wrap items-center justify-between gap-2">
+      <div
+        className={`space-y-4 rounded-2xl border text-slate-900 shadow-sm ${
+          isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-6 sm:py-4" : "p-4 sm:p-6"
+        } ${surfaceToneClass}`}
+      >
+        <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
-              <h2 className="text-lg font-bold break-keep text-slate-900">
+              <h2 className="text-base font-bold break-keep text-slate-900 sm:text-lg">
                 {headingTitle}
               </h2>
+              {isHealthyEmpty && lastCheckedText && (
+                <span className="text-xs text-slate-500 tabular-nums">
+                  · {lastCheckedText}
+                </span>
+              )}
             </div>
-            <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
-              {subtitleText}
-            </p>
+            {!isHealthyEmpty && (
+              <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
+                {subtitleText}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <AdminRefreshButton
-              isRefreshing={isValidating}
-              hasError={Boolean(error)}
-              onRefresh={refetch}
-              ariaLabel="Sentry 오류 기록 새로고침"
-            />
             <a
               href={dashboardHref}
               target="_blank"
