@@ -16,6 +16,12 @@ import {
 
 export type { HolidaySyncSource };
 export type SyncedHolidaysResult = SiteHolidays;
+export type HolidaySyncFailureReason = "missing_key" | "timeout" | "api_error" | "empty_response";
+
+export interface LiveHolidaysFetchResult extends SyncedHolidaysResult {
+  failureReason?: HolidaySyncFailureReason;
+  failureDetail?: string;
+}
 
 const FETCH_TIMEOUT_MS = 5_000;
 
@@ -79,7 +85,7 @@ function collectPresentYears(holidays: DynamicHolidayMap): number[] {
 /** 올해~내후년 대한민국 공휴일(법정·대체·임시공휴일)을 KASI 특일정보 API에서 실시간 조회한다. */
 export async function fetchSyncedKoreanHolidaysLive(
   now = new Date(),
-): Promise<SyncedHolidaysResult> {
+): Promise<LiveHolidaysFetchResult> {
   const currentYear = Number(getTodayKST(now).slice(0, 4));
   const targetYears = [currentYear, currentYear + 1, currentYear + 2];
   const serviceKey = process.env.DATA_GO_KR_SERVICE_KEY?.trim();
@@ -91,8 +97,12 @@ export async function fetchSyncedKoreanHolidaysLive(
       source: "static",
       syncedAt: null,
       years: [],
+      failureReason: "missing_key",
     };
   }
+
+  let failureReason: HolidaySyncFailureReason = "empty_response";
+  let failureDetail: string | undefined;
 
   try {
     const perYear = await Promise.all(
@@ -114,10 +124,14 @@ export async function fetchSyncedKoreanHolidaysLive(
         years,
       };
     }
+    failureDetail = years.length === 0 ? "no holidays returned" : `missing currentYear ${currentYear}`;
   } catch (error) {
+    const isTimeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    failureReason = isTimeout ? "timeout" : "api_error";
+    failureDetail = error instanceof Error ? error.message : "unknown";
     console.warn(
       "[korean-holidays] KASI API sync failed; keeping existing cached holidays:",
-      error instanceof Error ? error.message : "unknown",
+      failureDetail,
     );
   }
 
@@ -126,6 +140,8 @@ export async function fetchSyncedKoreanHolidaysLive(
     source: "static",
     syncedAt: null,
     years: [],
+    failureReason,
+    ...(failureDetail ? { failureDetail } : {}),
   };
 }
 
@@ -169,16 +185,26 @@ export async function syncKoreanHolidaysToSupabase(
   ok: boolean;
   data: SyncedHolidaysResult;
   preservedPrevious?: boolean;
+  reason?: HolidaySyncFailureReason;
+  detail?: string;
 }> {
   const fetched = await fetchSyncedKoreanHolidaysLive(now);
   const currentYear = Number(getTodayKST(now).slice(0, 4));
 
   if (fetched.source === "static" || Object.keys(fetched.holidays).length === 0) {
-    const existing = await getSiteHolidaysDraft().catch(() => fetched);
+    const fallbackBase: SyncedHolidaysResult = {
+      holidays: fetched.holidays,
+      source: fetched.source,
+      syncedAt: fetched.syncedAt,
+      years: fetched.years,
+    };
+    const existing = await getSiteHolidaysDraft().catch(() => fallbackBase);
     return {
       ok: false,
       data: existing,
       preservedPrevious: Object.keys(existing.holidays).length > 0,
+      ...(fetched.failureReason ? { reason: fetched.failureReason } : {}),
+      ...(fetched.failureDetail ? { detail: fetched.failureDetail } : {}),
     };
   }
 

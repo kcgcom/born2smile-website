@@ -16,7 +16,7 @@
 | `blog_likes` | `slug` | 폐기된 좋아요 저장소, 025에서 기록 삭제 | 기존 조회만 유지 |
 | `site_config` | `type` (`links\|clinic\|hours\|hours-exceptions\|holidays\|insurance-insurers\|schedule\|theme`) | 사이트 설정·공휴일 단일 캐시·공개 보험사 목록·발행 스케줄·시즌 테마 | Supabase Admin 전용 |
 | `api_cache` | `key` | 외부 API 캐시와 관리자 검토 결과 | Supabase Admin 전용 |
-| `gsc_index_status` / `gsc_index_events` / `gsc_index_monitor_runs` / `gsc_index_sitemap` | `url` / `id` / `singleton` | URL 색인 상태·검사 결과 링크·변경 이력·검사 작업·활성 사이트맵 목록 | Supabase Admin 전용 |
+| `gsc_index_status` / `gsc_index_monitor_runs` / `gsc_index_sitemap` | `url` / `id` / `singleton` | URL 색인 상태·검사 결과 링크·검사 작업·활성 사이트맵 목록 | Supabase Admin 전용 |
 | `indexnow_submission_state` | `scope` | 사이트 및 게시물별 IndexNow 최근·접수 실행 상태 | Supabase Admin 전용 |
 | `research_pages` | `slug` | 검증 상태를 포함한 연구 자료 페이지 | 공개 읽기 + Supabase Admin 쓰기 |
 | `admin_staff_accounts` | `email` | 직원 권한과 사용 여부 | Supabase Admin 전용 |
@@ -70,7 +70,7 @@ Row Level Security로 보안:
 - `discard_pending_keyword_taxonomy()`: pending 버전을 폐기하고 연결된 후보 상태 복원
 - `refresh_keyword_taxonomy_candidates(...)`: SearchAd 후보를 최신 스냅샷 기준으로 갱신
 - `publish_keyword_analysis(...)`: 택소노미와 SearchAd/DataLab 활성 포인터를 원자적으로 게시
-- `cleanup_operational_retention()`: `gsc_index_monitor_runs`·`gsc_index_events`·`admin_browser_presence` 보존 기간 초과 이력 정리, `pg_cron` 또는 service_role 전용
+- `cleanup_operational_retention()`: `gsc_index_monitor_runs`·`admin_browser_presence` 보존 기간 초과 이력 정리, `pg_cron` 또는 service_role 전용
 - `get_cache_webhook_health(p_lookback_hours)`: `blog_posts`·`site_config`의 `born2smile_cache_webhook` 트리거 활성 상태와 최근 `net._http_response` 실패 요약 조회, service_role 전용
 
 질문 해결 피드백은 공개 브라우저 DB 쓰기를 허용하지 않는다. `/api/blog/feedback`이 관리자 쿠키·토큰을 검증하고 확인 실패도 저장하지 않는다. 택소노미 함수는 public 실행 권한을 회수하고 service_role에만 허용한다.

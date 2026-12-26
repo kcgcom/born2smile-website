@@ -133,7 +133,14 @@ export async function GET(request: Request) {
     console.warn("[cron] cache webhook health check failed:", error);
   }
 
-  let holidaySync: { ok: boolean; source: string; count: number; preservedPrevious?: boolean } | null = null;
+  let holidaySync: {
+    ok: boolean;
+    source: string;
+    count: number;
+    preservedPrevious?: boolean;
+    reason?: string;
+    detail?: string;
+  } | null = null;
   try {
     const synced = await syncKoreanHolidaysToSupabase("cron-rebuild");
     holidaySync = {
@@ -141,6 +148,8 @@ export async function GET(request: Request) {
       source: synced.data.source,
       count: Object.keys(synced.data.holidays).length,
       ...(synced.preservedPrevious !== undefined ? { preservedPrevious: synced.preservedPrevious } : {}),
+      ...(synced.reason ? { reason: synced.reason } : {}),
+      ...(synced.detail ? { detail: synced.detail } : {}),
     };
     if (!synced.ok) {
       Sentry.captureMessage("Korean holiday upstream sync unavailable; preserved previous Supabase cache", {
