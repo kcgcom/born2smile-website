@@ -16,6 +16,7 @@ import {
   type SpecialHoursSyncResult,
 } from "@/lib/business-profile-special-hours-shared";
 import { useAdminApi } from "../useAdminApi";
+import { useCopyFeedback } from "../shared";
 
 const SOURCE_LABELS = {
   kasi: "한국천문연구원 특일 API",
@@ -48,7 +49,8 @@ export function BusinessProfileSpecialHoursSection() {
   );
   const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { feedback: copyFeedback, copy } = useCopyFeedback<"checklist">();
+  const copied = copyFeedback?.key === "checklist" && copyFeedback.status === "copied";
 
   const handleSyncNow = async () => {
     if (syncing) return;
@@ -86,11 +88,8 @@ export function BusinessProfileSpecialHoursSection() {
 
   const handleCopyChecklist = async () => {
     if (!data) return;
-    try {
-      await navigator.clipboard.writeText(formatChecklistText(data));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
+    const ok = await copy(formatChecklistText(data), "checklist");
+    if (!ok) {
       setSyncMessage({ tone: "error", text: "클립보드 복사에 실패했습니다." });
     }
   };

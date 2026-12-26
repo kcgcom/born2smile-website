@@ -8,6 +8,7 @@ import { categoryColors } from "@/lib/blog/category-colors";
 import { getAdminPreviewUrl, getBlogPostUrl, getCategoryLabel } from "@/lib/blog/category-slugs";
 import { AdminActionButton } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
+import { useCopyFeedback } from "../shared";
 import type { AdminBlogPost, BlogFeedbackData } from "./blog-helpers";
 
 interface PostListItemProps {
@@ -127,16 +128,10 @@ export function PostListItem({
 }: PostListItemProps) {
   const isPublished = post.published && post.date <= today;
   const publicUrl = new URL(getBlogPostUrl(post.slug, post.category), BASE_URL).href;
-  const [copyStatus, setCopyStatus] = useState<"copied" | "failed" | null>(null);
+  const { feedback: copyFeedback, copy } = useCopyFeedback<"url">();
+  const copyStatus = copyFeedback?.key === "url" ? copyFeedback.status : null;
 
-  const copyPublicUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      setCopyStatus("copied");
-    } catch {
-      setCopyStatus("failed");
-    }
-  };
+  const copyPublicUrl = () => copy(publicUrl, "url");
   const responseCounts = feedbackData?.feedback[post.slug];
   const dDay = post.published && post.date > today
     ? Math.ceil((new Date(post.date).getTime() - new Date(today).getTime()) / 86400000)

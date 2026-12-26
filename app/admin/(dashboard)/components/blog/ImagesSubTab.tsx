@@ -5,6 +5,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Copy, Trash2, Check, Upload, X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAdminApi, useAdminMutation } from "@/app/admin/(dashboard)/components/useAdminApi";
+import { useCopyFeedback } from "../shared";
 import { AdminLoadingSkeleton } from "@/app/admin/(dashboard)/components/AdminLoadingSkeleton";
 import { AdminErrorState } from "@/app/admin/(dashboard)/components/AdminErrorState";
 import { AdminSurface } from "@/components/admin/AdminChrome";
@@ -82,7 +83,8 @@ export function ImagesSubTab() {
   const canDelete = useOwnerWorkspace();
   const { data, loading, error, refetch } = useAdminApi<ImageItem[]>("/api/admin/images");
   const { mutate } = useAdminMutation<{ path: string }>();
-  const [copiedPath, setCopiedPath] = useState<string | null>(null);
+  const { feedback: copyFeedback, copy } = useCopyFeedback<string>();
+  const copiedPath = copyFeedback?.status === "copied" ? copyFeedback.key : null;
   const [deletingPath, setDeletingPath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -103,20 +105,13 @@ export function ImagesSubTab() {
   const handleCopy = useCallback(async (url: string, path: string) => {
     setActionError(null);
     setActionNotice(null);
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopiedPath(path);
+    const ok = await copy(url, path);
+    if (ok) {
       setActionNotice("이미지 URL을 복사했습니다.");
-    } catch {
+    } else {
       setActionError("URL을 복사하지 못했습니다. 브라우저의 클립보드 권한을 확인한 뒤 다시 시도해 주세요.");
     }
-  }, []);
-
-  useEffect(() => {
-    if (!copiedPath) return;
-    const timer = window.setTimeout(() => setCopiedPath(null), 2000);
-    return () => window.clearTimeout(timer);
-  }, [copiedPath]);
+  }, [copy]);
 
   const handleDelete = useCallback(async (image: ImageItem) => {
     if (deleteLock.current) return;

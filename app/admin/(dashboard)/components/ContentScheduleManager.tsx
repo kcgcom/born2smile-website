@@ -7,6 +7,7 @@ import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { AdminActionButton, AdminActionLink, AdminPill, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import { useAdminApi, useAdminMutation } from "@/app/admin/(dashboard)/components/useAdminApi";
+import { AdminRefreshButton } from "./shared";
 import { getTodayKST } from "@/lib/date";
 import { categoryColors } from "@/lib/blog/category-colors";
 import {
@@ -137,13 +138,14 @@ export function ContentScheduleManager({
   const canEditPolicy = useOwnerWorkspace();
   const today = getTodayKST();
   const shouldFetch = !embedded;
-  const { data, loading, error: policyError, refetch } = useAdminApi<{ publishDays: number[] }>(
+  const { data, loading, isValidating: policyValidating, error: policyError, refetch } = useAdminApi<{ publishDays: number[] }>(
     "/api/admin/site-config/schedule",
     shouldFetch,
   );
   const {
     data: postsData,
     loading: postsLoading,
+    isValidating: postsValidating,
     error: postsError,
     refetch: refetchPosts,
   } = useAdminApi<SchedulePostItem[]>("/api/admin/blog-posts", shouldFetch);
@@ -217,10 +219,17 @@ export function ContentScheduleManager({
           ) : postsError ? (
             <div className="mt-4">
               <AdminNotice tone="error">
-                발행 일정을 불러오지 못했습니다.{" "}
-                <button type="button" onClick={refetchPosts} className="underline">
-                  다시 시도
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>발행 일정을 불러오지 못했습니다.</span>
+                  <AdminRefreshButton
+                    tone="danger"
+                    label="다시 시도"
+                    isRefreshing={postsValidating}
+                    hasError={Boolean(postsError)}
+                    onRefresh={refetchPosts}
+                    className="text-xs font-semibold"
+                  />
+                </div>
               </AdminNotice>
             </div>
           ) : (
@@ -284,10 +293,17 @@ export function ContentScheduleManager({
           {policyError && (
             <div className="mt-4">
               <AdminNotice tone="error">
-                발행 요일 정책을 불러오지 못했습니다.{" "}
-                <button type="button" onClick={refetch} className="underline">
-                  다시 시도
-                </button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span>발행 요일 정책을 불러오지 못했습니다.</span>
+                  <AdminRefreshButton
+                    tone="danger"
+                    label="다시 시도"
+                    isRefreshing={policyValidating}
+                    hasError={Boolean(policyError)}
+                    onRefresh={refetch}
+                    className="text-xs font-semibold"
+                  />
+                </div>
               </AdminNotice>
             </div>
           )}

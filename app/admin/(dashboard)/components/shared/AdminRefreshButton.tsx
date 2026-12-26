@@ -9,6 +9,7 @@ interface AdminRefreshButtonProps {
   isRefreshing: boolean;
   hasError?: boolean;
   disabled?: boolean;
+  tone?: "dark" | "danger";
   label?: string;
   refreshingLabel?: string;
   doneLabel?: string;
@@ -22,6 +23,7 @@ export function AdminRefreshButton({
   isRefreshing,
   hasError = false,
   disabled = false,
+  tone = "dark",
   label = "새로고침",
   refreshingLabel = "조회 중…",
   doneLabel = "확인됨",
@@ -51,7 +53,7 @@ export function AdminRefreshButton({
 
   return (
     <AdminActionButton
-      tone="dark"
+      tone={tone}
       className={`min-w-[5.25rem] break-keep ${className}`.trim()}
       disabled={isRefreshing || disabled}
       onClick={handleClick}

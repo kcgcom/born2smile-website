@@ -8,6 +8,7 @@ import { AdminNotice } from "@/components/admin/AdminNotice";
 import { ReportToolbar } from "../ReportToolbar";
 import { useAdminApi, forceRefetchAdminApi, useAdminMutation } from "../useAdminApi";
 import { AdminErrorState } from "../AdminErrorState";
+import { AdminRefreshButton } from "../shared";
 import type { TrendOverviewCategory, TrendSummaryData } from "./shared";
 import { ApiSourceBadge } from "./ApiSourceBadge";
 import { KeywordCandidateReview } from "./KeywordCandidateReview";
@@ -349,9 +350,14 @@ export function TaxonomySubTab() {
         <AdminNotice tone="error">
           <div className="flex flex-wrap items-center gap-3">
             <span>키워드 분류 상태를 확인하지 못해 데이터 갱신을 잠시 중단했습니다.</span>
-            <button type="button" onClick={() => refetchTaxonomyGovernance()} className="rounded-lg border border-red-300 px-2.5 py-1 text-xs font-semibold hover:bg-red-100">
-              다시 시도
-            </button>
+            <AdminRefreshButton
+              tone="danger"
+              label="다시 시도"
+              isRefreshing={taxonomyGovernance.isValidating}
+              hasError={Boolean(taxonomyGovernance.error)}
+              onRefresh={refetchTaxonomyGovernance}
+              className="text-xs font-semibold"
+            />
           </div>
         </AdminNotice>
       )}
