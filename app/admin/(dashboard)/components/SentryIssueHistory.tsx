@@ -95,14 +95,9 @@ export function SentryIssueHistory({
           ? "bg-emerald-500"
           : "bg-slate-300";
 
-  const lastCheckedSuffix = updatedAt ? ` · 마지막 확인 ${TIME_WITH_SECONDS_KST.format(new Date(updatedAt))}` : "";
-
-  const subtitleText =
-    configuredData && items.length > 0
-      ? recent24hCount > 0
-        ? `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 ${recent24hCount}건${recent24hIndicator} · 한국시간${lastCheckedSuffix}`
-        : `미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator} · 최근 24시간 신규·재발 없음 · 한국시간${lastCheckedSuffix}`
-      : `미해결 운영 오류 · 최근 발생순 · 한국시간${lastCheckedSuffix}`;
+  const subtitleText = updatedAt
+    ? `마지막 확인 ${TIME_WITH_SECONDS_KST.format(new Date(updatedAt))}`
+    : "미해결 운영 오류";
 
   return (
     <section aria-labelledby="sentry-issues-heading">
@@ -167,80 +162,61 @@ export function SentryIssueHistory({
                   const lastSeenMs = Date.parse(issue.lastSeen);
                   const isRecent24h = Number.isFinite(lastSeenMs) && renderedAt - lastSeenMs <= RECENT_24H_MS;
                   const hasDetailTitle = Boolean(issue.title && issue.title !== issue.label);
-                  const levelMeta = issue.level ? (LEVEL_META[issue.level] ?? null) : null;
+                  const displayTitle = hasDetailTitle ? issue.title! : issue.label;
+                  const isFatal = issue.level === "fatal";
+                  const fatalMeta = LEVEL_META.fatal;
 
                   return (
                     <li
                       key={issue.id}
-                      className={`grid min-w-0 gap-2.5 p-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4 sm:px-4 ${
+                      className={`flex min-w-0 items-center justify-between gap-3 px-3.5 py-3 sm:px-4 ${
                         isRecent24h ? "bg-rose-50/25" : "bg-white"
                       }`}
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span
-                            className={
-                              hasDetailTitle
-                                ? "inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700"
-                                : "break-words text-sm font-semibold text-slate-900"
-                            }
-                          >
-                            {issue.label}
-                          </span>
-                          {levelMeta && (
+                            className={`inline-block h-2 w-2 shrink-0 rounded-full ${
+                              isRecent24h ? "bg-rose-500" : "bg-amber-500"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          {isFatal && (
                             <span
-                              className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${levelMeta.badgeClass}`}
+                              className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${fatalMeta.badgeClass}`}
                             >
-                              {levelMeta.label}
+                              {fatalMeta.label}
                             </span>
                           )}
-                          {isRecent24h && (
-                            <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md bg-rose-100/90 px-1.5 py-0.5 text-[11px] font-semibold text-rose-800">
-                              최근 24h
-                            </span>
-                          )}
-                        </div>
-                        {hasDetailTitle && (
-                          <p className="line-clamp-2 break-words text-sm font-semibold leading-snug text-slate-900">
-                            {issue.title}
+                          <p className="truncate text-sm font-semibold text-slate-900" title={displayTitle}>
+                            {displayTitle}
                           </p>
-                        )}
-                        <dl className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 text-xs tabular-nums text-slate-500">
-                          <div className="flex flex-wrap gap-x-1">
-                            <dt>최근 발생</dt>
-                            <dd className="font-medium text-slate-700">
-                              <time dateTime={issue.lastSeen}>{formatDateTimeKST(issue.lastSeen)}</time>
-                            </dd>
-                          </div>
-                          <div className="flex flex-wrap gap-x-1">
-                            <dt>{issue.occurrences?.lifetime ? "이슈 누적 발생" : "발생 횟수"}</dt>
-                            <dd className="font-medium text-slate-700">
-                              {issue.occurrences ? `${issue.occurrences.count.toLocaleString("ko-KR")}회` : "—"}
-                            </dd>
-                          </div>
-                          {issue.userCount != null && issue.userCount > 0 && (
-                            <div className="flex flex-wrap gap-x-1">
-                              <dt>영향 사용자</dt>
-                              <dd className="font-medium text-slate-700">{issue.userCount.toLocaleString("ko-KR")}명</dd>
-                            </div>
+                        </div>
+                        <p className="truncate text-xs tabular-nums text-slate-500">
+                          {hasDetailTitle && (
+                            <>
+                              <span>{issue.label}</span>
+                              <span aria-hidden="true"> · </span>
+                            </>
                           )}
-                          {issue.location && (
-                            <div className="flex min-w-0 max-w-full flex-wrap gap-x-1">
-                              <dt className="sr-only">발생 경로</dt>
-                              <dd className="truncate font-mono text-[11px] text-slate-500">{issue.location}</dd>
-                            </div>
+                          {issue.occurrences && (
+                            <>
+                              <span>{issue.occurrences.count.toLocaleString("ko-KR")}회</span>
+                              <span aria-hidden="true"> · </span>
+                            </>
                           )}
-                        </dl>
+                          <time dateTime={issue.lastSeen}>{formatDateTimeKST(issue.lastSeen)}</time>
+                        </p>
                       </div>
                       <a
                         href={issue.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 justify-self-start whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-50/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-8 sm:justify-self-end"
+                        className="-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:-mr-1 sm:min-h-8 sm:min-w-8"
                         aria-label={`Sentry에서 ${issue.shortId} 보기 (새 탭)`}
+                        title={`Sentry에서 ${issue.shortId} 보기`}
                       >
-                        <span>{issue.shortId}</span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </a>
                     </li>
                   );
