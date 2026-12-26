@@ -188,7 +188,6 @@ export function SyntheticsStatusSection({
       </div>
       {data?.configured && lastCheckedIso && (
         <p className="mt-0.5 text-xs leading-5 tabular-nums text-slate-500">
-          {allKnownOk ? `활성 ${activeChecks.length}개 · ` : ""}
           마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
         </p>
       )}
