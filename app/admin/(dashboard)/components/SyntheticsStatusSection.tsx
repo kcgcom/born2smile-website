@@ -313,12 +313,6 @@ export function SyntheticsStatusSection({
                       )}
                       <p className="truncate text-xs tabular-nums text-slate-500">
                         {metaParts.join(" · ")}
-                        {check.lastCheckedAt && (
-                          <>
-                            {" · "}
-                            <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
-                          </>
-                        )}
                       </p>
                     </div>
 
