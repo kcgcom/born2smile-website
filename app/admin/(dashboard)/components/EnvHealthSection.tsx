@@ -61,13 +61,24 @@ function formatInactiveNote(notApplicable: number, satisfied: number): string | 
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-function EnvSectionHeader({ runtime }: { runtime?: EnvStatusData["runtime"] }) {
+function EnvSectionHeader({
+  title,
+  dotClass,
+  runtime,
+}: {
+  title: string;
+  dotClass: string;
+  runtime?: EnvStatusData["runtime"];
+}) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="env-health-heading" className="text-lg font-bold break-keep text-slate-900">
-          환경변수 상태
-        </h2>
+        <div className="flex items-center gap-2">
+          <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+          <h2 className="text-lg font-bold break-keep text-slate-900">
+            {title}
+          </h2>
+        </div>
         {runtime && (
           <span
             aria-label={`현재 환경: ${runtime.label}`}
@@ -110,9 +121,9 @@ export function EnvHealthSection() {
 
   if (envLoading) {
     return (
-      <section aria-labelledby="env-health-heading">
+      <section aria-label="환경변수 상태">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <EnvSectionHeader />
+          <EnvSectionHeader title="환경변수 확인 중…" dotClass="bg-slate-300" />
           <AdminLoadingSkeleton variant="table" />
         </AdminSurface>
       </section>
@@ -121,9 +132,9 @@ export function EnvHealthSection() {
 
   if (envError) {
     return (
-      <section aria-labelledby="env-health-heading">
+      <section aria-label="환경변수 상태">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <EnvSectionHeader />
+          <EnvSectionHeader title="환경변수 상태를 불러오지 못했습니다" dotClass="bg-rose-600" />
           <AdminErrorState compact message={envError} onRetry={envRefetch} />
         </AdminSurface>
       </section>
@@ -146,9 +157,13 @@ export function EnvHealthSection() {
   const inactiveSummary = formatInactiveNote(notApplicableCount, satisfiedCount);
 
   return (
-    <section aria-labelledby="env-health-heading">
+    <section aria-label="환경변수 상태">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-        <EnvSectionHeader runtime={envData.runtime} />
+        <EnvSectionHeader
+          title={hasMissingRequired ? `필수 환경변수 ${missingRequired.length}건 누락` : "환경변수 모두 정상"}
+          dotClass={hasMissingRequired ? "bg-rose-600" : "bg-emerald-500"}
+          runtime={envData.runtime}
+        />
 
         {/* 요약 카운트 + 아코디언 토글 */}
         <button
