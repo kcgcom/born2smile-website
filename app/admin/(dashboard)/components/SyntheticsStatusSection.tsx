@@ -233,38 +233,38 @@ export function SyntheticsStatusSection({
                     key={check.id}
                     className={`flex flex-col gap-2 px-3 py-2.5 ${rowTone}`}
                   >
-                    <div className="flex items-center gap-2.5">
-                      <CheckTypeIcon checkType={check.checkType} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <StatusIndicator check={check} />
+                    <div className="flex items-center justify-between gap-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <CheckTypeIcon checkType={check.checkType} />
+                        <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
+                          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-slate-500">
+                            {uptimeLabel && (
+                              <span
+                                className={`font-semibold ${
+                                  (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-700"
+                                }`}
+                                title="최근 24시간 정상 비율"
+                              >
+                                24h {uptimeLabel}
+                              </span>
+                            )}
+                            {check.avgLatencyMs !== null && (
+                              <span>
+                                {uptimeLabel ? "· " : ""}
+                                {check.avgLatencyMs}ms
+                              </span>
+                            )}
+                            {metaParts.length > 0 && (
+                              <span>
+                                {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
+                                {metaParts.join(" · ")}
+                              </span>
+                            )}
+                          </p>
                         </div>
-                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-slate-500">
-                          {uptimeLabel && (
-                            <span
-                              className={`font-semibold ${
-                                (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-700"
-                              }`}
-                              title="최근 24시간 정상 비율"
-                            >
-                              24h {uptimeLabel}
-                            </span>
-                          )}
-                          {check.avgLatencyMs !== null && (
-                            <span>
-                              {uptimeLabel ? "· " : ""}
-                              {check.avgLatencyMs}ms
-                            </span>
-                          )}
-                          {metaParts.length > 0 && (
-                            <span>
-                              {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
-                              {metaParts.join(" · ")}
-                            </span>
-                          )}
-                        </p>
                       </div>
+                      <StatusIndicator check={check} />
                     </div>
 
                     {check.latestFailure && (
