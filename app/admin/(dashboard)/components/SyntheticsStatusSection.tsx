@@ -99,7 +99,7 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
         return (
           <span
             key={slot.timestamp}
-            className={`h-4 flex-1 rounded-[2px] ${style.bar}`}
+            className={`h-3.5 flex-1 rounded-[2px] ${style.bar}`}
             title={`${formatDateTimeKST(slot.timestamp)} · ${style.label}`}
           />
         );
@@ -246,7 +246,11 @@ export function SyntheticsStatusSection({
           {data.checks.length > 0 ? (
             <ul
               aria-label="Grafana Synthetic Monitoring 목록"
-              className={embedded ? "grid grid-cols-1 gap-2.5" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}
+              className={
+                embedded
+                  ? "divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/40"
+                  : "grid grid-cols-1 gap-3 sm:grid-cols-2"
+              }
             >
               {data.checks.map((check) => {
                 const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
@@ -254,6 +258,13 @@ export function SyntheticsStatusSection({
                   formatSyntheticsFrequency(check.frequencyMs),
                   check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
                 ].filter(Boolean);
+
+                const rowTone =
+                  check.enabled && check.statusKnown && check.hasFailures
+                    ? "bg-rose-50/40"
+                    : check.enabled && !check.statusKnown
+                      ? "bg-amber-50/30"
+                      : "";
 
                 const cardTone =
                   check.enabled && check.statusKnown && check.hasFailures
@@ -265,9 +276,13 @@ export function SyntheticsStatusSection({
                 return (
                   <li
                     key={check.id}
-                    className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
-                      check.latestFailure ? "sm:col-span-2" : ""
-                    }`}
+                    className={
+                      embedded
+                        ? `flex flex-col justify-between gap-2 px-3 py-2.5 ${rowTone}`
+                        : `flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
+                            check.latestFailure ? "sm:col-span-2" : ""
+                          }`
+                    }
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex min-w-0 flex-1 items-center gap-2.5">
