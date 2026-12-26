@@ -233,50 +233,38 @@ export function SyntheticsStatusSection({
                     key={check.id}
                     className={`flex flex-col gap-2 px-3 py-2.5 ${rowTone}`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                        <CheckTypeIcon checkType={check.checkType} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <StatusIndicator check={check} />
-                            <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
-                          </div>
-                          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-slate-500">
-                            {uptimeLabel && (
-                              <span
-                                className={`font-semibold ${
-                                  (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-700"
-                                }`}
-                                title="최근 24시간 정상 비율"
-                              >
-                                24h {uptimeLabel}
-                              </span>
-                            )}
-                            {check.avgLatencyMs !== null && (
-                              <span>
-                                {uptimeLabel ? "· " : ""}
-                                {check.avgLatencyMs}ms
-                              </span>
-                            )}
-                            {metaParts.length > 0 && (
-                              <span>
-                                {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
-                                {metaParts.join(" · ")}
-                              </span>
-                            )}
-                          </p>
+                    <div className="flex items-center gap-2.5">
+                      <CheckTypeIcon checkType={check.checkType} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <StatusIndicator check={check} />
+                          <p className="truncate text-sm font-semibold text-slate-900">{check.name}</p>
                         </div>
+                        <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 text-xs tabular-nums text-slate-500">
+                          {uptimeLabel && (
+                            <span
+                              className={`font-semibold ${
+                                (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-700"
+                              }`}
+                              title="최근 24시간 정상 비율"
+                            >
+                              24h {uptimeLabel}
+                            </span>
+                          )}
+                          {check.avgLatencyMs !== null && (
+                            <span>
+                              {uptimeLabel ? "· " : ""}
+                              {check.avgLatencyMs}ms
+                            </span>
+                          )}
+                          {metaParts.length > 0 && (
+                            <span>
+                              {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
+                              {metaParts.join(" · ")}
+                            </span>
+                          )}
+                        </p>
                       </div>
-                      <a
-                        href={check.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="-mr-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-200/60 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700 sm:-mr-1 sm:min-h-8 sm:min-w-8"
-                        aria-label={`Grafana에서 ${check.name} 상세 보기 (새 탭)`}
-                        title="Grafana에서 상세 보기"
-                      >
-                        <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </a>
                     </div>
 
                     {check.latestFailure && (

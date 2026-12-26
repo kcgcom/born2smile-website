@@ -604,9 +604,9 @@ test("시스템 오류 기록은 미해결 오류와 발생 횟수를 표시하�
   await page.goto("/admin/operations/settings");
   const menu = page.getByRole("navigation", { name: "관리자 메뉴", exact: true });
   await menu.getByRole("button", { name: "점검", exact: true }).click();
-  await menu.getByRole("link", { name: "시스템", exact: true }).click();
+  await menu.getByRole("link", { name: "시스템 상태", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/overview");
-  await expect(page.getByRole("navigation", { name: "시스템 세부 화면" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "시스템 상태 세부 화면" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "시스템 상태", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오류 기록", level: 2 })).toBeVisible();
   const items = page.getByRole("list", { name: "미해결 이슈" });
@@ -1122,11 +1122,11 @@ test("원장은 운영과 시스템의 세부 화면을 전환할 수 있다", a
   await expect(settingsTabs.getByRole("link", { name: "병원 정보", exact: true })).toHaveAttribute("aria-current", "page");
 
   const health = menu.getByRole("list", { name: "점검", exact: true });
-  await expect(health.getByRole("link")).toHaveText(["사이트맵·색인", "성능", "시스템"]);
-  await health.getByRole("link", { name: "시스템", exact: true }).click();
+  await expect(health.getByRole("link")).toHaveText(["사이트맵·색인", "사이트 성능", "시스템 상태"]);
+  await health.getByRole("link", { name: "시스템 상태", exact: true }).click();
   await expect(page).toHaveURL("/admin/system/overview");
-  await expect(health.getByRole("link", { name: "시스템", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "시스템 세부 화면" })).toHaveCount(0);
+  await expect(health.getByRole("link", { name: "시스템 상태", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "시스템 상태 세부 화면" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "시스템 상태", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "오류 기록", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "공개 캐시 관리", level: 2 })).toBeVisible();
@@ -1609,7 +1609,7 @@ test("모바일에서 시스템 상태 직접 진입 시 환경변수 상태를 
   await expect(healthBtn).toHaveAttribute("aria-current", "location");
   await healthBtn.click();
   const healthList = menu.getByRole("list", { name: "점검", exact: true });
-  const systemStatus = healthList.getByRole("link", { name: "시스템", exact: true });
+  const systemStatus = healthList.getByRole("link", { name: "시스템 상태", exact: true });
   await expect(systemStatus).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "환경변수 상태", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "SNS 링크 상태" })).toHaveCount(0);

@@ -34,7 +34,7 @@ test("관리자 메뉴는 단독 홈·3대분류(분석·콘텐츠·점검)·단
     [
       ["검색·프로필", "방문·전환", "블로그"],
       ["트렌드", "작업함", "포스트"],
-      ["사이트맵·색인", "성능", "시스템"],
+      ["사이트맵·색인", "사이트 성능", "시스템 상태"],
     ],
   );
 });
@@ -65,8 +65,8 @@ test("모든 관리자 경로는 정확히 하나의 메뉴 항목과 예상 페
     { pathname: "/admin/content/images", groupLabel: "콘텐츠", itemLabel: "포스트", tabLabel: "이미지", tabCount: 3, ariaCurrent: "location" },
     { pathname: "/admin/system/sitemap", groupLabel: "점검", itemLabel: "사이트맵·색인", tabLabel: "사이트맵", tabCount: 2, ariaCurrent: "page" },
     { pathname: "/admin/system/indexing", groupLabel: "점검", itemLabel: "사이트맵·색인", tabLabel: "색인", tabCount: 2, ariaCurrent: "location" },
-    { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "성능", tabLabel: null, ariaCurrent: "page" },
-    { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템", tabLabel: null, ariaCurrent: "page" },
+    { pathname: "/admin/system/monitoring", groupLabel: "점검", itemLabel: "사이트 성능", tabLabel: null, ariaCurrent: "page" },
+    { pathname: "/admin/system/overview", groupLabel: "점검", itemLabel: "시스템 상태", tabLabel: null, ariaCurrent: "page" },
     { pathname: "/admin/operations/settings", groupLabel: null, itemLabel: "설정", tabLabel: "병원 정보", tabCount: 2, ariaCurrent: "page" },
     { pathname: "/admin/operations/settings/theme", groupLabel: null, itemLabel: "설정", tabLabel: "시즌 테마", tabCount: 2, ariaCurrent: "location" },
   ];

@@ -115,11 +115,11 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
       },
       {
         href: PERFORMANCE_PATH,
-        label: "성능",
+        label: "사이트 성능",
       },
       {
         href: ADMIN_HOME.system,
-        label: "시스템",
+        label: "시스템 상태",
       },
     ],
   },
