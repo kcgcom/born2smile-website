@@ -165,12 +165,7 @@ export function MonitoringOverview({
       <section aria-labelledby="cache-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
-              <p role="status" className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
-                {cacheStatus.error ? "DB 웹훅 상태를 확인하지 못했습니다." : cacheStatus.loading ? "DB 웹훅 상태 확인 중…" : webhookSummaryText(webhookHealth)}
-              </p>
-            </div>
+            <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
             <AdminActionButton
               tone="dark"
               className="w-full shrink-0 break-keep sm:w-auto"
@@ -184,6 +179,10 @@ export function MonitoringOverview({
               <span>{runningTarget === "all" ? "전체 갱신 중…" : "전체 갱신"}</span>
             </AdminActionButton>
           </div>
+
+          {cacheStatus.error && (
+            <AdminNotice tone="warning">DB 웹훅 상태를 확인하지 못했습니다.</AdminNotice>
+          )}
 
           {webhookHasAlert && (
             <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
