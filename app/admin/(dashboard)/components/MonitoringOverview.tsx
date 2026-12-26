@@ -36,7 +36,11 @@ const DEFAULT_DEV_SERVICE_LINKS: ReadonlyArray<DevServiceLink> = [
   { label: "네이버 서치어드바이저", description: "네이버 색인 · 사이트맵", href: "https://searchadvisor.naver.com/" },
 ];
 
-const MANUAL_REVALIDATE_ACTIONS: ReadonlyArray<{ target: RevalidateTarget; label: string; shortLabel: string }> = [
+const MANUAL_REVALIDATE_ACTIONS: ReadonlyArray<{
+  target: RevalidateTarget;
+  label: string;
+  shortLabel: string;
+}> = [
   { target: "blog", label: "블로그 캐시 갱신", shortLabel: "블로그" },
   { target: "site-config", label: "병원 설정·진료시간 갱신", shortLabel: "병원·진료시간" },
   { target: "research", label: "연구 자료 갱신", shortLabel: "연구 자료" },
@@ -167,7 +171,12 @@ export function MonitoringOverview({
       <section aria-labelledby="cache-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
+            <div className="min-w-0">
+              <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
+              <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500">
+                저장 시 자동 반영되며, 반영이 지연될 때만 사용하세요.
+              </p>
+            </div>
             <AdminActionButton
               tone="dark"
               className="w-full shrink-0 break-keep sm:w-auto"
@@ -190,26 +199,23 @@ export function MonitoringOverview({
             <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
           )}
 
-          <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:gap-3">
-            <span className="shrink-0 text-xs font-medium text-slate-500">개별 갱신</span>
-            <div className="grid w-full grid-cols-3 gap-2 sm:flex-1">
-              {MANUAL_REVALIDATE_ACTIONS.map(({ target, label, shortLabel }) => {
-                const isRunning = runningTarget === target;
-                return (
-                  <button
-                    key={target}
-                    type="button"
-                    disabled={runningTarget !== null}
-                    aria-busy={isRunning}
-                    aria-label={label}
-                    onClick={() => handleManualRevalidate(target, label)}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-medium break-keep text-slate-700 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
-                  >
-                    <span className="truncate">{isRunning ? "갱신 중…" : shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="grid w-full grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+            {MANUAL_REVALIDATE_ACTIONS.map(({ target, label, shortLabel }) => {
+              const isRunning = runningTarget === target;
+              return (
+                <button
+                  key={target}
+                  type="button"
+                  disabled={runningTarget !== null}
+                  aria-busy={isRunning}
+                  aria-label={label}
+                  onClick={() => handleManualRevalidate(target, label)}
+                  className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-medium break-keep text-slate-700 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                >
+                  <span className="truncate">{isRunning ? "갱신 중…" : shortLabel}</span>
+                </button>
+              );
+            })}
           </div>
 
           {revalidateNotice && <AdminNotice tone={revalidateNotice.tone}>{revalidateNotice.message}</AdminNotice>}
