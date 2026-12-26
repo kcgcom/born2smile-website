@@ -97,7 +97,7 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
     <div className="space-y-1">
       <div
         role="img"
-        aria-label={`최근 24시간 가용성 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
+        aria-label={`최근 24시간 접속 상태 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
         className="flex items-center gap-[3px]"
       >
         {slots.map((slot) => {
@@ -133,28 +133,54 @@ export function SyntheticsStatusSection({
 
   const activeChecks = data?.configured ? data.checks.filter((check) => check.enabled) : [];
   const failingCount = activeChecks.filter((check) => check.statusKnown && check.hasFailures).length;
+  const unknownCount = activeChecks.filter((check) => !check.statusKnown).length;
   const allKnownOk =
     Boolean(data?.configured && data.metricsAvailable) &&
     activeChecks.length > 0 &&
     activeChecks.every((check) => check.statusKnown && !check.hasFailures);
 
+  const statusDotClass = loading && !data
+    ? "bg-slate-300"
+    : error
+      ? "bg-rose-600"
+      : data?.configured === false
+        ? "bg-amber-500"
+        : failingCount > 0
+          ? "bg-rose-600"
+          : (data?.configured && (!data.metricsAvailable || unknownCount > 0))
+            ? "bg-amber-500"
+            : allKnownOk
+              ? "bg-emerald-500"
+              : "bg-slate-300";
+
+  const headingTitle = loading && !data
+    ? "사이트 접속 확인 중…"
+    : error
+      ? "사이트 접속 상태를 불러오지 못했습니다"
+      : data?.configured === false
+        ? "사이트 접속 모니터링 미설정"
+        : failingCount > 0
+          ? `사이트 접속 장애 ${failingCount}건 감지`
+          : data?.configured && (!data.metricsAvailable || unknownCount > 0)
+            ? "사이트 접속 상태 미확인"
+            : allKnownOk
+              ? "사이트 접속 모두 정상"
+              : "사이트 접속 모니터링";
+
   return (
-    <section aria-labelledby="synthetics-monitoring-heading">
+    <section aria-label="사이트 접속 모니터링">
       <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="synthetics-monitoring-heading" className="text-base font-bold break-keep text-slate-900 sm:text-lg">
-                외부 가용성 모니터링
+            <div className="flex items-center gap-2">
+              <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
+              <h2 className="text-base font-bold break-keep text-slate-900 sm:text-lg">
+                {headingTitle}
               </h2>
-              {allKnownOk && (
-                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
-                  {activeChecks.length}개 정상
-                </span>
-              )}
             </div>
             {data?.configured && lastCheckedIso && (
               <p className="mt-0.5 text-xs tabular-nums text-slate-500">
+                {allKnownOk ? `활성 ${activeChecks.length}개 · ` : ""}
                 마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
               </p>
             )}
@@ -258,7 +284,7 @@ export function SyntheticsStatusSection({
                                 className={`text-sm font-bold ${
                                   (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
                                 }`}
-                                title="최근 24시간 가용률"
+                                title="최근 24시간 정상 비율"
                               >
                                 24h {uptimeLabel}
                               </span>

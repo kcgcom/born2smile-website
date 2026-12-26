@@ -41,7 +41,7 @@ function buildServiceLinks(grafanaDashboardUrl: string): ReadonlyArray<DevServic
     { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/born2smile/born2smile-website" },
     { label: "Supabase", description: "DB · Storage · 웹훅", href: "https://supabase.com/dashboard" },
     { label: "Sentry", description: "오류 추적 · 이슈", href: sentryUrl },
-    { label: "Grafana Cloud", description: "외부 가용성 · 스모크", href: grafanaDashboardUrl },
+    { label: "Grafana Cloud", description: "사이트 접속 · 화면 점검", href: grafanaDashboardUrl },
     { label: "Google Analytics", description: "GA4 방문 · 트래픽", href: ga4Href },
     { label: "PostHog", description: "행동 분석 · 리플레이", href: "https://us.posthog.com/" },
     { label: "Google Cloud", description: "OIDC · API 자격 증명", href: "https://console.cloud.google.com/" },

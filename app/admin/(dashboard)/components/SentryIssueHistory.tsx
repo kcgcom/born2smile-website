@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import { AdminActionLink } from "@/components/admin/AdminChrome";
 import { AdminRefreshButton } from "./shared";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
@@ -93,37 +93,45 @@ export function SentryIssueHistory({
         ? "bg-amber-500"
         : isHealthyEmpty
           ? "bg-emerald-500"
-          : "bg-slate-300";
+          : data?.configured === false
+            ? "bg-amber-500"
+            : "bg-slate-300";
 
-  const subtitleText = updatedAt
+  const headingTitle = loading && !data
+    ? "사이트 오류 확인 중…"
+    : error
+      ? "사이트 오류를 불러오지 못했습니다"
+      : data?.configured === false
+        ? "사이트 오류 조회 미설정"
+        : recent24hCount > 0
+          ? `최근 24시간 사이트 오류 ${recent24hCount}건${recent24hIndicator}`
+          : items.length > 0
+            ? `미해결 사이트 오류 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator}`
+            : isHealthyEmpty
+              ? "사이트 오류 없음"
+              : "사이트 오류 현황";
+
+  const lastCheckedText = updatedAt
     ? `마지막 확인 ${TIME_WITH_SECONDS_KST.format(new Date(updatedAt))}`
-    : "미해결 운영 오류";
+    : null;
+
+  const subtitleText =
+    configuredData && items.length > 0
+      ? recent24hCount > 0
+        ? [`미해결 총 ${totalUnresolved.toLocaleString("ko-KR")}건${hasMoreIndicator}`, lastCheckedText].filter(Boolean).join(" · ")
+        : ["최근 24시간 신규·재발 없음", lastCheckedText].filter(Boolean).join(" · ")
+      : lastCheckedText ?? "Sentry 운영 오류 모니터링";
 
   return (
-    <section aria-labelledby="sentry-issues-heading">
+    <section aria-label="사이트 오류 현황">
       <div className={`space-y-4 rounded-2xl border p-4 text-slate-900 shadow-sm sm:p-6 ${surfaceToneClass}`}>
         <header className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
-              <h2 id="sentry-issues-heading" className="text-lg font-bold break-keep text-slate-900">
-                오류 기록
+              <h2 className="text-lg font-bold break-keep text-slate-900">
+                {headingTitle}
               </h2>
-              {isHealthyEmpty && (
-                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
-                  정상 · 0건
-                </span>
-              )}
-              {configuredData && recent24hCount > 0 && (
-                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-rose-700 ring-1 ring-rose-200">
-                  최근 24h {recent24hCount}건{recent24hIndicator}
-                </span>
-              )}
-              {configuredData && items.length > 0 && recent24hCount === 0 && (
-                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-800 ring-1 ring-amber-200">
-                  미해결 {totalUnresolved.toLocaleString("ko-KR")}건{hasMoreIndicator}
-                </span>
-              )}
             </div>
             <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
               {subtitleText}
@@ -222,18 +230,11 @@ export function SentryIssueHistory({
                   );
                 })}
               </ul>
-            ) : (
+            ) : cursor !== undefined ? (
               <div role="status" className="flex items-center gap-2.5 rounded-xl bg-slate-50/80 px-3.5 py-3 text-sm text-slate-700">
-                {cursor === undefined && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                    <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
-                  </span>
-                )}
-                <span>
-                  {cursor === undefined ? "미해결 운영 오류가 없습니다." : "이 페이지에 표시할 미해결 운영 오류가 없습니다."}
-                </span>
+                <span>이 페이지에 표시할 미해결 운영 오류가 없습니다.</span>
               </div>
-            )}
+            ) : null}
 
             {hasMorePreview && (
               <button

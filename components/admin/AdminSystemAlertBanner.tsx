@@ -85,13 +85,13 @@ export function AdminSystemAlertBanner() {
   const isCritical = summary.recentSentryCount > 0 || summary.syntheticsFailingCount > 0;
   const parts: string[] = [];
   if (summary.syntheticsFailingCount > 0) {
-    parts.push(`외부 가용성 장애 ${summary.syntheticsFailingCount}건`);
+    parts.push(`사이트 접속 장애 ${summary.syntheticsFailingCount}건`);
   }
   if (summary.recentSentryCount > 0) {
     parts.push(`최근 24시간 운영 오류 ${summary.recentSentryCount}건`);
   }
   if (summary.metricsUnavailable && summary.syntheticsFailingCount === 0) {
-    parts.push("외부 가용성 지표 미확인");
+    parts.push("사이트 접속 지표 미확인");
   }
 
   return (
