@@ -38,11 +38,17 @@ function pageHref(cursor: string) {
   return `${SENTRY_ISSUE_HISTORY_PATH}?${new URLSearchParams({ cursor })}`;
 }
 
-export function SentryIssueHistory({ cursor }: { cursor?: string }) {
+export function SentryIssueHistory({
+  cursor,
+  initialData,
+}: {
+  cursor?: string;
+  initialData?: SentryIssuesData;
+}) {
   const params = new URLSearchParams({ view: "history" });
   if (cursor !== undefined) params.set("cursor", cursor);
   const { data, error, loading, isValidating, updatedAt, refetch } =
-    useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`);
+    useAdminApi<SentryIssuesData>(`/api/admin/sentry-issues?${params}`, true, initialData);
   const [expandedCursor, setExpandedCursor] = useState<string | null>(null);
   const [renderedAt] = useState(() => Date.now());
 

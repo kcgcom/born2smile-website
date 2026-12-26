@@ -119,9 +119,15 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
   );
 }
 
-export function SyntheticsStatusSection({ dashboardUrl }: { dashboardUrl: string }) {
+export function SyntheticsStatusSection({
+  dashboardUrl,
+  initialData,
+}: {
+  dashboardUrl: string;
+  initialData?: SyntheticsStatusData;
+}) {
   const { data, error, loading, isValidating, updatedAt, refetch } =
-    useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status");
+    useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status", true, initialData);
 
   const lastCheckedIso = updatedAt ? new Date(updatedAt).toISOString() : data?.configured ? data.fetchedAt : null;
 

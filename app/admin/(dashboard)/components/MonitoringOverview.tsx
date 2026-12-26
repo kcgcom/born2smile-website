@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
@@ -15,15 +15,21 @@ import { useAdminApi, useAdminMutation } from "./useAdminApi";
 
 type CacheStatusData = { webhookHealth: CacheWebhookHealth };
 
-const SYNTHETICS_DASHBOARD_URL =
+export interface DevServiceLink {
+  label: string;
+  description: string;
+  href: string;
+}
+
+const DEFAULT_SYNTHETICS_DASHBOARD_URL =
   "https://born2smile.grafana.net/a/grafana-synthetic-monitoring-app/checks";
 
-const DEV_SERVICE_LINKS: ReadonlyArray<{ label: string; description: string; href: string }> = [
+const DEFAULT_DEV_SERVICE_LINKS: ReadonlyArray<DevServiceLink> = [
   { label: "GitHub 저장소", description: "코드 · PR · 커밋", href: "https://github.com/kcgcom/born2smile-website" },
-  { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/" },
+  { label: "Vercel", description: "배포 · Cron · 로그", href: "https://vercel.com/born2smile/born2smile-website" },
   { label: "Supabase", description: "DB · Storage · 웹훅", href: "https://supabase.com/dashboard" },
-  { label: "Sentry", description: "오류 추적 · 이슈", href: "https://sentry.io/" },
-  { label: "Grafana Cloud", description: "외부 가용성 · 스모크", href: "https://born2smile.grafana.net/" },
+  { label: "Sentry", description: "오류 추적 · 이슈", href: "https://born2smile.sentry.io/issues/" },
+  { label: "Grafana Cloud", description: "외부 가용성 · 스모크", href: DEFAULT_SYNTHETICS_DASHBOARD_URL },
   { label: "PostHog", description: "행동 분석 · 리플레이", href: "https://us.posthog.com/" },
   { label: "Google Cloud", description: "OIDC · API 자격 증명", href: "https://console.cloud.google.com/" },
   { label: "Search Console", description: "구글 검색 · 색인", href: "https://search.google.com/search-console" },
@@ -74,7 +80,19 @@ export function MonitoringOverviewRoute() {
   return <MonitoringOverview cursor={cursor} />;
 }
 
-export function MonitoringOverview({ cursor }: { cursor?: string }) {
+export function MonitoringOverview({
+  cursor,
+  syntheticsDashboardUrl = DEFAULT_SYNTHETICS_DASHBOARD_URL,
+  serviceLinks = DEFAULT_DEV_SERVICE_LINKS,
+  sentrySlot,
+  syntheticsSlot,
+}: {
+  cursor?: string;
+  syntheticsDashboardUrl?: string;
+  serviceLinks?: ReadonlyArray<DevServiceLink>;
+  sentrySlot?: ReactNode;
+  syntheticsSlot?: ReactNode;
+}) {
   const cacheStatus = useAdminApi<CacheStatusData>("/api/admin/revalidate");
   const { mutate: runRevalidate } = useAdminMutation<{ target?: RevalidateTarget; timestamp?: string }>();
   const [runningTarget, setRunningTarget] = useState<RevalidateTarget | null>(null);
@@ -107,9 +125,9 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
         <h1 className="text-xl font-bold text-slate-900">시스템 상태</h1>
       </header>
 
-      <SentryIssueHistory cursor={cursor} />
+      {sentrySlot ?? <SentryIssueHistory cursor={cursor} />}
 
-      <SyntheticsStatusSection dashboardUrl={SYNTHETICS_DASHBOARD_URL} />
+      {syntheticsSlot ?? <SyntheticsStatusSection dashboardUrl={syntheticsDashboardUrl} />}
 
       <section aria-labelledby="cache-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
@@ -175,7 +193,7 @@ export function MonitoringOverview({ cursor }: { cursor?: string }) {
             개발·운영 서비스 바로가기
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-4">
-            {DEV_SERVICE_LINKS.map((item) => (
+            {serviceLinks.map((item) => (
               <a
                 key={item.label}
                 href={item.href}

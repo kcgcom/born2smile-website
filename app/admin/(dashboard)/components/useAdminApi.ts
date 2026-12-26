@@ -110,7 +110,7 @@ function setSessionData(endpoint: string, data: unknown) {
 // { data: T | null, loading: boolean, error: string | null, refetch: () => void }
 // -------------------------------------------------------------
 
-export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
+export function useAdminApi<T>(endpoint: string, enabled: boolean = true, initialData?: T) {
   const slow = isSlowEndpoint(endpoint);
   const keepPrevious = shouldKeepPreviousData(endpoint);
   const freshAnalytics = needsFreshAnalytics(endpoint);
@@ -125,7 +125,8 @@ export function useAdminApi<T>(endpoint: string, enabled: boolean = true) {
       dedupingInterval: freshAnalytics ? 60_000 : slow ? 6 * 60 * 60 * 1000 : 30_000,
       revalidateOnFocus: !slow || freshAnalytics,
       keepPreviousData: keepPrevious,
-      fallbackData: cached?.data,
+      fallbackData: initialData ?? cached?.data,
+      ...(initialData !== undefined && { revalidateOnMount: false }),
       ...(freshAnalytics && { revalidateOnMount: true, refreshInterval: 5 * 60 * 1000 }),
       // SWR shares pending requests. A completed request should not delay a new visit.
       ...(revalidateOnVisit && { revalidateOnMount: true, dedupingInterval: 0 }),
