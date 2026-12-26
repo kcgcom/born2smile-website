@@ -151,14 +151,16 @@ export function MonitoringOverview({
       </header>
 
       <section aria-labelledby="realtime-monitoring-heading">
-        <AdminSurface tone="white" className="divide-y divide-slate-100 overflow-hidden rounded-2xl">
-          <div className="px-4 py-3.5 sm:px-6 sm:py-4">
+        <AdminSurface tone="white" className="overflow-hidden rounded-2xl">
+          <div className="border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
             <h2 id="realtime-monitoring-heading" className="text-lg font-bold break-keep text-slate-900">
               실시간 모니터링
             </h2>
           </div>
-          {sentrySlot ?? <SentryIssueHistory cursor={cursor} embedded />}
-          {syntheticsSlot ?? <SyntheticsStatusSection dashboardUrl={syntheticsDashboardUrl} embedded />}
+          <div className="grid grid-cols-1 divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0">
+            {sentrySlot ?? <SentryIssueHistory cursor={cursor} embedded />}
+            {syntheticsSlot ?? <SyntheticsStatusSection dashboardUrl={syntheticsDashboardUrl} embedded />}
+          </div>
         </AdminSurface>
       </section>
 

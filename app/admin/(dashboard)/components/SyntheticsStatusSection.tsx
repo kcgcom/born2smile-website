@@ -161,7 +161,7 @@ export function SyntheticsStatusSection({
 
   const HeadingTag = embedded ? "h3" : "h2";
   const headingClass = embedded
-    ? "text-sm font-semibold break-keep text-slate-900 sm:text-base"
+    ? "text-sm font-semibold break-keep text-slate-900"
     : "text-base font-bold break-keep text-slate-900 sm:text-lg";
   const showDetails = !allKnownOk || manualExpanded;
   const hasVisibleBody = Boolean(
@@ -246,7 +246,7 @@ export function SyntheticsStatusSection({
           {data.checks.length > 0 ? (
             <ul
               aria-label="Grafana Synthetic Monitoring 목록"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              className={embedded ? "grid grid-cols-1 gap-2.5" : "grid grid-cols-1 gap-3 sm:grid-cols-2"}
             >
               {data.checks.map((check) => {
                 const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);

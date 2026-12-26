@@ -121,7 +121,7 @@ export function SentryIssueHistory({
 
   const HeadingTag = embedded ? "h3" : "h2";
   const headingClass = embedded
-    ? "text-sm font-semibold break-keep text-slate-900 sm:text-base"
+    ? "text-sm font-semibold break-keep text-slate-900"
     : "text-base font-bold break-keep text-slate-900 sm:text-lg";
 
   return (
