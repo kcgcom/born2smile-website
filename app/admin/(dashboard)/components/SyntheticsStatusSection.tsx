@@ -17,16 +17,6 @@ import { AdminErrorState } from "./AdminErrorState";
 import { AdminLoadingSkeleton } from "./AdminLoadingSkeleton";
 import { useAdminApi } from "./useAdminApi";
 
-const CHECK_TYPE_LABELS: Record<string, string> = {
-  BROWSER: "브라우저",
-  SCRIPTED: "스크립트",
-  HTTP: "HTTP",
-  MULTI_STEP: "다단계",
-  PING: "Ping",
-  DNS: "DNS",
-  TCP: "TCP",
-};
-
 const SLOT_STYLE: Record<SyntheticsSlotStatus, { bar: string; label: string }> = {
   up: { bar: "bg-emerald-500/90", label: "정상" },
   degraded: { bar: "bg-amber-400", label: "일부 실패" },
@@ -43,9 +33,14 @@ function shortProbeLabel(probe: string): string {
 function CheckTypeIcon({ checkType }: { checkType: string }) {
   const isBrowser = checkType === "BROWSER" || checkType === "SCRIPTED" || checkType === "MULTI_STEP";
   const Icon = isBrowser ? Monitor : Globe;
+  const label = isBrowser ? "브라우저 점검" : "HTTP 점검";
   return (
-    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 ring-1 ring-slate-200/80">
+    <span
+      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-slate-600 ring-1 ring-slate-200/80"
+      title={label}
+    >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }
@@ -93,27 +88,21 @@ function TimelineBar({ slots }: { slots: SyntheticsTimelineSlot[] }) {
   const downCount = slots.filter((s) => s.status === "down" || s.status === "degraded").length;
 
   return (
-    <div className="space-y-1">
-      <div
-        role="img"
-        aria-label={`최근 24시간 접속 상태 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
-        className="flex items-center gap-[3px]"
-      >
-        {slots.map((slot) => {
-          const style = SLOT_STYLE[slot.status];
-          return (
-            <span
-              key={slot.timestamp}
-              className={`h-4 flex-1 rounded-[2px] ${style.bar}`}
-              title={`${formatDateTimeKST(slot.timestamp)} · ${style.label}`}
-            />
-          );
-        })}
-      </div>
-      <div className="flex items-center justify-between text-[11px] tabular-nums text-slate-400">
-        <span>24시간 전</span>
-        <span>현재</span>
-      </div>
+    <div
+      role="img"
+      aria-label={`최근 24시간 접속 상태 타임라인: 정상 ${upCount}시간, 이상 ${downCount}시간`}
+      className="flex items-center gap-[3px]"
+    >
+      {slots.map((slot) => {
+        const style = SLOT_STYLE[slot.status];
+        return (
+          <span
+            key={slot.timestamp}
+            className={`h-4 flex-1 rounded-[2px] ${style.bar}`}
+            title={`${formatDateTimeKST(slot.timestamp)} · ${style.label}`}
+          />
+        );
+      })}
     </div>
   );
 }
@@ -229,10 +218,8 @@ export function SyntheticsStatusSection({
                 className="grid grid-cols-1 gap-3 sm:grid-cols-2"
               >
                 {data.checks.map((check) => {
-                  const typeLabel = CHECK_TYPE_LABELS[check.checkType] ?? check.checkType;
                   const uptimeLabel = formatSyntheticsUptimePct(check.uptime24hPct);
                   const metaParts = [
-                    typeLabel,
                     formatSyntheticsFrequency(check.frequencyMs),
                     check.probes.length > 0 ? check.probes.map(shortProbeLabel).join("·") : null,
                   ].filter(Boolean);
@@ -247,7 +234,7 @@ export function SyntheticsStatusSection({
                   return (
                     <li
                       key={check.id}
-                      className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 sm:p-4 ${cardTone} ${
+                      className={`flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 ${cardTone} ${
                         check.latestFailure ? "sm:col-span-2" : ""
                       }`}
                     >
@@ -273,9 +260,9 @@ export function SyntheticsStatusSection({
 
                       <TimelineBar slots={check.timeline24h} />
 
-                      <div className="space-y-1">
+                      <div className="space-y-0.5">
                         {(uptimeLabel || check.avgLatencyMs !== null) && (
-                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 tabular-nums">
+                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
                             {uptimeLabel && (
                               <span
                                 className={`text-sm font-bold ${
@@ -288,20 +275,20 @@ export function SyntheticsStatusSection({
                             )}
                             {check.avgLatencyMs !== null && (
                               <span className="text-xs font-medium text-slate-600">
-                                평균 {check.avgLatencyMs}ms
+                                {check.avgLatencyMs}ms
                               </span>
                             )}
                           </div>
                         )}
                         <p className="truncate text-xs tabular-nums text-slate-500">
                           {metaParts.join(" · ")}
+                          {check.lastCheckedAt && (
+                            <>
+                              {" · "}
+                              <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
+                            </>
+                          )}
                         </p>
-                        {check.lastCheckedAt && (
-                          <p className="text-xs tabular-nums text-slate-500">
-                            최근 점검{" "}
-                            <time dateTime={check.lastCheckedAt}>{formatDateTimeKST(check.lastCheckedAt)}</time>
-                          </p>
-                        )}
                       </div>
 
                       {check.latestFailure && (
