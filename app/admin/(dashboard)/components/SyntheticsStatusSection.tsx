@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Globe, Monitor } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ExternalLink, Globe, Monitor } from "lucide-react";
 import { AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import {
@@ -116,6 +117,7 @@ export function SyntheticsStatusSection({
   initialData?: SyntheticsStatusData;
   embedded?: boolean;
 }) {
+  const [manualExpanded, setManualExpanded] = useState(false);
   const { data, error, loading, updatedAt, refetch } =
     useAdminApi<SyntheticsStatusData>("/api/admin/synthetics-status", true, initialData);
 
@@ -161,40 +163,64 @@ export function SyntheticsStatusSection({
   const headingClass = embedded
     ? "text-sm font-semibold break-keep text-slate-900 sm:text-base"
     : "text-base font-bold break-keep text-slate-900 sm:text-lg";
+  const showDetails = !allKnownOk || manualExpanded;
+  const hasVisibleBody = Boolean(
+    (loading && !data) || error || data?.configured === false || (data?.configured && showDetails),
+  );
+
+  const canToggleDetails = Boolean(allKnownOk && data?.configured && data.checks.length > 0);
+
+  const headerTextContent = (
+    <>
+      <div className="flex items-center gap-2">
+        <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
+        <HeadingTag className={headingClass}>
+          {headingTitle}
+        </HeadingTag>
+        {canToggleDetails && (
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform motion-reduce:transition-none ${
+              manualExpanded ? "rotate-180" : ""
+            }`}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+      {data?.configured && lastCheckedIso && (
+        <p className="mt-0.5 text-xs leading-5 tabular-nums text-slate-500">
+          {allKnownOk ? `활성 ${activeChecks.length}개 · ` : ""}
+          마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
+        </p>
+      )}
+    </>
+  );
 
   const inner = (
     <>
       <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
-            <HeadingTag className={headingClass}>
-              {headingTitle}
-            </HeadingTag>
-            {allKnownOk && data?.configured && lastCheckedIso && (
-              <span className="text-xs tabular-nums text-slate-500">
-                · 활성 {activeChecks.length}개 · <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
-              </span>
-            )}
-          </div>
-          {!allKnownOk && data?.configured && lastCheckedIso && (
-            <p className="mt-0.5 text-xs tabular-nums text-slate-500">
-              마지막 확인 <time dateTime={lastCheckedIso}>{formatDateTimeKST(lastCheckedIso)}</time>
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={dashboardUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium break-keep text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        {canToggleDetails ? (
+          <button
+            type="button"
+            onClick={() => setManualExpanded((prev) => !prev)}
+            aria-expanded={manualExpanded}
+            aria-label={`사이트 접속 상세 내역 ${manualExpanded ? "접기" : "펼치기"}`}
+            className="-my-1 -ml-1.5 min-w-0 flex-1 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-slate-100/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
-            <span>Grafana</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="sr-only"> 대시보드 (새 탭)</span>
-          </a>
-        </div>
+            {headerTextContent}
+          </button>
+        ) : (
+          <div className="min-w-0 flex-1">{headerTextContent}</div>
+        )}
+        <a
+          href={dashboardUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium break-keep text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 sm:min-h-8"
+        >
+          <span>Grafana</span>
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span className="sr-only"> 대시보드 (새 탭)</span>
+        </a>
       </header>
 
       {loading && !data && <AdminLoadingSkeleton variant="table" />}
@@ -205,7 +231,7 @@ export function SyntheticsStatusSection({
         </p>
       )}
 
-      {!error && data?.configured && (
+      {!error && data?.configured && showDetails && (
         <>
           {!data.metricsAvailable && (
             <AdminNotice tone="warning">
@@ -328,7 +354,10 @@ export function SyntheticsStatusSection({
 
   if (embedded) {
     return (
-      <section aria-label="사이트 접속 모니터링" className="space-y-3 p-4 sm:p-5">
+      <section
+        aria-label="사이트 접속 모니터링"
+        className={hasVisibleBody ? "space-y-3 p-4 sm:p-6" : "px-4 py-3.5 sm:px-6 sm:py-4"}
+      >
         {inner}
       </section>
     );
@@ -336,7 +365,10 @@ export function SyntheticsStatusSection({
 
   return (
     <section aria-label="사이트 접속 모니터링">
-      <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-5">
+      <AdminSurface
+        tone="white"
+        className={`space-y-3 rounded-2xl ${hasVisibleBody ? "p-4 sm:p-5" : "px-4 py-3.5 sm:px-6 sm:py-4"}`}
+      >
         {inner}
       </AdminSurface>
     </section>

@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { AdminActionButton, AdminSurface } from "@/components/admin/AdminChrome";
 import { AdminNotice } from "@/components/admin/AdminNotice";
 import type { CacheWebhookHealth } from "@/lib/admin-cache-health";
@@ -36,10 +36,10 @@ const DEFAULT_DEV_SERVICE_LINKS: ReadonlyArray<DevServiceLink> = [
   { label: "네이버 서치어드바이저", description: "네이버 색인 · 사이트맵", href: "https://searchadvisor.naver.com/" },
 ];
 
-const MANUAL_REVALIDATE_ACTIONS: ReadonlyArray<{ target: RevalidateTarget; label: string }> = [
-  { target: "blog", label: "블로그 캐시 갱신" },
-  { target: "site-config", label: "병원 설정·진료시간 갱신" },
-  { target: "research", label: "연구 자료 갱신" },
+const MANUAL_REVALIDATE_ACTIONS: ReadonlyArray<{ target: RevalidateTarget; label: string; shortLabel: string }> = [
+  { target: "blog", label: "블로그 캐시 갱신", shortLabel: "블로그" },
+  { target: "site-config", label: "병원 설정·진료시간 갱신", shortLabel: "병원·진료시간" },
+  { target: "research", label: "연구 자료 갱신", shortLabel: "연구 자료" },
 ];
 
 function webhookSummaryText(health: CacheWebhookHealth | undefined) {
@@ -95,7 +95,7 @@ export function MonitoringOverview({
 }) {
   const cacheStatus = useAdminApi<CacheStatusData>("/api/admin/revalidate");
   const { mutate: runRevalidate } = useAdminMutation<{ target?: RevalidateTarget; timestamp?: string }>();
-  const [runningTarget, setRunningTarget] = useState<RevalidateTarget | null>(null);
+  const [runningTarget, setRunningTarget] = useState<RevalidateTarget | "all" | null>(null);
   const [revalidateNotice, setRevalidateNotice] = useState<{ tone: "success" | "error"; message: string } | null>(null);
 
   const webhookHealth = cacheStatus.data?.webhookHealth;
@@ -113,6 +113,31 @@ export function MonitoringOverview({
       }
       const completedAt = result.data?.timestamp ? ` (${formatDateTimeKST(result.data.timestamp)})` : "";
       setRevalidateNotice({ tone: "success", message: `${label} 요청을 완료했습니다.${completedAt}` });
+      await cacheStatus.refetch();
+    } finally {
+      setRunningTarget(null);
+    }
+  };
+
+  const handleRevalidateAll = async () => {
+    if (runningTarget) return;
+    setRunningTarget("all");
+    setRevalidateNotice(null);
+    try {
+      const results = await Promise.all(
+        MANUAL_REVALIDATE_ACTIONS.map(({ target }) => runRevalidate("/api/admin/revalidate", "POST", { target })),
+      );
+      const failed = results.find((result) => result.error);
+      if (failed?.error) {
+        setRevalidateNotice({ tone: "error", message: `전체 캐시 갱신 실패: ${failed.error}` });
+        return;
+      }
+      const lastTimestamp = results.map((r) => r.data?.timestamp).filter(Boolean).pop();
+      const completedAt = lastTimestamp ? ` (${formatDateTimeKST(lastTimestamp)})` : "";
+      setRevalidateNotice({
+        tone: "success",
+        message: `블로그·병원 설정·연구 자료 공개 캐시를 모두 갱신했습니다.${completedAt}`,
+      });
       await cacheStatus.refetch();
     } finally {
       setRunningTarget(null);
@@ -139,55 +164,52 @@ export function MonitoringOverview({
 
       <section aria-labelledby="cache-health-heading">
         <AdminSurface tone="white" className="space-y-3 rounded-2xl p-4 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <h2 id="cache-health-heading" className="text-lg font-bold break-keep text-slate-900">공개 캐시 관리</h2>
-            </div>
-          </div>
-
-          {webhookHasAlert ? (
-            <div className="space-y-3">
-              <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
-              <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-                {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
-                  <AdminActionButton
-                    key={target}
-                    tone="dark"
-                    className="w-full border-slate-200 bg-white hover:bg-slate-50 sm:w-auto"
-                    disabled={runningTarget !== null}
-                    onClick={() => handleManualRevalidate(target, label)}
-                  >
-                    {runningTarget === target ? "갱신 중…" : label}
-                  </AdminActionButton>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <>
-              <p role="status" className="min-h-5 text-sm text-slate-700">
+              <p role="status" className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
                 {cacheStatus.error ? "DB 웹훅 상태를 확인하지 못했습니다." : cacheStatus.loading ? "DB 웹훅 상태 확인 중…" : webhookSummaryText(webhookHealth)}
               </p>
-              <details className="group rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-1">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
-                  <span>수동 캐시 갱신</span>
-                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-                </summary>
-                <div className="grid grid-cols-1 gap-2 pt-1 pb-3 sm:flex sm:flex-wrap">
-                  {MANUAL_REVALIDATE_ACTIONS.map(({ target, label }) => (
-                    <AdminActionButton
-                      key={target}
-                      tone="dark"
-                      className="w-full border-slate-200 bg-white hover:bg-slate-50 sm:w-auto"
-                      disabled={runningTarget !== null}
-                      onClick={() => handleManualRevalidate(target, label)}
-                    >
-                      {runningTarget === target ? "갱신 중…" : label}
-                    </AdminActionButton>
-                  ))}
-                </div>
-              </details>
-            </>
+            </div>
+            <AdminActionButton
+              tone="dark"
+              className="w-full shrink-0 break-keep sm:w-auto"
+              disabled={runningTarget !== null}
+              onClick={handleRevalidateAll}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 shrink-0 ${runningTarget === "all" ? "animate-spin motion-reduce:animate-none" : ""}`}
+                aria-hidden="true"
+              />
+              <span>{runningTarget === "all" ? "전체 갱신 중…" : "전체 갱신"}</span>
+            </AdminActionButton>
+          </div>
+
+          {webhookHasAlert && (
+            <AdminNotice tone="warning">{webhookSummaryText(webhookHealth)}</AdminNotice>
           )}
+
+          <div className="flex flex-col gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:gap-3">
+            <span className="shrink-0 text-xs font-medium text-slate-500">개별 갱신</span>
+            <div className="grid w-full grid-cols-3 gap-2 sm:flex-1">
+              {MANUAL_REVALIDATE_ACTIONS.map(({ target, label, shortLabel }) => {
+                const isRunning = runningTarget === target;
+                return (
+                  <button
+                    key={target}
+                    type="button"
+                    disabled={runningTarget !== null}
+                    aria-busy={isRunning}
+                    aria-label={label}
+                    onClick={() => handleManualRevalidate(target, label)}
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 py-2 text-xs font-medium break-keep text-slate-700 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-9"
+                  >
+                    <span className="truncate">{isRunning ? "갱신 중…" : shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {revalidateNotice && <AdminNotice tone={revalidateNotice.tone}>{revalidateNotice.message}</AdminNotice>}
         </AdminSurface>

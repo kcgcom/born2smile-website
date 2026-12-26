@@ -16,14 +16,6 @@ import { useAdminApi } from "./useAdminApi";
 
 const RECENT_24H_MS = 24 * 60 * 60 * 1000;
 
-const TIME_WITH_SECONDS_KST = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: "Asia/Seoul",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false,
-});
-
 const LEVEL_META: Record<SentryIssueLevel, { label: string; badgeClass: string }> = {
   fatal: { label: "치명적", badgeClass: "border-rose-300 bg-rose-100 text-rose-900" },
   error: { label: "오류", badgeClass: "border-rose-200 bg-rose-50 text-rose-800" },
@@ -104,8 +96,14 @@ export function SentryIssueHistory({
               ? "사이트 오류 없음"
               : "사이트 오류 현황";
 
-  const lastCheckedText = updatedAt
-    ? `마지막 확인 ${TIME_WITH_SECONDS_KST.format(new Date(updatedAt))}`
+  const lastCheckedIso = updatedAt
+    ? new Date(updatedAt).toISOString()
+    : configuredData
+      ? new Date(renderedAt).toISOString()
+      : null;
+
+  const lastCheckedText = lastCheckedIso
+    ? `마지막 확인 ${formatDateTimeKST(lastCheckedIso)}`
     : null;
 
   const subtitleText =
@@ -116,7 +114,7 @@ export function SentryIssueHistory({
       : lastCheckedText ?? "Sentry 운영 오류 모니터링";
 
   const containerClass = embedded
-    ? `space-y-4 text-slate-900 ${isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-5 sm:py-4" : "p-4 sm:p-5"}`
+    ? `space-y-4 text-slate-900 ${isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-6 sm:py-4" : "p-4 sm:p-6"}`
     : `space-y-4 rounded-2xl border border-slate-200/80 bg-white text-slate-900 shadow-sm ${
         isHealthyEmpty && !error && !loading ? "px-4 py-3.5 sm:px-6 sm:py-4" : "p-4 sm:p-6"
       }`;
@@ -131,22 +129,15 @@ export function SentryIssueHistory({
       <div className={containerClass}>
         <header className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <div className="flex items-center gap-2">
               <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${statusDotClass}`} aria-hidden="true" />
               <HeadingTag className={headingClass}>
                 {headingTitle}
               </HeadingTag>
-              {isHealthyEmpty && lastCheckedText && (
-                <span className="text-xs text-slate-500 tabular-nums">
-                  · {lastCheckedText}
-                </span>
-              )}
             </div>
-            {!isHealthyEmpty && (
-              <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
-                {subtitleText}
-              </p>
-            )}
+            <p className="mt-0.5 text-xs leading-5 break-keep text-slate-500 tabular-nums">
+              {subtitleText}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <a
