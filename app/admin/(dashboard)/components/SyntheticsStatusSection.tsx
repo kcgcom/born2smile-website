@@ -291,29 +291,26 @@ export function SyntheticsStatusSection({
 
                     <TimelineBar slots={check.timeline24h} />
 
-                    <div className="space-y-0.5">
-                      {(uptimeLabel || check.avgLatencyMs !== null) && (
-                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 tabular-nums">
-                          {uptimeLabel && (
-                            <span
-                              className={`text-sm font-bold ${
-                                (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
-                              }`}
-                              title="최근 24시간 정상 비율"
-                            >
-                              24h {uptimeLabel}
-                            </span>
-                          )}
-                          {check.avgLatencyMs !== null && (
-                            <span className="text-xs font-medium text-slate-600">
-                              {check.avgLatencyMs}ms
-                            </span>
-                          )}
-                        </div>
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs tabular-nums text-slate-500">
+                      {uptimeLabel && (
+                        <span
+                          className={`text-sm font-bold ${
+                            (check.uptime24hPct ?? 100) < 100 ? "text-amber-700" : "text-slate-900"
+                          }`}
+                          title="최근 24시간 정상 비율"
+                        >
+                          24h {uptimeLabel}
+                        </span>
                       )}
-                      <p className="truncate text-xs tabular-nums text-slate-500">
-                        {metaParts.join(" · ")}
-                      </p>
+                      {check.avgLatencyMs !== null && (
+                        <span className="font-medium text-slate-600">{check.avgLatencyMs}ms</span>
+                      )}
+                      {metaParts.length > 0 && (
+                        <span>
+                          {(uptimeLabel || check.avgLatencyMs !== null) ? "· " : ""}
+                          {metaParts.join(" · ")}
+                        </span>
+                      )}
                     </div>
 
                     {check.latestFailure && (
