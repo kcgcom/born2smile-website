@@ -355,7 +355,7 @@ export function SyntheticsStatusSection({
     return (
       <section
         aria-label="사이트 접속 모니터링"
-        className={hasVisibleBody ? "space-y-3 p-4 sm:p-6" : "px-4 py-3.5 sm:px-6 sm:py-4"}
+        className={hasVisibleBody ? "space-y-4 p-4 sm:p-6" : "px-4 py-3.5 sm:px-6 sm:py-4"}
       >
         {inner}
       </section>
@@ -366,7 +366,7 @@ export function SyntheticsStatusSection({
     <section aria-label="사이트 접속 모니터링">
       <AdminSurface
         tone="white"
-        className={`space-y-3 rounded-2xl ${hasVisibleBody ? "p-4 sm:p-5" : "px-4 py-3.5 sm:px-6 sm:py-4"}`}
+        className={`space-y-4 rounded-2xl ${hasVisibleBody ? "p-4 sm:p-6" : "px-4 py-3.5 sm:px-6 sm:py-4"}`}
       >
         {inner}
       </AdminSurface>
